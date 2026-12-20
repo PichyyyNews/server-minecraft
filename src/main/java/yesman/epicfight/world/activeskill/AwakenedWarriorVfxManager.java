@@ -410,7 +410,7 @@ public final class AwakenedWarriorVfxManager {
                 center, 1.25D, player.getYRot(), 1.0F, 0.85F, player.getId(), key);
         expandingRings(level, center, DUST_BARRIER_RING, 1, 3, 0);
 
-        schedule(16, () -> {
+        schedule(17, () -> {
             BarrierState cur = BARRIERS.get(player.getUUID());
             if (cur == state && player.isAlive() && cur.blocksLeft > 0) {
                 sendModel(level, "bloodbound_barrier/bloodbound_barrier.bbmodel", "idle_bloodbound_barrier",
@@ -474,9 +474,9 @@ public final class AwakenedWarriorVfxManager {
                 schedule(11, () -> {
                     if (!SkillPhaseAnimator.isActive(player, token)) return;
                     comboFlipbookSlash(level, player, "slash_right_diag", key + ":2", 1.25D, 1.22F, 3.5D, 0.72D, 0.30D, 0.12D);
-                    // AW-native impact flash slice from strike_of_fury!
-                    sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "floor_crack",
-                            forward(player, level, 1.5D, 0.0D), 0.20D, player.getYRot(), 0.92F, 1, 0.75F, -1,
+                    // AW-native impact flash slice from berserker_leap (active 0..0.45s + smooth fade)!
+                    sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
+                            forward(player, level, 1.5D, 0.0D), 0.20D, player.getYRot(), 0.96F, 1, 0.68F, -1,
                             "@show_only:allef_impact", key + ":2i");
                     playAwSound(level, player.position(), "warrior_slash", 0.88F, randPitch(level, 0.82F, 0.98F));
                 });
@@ -557,9 +557,12 @@ public final class AwakenedWarriorVfxManager {
                             hit, 0.0D, slamYaw, 1.25F, 4, 2.8F, -1, key + ":rupture");
                     sendModel(level, "extras/vfx_rubbles.bbmodel", "skill",
                             hit, 0.0D, slamYaw, 1.25F, 2.1F, -1, key + ":rubble");
-                    // AW-native impact & stone burst slice from strike_of_fury (Epic finisher!)
+                    // AW-native impact & stone burst slice (instant burst + full 2.4s SOF expanding shockwave!)
+                    sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
+                            hit, 0.0D, slamYaw, 1.15F, 1, 0.68F, -1,
+                            "@show_only:allef_impact", key + ":fin0");
                     sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "floor_crack",
-                            hit, 0.0D, slamYaw, 1.12F, 1, 1.25F, -1,
+                            hit, 0.0D, slamYaw, 1.12F, 1, 2.4F, -1,
                             "@show_only:allef_impact,allef_stone_impact", key + ":fin");
                     shockwaveImpactFx(level, hit, 4.0D, 18, 30, 1.60F, 0.28F);
                     impact(level, player, hit, 3.8D, 2.4D, ActiveSkillDamage.melee(player, 1.35D), 0.52D, 0.55D, 6);
@@ -671,12 +674,18 @@ public final class AwakenedWarriorVfxManager {
         // Layer 1: AW spin2 (allwarrior_efv1_1 hidden!)
         sendFlipbook(level, "relentless_whirlwind/relentless_whirlwind", 8, "spin2",
                 floor(player, level), 1.15D, player.getYRot(), 1.15F, 1, 1.6F, player.getId(), "allwarrior_efv1_1", key + ":spin");
-        // Layer 2: AW-native fire vortex from berserker_leap!
+        // Layer 2: AW-native fire vortex from berserker_leap (re-pulsed cleanly so it never dies early!)
         sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
-                floor(player, level), 0.50D, player.getYRot(), 1.22F, 1, 1.6F, player.getId(), "@show_only:allef_fire_spin", key + ":fire");
-        // Layer 3: AW-native swirling energy ring from strike_of_fury!
+                floor(player, level), 0.50D, player.getYRot(), 1.22F, 1, 0.72F, player.getId(), "@show_only:allef_fire_spin", key + ":fire1");
+        schedule(14, () -> {
+            if (SkillPhaseAnimator.isActive(player, token)) {
+                sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
+                        floor(player, level), 0.50D, player.getYRot(), 1.22F, 1, 0.72F, player.getId(), "@show_only:allef_fire_spin", key + ":fire2");
+            }
+        });
+        // Layer 3: AW-native swirling energy ring from strike_of_fury (natural 0..1.45s fade-out!)
         sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "charge_sword",
-                floor(player, level), 0.35D, player.getYRot(), 1.12F, 1, 1.6F, player.getId(), "@show_only:allef_charge", key + ":charge");
+                floor(player, level), 0.35D, player.getYRot(), 1.12F, 1, 1.55F, player.getId(), "@show_only:allef_charge", key + ":charge");
         scheduleLunge(player, token, direction, 0.22D, 0.0D, 26, 0);
 
         for (int i = 0; i < 5; i++) {
@@ -708,7 +717,8 @@ public final class AwakenedWarriorVfxManager {
 
         schedule(32, () -> {
             stopModel(level, player.position(), key + ":spin");
-            stopModel(level, player.position(), key + ":fire");
+            stopModel(level, player.position(), key + ":fire1");
+            stopModel(level, player.position(), key + ":fire2");
             stopModel(level, player.position(), key + ":charge");
             if (!SkillPhaseAnimator.isActive(player, token)) return;
             SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_STEP_BACKWARD, 0.05F);
@@ -843,10 +853,10 @@ public final class AwakenedWarriorVfxManager {
             });
         }
 
-        schedule(40, () -> strikeSlash(level, player, token, swordKey, "sword_slash1", true, false));
-        schedule(48, () -> strikeSlash(level, player, token, swordKey, "sword_slash2", false, false));
-        schedule(56, () -> strikeSlash(level, player, token, swordKey, "sword_slash1", true, true));
-        schedule(64, () -> strikeSlash(level, player, token, swordKey, "sword_slash2", false, true));
+        schedule(40, () -> strikeSlash(level, player, token, swordKey + ":s1", "sword_slash1", true, false));
+        schedule(48, () -> strikeSlash(level, player, token, swordKey + ":s2", "sword_slash2", false, false));
+        schedule(56, () -> strikeSlash(level, player, token, swordKey + ":s3", "sword_slash1", true, true));
+        schedule(64, () -> strikeSlash(level, player, token, swordKey + ":s4", "sword_slash2", false, true));
 
         schedule(74, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
@@ -932,7 +942,7 @@ public final class AwakenedWarriorVfxManager {
                 firstSwing ? Animations.GREATSWORD_AUTO1 : Animations.GREATSWORD_AUTO2, 0.05F);
         Vec3 p = floor(player, level);
         sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, modelState,
-                p, 1.15D, player.getYRot(), 1.0F, 1, 0.48F, player.getId(), swordKey);
+                p, 1.15D, player.getYRot(), 1.0F, 1, 0.58F, player.getId(), swordKey);
         schedule(2, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
             Vec3 dir = look(player);

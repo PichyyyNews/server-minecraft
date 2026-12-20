@@ -50,6 +50,8 @@ public final class BbModelVfxClient {
         final boolean fadeBrightness;
         final String effectKey;
         final long startMs;
+        long stopMs = -1L;
+        static final float STOP_FADE_SEC = 0.28F;
 
         Instance(ResourceLocation[] frameLocs, String animation, double x, double y, double z, double yOffset,
                  float yaw, float scale, float durationSec, float speed, int followEntityId,
@@ -108,8 +110,13 @@ public final class BbModelVfxClient {
 
     public static void stop(String effectKey) {
         if (effectKey == null || effectKey.isEmpty()) return;
+        long now = System.currentTimeMillis();
         synchronized (ACTIVE) {
-            ACTIVE.removeIf(instance -> effectKey.equals(instance.effectKey));
+            for (Instance instance : ACTIVE) {
+                if (effectKey.equals(instance.effectKey) && instance.stopMs < 0L) {
+                    instance.stopMs = now;
+                }
+            }
         }
     }
 
@@ -133,7 +140,8 @@ public final class BbModelVfxClient {
             while (it.hasNext()) {
                 Instance inst = it.next();
                 float elapsed = (now - inst.startMs) / 1000.0F;
-                if (elapsed >= inst.durationSec) {
+                boolean stopDone = inst.stopMs >= 0L && (now - inst.stopMs) / 1000.0F >= Instance.STOP_FADE_SEC;
+                if (elapsed >= inst.durationSec || stopDone) {
                     it.remove();
                 }
             }
@@ -210,13 +218,17 @@ public final class BbModelVfxClient {
                 }
             }
 
-            // Replicate ModelEngine `brightness` fade: 15 -> 11 -> 7 -> 3 over the last 6 ticks (0.30s)
+            // Smooth brightness/opacity fade over final 0.30s OR smooth 0.28s stop() fade-out
             float brightness = 1.0F;
             if (inst.fadeBrightness) {
                 float rem = inst.durationSec - realElapsed;
                 if (rem <= 0.30F) {
-                    brightness = Mth.clamp(rem / 0.30F, 0.0F, 1.0F);
+                    brightness = Math.min(brightness, Mth.clamp(rem / 0.30F, 0.0F, 1.0F));
                 }
+            }
+            if (inst.stopMs >= 0L) {
+                float stopRem = Instance.STOP_FADE_SEC - (now - inst.stopMs) / 1000.0F;
+                brightness = Math.min(brightness, Mth.clamp(stopRem / Instance.STOP_FADE_SEC, 0.0F, 1.0F));
             }
 
             boolean showOnly = inst.hideBone.startsWith("@show_only:");

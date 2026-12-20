@@ -114,8 +114,10 @@ public final class BbModel {
         List<TexEntry> texList = (textureOverride != null && !textureOverride.textures.isEmpty())
                 ? textureOverride.textures : this.textures;
         float br = Math.max(0.0F, Math.min(1.0F, brightness));
-        int rgb = (int) (255.0F * br * (glowPass ? Math.max(0.0F, Math.min(1.0F, glowColorScale)) : 1.0F));
-        int alpha = glowPass ? (int) (255.0F * br) : 255;
+        int rgb = glowPass
+                ? (int) (255.0F * br * Math.max(0.0F, Math.min(1.0F, glowColorScale)))
+                : 255;
+        int alpha = (int) (255.0F * br);
         if (alpha <= 1) return;
 
         poseStack.pushPose();
@@ -292,7 +294,7 @@ public final class BbModel {
 
             RenderType rt = glowPass
                     ? BbRenderTypes.additiveGlow(loc)
-                    : RenderType.entityCutoutNoCull(loc);
+                    : (alpha < 250 ? RenderType.entityTranslucent(loc) : RenderType.entityCutoutNoCull(loc));
             VertexConsumer vc = buffer.getBuffer(rt);
 
             float u0 = face.u0 / tex.uvW;
