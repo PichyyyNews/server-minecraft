@@ -1,5 +1,5 @@
 [versions]
-mod = "21.17.3"
+mod = "21.17.3.1"
 java = "21"
 
 # Minecraft
@@ -7,7 +7,7 @@ minecraft = "1.21.1"
 parchmentMappings = "2024.11.17"
 
 # NeoForge
-neoforge = "21.1.219"
+neoforge = "21.1.234"
 neoforgeRange = "[21,)"
 moddevgradle = "2.0.134"
 # https://projects.neoforged.net/neoforged/neoform
