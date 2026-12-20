@@ -694,13 +694,13 @@ public class CharacterCreationScreen extends Screen {
         drawScaledCenteredString(guiGraphics, header, x + w / 2, y + 6, COLOR_TITLE, 0.72F);
     }
 
-    private static void renderHeadPreview(GuiGraphics guiGraphics, int x, int y, int w, int h, float scale, RemotePlayer entity) {
+    private void renderHeadPreview(GuiGraphics guiGraphics, int x, int y, int w, int h, float scale, RemotePlayer entity) {
         float centerX = x + w / 2.0F;
         float anchorY = y + h * 0.78F + scale * 1.48F;
         renderStaticEntity(guiGraphics, x, y, x + w, y + h, centerX, anchorY, scale, 180.0F, 0.0F, entity);
     }
 
-    private static void renderStaticEntity(GuiGraphics guiGraphics, int scLeft, int scTop, int scRight, int scBottom, float centerX, float anchorY, float scale, float yaw, float pitch, RemotePlayer entity) {
+    private void renderStaticEntity(GuiGraphics guiGraphics, int scLeft, int scTop, int scRight, int scBottom, float centerX, float anchorY, float scale, float yaw, float pitch, RemotePlayer entity) {
         PlayerPatch<?> patch = EpicFightCapabilities.getEntityPatch(entity, PlayerPatch.class);
         if (patch != null) {
             patch.setModelYRot(yaw, false);
@@ -720,7 +720,12 @@ public class CharacterCreationScreen extends Screen {
         Quaternionf cam = new Quaternionf().rotateX(pitch * ((float) Math.PI / 180.0F));
         pose.mul(cam);
 
-        guiGraphics.enableScissor(scLeft, scTop, scRight, scBottom);
+        int sLeft = (int) Math.floor(scLeft * this.uiScale);
+        int sTop = (int) Math.floor(scTop * this.uiScale);
+        int sRight = (int) Math.ceil(scRight * this.uiScale);
+        int sBottom = (int) Math.ceil(scBottom * this.uiScale);
+
+        guiGraphics.enableScissor(sLeft, sTop, sRight, sBottom);
         InventoryScreen.renderEntityInInventory(
                 guiGraphics,
                 centerX,
