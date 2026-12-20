@@ -88,7 +88,19 @@ public final class MartialArtistVfxManager {
 
     public static boolean isServerLocked(ServerPlayer player) {
         Long until = SKILL_LOCK_UNTIL.get(player.getUUID());
-        return until != null && player.level().getGameTime() <= until;
+        if (until == null) return false;
+        long now = player.level().getGameTime();
+        if (now > until || (until - now) > 200L) {
+            SKILL_LOCK_UNTIL.remove(player.getUUID());
+            return false;
+        }
+        return true;
+    }
+
+    public static void clearPlayerLocks(UUID uuid) {
+        SKILL_LOCK_UNTIL.remove(uuid);
+        FALL_IMMUNE_UNTIL.remove(uuid);
+        UPPERCUT_COMBO_UNTIL.remove(uuid);
     }
 
     private MartialArtistVfxManager() {}
