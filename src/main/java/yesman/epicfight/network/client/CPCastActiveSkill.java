@@ -70,16 +70,6 @@ public record CPCastActiveSkill(int slot) implements ManagedCustomPacketPayload 
                 return;
             }
 
-            // Brutal Combo uses manual Action-MMO 5-stage chaining (1/5 mana per press, 4s window, full CD on Stage 5 or expiry)
-            if (entry.id().equals("aw_brutal_combo")) {
-                if (player.level() instanceof ServerLevel sl) {
-                    if (yesman.epicfight.world.activeskill.AwakenedWarriorVfxManager.castBrutalComboStage(player, sl, this.slot, entry)) {
-                        ActiveSkillEvents.sync(player);
-                    }
-                }
-                return;
-            }
-
             float mana = PlayerActiveSkillData.getMana(player);
             if (mana < entry.manaCost()) {
                 player.sendSystemMessage(Component.literal("Not enough Mana (" + entry.manaCost() + ")").withStyle(ChatFormatting.AQUA), true);
@@ -292,6 +282,11 @@ public record CPCastActiveSkill(int slot) implements ManagedCustomPacketPayload 
                 case "aw_bloodbound_barrier" -> {
                     if (player.level() instanceof ServerLevel sl) {
                         yesman.epicfight.world.activeskill.AwakenedWarriorVfxManager.castBloodboundBarrier(player, sl);
+                    }
+                }
+                case "aw_brutal_combo" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedWarriorVfxManager.castBrutalCombo(player, sl);
                     }
                 }
                 case "aw_bulwark_instinct" -> {
