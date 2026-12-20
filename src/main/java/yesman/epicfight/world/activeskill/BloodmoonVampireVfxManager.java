@@ -254,30 +254,28 @@ public final class BloodmoonVampireVfxManager {
         });
     }
 
-    /** 3. Bloodborne Needles (Rare): Clearly visible mid-air crimson needle barrage with bright blood trails */
+    /** 3. Bloodborne Needles (Rare): Straight, tight crimson needle barrage with bright blood trails */
     public static void castNeedles(ServerPlayer player, ServerLevel level) {
         PLAYER_STANCE.put(player.getUUID(), Stance.NEEDLES);
         Vec3 fwd = flatLook(player);
-        Vec3 right = rightVec(fwd, 1.0D);
         float yaw = player.getYRot();
         Vec3 origin = player.position();
-        sendBbVfx(level, "vfx_bloodborne_needle.bbmodel", "spawn", origin, 2.6D, yaw, 1.15F, 0.65F, 1.0F, player.getId());
+        sendBbVfx(level, "vfx_bloodborne_needle.bbmodel", "spawn", origin, 2.5D, yaw, 1.15F, 0.65F, 1.0F, player.getId());
         for (int i = 1; i <= 5; i++) {
             final int idx = i;
-            final double side = ((i - 3) * 0.45D);
             schedule(i * 2, () -> {
                 if (!player.isAlive()) return;
-                Vec3 p = origin.add(fwd.scale(idx * 2.1D)).add(right.scale(side));
+                // Shoot straight forward along the player's facing direction (no crooked drift)
+                Vec3 p = origin.add(fwd.scale(idx * 2.1D));
                 level.playSound(null, p.x, p.y, p.z, SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.75F, 1.35F);
-                // Larger, clearly visible flying needle in mid-air
-                sendBbVfx(level, "vfx_bloodborne_needle.bbmodel", "shooting", p, 1.35D, yaw, 1.45F, 0.65F, 1.0F, -1);
-                // Dense crimson flight streak behind the needle so its trajectory reads clearly
+                sendBbVfx(level, "vfx_bloodborne_needle.bbmodel", "shooting", p, 1.35D, yaw, 1.35F, 0.55F, 1.0F, -1);
+                // Clean straight crimson trail behind the flying needle
                 for (int tr = 0; tr <= 6; tr++) {
                     double frac = tr / 6.0D;
-                    Vec3 tp = origin.add(fwd.scale(idx * 2.1D * frac)).add(right.scale(side));
-                    emit(level, BLOOD_DUST, tp.x, tp.y + 1.35D, tp.z, 3, 0.05D, 0.05D, 0.05D, 0.01D);
+                    Vec3 tp = origin.add(fwd.scale(idx * 2.1D * frac));
+                    emit(level, BLOOD_DUST, tp.x, tp.y + 1.35D, tp.z, 2, 0.03D, 0.03D, 0.03D, 0.005D);
                 }
-                emit(level, ParticleTypes.CRIT, p.x, p.y + 1.35D, p.z, 6, 0.2D, 0.2D, 0.2D, 0.04D);
+                emit(level, ParticleTypes.CRIT, p.x, p.y + 1.35D, p.z, 5, 0.15D, 0.15D, 0.15D, 0.03D);
 
                 AABB box = new AABB(p.x - 2.0D, p.y - 1.0D, p.z - 2.0D, p.x + 2.0D, p.y + 3.0D, p.z + 2.0D);
                 for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class, box, e -> e != player && e.isAlive())) {
@@ -285,7 +283,8 @@ public final class BloodmoonVampireVfxManager {
                     t.hurt(player.damageSources().playerAttack(player), nDmg);
                     player.heal(Math.min(6.0F, nDmg * 0.25F));
                     spawnBloodImpactBurst(level, t.position(), yaw);
-                    sendBbVfx(level, "vfx_bloodborne_needle.bbmodel", "stuck" + idx, t.position(), 2.2D, yaw, 1.25F, 4.0F, 1.0F, t.getId());
+                    // Use consistent straight 'stuck1' pose aligned to shot yaw so needles don't cross crookedly
+                    sendBbVfx(level, "vfx_bloodborne_needle.bbmodel", "stuck1", t.position(), 1.35D, yaw, 1.05F, 3.0F, 1.0F, t.getId());
                 }
                 shake(level, p, 12.0D, 0.35F, 0.08F);
             });

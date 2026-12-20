@@ -319,28 +319,34 @@ public final class AwakenedClericVfxManager {
         shake(level, start, 18.0D, 1.05F, 0.22F);
 
         Vec3 right = new Vec3(-fwd.z, 0.0D, fwd.x);
-        // Advancing golden wave: spawns a moving slash crest every 2 ticks along the path
+        // Advancing golden slash wave: alternates tilted vertical/diagonal arcs like real sword/mace waves
         for (int i = 1; i <= 8; i++) {
             final int step = i;
             schedule(i * 2, () -> {
                 if (!player.isAlive()) return;
-                Vec3 p = start.add(0, 1.0D, 0).add(fwd.scale(step * 1.65D));
-                // Moving wave model crest that pushes forward like a slash wave
+                Vec3 p = start.add(0, 1.15D, 0).add(fwd.scale(step * 1.65D));
+                // Moving wave model crest that pushes forward
                 if (step == 1 || step == 3 || step == 5 || step == 7) {
                     float waveScale = 0.85F + step * 0.08F;
                     sendBbVfx(level, "sacred_combo_vfx_5.bbmodel", "holy_wave", p, 0.0D, yaw, waveScale, 0.45F, 1.35F, -1);
                 }
-                // Wide golden crescent arc across the wave front
-                for (int arc = -4; arc <= 4; arc++) {
-                    double offset = arc * 0.42D;
-                    double curveBack = -Math.abs(arc) * 0.16D;
-                    Vec3 ap = p.add(right.scale(offset)).add(fwd.scale(curveBack));
-                    emit(level, DUST_REVELATION, ap.x, ap.y, ap.z, 3, 0.08D, 0.22D, 0.08D, 0.01D);
+                // Alternating tilted vertical/diagonal crescent arc (not flat on the ground!)
+                double tiltRad = (step % 2 == 0) ? Math.toRadians(52.0D) : Math.toRadians(-52.0D);
+                double cosT = Math.cos(tiltRad);
+                double sinT = Math.sin(tiltRad);
+                for (int arc = -5; arc <= 5; arc++) {
+                    double t = arc * 0.34D;
+                    double rOff = t * cosT;
+                    double yOff = t * sinT;
+                    // Curve backward at the tips so it reads as a sharp slicing crescent moving forward
+                    double curveBack = -(arc * arc) * 0.045D;
+                    Vec3 ap = p.add(right.scale(rOff)).add(0.0D, yOff, 0.0D).add(fwd.scale(curveBack));
+                    emit(level, DUST_REVELATION, ap.x, ap.y, ap.z, 3, 0.06D, 0.06D, 0.06D, 0.01D);
                     if (arc % 2 == 0) {
-                        emit(level, ParticleTypes.END_ROD, ap.x, ap.y + 0.1D, ap.z, 1, 0.05D, 0.12D, 0.05D, 0.03D);
+                        emit(level, ParticleTypes.END_ROD, ap.x, ap.y, ap.z, 1, 0.03D, 0.03D, 0.03D, 0.025D);
                     }
                 }
-                emit(level, DUST_RING_GOLD, p.x, start.y + 0.15D, p.z, 10, 0.75D, 0.12D, 0.75D, 0.02D);
+                emit(level, DUST_RING_GOLD, p.x, start.y + 0.15D, p.z, 8, 0.55D, 0.10D, 0.55D, 0.02D);
                 damageEnemies(level, player, p, 3.2D, 2.2D, ActiveSkillDamage.spell(player, 0.90D), 0.12D, 40, false);
                 healAllies(level, p, 3.2D, ActiveSkillDamage.heal(player, 0.10D), DUST_HEAL);
             });
@@ -562,6 +568,24 @@ public final class AwakenedClericVfxManager {
                 fracture(level, player, c, 5.5D);
                 shake(level, c, 32.0D, 2.30F, 0.42F);
             });
+        });
+        // 190t..200t: Graceful Cathedral outro (dissolve burst, sound, expanding golden halo & wing feathers)
+        schedule(190, () -> {
+            playSound(level, c.x, c.y, c.z, "holy_explosion", 0.95F, 1.25F);
+            level.playSound(null, c.x, c.y, c.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 0.85F);
+            emit(level, ParticleTypes.END_ROD, c.x, c.y + 2.0D, c.z, 40, 2.8D, 2.6D, 2.8D, 0.09D);
+            emit(level, DUST_CATHEDRAL_A, c.x, c.y + 1.2D, c.z, 36, 3.2D, 1.5D, 3.2D, 0.04D);
+            spawnRing(level, c.add(0, 0.2D, 0), 12.0D, 72, DUST_CATHEDRAL_B);
+            if (player.isAlive()) {
+                level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.85F, 1.2F);
+                emit(level, ParticleTypes.END_ROD, player.getX(), player.getY() + 1.1D, player.getZ(), 28, 0.9D, 0.7D, 0.9D, 0.07D);
+                emit(level, DUST_CATHEDRAL_A, player.getX(), player.getY() + 1.0D, player.getZ(), 22, 0.8D, 0.6D, 0.8D, 0.03D);
+            }
+            shake(level, c, 24.0D, 0.85F, 0.22F);
+        });
+        schedule(198, () -> {
+            spawnRing(level, c.add(0, 0.2D, 0), 6.0D, 48, DUST_CATHEDRAL_A);
+            emit(level, ParticleTypes.FLASH, c.x, c.y + 2.2D, c.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
         });
         // 37t: Slow Falling 200t (10s) + Speed/Strength to allies + Slow II/Weakness + divine_sigil to enemies in r=20
         schedule(37, () -> {
