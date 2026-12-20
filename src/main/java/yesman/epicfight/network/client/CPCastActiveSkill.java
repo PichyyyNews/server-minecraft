@@ -70,6 +70,28 @@ public record CPCastActiveSkill(int slot) implements ManagedCustomPacketPayload 
                 return;
             }
 
+            // Bloodmoon Vampire skills pay HP (Blood Pact) instead of Mana, and own their SkillPhaseAnimator timelines.
+            if (entry.id().startsWith("bv_")) {
+                if (!yesman.epicfight.world.activeskill.BloodmoonVampireVfxManager.payBloodCost(player, entry.id())) {
+                    return;
+                }
+                double cdr = yesman.epicfight.world.skilltree.PlayerSkillTreeData.getCooldownReduction(player);
+                cds[this.slot] = entry.cooldownTicks(cdr);
+                if (player.level() instanceof ServerLevel sl) {
+                    switch (entry.id()) {
+                        case "bv_bloodbending" -> yesman.epicfight.world.activeskill.BloodmoonVampireVfxManager.castBloodbending(player, sl);
+                        case "bv_blades" -> yesman.epicfight.world.activeskill.BloodmoonVampireVfxManager.castBlades(player, sl);
+                        case "bv_needles" -> yesman.epicfight.world.activeskill.BloodmoonVampireVfxManager.castNeedles(player, sl);
+                        case "bv_grimoire" -> yesman.epicfight.world.activeskill.BloodmoonVampireVfxManager.castGrimoire(player, sl);
+                        case "bv_scythe" -> yesman.epicfight.world.activeskill.BloodmoonVampireVfxManager.castScythe(player, sl);
+                        case "bv_bloodmoon_combo" -> yesman.epicfight.world.activeskill.BloodmoonVampireVfxManager.castBloodmoonCombo(player, sl);
+                        case "bv_vampiric_surge" -> yesman.epicfight.world.activeskill.BloodmoonVampireVfxManager.castVampiricSurge(player, sl);
+                    }
+                }
+                ActiveSkillEvents.sync(player);
+                return;
+            }
+
             float mana = PlayerActiveSkillData.getMana(player);
             if (mana < entry.manaCost()) {
                 player.sendSystemMessage(Component.literal("Not enough Mana (" + entry.manaCost() + ")").withStyle(ChatFormatting.AQUA), true);
@@ -228,50 +250,6 @@ public record CPCastActiveSkill(int slot) implements ManagedCustomPacketPayload 
                     // Stationary holy cross summon — no forward/upward Tsunami lunge.
                     if (player.level() instanceof ServerLevel sl) {
                         yesman.epicfight.world.activeskill.AwakenedClericVfxManager.castDivineCathedral(player, sl);
-                    }
-                }
-                case "bv_bloodbending" -> {
-                    patch.playAnimationSynchronized(anim, 0.0F);
-                    if (player.level() instanceof ServerLevel sl) {
-                        yesman.epicfight.world.activeskill.BloodmoonVampireVfxManager.castBloodbending(player, sl);
-                    }
-                }
-                case "bv_blades" -> {
-                    patch.playAnimationSynchronized(anim, 0.0F);
-                    if (player.level() instanceof ServerLevel sl) {
-                        yesman.epicfight.world.activeskill.BloodmoonVampireVfxManager.castBlades(player, sl);
-                    }
-                }
-                case "bv_needles" -> {
-                    patch.playAnimationSynchronized(anim, 0.0F);
-                    if (player.level() instanceof ServerLevel sl) {
-                        yesman.epicfight.world.activeskill.BloodmoonVampireVfxManager.castNeedles(player, sl);
-                    }
-                }
-                case "bv_grimoire" -> {
-                    patch.getAnimator().getVariables().put(EpicFightSynchedAnimationVariableKeys.CHARGING_TICKS.get(), anim, 30);
-                    patch.playAnimationSynchronized(anim, 0.0F);
-                    if (player.level() instanceof ServerLevel sl) {
-                        yesman.epicfight.world.activeskill.BloodmoonVampireVfxManager.castGrimoire(player, sl);
-                    }
-                }
-                case "bv_scythe" -> {
-                    patch.playAnimationSynchronized(anim, 0.0F);
-                    if (player.level() instanceof ServerLevel sl) {
-                        yesman.epicfight.world.activeskill.BloodmoonVampireVfxManager.castScythe(player, sl);
-                    }
-                }
-                case "bv_bloodmoon_combo" -> {
-                    patch.playAnimationSynchronized(anim, 0.0F);
-                    ActiveSkillEvents.queueChain(player.getUUID(), entry.chain(), 8);
-                    if (player.level() instanceof ServerLevel sl) {
-                        yesman.epicfight.world.activeskill.BloodmoonVampireVfxManager.castBloodmoonCombo(player, sl);
-                    }
-                }
-                case "bv_vampiric_surge" -> {
-                    patch.playAnimationSynchronized(anim, 0.0F);
-                    if (player.level() instanceof ServerLevel sl) {
-                        yesman.epicfight.world.activeskill.BloodmoonVampireVfxManager.castVampiricSurge(player, sl);
                     }
                 }
                 case "aw_berserkers_leap" -> {

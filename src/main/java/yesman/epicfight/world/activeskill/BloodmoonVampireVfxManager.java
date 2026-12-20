@@ -1,8 +1,10 @@
 package yesman.epicfight.world.activeskill;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -16,33 +18,38 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3f;
-import yesman.epicfight.api.utils.LevelUtil;
+import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.main.EpicFightMod;
 import yesman.epicfight.network.EpicFightNetworkManager;
 import yesman.epicfight.network.server.SPCameraShake;
 import yesman.epicfight.network.server.SPPlayBbModelVfx;
+import yesman.epicfight.network.server.SPStopBbModelVfx;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Exact 1:1 port of Bloodmoon Vampire pack:
- * - True multi-frame flipbook sequences (slash 1..8, thrust 1..7, impact 1..7, rupture 1..5 at 2t/frame)
- * - Exact crimson dust bursts (amount=30, #FF0000 -> #330101), triple helix, 10-step blood ring
- * - Exact weapon stance floating models, stuck needles 1..5, scythe spin, bat swarm & transform
- * - Epic Fight ground fractures + camera shake on key impacts
+ * Reworked Bloodmoon Vampire (7 skills) — Blood Pact HP-cost + Lifesteal identity:
+ * - Every cast sacrifices a percentage of Max HP (never drops below 1 HP) instead of Mana
+ * - Every hit siphons HP back to the caster with a crisp crimson drain trail + soft heal chime
+ * - Uses SkillPhaseAnimator with exact EF animation contact/recovery timings & 0.15s idle cutoffs
+ * - Proper chest-height VFX offsets, smooth flying needle volley, spellbook pose, single clean scythe spin,
+ *   and synced 3-stage Bloodmoon Combo (RUSHING_TEMPO1 -> GRASPING_SPIRAL_FIRST -> THE_GUILLOTINE)
  */
 @EventBusSubscriber(modid = EpicFightMod.MODID)
 public final class BloodmoonVampireVfxManager {
     private static final String BASE = "bbmodels/bloodmoon_vampire/";
+    private static final double SYNC_RADIUS_SQ = 64.0D * 64.0D;
 
     private static final DustColorTransitionOptions BLOOD_DUST = new DustColorTransitionOptions(
-            new Vector3f(1.0F, 0.05F, 0.05F),  // Vivid #FF0D0D
-            new Vector3f(0.25F, 0.0F, 0.0F),   // Deep #400000
+            new Vector3f(1.0F, 0.05F, 0.05F),
+            new Vector3f(0.25F, 0.0F, 0.0F),
             1.15F
     );
     private static final DustColorTransitionOptions BLOOD_RING = new DustColorTransitionOptions(
@@ -72,37 +79,84 @@ public final class BloodmoonVampireVfxManager {
         return PLAYER_STANCE.getOrDefault(player.getUUID(), Stance.BLADES);
     }
 
-    /** Sends particles with force=true (longDistance) to every player within 64 blocks so they never get culled. */
-    private static void emit(ServerLevel level, ParticleOptions particle, double x, double y, double z, int count, double dx, double dy, double dz, double speed) {
-        double maxDistSq = 64.0D * 64.0D;
+    /** Pays the Blood Pact HP cost (percentage of max HP). Always leaves at least 1.0 HP alive. */
+    public static boolean payBloodCost(ServerPlayer player, String skillId) {
+        float pct = switch (skillId) {
+            case "bv_bloodbending" -> 0.05F;
+            case "bv_blades", "bv_needles" -> 0.08F;
+            case "bv_grimoire", "bv_scythe" -> 0.12F;
+            case "bv_bloodmoon_combo" -> 0.15F;
+            case "bv_vampiric_surge" -> 0.18F;
+            default -> 0.06F;
+        };
+        float cost = Math.max(1.0F, player.getMaxHealth() * pct);
+        float hp = player.getHealth();
+        if (hp <= 2.0F) {
+            player.sendSystemMessage(Component.literal("Not enough HP for Blood Pact!").withStyle(ChatFormatting.RED), true);
+            return false;
+        }
+        player.setHealth(Math.max(1.0F, hp - cost));
+        if (player.level() instanceof ServerLevel sl) {
+            sl.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    SoundEvents.HONEY_DRINK, SoundSource.PLAYERS, 0.55F, 0.65F);
+            emit(sl, BLOOD_DUST, player.getX(), player.getY() + 1.0D, player.getZ(), 10, 0.35D, 0.45D, 0.35D, 0.02D);
+        }
+        return true;
+    }
+
+    private static void emit(ServerLevel level, ParticleOptions particle, double x, double y, double z,
+                             int count, double dx, double dy, double dz, double speed) {
         for (ServerPlayer viewer : level.players()) {
-            if (viewer.distanceToSqr(x, y, z) <= maxDistSq) {
+            if (viewer.distanceToSqr(x, y, z) <= SYNC_RADIUS_SQ) {
                 level.sendParticles(viewer, particle, true, x, y, z, count, dx, dy, dz, speed);
             }
         }
     }
 
-    private static void sendBbVfx(ServerLevel level, String modelFile, String anim, Vec3 pos, double yOffset, float yaw, float scale, float durationSec, float speed, int followEntityId) {
-        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(BASE + modelFile, anim, pos.x, pos.y, pos.z, yOffset, yaw, scale, durationSec, speed, followEntityId);
+    private static void sendBbVfx(ServerLevel level, String modelFile, String anim, Vec3 pos, double yOffset,
+                                  float yaw, float scale, float durationSec, float speed, int followEntityId) {
+        sendBbVfx(level, modelFile, anim, pos, yOffset, yaw, scale, durationSec, speed, followEntityId, true, "");
+    }
+
+    private static void sendBbVfx(ServerLevel level, String modelFile, String anim, Vec3 pos, double yOffset,
+                                  float yaw, float scale, float durationSec, float speed, int followEntityId,
+                                  boolean fadeBrightness, String key) {
+        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
+                BASE + modelFile, anim, pos.x, pos.y, pos.z, yOffset,
+                yaw, scale, durationSec, speed, followEntityId, 0, 1, "", -1.0F, fadeBrightness, key
+        );
         for (ServerPlayer viewer : level.players()) {
-            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= 64.0D * 64.0D) {
+            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= SYNC_RADIUS_SQ) {
                 EpicFightNetworkManager.sendToPlayer(pkt, viewer);
             }
         }
     }
 
-    /** True single-instance ModelEngine `changepart` flipbook: ONE continuous bone animation + texture frame swap + brightness fade 15->11->7->3. */
-    private static void sendFlipbook(ServerLevel level, String prefix, int frameCount, String anim, Vec3 pos, double yOffset, float yaw, float scale, int ticksPerFrame, int followEntityId) {
-        sendFlipbook(level, prefix, frameCount, anim, pos, yOffset, yaw, scale, ticksPerFrame, (frameCount * ticksPerFrame) / 20.0F, followEntityId);
+    private static void stopBbVfx(ServerLevel level, String key, Vec3 pos) {
+        if (key == null || key.isEmpty()) return;
+        SPStopBbModelVfx pkt = new SPStopBbModelVfx(key);
+        for (ServerPlayer viewer : level.players()) {
+            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= SYNC_RADIUS_SQ) {
+                EpicFightNetworkManager.sendToPlayer(pkt, viewer);
+            }
+        }
     }
 
-    private static void sendFlipbook(ServerLevel level, String prefix, int frameCount, String anim, Vec3 pos, double yOffset, float yaw, float scale, int ticksPerFrame, float durationSec, int followEntityId) {
+    private static void sendFlipbook(ServerLevel level, String prefix, int frameCount, String anim, Vec3 pos,
+                                     double yOffset, float yaw, float scale, int ticksPerFrame, int followEntityId) {
+        sendFlipbook(level, prefix, frameCount, anim, pos, yOffset, yaw, scale, ticksPerFrame,
+                (frameCount * ticksPerFrame) / 20.0F, followEntityId, "");
+    }
+
+    private static void sendFlipbook(ServerLevel level, String prefix, int frameCount, String anim, Vec3 pos,
+                                     double yOffset, float yaw, float scale, int ticksPerFrame,
+                                     float durationSec, int followEntityId, String key) {
         SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
-                BASE + prefix, anim, pos.x, pos.y, pos.z, yOffset, yaw, scale, durationSec, 1.0F, followEntityId,
-                frameCount, ticksPerFrame, "", -1.0F, true
+                BASE + prefix, anim, pos.x, pos.y, pos.z, yOffset,
+                yaw, scale, durationSec, 1.0F, followEntityId, frameCount, ticksPerFrame, "", -1.0F, true, key
         );
         for (ServerPlayer viewer : level.players()) {
-            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= 64.0D * 64.0D) {
+            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= SYNC_RADIUS_SQ) {
                 EpicFightNetworkManager.sendToPlayer(pkt, viewer);
             }
         }
@@ -118,10 +172,6 @@ public final class BloodmoonVampireVfxManager {
         }
     }
 
-    private static void fracture(ServerLevel level, ServerPlayer player, Vec3 pos, double radius) {
-        // Disabled per user request: no Epic Fight ground fracture blocks on imported pack skills.
-    }
-
     private static void shake(ServerLevel level, Vec3 pos, double range, float intensity, float durationSec) {
         SPCameraShake.broadcast(level, pos, range, intensity, durationSec);
     }
@@ -132,76 +182,88 @@ public final class BloodmoonVampireVfxManager {
         return flat.lengthSqr() > 1.0E-4D ? flat.normalize() : new Vec3(0.0D, 0.0D, 1.0D);
     }
 
-    private static Vec3 rightVec(Vec3 flatLook, double sideOffset) {
-        return new Vec3(-flatLook.z * sideOffset, 0.0D, flatLook.x * sideOffset);
-    }
-
-    private static Vec3 forwardPos(ServerPlayer player, double fwdDist, double yOff, double sideOffset) {
+    private static Vec3 forwardPos(ServerPlayer player, double fwdDist, double yOff) {
         Vec3 fwd = flatLook(player);
         Vec3 floor = SkillGrounding.playerFloor((ServerLevel) player.level(), player);
-        return floor.add(fwd.scale(fwdDist)).add(rightVec(fwd, sideOffset)).add(0.0D, yOff, 0.0D);
+        return floor.add(fwd.scale(fwdDist)).add(0.0D, yOff, 0.0D);
     }
 
-    /** The dagger model is authored around its own pivot, not around the player's feet. */
-    private static double bloodborneBladeOffset(ServerPlayer player) {
-        // The source model is centered below its authored bone pivot. Keep the aura at chest/shoulder height.
-        return player.getBbHeight() + 2.25D;
-    }
-
-    private static void spawnRing(ServerLevel level, Vec3 center, double radius, int points, ParticleOptions particle) {
-        for (int i = 0; i < points; i++) {
-            double a = (i / (double) points) * Math.PI * 2.0D;
-            emit(level, particle, center.x + Math.cos(a) * radius, center.y, center.z + Math.sin(a) * radius, 1, 0, 0, 0, 0);
+    private static void spawnRing(ServerLevel level, Vec3 center, double radius, int segments, int perSeg, ParticleOptions particle) {
+        for (int i = 0; i < segments; i++) {
+            double a = (i / (double) segments) * Math.PI * 2.0D;
+            emit(level, particle, center.x + Math.cos(a) * radius, center.y, center.z + Math.sin(a) * radius,
+                    perSeg, 0.08D, 0.06D, 0.08D, 0.0D);
         }
     }
 
     private static void spawnBloodRingExpand(ServerLevel level, Vec3 center) {
-        double[] radii = { 1, 2, 3, 4, 4.5, 5, 5.3, 5.5, 5.6, 5.7 };
-        int[] pts = { 10, 20, 30, 40, 60, 70, 80, 90, 100, 110 };
+        double[] radii = { 1.2D, 2.2D, 3.2D, 4.2D, 5.2D, 6.0D };
         for (int i = 0; i < radii.length; i++) {
             final double r = radii[i];
-            final int p = pts[i];
-            schedule(i, () -> spawnRing(level, center.add(0, 0.1D, 0), r, p, BLOOD_RING));
+            schedule(i, () -> spawnRing(level, center.add(0.0D, 0.12D, 0.0D), r, 14 + (int) r * 2, 3, BLOOD_RING));
+        }
+    }
+
+    /** Crisp crimson siphon trail from drained enemy straight back to the vampire caster. */
+    private static void siphonTrail(ServerLevel level, LivingEntity from, ServerPlayer to) {
+        Vec3 a = from.position().add(0.0D, 1.0D, 0.0D);
+        Vec3 b = to.position().add(0.0D, 1.1D, 0.0D);
+        for (int i = 1; i <= 5; i++) {
+            double f = i / 6.0D;
+            emit(level, BLOOD_DUST,
+                    a.x + (b.x - a.x) * f,
+                    a.y + (b.y - a.y) * f,
+                    a.z + (b.z - a.z) * f,
+                    1, 0.04D, 0.04D, 0.04D, 0.0D);
         }
     }
 
     private static void spawnBloodImpactBurst(ServerLevel level, Vec3 pos, float yaw) {
-        sendFlipbook(level, "vfx_blood_impact", 7, "skill", pos, 0.0D, yaw, 1.0F, 2, -1);
-        level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, SoundSource.PLAYERS, 0.6F, 1.6F);
-        level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.4F, 1.4F);
-        emit(level, BLOOD_DUST, pos.x, pos.y + 0.9D, pos.z, 36, 0.3D, 0.7D, 0.3D, 0.0D);
+        sendFlipbook(level, "vfx_blood_impact", 7, "skill", pos.add(0.0D, 0.35D, 0.0D), 0.0D, yaw, 1.0F, 2, -1);
+        level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, SoundSource.PLAYERS, 0.55F, 1.6F);
+        emit(level, BLOOD_DUST, pos.x, pos.y + 0.95D, pos.z, 20, 0.35D, 0.65D, 0.35D, 0.0D);
     }
 
-    private static float dealDamage(ServerLevel level, ServerPlayer player, Vec3 center, double rH, double rV, float dmg, double kbH, double kbV, boolean lifesteal, boolean impactFx) {
-        AABB box = new AABB(center.x - rH, center.y - rV, center.z - rH, center.x + rH, center.y + rV, center.z + rH);
+    private static float dealDamage(ServerLevel level, ServerPlayer player, Vec3 center, double rH, double rV,
+                                    float dmg, double kbH, double kbV, float lifestealPct, boolean impactFx) {
+        AABB box = new AABB(center.x - rH, center.y - rV, center.z - rH,
+                center.x + rH, center.y + rV, center.z + rH);
         float total = 0.0F;
-        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box, e -> e != player && e.isAlive())) {
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != player && e.isAlive() && !e.getTags().contains("epicfight_vfx_anchor"))) {
             if (target.hurt(player.damageSources().playerAttack(player), dmg)) {
                 total += dmg;
+                siphonTrail(level, target, player);
                 if (impactFx) {
                     spawnBloodImpactBurst(level, target.position(), player.getYRot());
                 } else {
-                    emit(level, BLOOD_DUST, target.getX(), target.getY() + 0.9D, target.getZ(), 24, 0.3D, 0.7D, 0.3D, 0.0D);
+                    emit(level, BLOOD_DUST, target.getX(), target.getY() + 0.9D, target.getZ(), 14, 0.3D, 0.6D, 0.3D, 0.0D);
                 }
                 if (kbH != 0.0D || kbV != 0.0D) {
                     Vec3 dir = target.position().subtract(player.position());
                     Vec3 flat = new Vec3(dir.x, 0.0D, dir.z);
                     Vec3 n = flat.lengthSqr() > 1.0E-4D ? flat.normalize() : flatLook(player);
-                    target.push(n.x * kbH, kbV, n.z * kbH);
+                    target.setDeltaMovement(n.x * kbH, kbV, n.z * kbH);
                     target.hurtMarked = true;
                 }
             }
         }
-        if (lifesteal && total > 0.0F) {
-            player.heal(Math.min(10.0F, total * 0.25F));
+        if (lifestealPct > 0.0F && total > 0.0F) {
+            float heal = Math.min(player.getMaxHealth() * 0.35F, total * lifestealPct);
+            player.heal(heal);
+            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.45F, 1.35F);
         }
         return total;
     }
 
-    // ==================== 7 BLOODMOON VAMPIRE SKILLS (EXACT FLIPBOOKS & PARTICLES) ====================
+    // ==================== 7 BLOODMOON VAMPIRE SKILLS ====================
 
-    /** 1. Bloodbending (Common): Exact triple crimson helix (r=0.6, rising 0..45t, falling 45..90t) + floating Bloodborne weapon */
+    /** 1. Bloodbending (Common): Blood-ritual kneel -> pulsing 4-tick crimson siphon aura around caster. */
     public static void castBloodbending(ServerPlayer player, ServerLevel level) {
+        long token = SkillPhaseAnimator.begin(player);
+        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_KNEEL, 0.10F);
+
         Stance st = getStance(player);
         String weaponModel = switch (st) {
             case BLADES -> "vfx_bloodborne_dagger.bbmodel";
@@ -210,253 +272,312 @@ public final class BloodmoonVampireVfxManager {
             case SCYTHE -> "vfx_bloodborne_scythe.bbmodel";
         };
         double oy = switch (st) {
-            case BLADES -> bloodborneBladeOffset(player);
-            case NEEDLES -> 3.0D;
-            case GRIMOIRE -> 4.0D;
-            case SCYTHE -> 1.8D;
+            case BLADES -> 1.35D;
+            case NEEDLES -> 1.60D;
+            case GRIMOIRE -> 1.65D;
+            case SCYTHE -> 1.45D;
         };
         float stanceScale = (st == Stance.SCYTHE) ? 0.45F : 1.0F;
-        sendBbVfx(level, weaponModel, "spawn", player.position(), oy, player.getYRot(), stanceScale, 0.5F, 1.0F, player.getId());
-        schedule(10, () -> {
+        String wKey = "bv_weapon:" + player.getUUID();
+        sendBbVfx(level, weaponModel, "spawn", player.position(), oy, player.getYRot(), stanceScale, 0.45F, 1.0F, player.getId(), false, wKey);
+        schedule(9, () -> {
             if (player.isAlive()) {
-                sendBbVfx(level, weaponModel, "idle", player.position(), oy, player.getYRot(), stanceScale, 4.0F, 1.0F, player.getId());
+                sendBbVfx(level, weaponModel, "idle", player.position(), oy, player.getYRot(), stanceScale, 3.0F, 1.0F, player.getId(), true, wKey);
             }
         });
-        for (int t = 0; t < 90; t += 1) {
+
+        // Clean triple crimson helix (every 2t across 60t = compact packets!)
+        for (int t = 0; t < 60; t += 2) {
             final int tick = t;
             schedule(t, () -> {
                 if (!player.isAlive()) return;
-                double yOff = (tick <= 45) ? (0.2D + tick * 0.03D) : (0.2D + (90 - tick) * 0.03D);
+                double yOff = (tick <= 30) ? (0.2D + tick * 0.05D) : (0.2D + (60 - tick) * 0.05D);
+                double r = 1.15D;
                 for (int strand = 0; strand < 3; strand++) {
-                    double angle = (tick * (Math.PI * 2.0D / 45.0D)) + strand * (Math.PI * 2.0D / 3.0D);
+                    double angle = (tick * (Math.PI * 2.0D / 30.0D)) + strand * (Math.PI * 2.0D / 3.0D);
                     emit(level, BLOOD_DUST,
-                            player.getX() + Math.cos(angle) * 0.6D,
+                            player.getX() + Math.cos(angle) * r,
                             SkillGrounding.playerFloor(level, player).y + yOff,
-                            player.getZ() + Math.sin(angle) * 0.6D,
-                            2, 0.02D, 0.02D, 0.02D, 0.0D);
+                            player.getZ() + Math.sin(angle) * r,
+                            2, 0.04D, 0.04D, 0.04D, 0.0D);
                 }
+            });
+        }
+
+        // 4 Blood Siphon pulses (t=0, 15, 30, 45) draining enemies in r=3.8!
+        for (int t = 0; t <= 45; t += 15) {
+            schedule(t, () -> {
+                if (!player.isAlive()) return;
+                Vec3 c = SkillGrounding.playerFloor(level, player);
+                spawnRing(level, c.add(0.0D, 0.15D, 0.0D), 3.6D, 16, 2, BLOOD_RING);
+                dealDamage(level, player, c.add(0.0D, 1.0D, 0.0D), 3.8D, 2.5D,
+                        ActiveSkillDamage.spell(player, 0.35D), -0.18D, 0.06D, 0.45F, false);
             });
         }
         shake(level, player.position(), 10.0D, 0.35F, 0.14F);
+        schedule(18, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
     }
 
-    /** 2. Bloodborne Blades (Rare): Exact dual diagonal 8-frame flipbook slashes + thrust */
+    /** 2. Bloodborne Blades (Rare): Chest-high dual diagonal crimson slashes (35% lifesteal). */
     public static void castBlades(ServerPlayer player, ServerLevel level) {
         PLAYER_STANCE.put(player.getUUID(), Stance.BLADES);
+        long token = SkillPhaseAnimator.begin(player);
+        SkillPhaseAnimator.playPhase(player, token, Animations.DAGGER_DUAL_DASH, 0.05F);
         float yaw = player.getYRot();
-        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.5F, 0.5F);
-        sendBbVfx(level, "vfx_bloodborne_dagger.bbmodel", "skill1", player.position(), bloodborneBladeOffset(player), yaw, 1.0F, 0.8F, 1.0F, player.getId());
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.6F, 0.55F);
+        sendBbVfx(level, "vfx_bloodborne_dagger.bbmodel", "skill1", player.position(), 1.35D, yaw, 1.05F, 0.90F, 1.0F, player.getId());
 
         schedule(5, () -> {
-            if (!player.isAlive()) return;
-            Vec3 p = forwardPos(player, 0.2D, 0.3D, 0.0D);
+            if (!SkillPhaseAnimator.isActive(player, token)) return;
+            // Raised from ankle-height 0.3D -> chest-height 1.15D!
+            Vec3 p = forwardPos(player, 0.4D, 1.15D);
             float y = player.getYRot();
-            sendFlipbook(level, "vfx_bloodmoon_slash", 8, "left-right-diag", p, 0.0D, y, 1.0F, 2, -1);
-            sendFlipbook(level, "vfx_bloodmoon_slash", 8, "right-left-diag", p, 0.0D, y, 1.0F, 2, -1);
-            level.playSound(null, p.x, p.y, p.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 0.7F);
-            level.playSound(null, p.x, p.y, p.z, SoundEvents.WITHER_SHOOT, SoundSource.PLAYERS, 0.6F, 1.4F);
-            level.playSound(null, p.x, p.y, p.z, SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 0.8F, 1.4F);
+            sendFlipbook(level, "vfx_bloodmoon_slash", 8, "left-right-diag", p, 0.0D, y, 1.05F, 2, -1);
+            sendFlipbook(level, "vfx_bloodmoon_slash", 8, "right-left-diag", p, 0.0D, y, 1.05F, 2, -1);
+            level.playSound(null, p.x, p.y, p.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.85F, 0.72F);
+            level.playSound(null, p.x, p.y, p.z, SoundEvents.WITHER_SHOOT, SoundSource.PLAYERS, 0.65F, 1.4F);
             shake(level, p, 14.0D, 0.80F, 0.16F);
-            dealDamage(level, player, forwardPos(player, 1.6D, 1.0D, 0.0D), 2.5D, 2.0D, ActiveSkillDamage.hybrid(player, 0.85D, 0.40D), 0.30D, 0.10D, true, true);
+            dealDamage(level, player, forwardPos(player, 1.7D, 1.1D), 2.8D, 2.2D,
+                    ActiveSkillDamage.hybrid(player, 0.90D, 0.42D), 0.30D, 0.10D, 0.35F, true);
         });
+        schedule(18, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
     }
 
-    /** 3. Bloodborne Needles (Rare): Straight, tight crimson needle barrage with bright blood trails */
+    /** 3. Bloodborne Needles (Rare): Smooth flying needle volley (30% lifesteal + stick in enemies). */
     public static void castNeedles(ServerPlayer player, ServerLevel level) {
         PLAYER_STANCE.put(player.getUUID(), Stance.NEEDLES);
+        long token = SkillPhaseAnimator.begin(player);
+        SkillPhaseAnimator.playPhase(player, token, Animations.DAGGER_AUTO1, 0.05F);
         Vec3 fwd = flatLook(player);
+        Vec3 right = new Vec3(-fwd.z, 0.0D, fwd.x);
         float yaw = player.getYRot();
         Vec3 origin = SkillGrounding.playerFloor(level, player);
-        sendBbVfx(level, "vfx_bloodborne_needle.bbmodel", "spawn", origin, 2.5D, yaw, 1.15F, 0.65F, 1.0F, player.getId());
-        for (int i = 1; i <= 5; i++) {
-            final int idx = i;
-            schedule(i * 2, () -> {
-                if (!player.isAlive()) return;
-                // Shoot straight forward along the player's facing direction (no crooked drift)
-                Vec3 p = origin.add(fwd.scale(idx * 2.1D));
-                level.playSound(null, p.x, p.y, p.z, SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.75F, 1.35F);
-                sendBbVfx(level, "vfx_bloodborne_needle.bbmodel", "shooting", p, 1.35D, yaw, 1.35F, 0.55F, 1.0F, -1);
-                // Clean straight crimson trail behind the flying needle
-                for (int tr = 0; tr <= 6; tr++) {
-                    double frac = tr / 6.0D;
-                    Vec3 tp = origin.add(fwd.scale(idx * 2.1D * frac));
-                    emit(level, BLOOD_DUST, tp.x, tp.y + 1.35D, tp.z, 2, 0.03D, 0.03D, 0.03D, 0.005D);
-                }
-                emit(level, ParticleTypes.CRIT, p.x, p.y + 1.35D, p.z, 5, 0.15D, 0.15D, 0.15D, 0.03D);
+        sendBbVfx(level, "vfx_bloodborne_needle.bbmodel", "spawn", origin, 1.65D, yaw, 1.1F, 0.60F, 1.0F, player.getId());
 
-                AABB box = new AABB(p.x - 2.0D, p.y - 1.0D, p.z - 2.0D, p.x + 2.0D, p.y + 3.0D, p.z + 2.0D);
-                for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class, box, e -> e != player && e.isAlive())) {
-                    float nDmg = ActiveSkillDamage.spell(player, 0.65D);
-                    t.hurt(player.damageSources().playerAttack(player), nDmg);
-                    player.heal(Math.min(6.0F, nDmg * 0.25F));
-                    spawnBloodImpactBurst(level, t.position(), yaw);
-                    // Use consistent straight 'stuck1' pose aligned to shot yaw so needles don't cross crookedly
-                    sendBbVfx(level, "vfx_bloodborne_needle.bbmodel", "stuck1", t.position(), 1.35D, yaw, 1.05F, 3.0F, 1.0F, t.getId());
+        // 5 needles fanning slightly out in a smooth advancing flight (no teleporting gaps!)
+        double[] latOffsets = { -0.55D, -0.25D, 0.0D, 0.25D, 0.55D };
+        for (int n = 0; n < latOffsets.length; n++) {
+            final double lat = latOffsets[n];
+            final int launchAt = 2 + n * 2;
+            schedule(launchAt, () -> {
+                if (!player.isAlive()) return;
+                if (launchAt == 6) {
+                    SkillPhaseAnimator.playPhase(player, token, Animations.DAGGER_AUTO1, 0.04F);
                 }
-                shake(level, p, 12.0D, 0.35F, 0.08F);
+                level.playSound(null, origin.x, origin.y + 1.3D, origin.z, SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 0.55F, 1.45F);
+                Set<UUID> hitOnce = new HashSet<>();
+                for (int step = 1; step <= 8; step++) {
+                    final int s = step;
+                    schedule(step, () -> {
+                        if (!player.isAlive()) return;
+                        Vec3 p = origin.add(fwd.scale(s * 1.45D)).add(right.scale(lat * (1.0D + s * 0.06D)));
+                        sendBbVfx(level, "vfx_bloodborne_needle.bbmodel", "shooting",
+                                p, 1.25D, yaw, 1.25F, 0.14F, 1.0F, -1, false, "");
+                        emit(level, BLOOD_DUST, p.x, p.y + 1.25D, p.z, 2, 0.04D, 0.04D, 0.04D, 0.0D);
+
+                        AABB box = new AABB(p.x - 1.2D, p.y - 0.5D, p.z - 1.2D, p.x + 1.2D, p.y + 2.4D, p.z + 1.2D);
+                        for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class, box,
+                                e -> e != player && e.isAlive() && !hitOnce.contains(e.getUUID())
+                                        && !e.getTags().contains("epicfight_vfx_anchor"))) {
+                            hitOnce.add(t.getUUID());
+                            float nDmg = ActiveSkillDamage.spell(player, 0.65D);
+                            if (t.hurt(player.damageSources().playerAttack(player), nDmg)) {
+                                siphonTrail(level, t, player);
+                                player.heal(Math.min(player.getMaxHealth() * 0.25F, nDmg * 0.30F));
+                                spawnBloodImpactBurst(level, t.position(), yaw);
+                                sendBbVfx(level, "vfx_bloodborne_needle.bbmodel", "stuck1",
+                                        t.position(), 1.25D, yaw, 1.0F, 3.0F, 1.0F, t.getId());
+                            }
+                        }
+                    });
+                }
             });
         }
+        schedule(22, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
     }
 
-    /** 4. Bloodborne Grimoire (Epic): Blood spikes S -> M -> B + 5-frame rupture + 10-step expanding crimson ring */
+    /** 4. Bloodborne Grimoire (Epic): Spellbook hold pose -> S/M/B blood spikes + rupture + 35% lifesteal. */
     public static void castGrimoire(ServerPlayer player, ServerLevel level) {
         PLAYER_STANCE.put(player.getUUID(), Stance.GRIMOIRE);
+        long token = SkillPhaseAnimator.begin(player);
+        // Proper spellbook casting pose instead of STEEL_WHIRLWIND!
+        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_MAP_TWOHAND, 0.10F);
+
         Vec3 fwd = flatLook(player);
         float yaw = player.getYRot();
         Vec3 origin = SkillGrounding.playerFloor(level, player);
-        sendBbVfx(level, "vfx_bloodborne_grimoire.bbmodel", "skill", origin, 4.0D, yaw, 1.0F, 1.5F, 1.0F, player.getId());
+        sendBbVfx(level, "vfx_bloodborne_grimoire.bbmodel", "skill", origin, 1.65D, yaw, 1.05F, 1.35F, 1.0F, player.getId());
 
         schedule(4, () -> {
             Vec3 p = origin.add(fwd.scale(2.5D));
             level.playSound(null, p.x, p.y, p.z, SoundEvents.SILVERFISH_HURT, SoundSource.PLAYERS, 0.8F, 0.5F);
             sendBbVfx(level, "vfx_blood_spike_s.bbmodel", "skill", p, 0.0D, yaw, 1.0F, 1.0F, 1.0F, -1);
             shake(level, p, 16.0D, 0.80F, 0.18F);
-            dealDamage(level, player, p.add(0, 1, 0), 2.4D, 2.5D, ActiveSkillDamage.spell(player, 0.95D), 0.15D, 0.35D, true, true);
+            dealDamage(level, player, p.add(0.0D, 1.0D, 0.0D), 2.4D, 2.5D,
+                    ActiveSkillDamage.spell(player, 0.95D), 0.15D, 0.35D, 0.35F, true);
         });
         schedule(10, () -> {
             Vec3 p = origin.add(fwd.scale(4.6D));
             level.playSound(null, p.x, p.y, p.z, SoundEvents.SILVERFISH_HURT, SoundSource.PLAYERS, 0.8F, 0.5F);
             sendBbVfx(level, "vfx_blood_spike_m.bbmodel", "skill", p, 0.0D, yaw, 1.0F, 1.1F, 1.0F, -1);
             shake(level, p, 20.0D, 1.25F, 0.22F);
-            dealDamage(level, player, p.add(0, 1, 0), 3.0D, 3.0D, ActiveSkillDamage.spell(player, 1.25D), 0.18D, 0.50D, true, true);
+            dealDamage(level, player, p.add(0.0D, 1.0D, 0.0D), 3.0D, 3.0D,
+                    ActiveSkillDamage.spell(player, 1.25D), 0.18D, 0.50D, 0.35F, true);
         });
         schedule(16, () -> {
             Vec3 p = origin.add(fwd.scale(6.8D));
             level.playSound(null, p.x, p.y, p.z, SoundEvents.WARDEN_DIG, SoundSource.PLAYERS, 0.8F, 2.0F);
-            level.playSound(null, p.x, p.y, p.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.2F, 0.7F);
+            level.playSound(null, p.x, p.y, p.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.1F, 0.7F);
             sendBbVfx(level, "vfx_blood_spike_b.bbmodel", "skill", p, 0.0D, yaw, 1.0F, 1.3F, 1.0F, -1);
-            sendFlipbook(level, "vfx_blood_rupture", 5, "skill", p, 0.0D, yaw, 1.0F, 12, 3.10F, -1);
+            sendFlipbook(level, "vfx_blood_rupture", 5, "skill", p, 0.0D, yaw, 1.0F, 12, 2.96F, -1, "");
             spawnBloodRingExpand(level, p);
-            fracture(level, player, p, 3.8D);
             shake(level, p, 26.0D, 1.85F, 0.32F);
-            dealDamage(level, player, p.add(0, 1.2D, 0), 4.2D, 3.5D, ActiveSkillDamage.spell(player, 1.75D), 0.25D, 0.65D, true, true);
+            dealDamage(level, player, p.add(0.0D, 1.2D, 0.0D), 4.2D, 3.5D,
+                    ActiveSkillDamage.spell(player, 1.75D), 0.25D, 0.65D, 0.35F, true);
         });
+        schedule(26, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
     }
 
-    /** 5. Bloodborne Scythe (Epic): 1:1 changepart spin (0..10t) -> idle scythe (10..38t) + twin horizontal 8-frame slashes */
+    /** 5. Bloodborne Scythe (Epic): Clean single centered spinning scythe + bigslash1 (40% lifesteal). */
     public static void castScythe(ServerPlayer player, ServerLevel level) {
         PLAYER_STANCE.put(player.getUUID(), Stance.SCYTHE);
+        long token = SkillPhaseAnimator.begin(player);
+        SkillPhaseAnimator.playPhase(player, token, Animations.SWEEPING_EDGE, 0.05F);
         float yaw = player.getYRot();
         Vec3 c = SkillGrounding.playerFloor(level, player);
         Vec3 fwd = flatLook(player);
-        // Gentle forward dash matching YAML lunge{velocity=0.28}
-        player.setDeltaMovement(fwd.x * 0.42D, 0.05D, fwd.z * 0.42D);
+        player.setDeltaMovement(fwd.x * 0.45D, 0.05D, fwd.z * 0.45D);
         player.hurtMarked = true;
+
+        String spinKey = "bv_scythe:" + player.getUUID();
         level.playSound(null, c.x, c.y, c.z, SoundEvents.ENDER_DRAGON_FLAP, SoundSource.PLAYERS, 0.8F, 0.9F);
         level.playSound(null, c.x, c.y, c.z, SoundEvents.WITHER_AMBIENT, SoundSource.PLAYERS, 0.45F, 1.6F);
-        // Phase 1 (0..10t): Spinning scythe ONLY (exact changepart — never overlap both models!)
-        // Scaled down from embedded bone scale=3.0 (13.3 blocks) to crisp ~6-block radius matching r=5 hitbox
-        sendBbVfx(level, "vfx_bloodborne_scythe_spin.bbmodel", "skill1", c, 1.1D, yaw, 0.52F, 0.55F, 1.0F, player.getId());
-        // Phase 2 (10t): Swap cleanly back to the resting Bloodborne Scythe floating beside the player
-        schedule(10, () -> {
-            if (!player.isAlive()) return;
-            sendBbVfx(level, "vfx_bloodborne_scythe.bbmodel", "idle", player.position(), 1.8D, player.getYRot(), 0.45F, 1.4F, 1.0F, player.getId());
+        sendBbVfx(level, "vfx_bloodborne_scythe_spin.bbmodel", "skill1",
+                c, 1.15D, yaw, 0.58F, 0.65F, 1.0F, player.getId(), false, spinKey);
+
+        // Single centered sweeping crimson slash at exact SWEEPING_EDGE contact (+4t)!
+        schedule(4, () -> {
+            if (!SkillPhaseAnimator.isActive(player, token)) return;
+            Vec3 slashPos = forwardPos(player, 0.6D, 1.10D);
+            sendFlipbook(level, "vfx_bloodmoon_slash", 8, "bigslash1", slashPos, 0.0D, player.getYRot(), 1.15F, 2, -1);
+            spawnRing(level, forwardPos(player, 0.4D, 0.2D), 3.6D, 16, 3, BLOOD_RING);
+            level.playSound(null, slashPos.x, slashPos.y, slashPos.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.9F, 0.68F);
+            level.playSound(null, slashPos.x, slashPos.y, slashPos.z, SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 0.8F, 1.35F);
+            shake(level, slashPos, 24.0D, 1.65F, 0.28F);
+            dealDamage(level, player, forwardPos(player, 2.0D, 1.1D), 4.5D, 2.5D,
+                    ActiveSkillDamage.hybrid(player, 1.25D, 0.65D), 0.60D, 0.24D, 0.40F, true);
         });
 
-        schedule(5, () -> {
-            if (!player.isAlive()) return;
-            float y = player.getYRot();
-            Vec3 pLeft = forwardPos(player, -0.2D, 0.9D, -2.2D);
-            Vec3 pRight = forwardPos(player, -0.2D, 0.9D, 2.2D);
-            sendFlipbook(level, "vfx_bloodmoon_slash", 8, "left-right-horiz", pLeft, 0.0D, y, 1.0F, 2, -1);
-            sendFlipbook(level, "vfx_bloodmoon_slash", 8, "right-left-horiz", pRight, 0.0D, y, 1.0F, 2, -1);
-            level.playSound(null, c.x, c.y, c.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 0.7F);
-            level.playSound(null, c.x, c.y, c.z, SoundEvents.WITHER_SHOOT, SoundSource.PLAYERS, 0.6F, 1.4F);
-            level.playSound(null, c.x, c.y, c.z, SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 0.8F, 1.4F);
-            fracture(level, player, forwardPos(player, 2.0D, 0.0D, 0.0D), 3.4D);
-            shake(level, c, 24.0D, 1.65F, 0.28F);
-            dealDamage(level, player, forwardPos(player, 2.0D, 1.0D, 0.0D), 4.4D, 2.5D, ActiveSkillDamage.hybrid(player, 1.15D, 0.60D), 0.65D, 0.22D, true, true);
+        // Swap smoothly to resting scythe after spin finishes (no overlap!)
+        schedule(13, () -> {
+            stopBbVfx(level, spinKey, player.position());
+            if (player.isAlive()) {
+                sendBbVfx(level, "vfx_bloodborne_scythe.bbmodel", "idle",
+                        player.position(), 1.45D, player.getYRot(), 0.45F, 1.5F, 1.0F, player.getId(), true, spinKey);
+            }
         });
+        schedule(22, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
     }
 
-    /** 6. Bloodmoon Combo (Legendary): Exact 3-stage flipbook combo (DIAG1+2 -> THRUST 1..7 -> backstep+bigslash+dash) */
+    /** 6. Bloodmoon Combo (Legendary): Synced 3-stage combo (RUSHING_TEMPO1 -> GRASPING_SPIRAL_FIRST -> THE_GUILLOTINE). */
     public static void castBloodmoonCombo(ServerPlayer player, ServerLevel level) {
-        // Stage 1: DIAG1 + DIAG2 (8-frame flipbook)
-        Vec3 p1 = forwardPos(player, 0.2D, 0.3D, 0.0D);
-        float y1 = player.getYRot();
-        sendFlipbook(level, "vfx_bloodmoon_slash", 8, "left-right-diag", p1, 0.0D, y1, 1.0F, 2, -1);
-        sendFlipbook(level, "vfx_bloodmoon_slash", 8, "right-left-diag", p1, 0.0D, y1, 1.0F, 2, -1);
-        level.playSound(null, p1.x, p1.y, p1.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 0.7F);
-        level.playSound(null, p1.x, p1.y, p1.z, SoundEvents.WITHER_SHOOT, SoundSource.PLAYERS, 0.6F, 1.4F);
-        shake(level, p1, 14.0D, 0.65F, 0.14F);
-        dealDamage(level, player, forwardPos(player, 1.8D, 1.0D, 0.0D), 3.0D, 2.0D, ActiveSkillDamage.hybrid(player, 0.65D, 0.30D), 0.25D, 0.08D, true, true);
+        long token = SkillPhaseAnimator.begin(player);
 
-        // Stage 2 (10t): THRUST 1..7 (f=2, y=1)
-        schedule(10, () -> {
-            if (!player.isAlive()) return;
-            Vec3 p2 = forwardPos(player, 2.0D, 1.0D, 0.0D);
-            float y2 = player.getYRot();
-            sendFlipbook(level, "vfx_bloodmoon_thrust", 7, "skill", p2, 0.0D, y2, 1.0F, 2, -1);
-            level.playSound(null, p2.x, p2.y, p2.z, SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.8F, 1.0F);
-            level.playSound(null, p2.x, p2.y, p2.z, SoundEvents.IRON_GOLEM_HURT, SoundSource.PLAYERS, 0.7F, 1.4F);
-            shake(level, p2, 16.0D, 0.90F, 0.16F);
-            dealDamage(level, player, p2, 3.0D, 2.0D, ActiveSkillDamage.hybrid(player, 0.85D, 0.35D), 0.45D, 0.12D, true, true);
+        // Stage 1 (t=0): RUSHING_TEMPO1 -> chest-height cross slash at +3t
+        SkillPhaseAnimator.playPhase(player, token, Animations.RUSHING_TEMPO1, 0.05F);
+        schedule(3, () -> {
+            if (!SkillPhaseAnimator.isActive(player, token)) return;
+            Vec3 p1 = forwardPos(player, 0.5D, 1.12D);
+            float y1 = player.getYRot();
+            sendFlipbook(level, "vfx_bloodmoon_slash", 8, "left-right-diag", p1, 0.0D, y1, 1.08F, 2, -1);
+            sendFlipbook(level, "vfx_bloodmoon_slash", 8, "right-left-diag", p1, 0.0D, y1, 1.08F, 2, -1);
+            level.playSound(null, p1.x, p1.y, p1.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.85F, 0.72F);
+            level.playSound(null, p1.x, p1.y, p1.z, SoundEvents.WITHER_SHOOT, SoundSource.PLAYERS, 0.65F, 1.4F);
+            shake(level, p1, 14.0D, 0.70F, 0.14F);
+            dealDamage(level, player, forwardPos(player, 1.8D, 1.1D), 3.2D, 2.2D,
+                    ActiveSkillDamage.hybrid(player, 0.75D, 0.35D), 0.25D, 0.08D, 0.40F, true);
         });
 
-        // Stage 3 (20t): Backstep + dash + bigslash2 (8-frame) + rupture
-        schedule(20, () -> {
-            if (!player.isAlive()) return;
-            Vec3 f3 = flatLook(player);
-            Vec3 p3 = forwardPos(player, 2.0D, 0.4D, 0.0D);
-            player.setDeltaMovement(-f3.x * 0.60D, 0.08D, -f3.z * 0.60D);
-            player.hurtMarked = true;
-            level.playSound(null, p3.x, p3.y, p3.z, SoundEvents.ENDER_DRAGON_FLAP, SoundSource.PLAYERS, 0.85F, 1.2F);
-        });
-
-        // Stage 3 continuation: forward lunge -> thrust -> twin horizontal slash.
-        schedule(28, () -> {
-            if (!player.isAlive()) return;
+        // Stage 2 (t=12): GRASPING_SPIRAL_FIRST -> forward lunge + crimson thrust at +6t (t=18)
+        schedule(12, () -> {
+            if (!SkillPhaseAnimator.isActive(player, token)) return;
+            SkillPhaseAnimator.playPhase(player, token, Animations.GRASPING_SPIRAL_FIRST, 0.05F);
             Vec3 fwd = flatLook(player);
-            player.setDeltaMovement(fwd.x * 0.60D, -0.05D, fwd.z * 0.60D);
+            player.setDeltaMovement(fwd.x * 0.72D, -0.04D, fwd.z * 0.72D);
+            player.hurtMarked = true;
+            schedule(6, () -> {
+                if (!SkillPhaseAnimator.isActive(player, token)) return;
+                Vec3 p2 = forwardPos(player, 2.0D, 1.12D);
+                sendFlipbook(level, "vfx_bloodmoon_thrust", 7, "skill", p2, 0.0D, player.getYRot(), 1.18F, 2, -1);
+                level.playSound(null, p2.x, p2.y, p2.z, SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.85F, 1.0F);
+                shake(level, p2, 16.0D, 0.95F, 0.16F);
+                dealDamage(level, player, p2, 3.2D, 2.2D,
+                        ActiveSkillDamage.hybrid(player, 0.95D, 0.42D), 0.48D, 0.12D, 0.40F, true);
+            });
+        });
+
+        // Stage 3 (t=26): THE_GUILLOTINE -> exact contact +14t (t=40) with centered bigslash2 + blood rupture!
+        schedule(26, () -> {
+            if (!SkillPhaseAnimator.isActive(player, token)) return;
+            SkillPhaseAnimator.playPhase(player, token, Animations.THE_GUILLOTINE, 0.06F);
+            Vec3 fwd = flatLook(player);
+            player.setDeltaMovement(fwd.x * 0.35D, 0.28D, fwd.z * 0.35D);
             player.hurtMarked = true;
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.PLAYERS, 0.85F, 1.1F);
+
+            schedule(14, () -> {
+                if (!SkillPhaseAnimator.isActive(player, token)) return;
+                float yaw = player.getYRot();
+                Vec3 slam = forwardPos(player, 2.0D, 0.0D);
+                sendFlipbook(level, "vfx_bloodmoon_slash", 8, "bigslash2", slam.add(0.0D, 1.15D, 0.0D), 0.0D, yaw, 1.35F, 2, -1);
+                sendFlipbook(level, "vfx_blood_rupture", 5, "skill", slam, 0.0D, yaw, 1.05F, 12, 2.96F, -1, "");
+                spawnBloodRingExpand(level, slam);
+                level.playSound(null, slam.x, slam.y, slam.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.1F, 0.72F);
+                shake(level, slam, 24.0D, 1.85F, 0.32F);
+                dealDamage(level, player, slam.add(0.0D, 1.1D, 0.0D), 4.6D, 2.6D,
+                        ActiveSkillDamage.hybrid(player, 1.35D, 0.70D), 0.65D, 0.30D, 0.40F, true);
+            });
         });
-        schedule(31, () -> {
-            if (!player.isAlive()) return;
-            Vec3 thrust = forwardPos(player, 2.0D, 1.0D, 0.0D);
-            sendFlipbook(level, "vfx_bloodmoon_thrust", 7, "skill", thrust, 0.0D, player.getYRot(), 1.0F, 2, -1);
-            level.playSound(null, thrust.x, thrust.y, thrust.z, SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.8F, 1.0F);
-            dealDamage(level, player, thrust, 3.0D, 2.0D, ActiveSkillDamage.hybrid(player, 0.85D, 0.35D), 0.45D, 0.12D, true, true);
-        });
-        schedule(36, () -> {
-            if (!player.isAlive()) return;
-            float yaw = player.getYRot();
-            Vec3 left = forwardPos(player, -0.2D, 0.9D, -2.2D);
-            Vec3 right = forwardPos(player, -0.2D, 0.9D, 2.2D);
-            sendFlipbook(level, "vfx_bloodmoon_slash", 8, "left-right-horiz", left, 0.0D, yaw, 1.0F, 2, -1);
-            sendFlipbook(level, "vfx_bloodmoon_slash", 8, "right-left-horiz", right, 0.0D, yaw, 1.0F, 2, -1);
-            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 0.7F);
-            dealDamage(level, player, forwardPos(player, 2.0D, 1.0D, 0.0D), 4.4D, 2.5D, ActiveSkillDamage.hybrid(player, 1.15D, 0.60D), 0.65D, 0.22D, true, true);
-        });
+
+        schedule(50, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
     }
 
-    /** 7. Vampiric Surge (Legendary): Transform + meteor + bats + 5-frame rupture + expanding blood ring + lifesteal nova */
+    /** 7. Vampiric Surge (Legendary): Blood Moon ritual (BIPED_KNEEL -> THE_GUILLOTINE) + 50% lifesteal nova. */
     public static void castVampiricSurge(ServerPlayer player, ServerLevel level) {
+        long token = SkillPhaseAnimator.begin(player);
+        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_KNEEL, 0.10F);
+
         Vec3 c = SkillGrounding.playerFloor(level, player);
         float yaw = player.getYRot();
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 1, false, false));
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 100, 0, false, false));
         level.playSound(null, c.x, c.y, c.z, SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.85F, 0.95F);
         sendBbVfx(level, "vfx_blood_transform.bbmodel", "transform", c, 0.0D, yaw, 1.0F, 1.5F, 1.0F, player.getId());
-        sendBbVfx(level, "vfx_blood_meteor.bbmodel", "spawn", c.add(0, 4.5D, 0), 0.0D, yaw, 1.0F, 1.2F, 1.0F, -1);
+        sendBbVfx(level, "vfx_blood_meteor.bbmodel", "spawn", c.add(0.0D, 4.5D, 0.0D), 0.0D, yaw, 1.0F, 1.2F, 1.0F, -1);
         for (int b = 0; b < 4; b++) {
             double ang = b * Math.PI * 0.5D;
             Vec3 bp = c.add(Math.cos(ang) * 2.2D, 1.5D, Math.sin(ang) * 2.2D);
             sendBbVfx(level, "vfx_blood_bat.bbmodel", "loop", bp, 0.0D, (float) Math.toDegrees(ang), 1.0F, 2.8F, 1.1F, -1);
         }
-        schedule(14, () -> {
-            if (!player.isAlive()) return;
-            Vec3 ic = SkillGrounding.playerFloor(level, player);
-            level.playSound(null, ic.x, ic.y, ic.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.5F, 0.7F);
-            spawnBloodRingExpand(level, ic);
-            emit(level, BLOOD_DUST, ic.x, ic.y + 0.9D, ic.z, 60, 1.2D, 0.8D, 1.2D, 0.0D);
-            sendFlipbook(level, "vfx_blood_rupture", 5, "skill", ic, 0.0D, yaw, 1.2F, 12, 3.10F, -1);
-            sendBbVfx(level, "vfx_blood_spike_b.bbmodel", "skill", ic.add(2.5D, 0, 0), 0.0D, 0.0F, 1.0F, 1.2F, 1.0F, -1);
-            sendBbVfx(level, "vfx_blood_spike_b.bbmodel", "skill", ic.add(-2.5D, 0, 0), 0.0D, 180.0F, 1.0F, 1.2F, 1.0F, -1);
-            fracture(level, player, ic, 5.2D);
-            shake(level, ic, 32.0D, 2.40F, 0.42F);
-            dealDamage(level, player, ic.add(0, 1.2D, 0), 6.0D, 3.5D, ActiveSkillDamage.spell(player, 2.25D), 0.85D, 0.40D, true, true);
+
+        schedule(10, () -> {
+            if (!SkillPhaseAnimator.isActive(player, token)) return;
+            SkillPhaseAnimator.playPhase(player, token, Animations.THE_GUILLOTINE, 0.06F);
         });
+        schedule(24, () -> {
+            if (!SkillPhaseAnimator.isActive(player, token)) return;
+            Vec3 ic = SkillGrounding.playerFloor(level, player);
+            level.playSound(null, ic.x, ic.y, ic.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.4F, 0.7F);
+            spawnBloodRingExpand(level, ic);
+            emit(level, BLOOD_DUST, ic.x, ic.y + 0.9D, ic.z, 36, 1.3D, 0.8D, 1.3D, 0.0D);
+            sendFlipbook(level, "vfx_blood_rupture", 5, "skill", ic, 0.0D, yaw, 1.2F, 12, 2.96F, -1, "");
+            sendBbVfx(level, "vfx_blood_spike_b.bbmodel", "skill", ic.add(2.5D, 0.0D, 0.0D), 0.0D, 0.0F, 1.0F, 1.2F, 1.0F, -1);
+            sendBbVfx(level, "vfx_blood_spike_b.bbmodel", "skill", ic.add(-2.5D, 0.0D, 0.0D), 0.0D, 180.0F, 1.0F, 1.2F, 1.0F, -1);
+            shake(level, ic, 32.0D, 2.40F, 0.42F);
+            dealDamage(level, player, ic.add(0.0D, 1.2D, 0.0D), 6.0D, 3.5D,
+                    ActiveSkillDamage.spell(player, 2.25D), 0.85D, 0.40D, 0.50F, true);
+        });
+        schedule(36, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
     }
 
     @SubscribeEvent

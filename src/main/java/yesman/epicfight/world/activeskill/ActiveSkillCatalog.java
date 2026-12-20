@@ -111,7 +111,7 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("ma_evasion", "Sidestep backward with wind aura to evade danger.");
         DESCRIPTIONS.put("ma_double_strike", "Unleash a quick 2-hit martial punch combo of fire and wind.");
         DESCRIPTIONS.put("ac_sacred_combo", "4-stage holy combo: twin mace swings, bash, and healing ground smash.");
-        DESCRIPTIONS.put("bv_bloodbending", "Summon crimson helices and draw out your active Bloodborne weapon.");
+        DESCRIPTIONS.put("bv_bloodbending", "Costs 5% HP. Kneel in a crimson siphon aura that drains nearby foes and heals you.");
         DESCRIPTIONS.put("aw_bulwark_instinct", "Brace yourself with a short defensive stance that grants Resistance III.");
 
         // ---- RARE (18) ----
@@ -131,8 +131,8 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("ma_uppercut", "Rising fiery uppercut that launches enemies upward.");
         DESCRIPTIONS.put("ac_divine_revelation", "Send a radiant golden wave forward that harms foes and heals allies.");
         DESCRIPTIONS.put("ac_orbs_of_benediction", "Scatter 5 glowing healing orbs across the battlefield for 8s.");
-        DESCRIPTIONS.put("bv_blades", "Stance shift: unleash dual diagonal crimson slashes with lifesteal.");
-        DESCRIPTIONS.put("bv_needles", "Stance shift: fire a rapid barrage of blood needles that stick in foes.");
+        DESCRIPTIONS.put("bv_blades", "Costs 8% HP. Dual chest-high diagonal crimson slashes with 35% lifesteal.");
+        DESCRIPTIONS.put("bv_needles", "Costs 8% HP. Fire a volley of flying blood needles that stick and siphon 30% HP.");
         DESCRIPTIONS.put("aw_berserkers_leap", "Sweep a rupture line, leap forward, and crash down with a heavy area slam.");
         DESCRIPTIONS.put("aw_bloodbound_barrier", "Raise a blood barrier that blocks up to five incoming hits and releases a pulse.");
         DESCRIPTIONS.put("aw_vicious_strike", "Charge a red spiritual blade, then send a long destructive rupture straight ahead.");
@@ -152,8 +152,8 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("ma_deadly_squash", "Colossal flaming slam crushing foes with heavy shockwaves.");
         DESCRIPTIONS.put("ac_cruciform_judgement", "Hurl a golden X-wave that detonates into a stunning holy blast.");
         DESCRIPTIONS.put("ac_bell_of_absolution", "Ring a sacred bell 3 times: heal, cleanse & slow, then golden shield.");
-        DESCRIPTIONS.put("bv_grimoire", "Stance shift: erupt S/M/B blood spikes and an expanding crimson ring.");
-        DESCRIPTIONS.put("bv_scythe", "Stance shift: spin a blood scythe into twin sweeping slashes with lifesteal.");
+        DESCRIPTIONS.put("bv_grimoire", "Costs 12% HP. Raise your grimoire to erupt S/M/B blood spikes with 35% lifesteal.");
+        DESCRIPTIONS.put("bv_scythe", "Costs 12% HP. Spin a blood scythe into a sweeping crimson reap with 40% lifesteal.");
         DESCRIPTIONS.put("aw_brutal_combo", "Unleash a single-press 5-hit weapon barrage ending in a guillotine ground slam.");
         DESCRIPTIONS.put("aw_relentless_whirlwind", "Spin relentlessly for 3 seconds surrounded by roaring rings of fire.");
 
@@ -165,8 +165,8 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("ma_multi_strike", "Vanish into a blazing barrage of rapid fire-and-wind punches.");
         DESCRIPTIONS.put("ac_sanctuary_beam", "Summon a giant pillar of light (7s) healing allies and slowing enemies.");
         DESCRIPTIONS.put("ac_divine_cathedral", "Summon a holy cross for 10s. Every 0.7s it radiates light, heals nearby allies, and grants Resistance.");
-        DESCRIPTIONS.put("bv_bloodmoon_combo", "3-stage blood combo: cross slash, heavy thrust, and backstep big slash.");
-        DESCRIPTIONS.put("bv_vampiric_surge", "Transform under a blood moon with bats, meteor, spikes, and lifesteal nova.");
+        DESCRIPTIONS.put("bv_bloodmoon_combo", "Costs 15% HP. 3-stage blood combo: cross slash, spiral thrust, and guillotine rupture (40% lifesteal).");
+        DESCRIPTIONS.put("bv_vampiric_surge", "Costs 18% HP. Blood Moon ritual with bats, meteor, spikes, and 50% lifesteal nova.");
         DESCRIPTIONS.put("aw_strike_of_fury", "Charge a spiritual sword, unleash four slashes, and finish with a devastating crater smash.");
     }
 
@@ -185,7 +185,7 @@ public final class ActiveSkillCatalog {
                 List.of(() -> Animations.FIST_AUTO1, () -> Animations.FIST_AUTO2));
         regChain("ac_sacred_combo", "Sacred Combo", Tier.COMMON, 16, 100,
                 List.of(() -> Animations.SWORD_AUTO1, () -> Animations.SWORD_AUTO2, () -> Animations.SWORD_AUTO3));
-        reg("bv_bloodbending", "Bloodbending", Tier.COMMON, 14, 100, () -> Animations.BIPED_STEP_FORWARD);
+        reg("bv_bloodbending", "Bloodbending", Tier.COMMON, 0, 100, () -> Animations.BIPED_KNEEL);
         reg("aw_bulwark_instinct", "Bulwark Instinct", Tier.COMMON, 12, 200, () -> Animations.BIPED_STEP_BACKWARD);
 
         // ==================== RARE (Tier 2 — 2 pts) ====================
@@ -205,8 +205,8 @@ public final class ActiveSkillCatalog {
         reg("ma_uppercut", "Uppercut", Tier.RARE, 22, 140, () -> Animations.FIST_AIR_SLASH);
         reg("ac_divine_revelation", "Divine Revelation", Tier.RARE, 22, 140, () -> Animations.SPEAR_ONEHAND_AUTO);
         reg("ac_orbs_of_benediction", "Orbs of Benediction", Tier.RARE, 24, 180, () -> Animations.BIPED_STEP_FORWARD);
-        reg("bv_blades", "Bloodborne Blades", Tier.RARE, 20, 110, () -> Animations.DAGGER_DUAL_DASH);
-        reg("bv_needles", "Bloodborne Needles", Tier.RARE, 22, 130, () -> Animations.SPEAR_ONEHAND_AUTO);
+        reg("bv_blades", "Bloodborne Blades", Tier.RARE, 0, 110, () -> Animations.DAGGER_DUAL_DASH);
+        reg("bv_needles", "Bloodborne Needles", Tier.RARE, 0, 130, () -> Animations.DAGGER_AUTO1);
         reg("aw_berserkers_leap", "Berserker's Leap", Tier.RARE, 22, 160, () -> Animations.GREATSWORD_DASH);
         reg("aw_bloodbound_barrier", "Bloodbound Barrier", Tier.RARE, 24, 220, () -> Animations.BIPED_HOLD_GREATSWORD);
         reg("aw_vicious_strike", "Vicious Strike", Tier.RARE, 24, 180, () -> Animations.GREATSWORD_AUTO2);
@@ -232,8 +232,8 @@ public final class ActiveSkillCatalog {
         reg("ma_deadly_squash", "Deadly Squash", Tier.EPIC, 34, 220, () -> Animations.THE_GUILLOTINE);
         reg("ac_cruciform_judgement", "Cruciform Judgement", Tier.EPIC, 32, 200, () -> Animations.THE_GUILLOTINE);
         reg("ac_bell_of_absolution", "Bell of Absolution", Tier.EPIC, 34, 240, () -> Animations.STEEL_WHIRLWIND);
-        reg("bv_grimoire", "Bloodborne Grimoire", Tier.EPIC, 32, 200, () -> Animations.STEEL_WHIRLWIND);
-        reg("bv_scythe", "Bloodborne Scythe", Tier.EPIC, 34, 210, () -> Animations.SWEEPING_EDGE);
+        reg("bv_grimoire", "Bloodborne Grimoire", Tier.EPIC, 0, 200, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
+        reg("bv_scythe", "Bloodborne Scythe", Tier.EPIC, 0, 210, () -> Animations.SWEEPING_EDGE);
         regChain("aw_brutal_combo", "Brutal Combo", Tier.EPIC, 30, 150,
                 List.of(() -> Animations.GREATSWORD_AUTO1, () -> Animations.GREATSWORD_AUTO2, () -> Animations.GREATSWORD_DASH,
                         () -> Animations.STEEL_WHIRLWIND, () -> Animations.GREATSWORD_AIR_SLASH));
@@ -248,9 +248,9 @@ public final class ActiveSkillCatalog {
                 List.of(() -> Animations.FIST_AUTO1, () -> Animations.FIST_AUTO2, () -> Animations.FIST_AUTO3));
         reg("ac_sanctuary_beam", "Sanctuary Beam", Tier.LEGENDARY, 44, 280, () -> Animations.WRATHFUL_LIGHTING);
         reg("ac_divine_cathedral", "Divine Cathedral", Tier.LEGENDARY, 52, 360, () -> Animations.TSUNAMI);
-        regChain("bv_bloodmoon_combo", "Bloodmoon Combo", Tier.LEGENDARY, 44, 240,
+        regChain("bv_bloodmoon_combo", "Bloodmoon Combo", Tier.LEGENDARY, 0, 240,
                 List.of(() -> Animations.BLADE_RUSH_COMBO1, () -> Animations.BLADE_RUSH_COMBO2, () -> Animations.BLADE_RUSH_COMBO3));
-        reg("bv_vampiric_surge", "Vampiric Surge", Tier.LEGENDARY, 50, 340, () -> Animations.THE_GUILLOTINE);
+        reg("bv_vampiric_surge", "Vampiric Surge", Tier.LEGENDARY, 0, 340, () -> Animations.THE_GUILLOTINE);
         reg("aw_strike_of_fury", "Strike of Fury", Tier.LEGENDARY, 48, 360, () -> Animations.THE_GUILLOTINE);
     }
 
