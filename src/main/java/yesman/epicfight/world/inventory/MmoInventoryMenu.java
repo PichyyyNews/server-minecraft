@@ -15,6 +15,7 @@ import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.ShieldItem;
 import yesman.epicfight.registry.entries.EpicFightMenuTypes;
 import yesman.epicfight.world.item.AppearanceTicketItem;
+import yesman.epicfight.world.item.MmoPotionItem;
 import yesman.epicfight.world.item.PassiveResetScrollItem;
 
 /**
@@ -140,6 +141,7 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
         if (stack.isEmpty()) return false;
         if (stack.has(DataComponents.FOOD)) return true;
         if (stack.getItem() instanceof PotionItem) return true;
+        if (stack.getItem() instanceof MmoPotionItem) return true;
         if (stack.getItem() instanceof AppearanceTicketItem) return true;
         if (stack.getItem() instanceof PassiveResetScrollItem) return true;
         return false;
