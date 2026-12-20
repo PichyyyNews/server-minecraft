@@ -28,6 +28,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3f;
 import yesman.epicfight.api.utils.LevelUtil;
+import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.damagesource.StunType;
@@ -939,10 +940,30 @@ public final class AwakenedClericVfxManager {
         String sigilKey = crossKey + ":sigil";
         Vec3 burstCenter = c.add(0.0D, 0.35D, 0.0D);
 
+        // Stationary summoning animation (kneeling prayer pose -> smooth idle cutoff as cross erupts)
+        long animToken = SkillPhaseAnimator.begin(player);
+        SkillPhaseAnimator.playPhase(player, animToken, Animations.BIPED_KNEEL, 0.12F);
+        schedule(24, () -> SkillPhaseAnimator.stopToIdle(player, animToken, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+
         // Spawn holy cross only (no wings, no launch/hover, no pillars/streams/debuffs)
         playSound(level, c.x, c.y, c.z, "holy_summon", 1.0F, 0.85F);
         sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "holy_spiritual_cross_spawn",
                 c, 0.0D, yaw, 1.15F, 1.60F, 1.0F, -1, crossKey);
+
+        // Golden light explosion as the cross emerges!
+        schedule(10, () -> {
+            sendBbVfx(level, "cruciform_judgment_vfx.bbmodel", "holy_explosion",
+                    burstCenter, 0.0D, yaw, 1.55F, 1.4F, 1.0F, -1, crossKey + ":spawn_boom");
+            playSound(level, c.x, c.y, c.z, "holy_explosion", 0.90F, 0.95F);
+            shake(level, c, 24.0D, 1.35F, 0.28F);
+            emit(level, ParticleTypes.END_ROD, c.x, c.y + 1.2D, c.z, 28, 0.9D, 1.8D, 0.9D, 0.08D);
+            emit(level, DUST_CATHEDRAL_A, c.x, c.y + 0.35D, c.z, 36, 1.6D, 0.35D, 1.6D, 0.04D);
+            for (int i = 0; i < 5; i++) {
+                final double r = 2.0D + i * 2.0D;
+                final ParticleOptions rp = i < 2 ? DUST_CATHEDRAL_A : DUST_CATHEDRAL_B;
+                schedule(i, () -> spawnRing(level, c.add(0.0D, 0.12D, 0.0D), r, 40, rp));
+            }
+        });
 
         // Ground magic circle matched to exact 10-block AoE radius (20m diameter):
         // plane=7.5m * 0.35 * 1.5 * 0.9 = 3.54m at scale=1.0 -> scale=5.65F gives ~20.0m diameter!
