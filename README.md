@@ -1,6 +1,8 @@
-<center><img src="https://i.imgur.com/iBWSME0.png" alt="Logo" width="1897" height="672" /></center>
+# Server Minecraft
 
-**Epic Fight** adds complex game mechanics and fighting styles to your gameplay.  
+<center><img src="https://i.imgur.com/iBWSME0.png" alt="Server Minecraft logo" width="1897" height="672" /></center>
+
+**Server Minecraft** is a customized Minecraft project based on Epic Fight, adding complex game mechanics and fighting styles to your gameplay.  
 With a pinch of *soulslike combat* and unique animation handling that bends **Minecraft**,  
 Epic Fight will spice up your gameplay to a whole new level and bring great new challenges along the way.
 
@@ -13,7 +15,7 @@ where all entities have new and challenging fighting mechanics.
   <a title="Patreon" href="https://www.patreon.com/bePatron?u=53051224" target="_blank" rel="noopener noreferrer"><img src="https://raw.githubusercontent.com/Epic-Fight/EpicFight-Files/Wiki-Images/Icons/SVG/patreon.svg" alt="Patreon" width="100" height="100" /></a>
   <a title="Discord" href="https://discord.com/invite/NbAJwj8RHg" target="_blank" rel="noopener noreferrer"><img src="https://raw.githubusercontent.com/Epic-Fight/EpicFight-Files/Wiki-Images/Icons/SVG/discord.svg" alt="Discord" width="100" height="100" /></a>
   <a title="YouTube" href="https://www.youtube.com/@yesman4100" target="_blank" rel="noopener noreferrer"><img src="https://raw.githubusercontent.com/Epic-Fight/EpicFight-Files/Wiki-Images/Icons/SVG/youtube.svg" alt="YouTube" width="100" height="100" /></a>
-  <a title="GitHub" href="https://github.com/Yesssssman/epicfightmod/" target="_blank" rel="noopener noreferrer"><img src="https://raw.githubusercontent.com/Epic-Fight/EpicFight-Files/Wiki-Images/Icons/SVG/github.svg" alt="GitHub" width="100" height="100" /></a>
+  <a title="GitHub" href="https://github.com/PichyyyNews/server-minecraft/" target="_blank" rel="noopener noreferrer"><img src="https://raw.githubusercontent.com/Epic-Fight/EpicFight-Files/Wiki-Images/Icons/SVG/github.svg" alt="GitHub" width="100" height="100" /></a>
   <a title="CurseForge" href="https://www.curseforge.com/minecraft/mc-mods/epic-fight-mod" target="_blank" rel="noopener noreferrer"><img src="https://raw.githubusercontent.com/Epic-Fight/EpicFight-Files/Wiki-Images/Icons/SVG/curseforge.svg" alt="CurseForge" width="100" height="100" /></a>
   <a title="Modrinth" href="https://modrinth.com/mod/epic-fight" target="_blank" rel="noopener noreferrer"><img src="https://raw.githubusercontent.com/Epic-Fight/EpicFight-Files/Wiki-Images/Icons/SVG/modrinth.svg" alt="Modrinth" width="100" height="100" /></a>
 </p>
@@ -219,7 +221,7 @@ If you encounter any crashes or bugs in **Epic Fight**:
 
 1. **Reproduce the issue** in a fresh Minecraft instance with as few mods as possible.
 2. **Generate a crash/log report** using [mclo.gs](https://mclo.gs/).
-3. **Submit the report** by sending the link along with detailed relevant information (e.g., Epic Fight version) to [**this GitHub repository**](https://github.com/Epic-Fight/epicfight/issues/new/choose).
+3. **Submit the report** by sending the link along with detailed relevant information (e.g., Epic Fight version) to [**this GitHub repository**](https://github.com/PichyyyNews/server-minecraft/issues/new/choose).
 
 > ⚠️ **Important:** Always reproduce the crash or bug with a **minimal set of mods**.  
 > Sharing reports from instances with 100+ mods makes it nearly impossible to debug each mod individually due to the high volume of reports and limited resources.
@@ -255,7 +257,7 @@ the [Epic Fight WIKI](https://epicfight-docs.readthedocs.io/).
 ## **Contributing**
 
 For contribution guidelines,
-please refer to the [Contributing Guide](https://github.com/Epic-Fight/epicfight/blob/1.21.1/CONTRIBUTING.md).
+please refer to the [Contributing Guide](https://github.com/PichyyyNews/server-minecraft/blob/1.21.1/CONTRIBUTING.md).
 
 ## **License**
 
