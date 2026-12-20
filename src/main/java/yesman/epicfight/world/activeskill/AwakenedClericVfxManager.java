@@ -305,25 +305,44 @@ public final class AwakenedClericVfxManager {
         });
     }
 
-    /** 2. Divine Revelation: 2 golden rings + forward holy wave (r=3 dmg+stun+orbital, r=3 heal) */
+    /** 2. Divine Revelation: 2 golden rings + advancing slashing holy wave moving forward */
     public static void castDivineRevelation(ServerPlayer player, ServerLevel level) {
         Vec3 fwd = flatLook(player);
         float yaw = player.getYRot();
         Vec3 start = player.position();
-        playSound(level, start.x, start.y, start.z, "holy_impact", 0.85F, 1.0F);
-        spawnRing(level, start.add(0, 0.15D, 0), 1.0D, 40, DUST_REVELATION);
-        schedule(5, () -> spawnRing(level, player.position().add(0, 0.15D, 0), 1.0D, 40, DUST_REVELATION));
-        sendBbVfx(level, "divine_revelation_vfx.bbmodel", "on", start, 0.0D, yaw, 1.0F, 1.3F, 1.0F, player.getId());
-        sendBbVfx(level, "sacred_combo_vfx_5.bbmodel", "holy_wave", start.add(fwd.scale(1.8D)).add(0, 1.0D, 0), 0.0D, yaw, 1.05F, 1.0F, 1.0F, -1);
-        shake(level, start, 16.0D, 0.95F, 0.20F);
+        playSound(level, start.x, start.y, start.z, "holy_impact", 0.90F, 1.0F);
+        playSound(level, start.x, start.y, start.z, "mace_swing", 0.85F, 1.15F);
+        spawnRing(level, start.add(0, 0.15D, 0), 1.4D, 48, DUST_REVELATION);
+        emit(level, ParticleTypes.END_ROD, start.x, start.y + 1.0D, start.z, 18, 0.6D, 0.5D, 0.6D, 0.08D);
+        schedule(4, () -> spawnRing(level, player.position().add(0, 0.15D, 0), 2.2D, 56, DUST_RING_GOLD));
+        sendBbVfx(level, "divine_revelation_vfx.bbmodel", "on", start, 0.0D, yaw, 1.1F, 1.3F, 1.0F, player.getId());
+        shake(level, start, 18.0D, 1.05F, 0.22F);
+
+        Vec3 right = new Vec3(-fwd.z, 0.0D, fwd.x);
+        // Advancing golden wave: spawns a moving slash crest every 2 ticks along the path
         for (int i = 1; i <= 8; i++) {
             final int step = i;
             schedule(i * 2, () -> {
                 if (!player.isAlive()) return;
-                Vec3 p = start.add(0, 1.1D, 0).add(fwd.scale(step * 1.5D));
-                emit(level, DUST_REVELATION, p.x, p.y, p.z, 12, 0.65D, 0.35D, 0.65D, 0.0D);
-                damageEnemies(level, player, p, 3.0D, 2.0D, ActiveSkillDamage.spell(player, 0.90D), 0.10D, 40, false);
-                healAllies(level, p, 3.0D, ActiveSkillDamage.heal(player, 0.10D), DUST_HEAL);
+                Vec3 p = start.add(0, 1.0D, 0).add(fwd.scale(step * 1.65D));
+                // Moving wave model crest that pushes forward like a slash wave
+                if (step == 1 || step == 3 || step == 5 || step == 7) {
+                    float waveScale = 0.85F + step * 0.08F;
+                    sendBbVfx(level, "sacred_combo_vfx_5.bbmodel", "holy_wave", p, 0.0D, yaw, waveScale, 0.45F, 1.35F, -1);
+                }
+                // Wide golden crescent arc across the wave front
+                for (int arc = -4; arc <= 4; arc++) {
+                    double offset = arc * 0.42D;
+                    double curveBack = -Math.abs(arc) * 0.16D;
+                    Vec3 ap = p.add(right.scale(offset)).add(fwd.scale(curveBack));
+                    emit(level, DUST_REVELATION, ap.x, ap.y, ap.z, 3, 0.08D, 0.22D, 0.08D, 0.01D);
+                    if (arc % 2 == 0) {
+                        emit(level, ParticleTypes.END_ROD, ap.x, ap.y + 0.1D, ap.z, 1, 0.05D, 0.12D, 0.05D, 0.03D);
+                    }
+                }
+                emit(level, DUST_RING_GOLD, p.x, start.y + 0.15D, p.z, 10, 0.75D, 0.12D, 0.75D, 0.02D);
+                damageEnemies(level, player, p, 3.2D, 2.2D, ActiveSkillDamage.spell(player, 0.90D), 0.12D, 40, false);
+                healAllies(level, p, 3.2D, ActiveSkillDamage.heal(player, 0.10D), DUST_HEAL);
             });
         }
     }
@@ -472,51 +491,74 @@ public final class AwakenedClericVfxManager {
         });
     }
 
-    /** 7. Divine Cathedral: wings -> 10t launch up -> hover -> 20t cross -> r=2..19 expand + dual cross polygons + SLOW_FALLING glide */
+    /** 7. Divine Cathedral: grand wings -> launch -> sanctuary beam + giant cross + golden sky pillars + expanding halos */
     public static void castDivineCathedral(ServerPlayer player, ServerLevel level) {
         Vec3 c = player.position();
         float yaw = player.getYRot();
-        sendBbVfx(level, "divine_cathedral_vfx_wings.bbmodel", "holy_wing_spawn", c, 0.0D, yaw, 1.05F, 10.0F, 1.0F, player.getId());
-        level.playSound(null, c.x, c.y, c.z, SoundEvents.RAID_HORN.value(), SoundSource.PLAYERS, 0.7F, 0.9F);
+        sendBbVfx(level, "divine_cathedral_vfx_wings.bbmodel", "holy_wing_spawn", c, 0.0D, yaw, 1.25F, 10.0F, 1.0F, player.getId());
+        level.playSound(null, c.x, c.y, c.z, SoundEvents.RAID_HORN.value(), SoundSource.PLAYERS, 0.85F, 0.9F);
+        emit(level, ParticleTypes.END_ROD, c.x, c.y + 1.0D, c.z, 26, 0.9D, 0.8D, 0.9D, 0.08D);
 
-        // 10t: Launch up
+        // 10t: Launch up with golden wing burst
         schedule(10, () -> {
             if (!player.isAlive()) return;
             player.setDeltaMovement(0.0D, 1.15D, 0.0D);
             player.hurtMarked = true;
-            playSound(level, player.getX(), player.getY(), player.getZ(), "move1", 0.85F, 1.0F);
+            playSound(level, player.getX(), player.getY(), player.getZ(), "move1", 0.90F, 1.0F);
+            emit(level, DUST_CATHEDRAL_A, player.getX(), player.getY() + 0.5D, player.getZ(), 28, 0.9D, 0.4D, 0.9D, 0.04D);
+            emit(level, ParticleTypes.END_ROD, player.getX(), player.getY() + 0.8D, player.getZ(), 18, 0.7D, 0.6D, 0.7D, 0.06D);
         });
-        // 17t..36t: gentle hover
+        // 17t..46t: gentle hover with falling golden feathers/sparkles
         for (int t = 17; t <= 46; t++) {
+            final int tick = t;
             schedule(t, () -> {
                 if (player.isAlive()) {
                     player.setDeltaMovement(player.getDeltaMovement().x * 0.85D, 0.06D, player.getDeltaMovement().z * 0.85D);
                     player.hurtMarked = true;
+                    if (tick % 3 == 0) {
+                        emit(level, ParticleTypes.END_ROD, player.getX(), player.getY() + 0.6D, player.getZ(), 4, 0.8D, 0.3D, 0.8D, 0.02D);
+                    }
                 }
             });
         }
-        // 20t: summon giant cathedral cross at ground
+        // 20t: summon giant cathedral cross + radiant sky pillar at ground
         schedule(20, () -> {
-            playSound(level, c.x, c.y, c.z, "holy_summon", 1.1F, 0.75F);
-            sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "holy_spiritual_cross_spawn", c, 0.0D, yaw, 1.15F, 10.0F, 1.0F, -1);
+            playSound(level, c.x, c.y, c.z, "holy_summon", 1.2F, 0.75F);
+            playSound(level, c.x, c.y, c.z, "holy_explosion", 0.9F, 1.0F);
+            sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "holy_spiritual_cross_spawn", c, 0.0D, yaw, 1.25F, 10.0F, 1.0F, -1);
+            sendBbVfx(level, "sanctuary_beam_vfx.bbmodel", "on", c, 0.1D, yaw, 1.15F, 4.5F, 1.0F, -1);
+            // Sky-high golden pillar sparkles
+            for (int y = 0; y < 14; y++) {
+                emit(level, ParticleTypes.END_ROD, c.x, c.y + y * 0.9D, c.z, 5, 0.75D, 0.3D, 0.75D, 0.02D);
+                if (y % 2 == 0) {
+                    emit(level, DUST_CATHEDRAL_A, c.x, c.y + y * 0.9D, c.z, 8, 1.2D, 0.4D, 1.2D, 0.01D);
+                }
+            }
             // Cross ring expand (r=2..19)
             for (int i = 0; i < 10; i++) {
                 final double r = 2.0D + i * 1.9D;
                 final ParticleOptions rp = i < 2 ? DUST_CATHEDRAL_A : DUST_CATHEDRAL_B;
-                schedule(i, () -> spawnRing(level, c.add(0, 0.1D, 0), r, 56, rp));
+                schedule(i, () -> spawnRing(level, c.add(0, 0.15D, 0), r, 64, rp));
             }
             // Dual rotated cross polygons (yaw=0 & yaw=45, scale=9)
-            schedule(10, () -> {
-                spawnSquareCrossPolygon(level, c, 9.0D, 0.0D, DUST_CATHEDRAL_B);
-                spawnSquareCrossPolygon(level, c, 9.0D, 45.0D, DUST_CATHEDRAL_B);
+            schedule(8, () -> {
+                spawnSquareCrossPolygon(level, c, 9.5D, 0.0D, DUST_CATHEDRAL_B);
+                spawnSquareCrossPolygon(level, c, 9.5D, 45.0D, DUST_CATHEDRAL_B);
+                for (int i = 0; i < 4; i++) {
+                    double a = i * Math.PI * 0.5D;
+                    double px = c.x + Math.cos(a) * 9.5D;
+                    double pz = c.z + Math.sin(a) * 9.5D;
+                    emit(level, ParticleTypes.END_ROD, px, c.y + 1.5D, pz, 12, 0.3D, 1.6D, 0.3D, 0.04D);
+                }
             });
-            // Inner circles r=3 -> 5 -> 7
-            schedule(20, () -> spawnRing(level, c.add(0, 0.1D, 0), 3.0D, 30, DUST_CATHEDRAL_A));
-            schedule(21, () -> spawnRing(level, c.add(0, 0.1D, 0), 5.0D, 40, DUST_CATHEDRAL_A));
-            schedule(22, () -> spawnRing(level, c.add(0, 0.1D, 0), 7.0D, 50, DUST_CATHEDRAL_B));
-            schedule(23, () -> emit(level, ParticleTypes.ENCHANTED_HIT, c.x, c.y + 0.05D, c.z, 26, 3.0D, 0.0D, 3.0D, 0.01D));
+            // Pulsing golden inner circles
+            schedule(18, () -> spawnRing(level, c.add(0, 0.15D, 0), 3.0D, 36, DUST_CATHEDRAL_A));
+            schedule(20, () -> spawnRing(level, c.add(0, 0.15D, 0), 5.0D, 48, DUST_CATHEDRAL_A));
+            schedule(22, () -> spawnRing(level, c.add(0, 0.15D, 0), 7.5D, 56, DUST_CATHEDRAL_B));
+            schedule(23, () -> emit(level, ParticleTypes.ENCHANTED_HIT, c.x, c.y + 0.2D, c.z, 40, 4.0D, 0.3D, 4.0D, 0.05D));
             schedule(45, () -> {
-                spawnRing(level, c.add(0, 0.1D, 0), 19.0D, 90, DUST_CATHEDRAL_B);
+                spawnRing(level, c.add(0, 0.15D, 0), 19.0D, 96, DUST_CATHEDRAL_B);
+                emit(level, ParticleTypes.END_ROD, c.x, c.y + 1.2D, c.z, 45, 5.0D, 1.5D, 5.0D, 0.08D);
                 fracture(level, player, c, 5.5D);
                 shake(level, c, 32.0D, 2.30F, 0.42F);
             });
