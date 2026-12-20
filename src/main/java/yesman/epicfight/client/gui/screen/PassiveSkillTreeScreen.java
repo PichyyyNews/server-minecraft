@@ -284,11 +284,20 @@ public class PassiveSkillTreeScreen extends Screen {
         return allocated.contains(nodeId) || this.pendingNodes.contains(nodeId);
     }
 
+    private int getPendingCost() {
+        int sum = 0;
+        for (String id : this.pendingNodes) {
+            PassiveNode n = PassiveSkillTree.getNode(id);
+            if (n != null) sum += n.getCost();
+        }
+        return sum;
+    }
+
     private boolean canQueuePending(String nodeId, Set<String> allocated, int totalPoints) {
         if (isEffectivelyAllocated(nodeId, allocated)) return false;
-        if (totalPoints - this.pendingNodes.size() <= 0) return false;
         PassiveNode node = PassiveSkillTree.getNode(nodeId);
-        if (node == null) return false;
+        if (node == null || node.getCost() <= 0) return false;
+        if (totalPoints - getPendingCost() < node.getCost()) return false;
         for (String neighbor : node.getNeighbors()) {
             if (isEffectivelyAllocated(neighbor, allocated)) {
                 return true;
@@ -410,7 +419,8 @@ public class PassiveSkillTreeScreen extends Screen {
         // Clean out any pending nodes that were already confirmed by server sync
         this.pendingNodes.removeIf(allocated::contains);
         int totalPoints = PlayerSkillTreeData.getClientSkillPoints();
-        int remainingPoints = Math.max(0, totalPoints - this.pendingNodes.size());
+        int pendingCost = getPendingCost();
+        int remainingPoints = Math.max(0, totalPoints - pendingCost);
 
         // Hit-test visible nodes before drawing wires so hover path highlights instantaneously
         PassiveNode hoveredNode = null;
@@ -605,7 +615,7 @@ public class PassiveSkillTreeScreen extends Screen {
         }
         String ptText = this.pendingNodes.isEmpty()
                 ? "Skill Points: " + totalPoints
-                : "Points: " + remainingPoints + "  (-" + this.pendingNodes.size() + " pending)";
+                : "Points: " + remainingPoints + "  (-" + getPendingCost() + " pending)";
         String allocText = "Allocated: " + unlocked + " / " + this.totalSelectable;
         int infoW = Math.max(180, Math.max(this.font.width("PASSIVE SKILL TREE"), Math.max(this.font.width(ptText), this.font.width(allocText))) + 20);
         guiGraphics.fill(10, 10, 8 + infoW + 2, 66, 0x77000000);
@@ -1061,7 +1071,7 @@ public class PassiveSkillTreeScreen extends Screen {
         boolean isCore = PassiveSkillTree.START_NODE_ID.equals(node.getId());
         boolean isAlloc = allocated.contains(node.getId());
         boolean isPend = this.pendingNodes.contains(node.getId());
-        boolean isAvail = isAdjacentToActive(node.getId(), allocated) && remainingPoints > 0;
+        boolean isAvail = isAdjacentToActive(node.getId(), allocated) && remainingPoints >= node.getCost();
 
         int branchColor = node.getBranch().getColor();
 
@@ -1070,10 +1080,13 @@ public class PassiveSkillTreeScreen extends Screen {
         if (isCore) {
             tierLabel = "ORIGIN";
             tierColor = 0xFFFFE066;
+        } else if (node.isKeystone()) {
+            tierLabel = "KEYSTONE (" + node.getCost() + " PT)";
+            tierColor = 0xFFFFB703;
         } else {
             switch (node.getTier()) {
                 case LARGE -> {
-                    tierLabel = "KEYSTONE";
+                    tierLabel = node.getKind() == PassiveNode.Kind.HUB ? "HUB" : "NOTABLE";
                     tierColor = 0xFFFFB703;
                 }
                 case MEDIUM -> {
@@ -1081,22 +1094,26 @@ public class PassiveSkillTreeScreen extends Screen {
                     tierColor = 0xFF38BDF8;
                 }
                 default -> {
-                    tierLabel = "COMMON";
+                    tierLabel = node.getKind() == PassiveNode.Kind.BRIDGE ? "BRIDGE" : "COMMON";
                     tierColor = 0xFFA8B2C8;
                 }
             }
         }
 
+        List<String> extraLines = new ArrayList<>();
         String statLine = null;
         if (node.getStatType() != SkillTreeStatType.NONE) {
-            String valStr = node.getStatType().isPercentage()
-                    ? "+" + (node.getAmount() * 100.0 == Math.rint(node.getAmount() * 100.0)
-                            ? String.valueOf(Math.round(node.getAmount() * 100.0))
-                            : String.format("%.1f", node.getAmount() * 100.0)) + "%"
-                    : "+" + (node.getAmount() == Math.rint(node.getAmount())
-                            ? String.valueOf(Math.round(node.getAmount()))
-                            : String.format("%.1f", node.getAmount()));
-            statLine = "▸ " + valStr + " " + node.getStatType().getDisplayName();
+            statLine = "▸ " + node.getStatType().format(node.getAmount()) + " " + node.getStatType().getDisplayName();
+        }
+        for (PassiveNode.Extra ex : node.getExtras()) {
+            if (ex.stat() != SkillTreeStatType.NONE) {
+                extraLines.add("▸ " + ex.stat().format(ex.amount()) + " " + ex.stat().getDisplayName());
+            }
+        }
+        String ksDesc = null;
+        if (node.isKeystone()) {
+            PassiveSkillTree.KeystoneDef kd = PassiveSkillTree.getKeystone(node.getKeystoneId());
+            if (kd != null) ksDesc = kd.description();
         }
 
         String statusText;
@@ -1108,7 +1125,7 @@ public class PassiveSkillTreeScreen extends Screen {
             statusText = "◈ PENDING (Click to remove)";
             statusColor = 0xFF38BDF8;
         } else if (isAvail) {
-            statusText = "◆ CLICK TO QUEUE (1 PT)";
+            statusText = "◆ CLICK TO QUEUE (" + node.getCost() + " PT" + (node.getCost() == 1 ? "" : "S") + ")";
             statusColor = 0xFFFFE066;
         } else if (this.hoverPathCost > 0) {
             statusText = "✖ LOCKED  •  Path: " + this.hoverPathCost + " pt" + (this.hoverPathCost == 1 ? "" : "s");
@@ -1122,10 +1139,16 @@ public class PassiveSkillTreeScreen extends Screen {
         int titleW = this.font.width(node.getName()) + pillW + 18;
         int branchW = this.font.width(node.getBranch().getDisplayName() + " Branch") + 28;
         int statW = statLine != null ? this.font.width(statLine) + 18 : 0;
+        for (String ex : extraLines) {
+            statW = Math.max(statW, this.font.width(ex) + 18);
+        }
         int statusW = Math.round(this.font.width(statusText) * 0.78F) + 18;
+        List<net.minecraft.util.FormattedCharSequence> ksWrapped = ksDesc != null
+                ? this.font.split(Component.literal(ksDesc), 210)
+                : List.of();
 
-        int cardW = Math.max(158, Math.max(Math.max(titleW, branchW), Math.max(statW, statusW)));
-        int cardH = statLine != null ? 64 : 50;
+        int cardW = Math.max(ksWrapped.isEmpty() ? 158 : 226, Math.max(Math.max(titleW, branchW), Math.max(statW, statusW)));
+        int cardH = (statLine != null ? 64 : 50) + extraLines.size() * 11 + (ksWrapped.isEmpty() ? 0 : ksWrapped.size() * 10 + 6);
 
         int tx = mouseX + 14;
         int ty = mouseY - 12;
@@ -1170,7 +1193,19 @@ public class PassiveSkillTreeScreen extends Screen {
             int bb = Math.min(255, (branchColor & 0xFF) + 70);
             int brightBranch = (0xFF << 24) | (br << 16) | (bg << 8) | bb;
             g.drawString(this.font, statLine, tx + 7, ty + 37, brightBranch, true);
-            footerY = ty + 51;
+            footerY = ty + 50;
+        }
+        for (String exLine : extraLines) {
+            g.drawString(this.font, exLine, tx + 7, footerY - 1, 0xFFE2E8F0, true);
+            footerY += 11;
+        }
+        if (!ksWrapped.isEmpty()) {
+            footerY += 2;
+            for (net.minecraft.util.FormattedCharSequence ksLine : ksWrapped) {
+                g.drawString(this.font, ksLine, tx + 7, footerY, 0xFFFFE6A8, true);
+                footerY += 10;
+            }
+            footerY += 2;
         }
 
         g.pose().pushPose();

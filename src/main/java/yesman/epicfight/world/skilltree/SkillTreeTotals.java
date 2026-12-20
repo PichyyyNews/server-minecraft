@@ -1,0 +1,171 @@
+package yesman.epicfight.world.skilltree;
+
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Pure, side-agnostic aggregation of an allocated node set (used by server attribute application,
+ * server combat events and the client UI). Implements balance report v2:
+ * - PERCENT_TOTAL stats are summed over the WHOLE tree and applied as one multiplied-total modifier
+ * - Branch affinities (10/25/40/55 pts), mastery (40/55 pts) and the global caps.
+ */
+public final class SkillTreeTotals {
+    public static final double BASE_PLAYER_HEALTH = 20.0D;
+
+    private final Map<SkillTreeBranch, Integer> branchPoints = new EnumMap<>(SkillTreeBranch.class);
+    private final Map<SkillTreeBranch, Double> masteryBonus = new EnumMap<>(SkillTreeBranch.class);
+    private final Map<SkillTreeStatType, Double> totals = new EnumMap<>(SkillTreeStatType.class);
+    private final Set<String> keystones = new HashSet<>();
+    private double vitHpFraction = 0.0D;
+    private double intSpellFraction = 0.0D;
+
+    private SkillTreeTotals() {
+    }
+
+    public static SkillTreeTotals compute(Set<String> allocated) {
+        SkillTreeTotals t = new SkillTreeTotals();
+        for (SkillTreeBranch b : SkillTreeBranch.values()) {
+            t.branchPoints.put(b, 0);
+            t.masteryBonus.put(b, 0.0D);
+        }
+        for (String id : allocated) {
+            PassiveNode node = PassiveSkillTree.getNode(id);
+            if (node == null || node.getKind() == PassiveNode.Kind.CORE) continue;
+            t.branchPoints.merge(node.getBranch(), node.getCost(), Integer::sum);
+        }
+        for (SkillTreeBranch b : SkillTreeBranch.values()) {
+            int pts = t.branchPoints.get(b);
+            double bonus = 0.0D;
+            for (PassiveSkillTree.MasteryTier tier : PassiveSkillTree.getMastery()) {
+                if (pts >= tier.points()) bonus = tier.bonus();
+            }
+            t.masteryBonus.put(b, bonus);
+        }
+
+        for (String id : allocated) {
+            PassiveNode node = PassiveSkillTree.getNode(id);
+            if (node == null || node.getKind() == PassiveNode.Kind.CORE) continue;
+            double mult = 1.0D + t.masteryBonus.get(node.getBranch());
+            t.addStat(node.getBranch(), node.getStatType(), node.getAmount() * mult);
+            for (PassiveNode.Extra extra : node.getExtras()) {
+                t.addStat(node.getBranch(), extra.stat(), extra.amount() * mult);
+            }
+            if (node.isKeystone()) {
+                t.keystones.add(node.getKeystoneId());
+            }
+        }
+
+        // Branch affinities (stat secondary to deep diving a single branch)
+        PassiveSkillTree.AffinityDef str = PassiveSkillTree.getAffinity(SkillTreeBranch.STR);
+        if (str != null) {
+            t.add(str.stat(), str.full() * str.shareFor(t.branchPoints.get(SkillTreeBranch.STR)));
+        }
+        PassiveSkillTree.AffinityDef vit = PassiveSkillTree.getAffinity(SkillTreeBranch.VIT);
+        if (vit != null) {
+            double hpFromTree = BASE_PLAYER_HEALTH * t.vitHpFraction;
+            t.add(vit.stat(), vit.fullRate() * hpFromTree * vit.shareFor(t.branchPoints.get(SkillTreeBranch.VIT)));
+        }
+        PassiveSkillTree.AffinityDef agi = PassiveSkillTree.getAffinity(SkillTreeBranch.AGI);
+        if (agi != null) {
+            double share = agi.shareFor(t.branchPoints.get(SkillTreeBranch.AGI));
+            t.add(agi.stat(), agi.full() * share);
+            if (agi.extraStat() != SkillTreeStatType.NONE) {
+                t.add(agi.extraStat(), agi.extraFull() * share);
+            }
+        }
+        PassiveSkillTree.AffinityDef intel = PassiveSkillTree.getAffinity(SkillTreeBranch.INT);
+        if (intel != null) {
+            t.add(intel.stat(), intel.fullRate() * t.intSpellFraction * intel.shareFor(t.branchPoints.get(SkillTreeBranch.INT)));
+        }
+        return t;
+    }
+
+    private void addStat(SkillTreeBranch branch, SkillTreeStatType stat, double amount) {
+        if (stat == SkillTreeStatType.NONE) return;
+        this.add(stat, amount);
+        if (branch == SkillTreeBranch.VIT && stat == SkillTreeStatType.MAX_HEALTH) {
+            this.vitHpFraction += amount;
+        }
+        if (branch == SkillTreeBranch.INT && stat == SkillTreeStatType.SPELL_POWER) {
+            this.intSpellFraction += amount;
+        }
+    }
+
+    private void add(SkillTreeStatType stat, double amount) {
+        if (stat == SkillTreeStatType.NONE) return;
+        this.totals.merge(stat, amount, Double::sum);
+    }
+
+    public double raw(SkillTreeStatType stat) {
+        return this.totals.getOrDefault(stat, 0.0D);
+    }
+
+    public int getBranchPoints(SkillTreeBranch branch) {
+        return this.branchPoints.getOrDefault(branch, 0);
+    }
+
+    public double getMastery(SkillTreeBranch branch) {
+        return this.masteryBonus.getOrDefault(branch, 0.0D);
+    }
+
+    public boolean hasKeystone(String id) {
+        return this.keystones.contains(id);
+    }
+
+    public Set<String> keystones() {
+        return this.keystones;
+    }
+
+    public boolean hasAnyKeystone() {
+        return !this.keystones.isEmpty();
+    }
+
+    // ---- Final (capped) stat accessors ----
+
+    /** Fractional bonus applied with ADD_MULTIPLIED_TOTAL (0.305 = +30.5%). */
+    public double attackDamagePercent() {
+        return this.raw(SkillTreeStatType.ATTACK_DAMAGE);
+    }
+
+    public double attackSpeedPercent() {
+        return this.raw(SkillTreeStatType.ATTACK_SPEED);
+    }
+
+    public double maxHealthPercent() {
+        return this.raw(SkillTreeStatType.MAX_HEALTH);
+    }
+
+    public double movementSpeedPercent() {
+        return this.raw(SkillTreeStatType.MOVEMENT_SPEED);
+    }
+
+    public double projectileDamageTakenModifier() {
+        return Math.max(-0.9D, this.raw(SkillTreeStatType.PROJECTILE_DAMAGE_TAKEN));
+    }
+
+    public double armorBonus() {
+        return this.raw(SkillTreeStatType.ARMOR);
+    }
+
+    public double spellPower() {
+        return this.raw(SkillTreeStatType.SPELL_POWER);
+    }
+
+    public double critRate() {
+        return Math.min(PassiveSkillTree.getCapCritRate(), this.raw(SkillTreeStatType.CRIT_RATE));
+    }
+
+    public double critDamageBonus() {
+        return this.raw(SkillTreeStatType.CRIT_DAMAGE);
+    }
+
+    public double critMultiplier() {
+        return Math.min(PassiveSkillTree.getCapCritMultiplier(), 1.5D + this.critDamageBonus());
+    }
+
+    public double cooldownReduction() {
+        return Math.min(PassiveSkillTree.getCapCooldown(), this.raw(SkillTreeStatType.MANA_COOLDOWN));
+    }
+}

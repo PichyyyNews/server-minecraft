@@ -256,7 +256,7 @@ public final class AwakenedClericVfxManager {
             sendFlipbook(level, "sacred_combo_vfx", 8, "swing_left", pos, 0.0D, yaw, 1.0F, 1, 0.65F, "ef_mace_swing", 0.50F, true, -1);
             emit(level, DUST_REVELATION, pos.x + flatLook(player).x * 1.4D, pos.y, pos.z + flatLook(player).z * 1.4D, 16, 0.8D, 0.4D, 0.8D, 0.02D);
             shake(level, pos, 10.0D, 0.35F, 0.10F);
-            damageEnemies(level, player, player.position().add(flatLook(player).scale(1.6D)).add(0, 1, 0), 3.0D, 2.0D, 4.0F, 0.08D, 0, false);
+            damageEnemies(level, player, player.position().add(flatLook(player).scale(1.6D)).add(0, 1, 0), 3.0D, 2.0D, ActiveSkillDamage.hybrid(player, 0.65D, 0.25D), 0.08D, 0, false);
         });
         // ST2 (7t)
         schedule(7, () -> {
@@ -267,7 +267,7 @@ public final class AwakenedClericVfxManager {
             sendFlipbook(level, "sacred_combo_vfx", 8, "swing_right", pos, 0.0D, yaw, 1.0F, 1, 0.65F, "ef_mace_swing", 0.50F, true, -1);
             emit(level, DUST_REVELATION, pos.x + flatLook(player).x * 1.4D, pos.y, pos.z + flatLook(player).z * 1.4D, 16, 0.8D, 0.4D, 0.8D, 0.02D);
             shake(level, pos, 10.0D, 0.45F, 0.10F);
-            damageEnemies(level, player, player.position().add(flatLook(player).scale(1.6D)).add(0, 1, 0), 3.0D, 2.0D, 5.0F, 0.08D, 0, false);
+            damageEnemies(level, player, player.position().add(flatLook(player).scale(1.6D)).add(0, 1, 0), 3.0D, 2.0D, ActiveSkillDamage.hybrid(player, 0.75D, 0.30D), 0.08D, 0, false);
         });
         // ST3 (14t lunge + 17t bash)
         schedule(14, () -> {
@@ -285,7 +285,7 @@ public final class AwakenedClericVfxManager {
             sendFlipbook(level, "sacred_combo_vfx", 8, "holy_bash", pos, 0.0D, player.getYRot(), 1.0F, 1, 0.85F, "ef_mace_swing", 0.0F, true, -1);
             emit(level, DUST_RING_GOLD, pos.x, pos.y + 0.1D, pos.z, 22, 1.0D, 0.3D, 1.0D, 0.02D);
             shake(level, pos, 12.0D, 0.65F, 0.14F);
-            damageEnemies(level, player, pos, 3.0D, 2.0D, 6.0F, 0.12D, 0, false);
+            damageEnemies(level, player, pos, 3.0D, 2.0D, ActiveSkillDamage.hybrid(player, 0.85D, 0.35D), 0.12D, 0, false);
         });
         // ST4 (24t smash + 26t smoke + rupture + 27t rupture_quick sound)
         schedule(24, () -> {
@@ -294,8 +294,8 @@ public final class AwakenedClericVfxManager {
             playSound(level, pos.x, pos.y, pos.z, "holy_impact", 0.9F, 0.65F);
             sendFlipbook(level, "sacred_combo_vfx", 8, "holy_ground_smash", pos, 0.0D, player.getYRot(), 1.0F, 2, 1.15F, "ef_mace_swing", 0.0F, true, -1);
             emit(level, DUST_RING_GOLD, pos.x, pos.y + 0.2D, pos.z, 36, 1.5D, 0.3D, 1.5D, 0.04D);
-            damageEnemies(level, player, pos.add(0, 1, 0), 4.0D, 2.5D, 7.5F, 0.25D, 0, false);
-            healAllies(level, pos, 4.0D, 3.5F, DUST_HEAL);
+            damageEnemies(level, player, pos.add(0, 1, 0), 4.0D, 2.5D, ActiveSkillDamage.hybrid(player, 1.00D, 0.50D), 0.25D, 0, false);
+            healAllies(level, pos, 4.0D, ActiveSkillDamage.heal(player, 0.15D), DUST_HEAL);
             schedule(2, () -> {
                 fracture(level, player, pos, 2.4D);
                 shake(level, pos, 18.0D, 1.35F, 0.25F);
@@ -322,8 +322,8 @@ public final class AwakenedClericVfxManager {
                 if (!player.isAlive()) return;
                 Vec3 p = start.add(0, 1.1D, 0).add(fwd.scale(step * 1.5D));
                 emit(level, DUST_REVELATION, p.x, p.y, p.z, 12, 0.65D, 0.35D, 0.65D, 0.0D);
-                damageEnemies(level, player, p, 3.0D, 2.0D, 5.5F, 0.10D, 40, false);
-                healAllies(level, p, 3.0D, 2.5F, DUST_HEAL);
+                damageEnemies(level, player, p, 3.0D, 2.0D, ActiveSkillDamage.spell(player, 0.90D), 0.10D, 40, false);
+                healAllies(level, p, 3.0D, ActiveSkillDamage.heal(player, 0.10D), DUST_HEAL);
             });
         }
     }
@@ -345,7 +345,7 @@ public final class AwakenedClericVfxManager {
             for (int t = 10; t <= 160; t += 10) {
                 schedule(t, () -> {
                     emit(level, DUST_HEAL, orbPos.x, orbPos.y + 0.6D, orbPos.z, 5, 0.25D, 0.25D, 0.25D, 0.0D);
-                    healAllies(level, orbPos, 3.0D, 2.0F, DUST_HEAL);
+                    healAllies(level, orbPos, 3.0D, ActiveSkillDamage.heal(player, 0.10D), DUST_HEAL);
                 });
             }
         }
@@ -362,7 +362,7 @@ public final class AwakenedClericVfxManager {
             final int step = s;
             schedule(s * 2, () -> {
                 if (!player.isAlive()) return;
-                damageEnemies(level, player, origin.add(fwd.scale(step * 2.5D)).add(0, 1, 0), 3.0D, 2.2D, 5.5F, 0.12D, 0, false);
+                damageEnemies(level, player, origin.add(fwd.scale(step * 2.5D)).add(0, 1, 0), 3.0D, 2.2D, ActiveSkillDamage.spell(player, 0.90D), 0.12D, 0, false);
             });
         }
         schedule(10, () -> {
@@ -372,7 +372,7 @@ public final class AwakenedClericVfxManager {
             sendBbVfx(level, "cruciform_judgment_vfx.bbmodel", "holy_explosion", impact, 0.0D, yaw, 1.25F, 1.4F, 1.0F, -1);
             fracture(level, player, impact, 3.6D);
             shake(level, impact, 26.0D, 1.85F, 0.30F);
-            damageEnemies(level, player, impact, 5.0D, 3.5D, 12.0F, 0.35D, 0, false);
+            damageEnemies(level, player, impact, 5.0D, 3.5D, ActiveSkillDamage.spell(player, 1.85D), 0.35D, 0, false);
             // Delayed stun + orbital crit (10 ticks later, exact YAML)
             schedule(10, () -> {
                 AABB box = new AABB(impact.x - 5.0D, impact.y - 2.0D, impact.z - 5.0D, impact.x + 5.0D, impact.y + 3.5D, impact.z + 5.0D);
@@ -399,7 +399,7 @@ public final class AwakenedClericVfxManager {
             sendBbVfx(level, "bell_of_absolution_vfx.bbmodel", "bell_hit", c, 0.0D, yaw, 1.0F, 1.2F, 1.0F, -1);
             level.playSound(null, c.x, c.y, c.z, SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 1.0F, 0.75F);
             spawnExpandingRing(level, c, DUST_RING_GOLD);
-            healAllies(level, c, 10.0D, 5.0F, DUST_HEAL);
+            healAllies(level, c, 10.0D, ActiveSkillDamage.heal(player, 0.22D), DUST_HEAL);
             shake(level, c, 16.0D, 0.55F, 0.16F);
         });
 
@@ -420,7 +420,7 @@ public final class AwakenedClericVfxManager {
             player.removeEffect(MobEffects.UNLUCK);
             player.removeEffect(MobEffects.WEAKNESS);
             player.removeEffect(MobEffects.WITHER);
-            damageEnemies(level, player, c, 10.0D, 3.0D, 6.0F, 0.0D, 80, true);
+            damageEnemies(level, player, c, 10.0D, 3.0D, ActiveSkillDamage.spell(player, 0.95D), 0.0D, 80, true);
             shake(level, c, 18.0D, 0.75F, 0.18F);
         });
 
@@ -460,12 +460,12 @@ public final class AwakenedClericVfxManager {
             // Active heal+RESISTANCE & damage+slow every 15 ticks for 140 ticks
             for (int t = 0; t <= 135; t += 15) {
                 schedule(t, () -> {
-                    healAllies(level, target, 10.0D, 2.0F, DUST_HEAL);
+                    healAllies(level, target, 10.0D, ActiveSkillDamage.heal(player, 0.10D), DUST_HEAL);
                     AABB aBox = new AABB(target.x - 10, target.y - 2, target.z - 10, target.x + 10, target.y + 4, target.z + 10);
                     for (ServerPlayer ally : level.getEntitiesOfClass(ServerPlayer.class, aBox, LivingEntity::isAlive)) {
                         ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 40, 0, false, false));
                     }
-                    damageEnemies(level, player, target, 10.0D, 3.5D, 3.5F, 0.05D, 40, true);
+                    damageEnemies(level, player, target, 10.0D, 3.5D, ActiveSkillDamage.spell(player, 0.60D), 0.05D, 40, true);
                     shake(level, target, 16.0D, 0.45F, 0.12F);
                 });
             }

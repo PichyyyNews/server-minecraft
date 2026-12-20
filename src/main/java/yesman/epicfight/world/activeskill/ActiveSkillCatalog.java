@@ -70,6 +70,15 @@ public final class ActiveSkillCatalog {
             return this.cooldownTicks * Math.max(1, this.maxCharges);
         }
 
+        /** Cooldown after Cooldown Reduction from the passive tree (0.18 = -18%). */
+        public int cooldownTicks(double cooldownReduction) {
+            return Math.max(1, (int) Math.round(this.cooldownTicks * (1.0D - Math.max(0.0D, Math.min(0.9D, cooldownReduction)))));
+        }
+
+        public int fullLockoutTicks(double cooldownReduction) {
+            return this.cooldownTicks(cooldownReduction) * Math.max(1, this.maxCharges);
+        }
+
         public float fullLockoutSeconds() {
             return this.fullLockoutTicks() / 20.0F;
         }

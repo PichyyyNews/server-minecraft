@@ -161,14 +161,15 @@ public final class ActiveSkillEvents {
         List<Integer> cds = PlayerActiveSkillData.getServerCooldownList(sp.getUUID());
         List<Integer> charges = PlayerActiveSkillData.getServerChargeList(sp);
         List<Integer> maxCds = new ArrayList<>(ActiveSkillCatalog.SLOT_COUNT);
+        double cdr = yesman.epicfight.world.skilltree.PlayerSkillTreeData.getCooldownReduction(sp);
         for (int i = 0; i < ActiveSkillCatalog.SLOT_COUNT; i++) {
             ActiveSkillCatalog.Entry entry = ActiveSkillCatalog.get(slots.get(i));
             if (entry == null) {
                 maxCds.add(1);
             } else if (entry.maxCharges() > 1 && charges.get(i) <= 0) {
-                maxCds.add(entry.fullLockoutTicks());
+                maxCds.add(entry.fullLockoutTicks(cdr));
             } else {
-                maxCds.add(entry.cooldownTicks());
+                maxCds.add(entry.cooldownTicks(cdr));
             }
         }
         EpicFightNetworkManager.sendToPlayer(

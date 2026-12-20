@@ -104,10 +104,18 @@ public final class SkillTreeEvents {
     @SubscribeEvent
     public static void onLivingIncomingDamage(LivingIncomingDamageEvent event) {
         LivingEntity victim = event.getEntity();
+        // AGI Affinity: reduce incoming projectile damage
+        if (victim instanceof ServerPlayer defender && event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)) {
+            double mod = PlayerSkillTreeData.getTotals(defender).projectileDamageTakenModifier();
+            if (mod != 0.0D) {
+                event.setAmount((float) Math.max(0.0D, event.getAmount() * (1.0D + mod)));
+            }
+        }
         if (event.getSource().getEntity() instanceof ServerPlayer attacker) {
-            double critRate = Math.min(1.0D, PlayerSkillTreeData.getCritRate(attacker));
+            SkillTreeTotals totals = PlayerSkillTreeData.getTotals(attacker);
+            double critRate = totals.critRate();
             if (critRate > 0.0 && attacker.getRandom().nextDouble() < critRate) {
-                double critMultiplier = 1.5 + PlayerSkillTreeData.getCritDamageBonus(attacker);
+                double critMultiplier = totals.critMultiplier();
                 event.setAmount((float) (event.getAmount() * critMultiplier));
                 PENDING_CRITS.put(victim.getUUID(), Boolean.TRUE);
                 return;

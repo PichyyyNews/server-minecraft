@@ -250,7 +250,7 @@ public final class BloodmoonVampireVfxManager {
             level.playSound(null, p.x, p.y, p.z, SoundEvents.WITHER_SHOOT, SoundSource.PLAYERS, 0.6F, 1.4F);
             level.playSound(null, p.x, p.y, p.z, SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 0.8F, 1.4F);
             shake(level, p, 14.0D, 0.80F, 0.16F);
-            dealDamage(level, player, forwardPos(player, 1.6D, 1.0D, 0.0D), 2.5D, 2.0D, 7.5F, 0.30D, 0.10D, true, true);
+            dealDamage(level, player, forwardPos(player, 1.6D, 1.0D, 0.0D), 2.5D, 2.0D, ActiveSkillDamage.hybrid(player, 0.85D, 0.40D), 0.30D, 0.10D, true, true);
         });
     }
 
@@ -269,8 +269,9 @@ public final class BloodmoonVampireVfxManager {
                 sendBbVfx(level, "vfx_bloodborne_needle.bbmodel", "shooting", p, 1.2D, yaw, 1.0F, 0.45F, 1.2F, -1);
                 AABB box = new AABB(p.x - 2.0D, p.y - 1.0D, p.z - 2.0D, p.x + 2.0D, p.y + 3.0D, p.z + 2.0D);
                 for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class, box, e -> e != player && e.isAlive())) {
-                    t.hurt(player.damageSources().playerAttack(player), 4.0F);
-                    player.heal(1.0F);
+                    float nDmg = ActiveSkillDamage.spell(player, 0.65D);
+                    t.hurt(player.damageSources().playerAttack(player), nDmg);
+                    player.heal(Math.min(6.0F, nDmg * 0.25F));
                     spawnBloodImpactBurst(level, t.position(), yaw);
                     sendBbVfx(level, "vfx_bloodborne_needle.bbmodel", "stuck" + idx, t.position(), 2.4D, yaw, 1.0F, 4.0F, 1.0F, t.getId());
                 }
@@ -292,14 +293,14 @@ public final class BloodmoonVampireVfxManager {
             level.playSound(null, p.x, p.y, p.z, SoundEvents.SILVERFISH_HURT, SoundSource.PLAYERS, 0.8F, 0.5F);
             sendBbVfx(level, "vfx_blood_spike_s.bbmodel", "skill", p, 0.0D, yaw, 1.0F, 1.0F, 1.0F, -1);
             shake(level, p, 16.0D, 0.80F, 0.18F);
-            dealDamage(level, player, p.add(0, 1, 0), 2.4D, 2.5D, 6.0F, 0.15D, 0.35D, true, true);
+            dealDamage(level, player, p.add(0, 1, 0), 2.4D, 2.5D, ActiveSkillDamage.spell(player, 0.95D), 0.15D, 0.35D, true, true);
         });
         schedule(10, () -> {
             Vec3 p = origin.add(fwd.scale(4.6D));
             level.playSound(null, p.x, p.y, p.z, SoundEvents.SILVERFISH_HURT, SoundSource.PLAYERS, 0.8F, 0.5F);
             sendBbVfx(level, "vfx_blood_spike_m.bbmodel", "skill", p, 0.0D, yaw, 1.0F, 1.1F, 1.0F, -1);
             shake(level, p, 20.0D, 1.25F, 0.22F);
-            dealDamage(level, player, p.add(0, 1, 0), 3.0D, 3.0D, 8.0F, 0.18D, 0.50D, true, true);
+            dealDamage(level, player, p.add(0, 1, 0), 3.0D, 3.0D, ActiveSkillDamage.spell(player, 1.25D), 0.18D, 0.50D, true, true);
         });
         schedule(16, () -> {
             Vec3 p = origin.add(fwd.scale(6.8D));
@@ -310,7 +311,7 @@ public final class BloodmoonVampireVfxManager {
             spawnBloodRingExpand(level, p);
             fracture(level, player, p, 3.8D);
             shake(level, p, 26.0D, 1.85F, 0.32F);
-            dealDamage(level, player, p.add(0, 1.2D, 0), 4.2D, 3.5D, 11.5F, 0.25D, 0.65D, true, true);
+            dealDamage(level, player, p.add(0, 1.2D, 0), 4.2D, 3.5D, ActiveSkillDamage.spell(player, 1.75D), 0.25D, 0.65D, true, true);
         });
     }
 
@@ -346,7 +347,7 @@ public final class BloodmoonVampireVfxManager {
             level.playSound(null, c.x, c.y, c.z, SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 0.8F, 1.4F);
             fracture(level, player, forwardPos(player, 2.0D, 0.0D, 0.0D), 3.4D);
             shake(level, c, 24.0D, 1.65F, 0.28F);
-            dealDamage(level, player, forwardPos(player, 2.0D, 1.0D, 0.0D), 4.4D, 2.5D, 11.5F, 0.65D, 0.22D, true, true);
+            dealDamage(level, player, forwardPos(player, 2.0D, 1.0D, 0.0D), 4.4D, 2.5D, ActiveSkillDamage.hybrid(player, 1.15D, 0.60D), 0.65D, 0.22D, true, true);
         });
     }
 
@@ -360,7 +361,7 @@ public final class BloodmoonVampireVfxManager {
         level.playSound(null, p1.x, p1.y, p1.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 0.7F);
         level.playSound(null, p1.x, p1.y, p1.z, SoundEvents.WITHER_SHOOT, SoundSource.PLAYERS, 0.6F, 1.4F);
         shake(level, p1, 14.0D, 0.65F, 0.14F);
-        dealDamage(level, player, forwardPos(player, 1.8D, 1.0D, 0.0D), 3.0D, 2.0D, 6.0F, 0.25D, 0.08D, true, true);
+        dealDamage(level, player, forwardPos(player, 1.8D, 1.0D, 0.0D), 3.0D, 2.0D, ActiveSkillDamage.hybrid(player, 0.65D, 0.30D), 0.25D, 0.08D, true, true);
 
         // Stage 2 (10t): THRUST 1..7 (f=2, y=1)
         schedule(10, () -> {
@@ -371,7 +372,7 @@ public final class BloodmoonVampireVfxManager {
             level.playSound(null, p2.x, p2.y, p2.z, SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.8F, 1.0F);
             level.playSound(null, p2.x, p2.y, p2.z, SoundEvents.IRON_GOLEM_HURT, SoundSource.PLAYERS, 0.7F, 1.4F);
             shake(level, p2, 16.0D, 0.90F, 0.16F);
-            dealDamage(level, player, p2, 3.0D, 2.0D, 7.5F, 0.45D, 0.12D, true, true);
+            dealDamage(level, player, p2, 3.0D, 2.0D, ActiveSkillDamage.hybrid(player, 0.85D, 0.35D), 0.45D, 0.12D, true, true);
         });
 
         // Stage 3 (20t): Backstep + dash + bigslash2 (8-frame) + rupture
@@ -387,7 +388,7 @@ public final class BloodmoonVampireVfxManager {
             sendFlipbook(level, "vfx_bloodmoon_slash", 8, "bigslash2", p3, 0.0D, y3, 1.15F, 2, -1);
             fracture(level, player, p3, 4.0D);
             shake(level, p3, 28.0D, 2.05F, 0.34F);
-            dealDamage(level, player, p3.add(0, 0.6D, 0), 4.5D, 2.6D, 13.0F, 0.95D, 0.28D, true, true);
+            dealDamage(level, player, p3.add(0, 0.6D, 0), 4.5D, 2.6D, ActiveSkillDamage.hybrid(player, 1.35D, 0.65D), 0.95D, 0.28D, true, true);
         });
     }
 
@@ -416,7 +417,7 @@ public final class BloodmoonVampireVfxManager {
             sendBbVfx(level, "vfx_blood_spike_b.bbmodel", "skill", ic.add(-2.5D, 0, 0), 0.0D, 180.0F, 1.0F, 1.2F, 1.0F, -1);
             fracture(level, player, ic, 5.2D);
             shake(level, ic, 32.0D, 2.40F, 0.42F);
-            dealDamage(level, player, ic.add(0, 1.2D, 0), 6.0D, 3.5D, 15.0F, 0.85D, 0.40D, true, true);
+            dealDamage(level, player, ic.add(0, 1.2D, 0), 6.0D, 3.5D, ActiveSkillDamage.spell(player, 2.25D), 0.85D, 0.40D, true, true);
         });
     }
 

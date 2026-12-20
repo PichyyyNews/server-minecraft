@@ -83,19 +83,20 @@ public record CPCastActiveSkill(int slot) implements ManagedCustomPacketPayload 
             if (anim == null) return;
 
             PlayerActiveSkillData.setMana(player, mana - entry.manaCost());
+            double cdr = yesman.epicfight.world.skilltree.PlayerSkillTreeData.getCooldownReduction(player);
             if (isCharged) {
                 charges[this.slot]--;
                 if (charges[this.slot] <= 0) {
-                    // Exhausted all 3 charges -> full 4.5s lockout cooldown
-                    cds[this.slot] = entry.fullLockoutTicks();
+                    // Exhausted all 3 charges -> full lockout cooldown (with CDR)
+                    cds[this.slot] = entry.fullLockoutTicks(cdr);
                     delays[this.slot] = 0;
                 } else {
-                    // Reset 1.5s recharge timer and apply 0.5s anti-spam delay between casts
-                    cds[this.slot] = entry.cooldownTicks();
+                    // Reset recharge timer (with CDR) and apply 0.5s anti-spam delay between casts
+                    cds[this.slot] = entry.cooldownTicks(cdr);
                     delays[this.slot] = PlayerActiveSkillData.CHARGED_CAST_DELAY_TICKS;
                 }
             } else {
-                cds[this.slot] = entry.cooldownTicks();
+                cds[this.slot] = entry.cooldownTicks(cdr);
             }
 
             switch (entry.id()) {
@@ -128,7 +129,7 @@ public record CPCastActiveSkill(int slot) implements ManagedCustomPacketPayload 
 
                         AABB area = new AABB(impactX - 3.5D, impactY - 1.5D, impactZ - 3.5D, impactX + 3.5D, impactY + 2.5D, impactZ + 3.5D);
                         for (LivingEntity target : sl.getEntitiesOfClass(LivingEntity.class, area, e -> e != player && e.isAlive())) {
-                            target.hurt(player.damageSources().playerAttack(player), 6.0F);
+                            target.hurt(player.damageSources().playerAttack(player), yesman.epicfight.world.activeskill.ActiveSkillDamage.melee(player, 1.35D));
                             Vec3 push = target.position().subtract(impactX, impactY, impactZ).normalize();
                             target.push(push.x * 0.65D, 0.35D, push.z * 0.65D);
                             target.hurtMarked = true;

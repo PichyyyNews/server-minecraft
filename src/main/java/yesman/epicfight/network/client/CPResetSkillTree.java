@@ -38,7 +38,7 @@ public record CPResetSkillTree() implements ManagedCustomPacketPayload {
             return;
         }
         Set<String> allocated = PlayerSkillTreeData.getAllocatedNodes(serverPlayer);
-        int refund = Math.max(0, allocated.size() - 1);
+        int refund = PlayerSkillTreeData.getSpentPoints(allocated);
         if (refund <= 0) {
             serverPlayer.sendSystemMessage(
                     Component.literal("No passive nodes are allocated to reset.").withStyle(ChatFormatting.YELLOW),

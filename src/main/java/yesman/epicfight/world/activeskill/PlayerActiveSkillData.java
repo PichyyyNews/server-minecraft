@@ -175,6 +175,7 @@ public final class PlayerActiveSkillData {
             return arr;
         });
         List<String> slots = getSlots(player);
+        double cdr = yesman.epicfight.world.skilltree.PlayerSkillTreeData.getCooldownReduction(player);
         for (int i = 0; i < ActiveSkillCatalog.SLOT_COUNT; i++) {
             ActiveSkillCatalog.Entry entry = ActiveSkillCatalog.get(slots.get(i));
             int maxC = entry != null ? entry.maxCharges() : 1;
@@ -217,6 +218,7 @@ public final class PlayerActiveSkillData {
         int[] ch = getServerCharges(player);
         int[] delays = getServerCastDelays(uuid);
         List<String> slots = getSlots(player);
+        double cdr = yesman.epicfight.world.skilltree.PlayerSkillTreeData.getCooldownReduction(player);
         for (int i = 0; i < ActiveSkillCatalog.SLOT_COUNT; i++) {
             if (delays[i] > 0) delays[i]--;
             ActiveSkillCatalog.Entry entry = ActiveSkillCatalog.get(slots.get(i));
@@ -239,11 +241,11 @@ public final class PlayerActiveSkillData {
                         if (cds[i] <= 0) {
                             ch[i]++;
                             if (ch[i] < maxC) {
-                                cds[i] = entry.cooldownTicks();
+                                cds[i] = entry.cooldownTicks(cdr);
                             }
                         }
                     } else {
-                        cds[i] = entry.cooldownTicks();
+                        cds[i] = entry.cooldownTicks(cdr);
                     }
                 } else {
                     cds[i] = 0;
@@ -288,20 +290,21 @@ public final class PlayerActiveSkillData {
     public static void predictClientCast(int slot, ActiveSkillCatalog.Entry entry) {
         if (slot < 0 || slot >= ActiveSkillCatalog.SLOT_COUNT || entry == null) return;
         clientMana = Math.max(0.0F, clientMana - entry.manaCost());
+        double cdr = yesman.epicfight.world.skilltree.PlayerSkillTreeData.getClientCooldownReduction();
         if (entry.maxCharges() > 1) {
             clientCharges[slot] = Math.max(0, clientCharges[slot] - 1);
             if (clientCharges[slot] <= 0) {
-                clientCooldowns[slot] = entry.fullLockoutTicks();
-                clientMaxCooldowns[slot] = entry.fullLockoutTicks();
+                clientCooldowns[slot] = entry.fullLockoutTicks(cdr);
+                clientMaxCooldowns[slot] = entry.fullLockoutTicks(cdr);
                 clientCastDelays[slot] = 0;
             } else {
-                clientCooldowns[slot] = entry.cooldownTicks();
-                clientMaxCooldowns[slot] = entry.cooldownTicks();
+                clientCooldowns[slot] = entry.cooldownTicks(cdr);
+                clientMaxCooldowns[slot] = entry.cooldownTicks(cdr);
                 clientCastDelays[slot] = CHARGED_CAST_DELAY_TICKS;
             }
         } else {
-            clientCooldowns[slot] = entry.cooldownTicks();
-            clientMaxCooldowns[slot] = entry.cooldownTicks();
+            clientCooldowns[slot] = entry.cooldownTicks(cdr);
+            clientMaxCooldowns[slot] = entry.cooldownTicks(cdr);
         }
     }
 

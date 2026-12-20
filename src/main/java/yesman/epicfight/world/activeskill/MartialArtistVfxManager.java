@@ -464,7 +464,7 @@ public final class MartialArtistVfxManager {
             shake(level, origin, 30.0D, 2.40F, 0.42F);
             AABB area = new AABB(origin.x - 5.0D, origin.y - 2.0D, origin.z - 5.0D, origin.x + 5.0D, origin.y + 3.5D, origin.z + 5.0D);
             for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area, e -> e != player && e.isAlive())) {
-                target.hurt(player.damageSources().playerAttack(player), 14.0F);
+                target.hurt(player.damageSources().playerAttack(player), ActiveSkillDamage.melee(player, 2.2D));
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 4, false, false));
                 target.push(0.0D, -0.5D, 0.0D);
                 target.hurtMarked = true;

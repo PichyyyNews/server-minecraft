@@ -5,15 +5,20 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.main.EpicFightMod;
+import yesman.epicfight.registry.entries.EpicFightAttributes;
 
 import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class PlayerSkillTreeData {
     private static final String TAG_ROOT = "epicfight_skill_tree";
@@ -25,10 +30,16 @@ public final class PlayerSkillTreeData {
     private static final ResourceLocation MOD_HP = EpicFightMod.identifier("skill_tree_max_health");
     private static final ResourceLocation MOD_ARMOR = EpicFightMod.identifier("skill_tree_armor");
     private static final ResourceLocation MOD_ATK_SPD = EpicFightMod.identifier("skill_tree_attack_speed");
+    private static final ResourceLocation MOD_MOVE = EpicFightMod.identifier("skill_tree_move_speed");
+    private static final ResourceLocation MOD_SPELL = EpicFightMod.identifier("skill_tree_spell_power");
+
+    // Server-side cache of aggregated totals (recomputed on allocate / reset / login / respawn)
+    private static final Map<UUID, SkillTreeTotals> SERVER_TOTALS = new ConcurrentHashMap<>();
 
     // Client-side mirror
     private static int clientSkillPoints = 0;
     private static final Set<String> clientAllocatedNodes = new LinkedHashSet<>();
+    private static SkillTreeTotals clientTotals = SkillTreeTotals.compute(Set.of());
 
     static {
         clientAllocatedNodes.add(PassiveSkillTree.START_NODE_ID);
@@ -79,12 +90,24 @@ public final class PlayerSkillTreeData {
         return nodes;
     }
 
+    /** Total skill points spent on allocated nodes (keystones cost 3). */
+    public static int getSpentPoints(Set<String> allocated) {
+        int spent = 0;
+        for (String id : allocated) {
+            PassiveNode node = PassiveSkillTree.getNode(id);
+            if (node != null && node.getKind() != PassiveNode.Kind.CORE) {
+                spent += node.getCost();
+            }
+        }
+        return spent;
+    }
+
     public static boolean canAllocate(Player player, String nodeId) {
-        if (getSkillPoints(player) <= 0) {
+        PassiveNode node = PassiveSkillTree.getNode(nodeId);
+        if (node == null || node.getCost() <= 0) {
             return false;
         }
-        PassiveNode node = PassiveSkillTree.getNode(nodeId);
-        if (node == null) {
+        if (getSkillPoints(player) < node.getCost()) {
             return false;
         }
         Set<String> allocated = getAllocatedNodes(player);
@@ -103,8 +126,9 @@ public final class PlayerSkillTreeData {
         if (!canAllocate(player, nodeId)) {
             return false;
         }
+        PassiveNode node = PassiveSkillTree.getNode(nodeId);
         CompoundTag tag = getOrCreateTag(player);
-        tag.putInt(TAG_POINTS, tag.getInt(TAG_POINTS) - 1);
+        tag.putInt(TAG_POINTS, tag.getInt(TAG_POINTS) - node.getCost());
         ListTag list = tag.getList(TAG_NODES, Tag.TAG_STRING);
         list.add(StringTag.valueOf(nodeId));
         tag.put(TAG_NODES, list);
@@ -114,7 +138,7 @@ public final class PlayerSkillTreeData {
 
     public static void reset(Player player) {
         Set<String> allocated = getAllocatedNodes(player);
-        int refunded = Math.max(0, allocated.size() - 1);
+        int refunded = getSpentPoints(allocated);
         CompoundTag tag = getOrCreateTag(player);
         tag.putInt(TAG_POINTS, tag.getInt(TAG_POINTS) + refunded);
         ListTag list = new ListTag();
@@ -126,59 +150,85 @@ public final class PlayerSkillTreeData {
         }
     }
 
-    public static void applyAttributes(Player player) {
-        Set<String> allocated = getAllocatedNodes(player);
-        double atk = 0.0;
-        double hp = 0.0;
-        double armor = 0.0;
-        double atkSpd = 0.0;
+    /** Aggregated, cached totals for a server-side player. */
+    public static SkillTreeTotals getTotals(Player player) {
+        if (player.level().isClientSide()) {
+            return clientTotals;
+        }
+        return SERVER_TOTALS.computeIfAbsent(player.getUUID(), id -> SkillTreeTotals.compute(getAllocatedNodes(player)));
+    }
 
-        for (String id : allocated) {
-            PassiveNode node = PassiveSkillTree.getNode(id);
-            if (node == null) continue;
-            switch (node.getStatType()) {
-                case ATTACK_DAMAGE -> atk += node.getAmount();
-                case MAX_HEALTH -> hp += node.getAmount();
-                case ARMOR -> armor += node.getAmount();
-                case ATTACK_SPEED -> atkSpd += node.getAmount();
-                default -> {}
+    public static void invalidate(UUID uuid) {
+        SERVER_TOTALS.remove(uuid);
+    }
+
+    public static void applyAttributes(Player player) {
+        SkillTreeTotals totals = SkillTreeTotals.compute(getAllocatedNodes(player));
+        SERVER_TOTALS.put(player.getUUID(), totals);
+
+        // % stats are applied as ONE ADD_MULTIPLIED_TOTAL modifier each (never per-node, which would compound)
+        updateModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), MOD_ATK, totals.attackDamagePercent(), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        updateModifier(player.getAttribute(Attributes.ATTACK_SPEED), MOD_ATK_SPD, totals.attackSpeedPercent(), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        updateModifier(player.getAttribute(Attributes.MAX_HEALTH), MOD_HP, totals.maxHealthPercent(), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        updateModifier(player.getAttribute(Attributes.MOVEMENT_SPEED), MOD_MOVE, totals.movementSpeedPercent(), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+
+        // Armor: tree + gear total is capped (armor above 20 has no effect in vanilla)
+        AttributeInstance armor = player.getAttribute(Attributes.ARMOR);
+        if (armor != null) {
+            armor.removeModifier(MOD_ARMOR);
+            double gear = armor.getValue();
+            double allowed = Math.max(0.0D, PassiveSkillTree.getCapArmorTotal() - gear);
+            double add = Math.min(totals.armorBonus(), allowed);
+            if (add != 0.0D) {
+                armor.addPermanentModifier(new AttributeModifier(MOD_ARMOR, add, AttributeModifier.Operation.ADD_VALUE));
             }
         }
 
-        updateModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), MOD_ATK, atk);
-        updateModifier(player.getAttribute(Attributes.MAX_HEALTH), MOD_HP, hp);
-        updateModifier(player.getAttribute(Attributes.ARMOR), MOD_ARMOR, armor);
-        updateModifier(player.getAttribute(Attributes.ATTACK_SPEED), MOD_ATK_SPD, atkSpd);
+        // Spell power is a real attribute so gear / other mods can add to it too
+        if (EpicFightAttributes.SPELL_POWER != null) {
+            AttributeInstance spell = player.getAttribute(EpicFightAttributes.SPELL_POWER);
+            updateModifier(spell, MOD_SPELL, totals.spellPower(), AttributeModifier.Operation.ADD_VALUE);
+        }
+
+        if (player.getHealth() > player.getMaxHealth()) {
+            player.setHealth(player.getMaxHealth());
+        }
     }
 
-    private static void updateModifier(AttributeInstance instance, ResourceLocation id, double amount) {
+    private static void updateModifier(AttributeInstance instance, ResourceLocation id, double amount, AttributeModifier.Operation op) {
         if (instance == null) return;
         instance.removeModifier(id);
         if (amount != 0.0) {
-            instance.addPermanentModifier(new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_VALUE));
+            instance.addPermanentModifier(new AttributeModifier(id, amount, op));
         }
     }
 
     public static double getCritRate(Player player) {
-        double rate = 0.0;
-        for (String id : getAllocatedNodes(player)) {
-            PassiveNode node = PassiveSkillTree.getNode(id);
-            if (node != null && node.getStatType() == SkillTreeStatType.CRIT_RATE) {
-                rate += node.getAmount();
-            }
-        }
-        return rate;
+        return getTotals(player).critRate();
     }
 
     public static double getCritDamageBonus(Player player) {
-        double bonus = 0.0;
-        for (String id : getAllocatedNodes(player)) {
-            PassiveNode node = PassiveSkillTree.getNode(id);
-            if (node != null && node.getStatType() == SkillTreeStatType.CRIT_DAMAGE) {
-                bonus += node.getAmount();
+        return getTotals(player).critDamageBonus();
+    }
+
+    public static double getCritMultiplier(Player player) {
+        return getTotals(player).critMultiplier();
+    }
+
+    /** Fraction of cooldown removed from active skills (0.18 = 18%), capped at 40%. */
+    public static double getCooldownReduction(Player player) {
+        return getTotals(player).cooldownReduction();
+    }
+
+    /** Total Spell Power of the player (tree + gear attributes) as a fraction (0.325 = +32.5%). */
+    public static double getSpellPower(Player player) {
+        if (EpicFightAttributes.SPELL_POWER != null) {
+            AttributeInstance inst = player.getAttribute(EpicFightAttributes.SPELL_POWER);
+            if (inst != null) {
+                return Math.max(0.0D, inst.getValue());
             }
         }
-        return bonus;
+        return getTotals(player).spellPower();
     }
 
     // Client mirror methods
@@ -187,6 +237,7 @@ public final class PlayerSkillTreeData {
         clientAllocatedNodes.clear();
         clientAllocatedNodes.add(PassiveSkillTree.START_NODE_ID);
         clientAllocatedNodes.addAll(nodes);
+        clientTotals = SkillTreeTotals.compute(clientAllocatedNodes);
     }
 
     public static int getClientSkillPoints() {
@@ -197,10 +248,19 @@ public final class PlayerSkillTreeData {
         return Collections.unmodifiableSet(clientAllocatedNodes);
     }
 
+    public static SkillTreeTotals getClientTotals() {
+        return clientTotals;
+    }
+
+    public static double getClientCooldownReduction() {
+        return clientTotals.cooldownReduction();
+    }
+
     public static boolean canClientAllocate(String nodeId) {
-        if (clientSkillPoints <= 0) return false;
         PassiveNode node = PassiveSkillTree.getNode(nodeId);
-        if (node == null || clientAllocatedNodes.contains(nodeId)) return false;
+        if (node == null || node.getCost() <= 0 || clientSkillPoints < node.getCost() || clientAllocatedNodes.contains(nodeId)) {
+            return false;
+        }
         for (String neighbor : node.getNeighbors()) {
             if (clientAllocatedNodes.contains(neighbor)) return true;
         }

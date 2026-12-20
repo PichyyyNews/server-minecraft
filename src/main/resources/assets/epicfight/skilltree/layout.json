@@ -1,4 +1,31 @@
 {
+  "meta": {
+    "version": 2,
+    "mastery": [
+      {
+        "points": 40,
+        "bonus": 0.06
+      },
+      {
+        "points": 55,
+        "bonus": 0.14
+      }
+    ],
+    "units": "amt เป็น fraction (0.005 = +0.5%) ยกเว้น ARMOR เป็นแต้มตรงๆ",
+    "ops": {
+      "PERCENT_TOTAL": "รวมทั้งต้นไม้ต่อ stat แล้วใส่เป็น modifier ตัวเดียวแบบคูณค่ารวม (ห้ามใส่ทีละโหนด จะคูณทบ)",
+      "ADD": "รวมแล้วบวกตรงๆ"
+    },
+    "cap": {
+      "CRIT_RATE_TOTAL": 0.6,
+      "MANA_COOLDOWN_TOTAL": 0.4,
+      "ARMOR_TOTAL": 20,
+      "CRIT_DAMAGE_MULT_TOTAL": 2.5
+    },
+    "branch_points": "แต้มสายนับจาก cost ของโหนดที่ node.branch ตรงกับสายนั้น (core ไม่นับ)",
+    "keystone_cost": 3,
+    "global_proc_cap": "keystone ทุกตัวรวมกันไม่เกิน 1 proc ต่อ 0.5 วิ"
+  },
   "nodes": [
     {
       "id": "core_start",
@@ -9,2955 +36,4002 @@
       "x": 0,
       "y": 0,
       "tier": 2,
-      "icon": null
+      "icon": null,
+      "kind": "core",
+      "cost": 0,
+      "op": null
     },
     {
       "id": "str_01",
       "name": "Minor STR #01",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 0.5,
+      "amt": 0.005,
       "x": 0,
       "y": -145,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_01.png"
+      "icon": "textures/gui/skilltree/str/str_01.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_02",
       "name": "Minor STR #02",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 0.5,
+      "amt": 0.005,
       "x": 4,
       "y": -230,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_01.png"
+      "icon": "textures/gui/skilltree/str/str_01.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_03",
-      "name": "Keystone Hub STR #03",
+      "name": "Hub STR #03",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 2.0,
+      "amt": 0.02,
       "x": 7,
       "y": -330,
       "tier": 2,
-      "icon": "textures/gui/skilltree/str/str_39.png"
+      "icon": "textures/gui/skilltree/str/str_39.png",
+      "kind": "hub",
+      "cost": 1,
+      "op": "PERCENT_TOTAL",
+      "extra": [
+        {
+          "stat": "MAX_HEALTH",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.016
+        }
+      ]
     },
     {
       "id": "str_04",
       "name": "Minor STR #04",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.04,
+      "amt": 0.01,
       "x": -23,
       "y": -435,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_01.png"
+      "icon": "textures/gui/skilltree/str/str_01.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_05",
       "name": "STR #05",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 1.0,
+      "amt": 0.01,
       "x": 5,
       "y": -535,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_24.png"
+      "icon": "textures/gui/skilltree/str/str_24.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_06",
-      "name": "Keystone Heart STR #06",
+      "name": "Bloodlust",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.16,
+      "amt": 0.02,
       "x": -12,
       "y": -650,
       "tier": 2,
-      "icon": "textures/gui/skilltree/str/str_40.png"
+      "icon": "textures/gui/skilltree/str/str_40.png",
+      "kind": "keystone",
+      "cost": 3,
+      "op": "ADD",
+      "keystone": "bloodlust"
     },
     {
       "id": "str_07",
       "name": "Minor STR #07",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.04,
+      "amt": 0.01,
       "x": -13,
       "y": -760,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_01.png"
+      "icon": "textures/gui/skilltree/str/str_01.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_08",
-      "name": "Keystone Apex STR #08",
+      "name": "Rending Strikes",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 2.0,
+      "amt": 0.01,
       "x": 15,
       "y": -895,
       "tier": 2,
-      "icon": "textures/gui/skilltree/str/str_35.png"
+      "icon": "textures/gui/skilltree/str/str_35.png",
+      "kind": "keystone",
+      "cost": 3,
+      "op": "PERCENT_TOTAL",
+      "keystone": "rending_strikes"
     },
     {
       "id": "str_09",
       "name": "Minor STR #09",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.04,
+      "amt": 0.01,
       "x": -117,
       "y": -274,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_48.png"
+      "icon": "textures/gui/skilltree/str/str_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_10",
       "name": "STR #10",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.08,
+      "amt": 0.02,
       "x": -197,
       "y": -330,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_34.png"
+      "icon": "textures/gui/skilltree/str/str_34.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_11",
       "name": "Minor STR #11",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.04,
+      "amt": 0.01,
       "x": -168,
       "y": -396,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_48.png"
+      "icon": "textures/gui/skilltree/str/str_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_12",
       "name": "STR #12",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.08,
+      "amt": 0.02,
       "x": -96,
       "y": -408,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_22.png"
+      "icon": "textures/gui/skilltree/str/str_22.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_13",
       "name": "STR #13",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.08,
+      "amt": 0.02,
       "x": -197,
       "y": -272,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_36.png"
+      "icon": "textures/gui/skilltree/str/str_36.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_14",
       "name": "Minor STR #14",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.04,
+      "amt": 0.01,
       "x": -135,
       "y": -495,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_48.png"
+      "icon": "textures/gui/skilltree/str/str_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_15",
       "name": "STR #15",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.08,
+      "amt": 0.02,
       "x": -255,
       "y": -445,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_12.png"
+      "icon": "textures/gui/skilltree/str/str_12.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_16",
       "name": "Minor STR #16",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.04,
+      "amt": 0.01,
       "x": -306,
       "y": -537,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_48.png"
+      "icon": "textures/gui/skilltree/str/str_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_17",
-      "name": "Keystone STR #17",
+      "name": "Battle Rhythm",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.16,
+      "amt": 0.02,
       "x": -367,
       "y": -607,
       "tier": 2,
-      "icon": "textures/gui/skilltree/str/str_13.png"
+      "icon": "textures/gui/skilltree/str/str_13.png",
+      "kind": "keystone",
+      "cost": 3,
+      "op": "ADD",
+      "keystone": "battle_rhythm"
     },
     {
       "id": "str_18",
       "name": "STR #18",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.08,
+      "amt": 0.02,
       "x": -218,
       "y": -640,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_15.png"
+      "icon": "textures/gui/skilltree/str/str_15.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_19",
       "name": "Minor STR #19",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.04,
+      "amt": 0.01,
       "x": -150,
       "y": -581,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_48.png"
+      "icon": "textures/gui/skilltree/str/str_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_20",
       "name": "STR #20",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.08,
+      "amt": 0.02,
       "x": -139,
       "y": -686,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_25.png"
+      "icon": "textures/gui/skilltree/str/str_25.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_21",
       "name": "STR #21",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.08,
+      "amt": 0.02,
       "x": -376,
       "y": -507,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_32.png"
+      "icon": "textures/gui/skilltree/str/str_32.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_22",
       "name": "Minor STR #22",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.04,
+      "amt": 0.01,
       "x": -278,
       "y": -715,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_48.png"
+      "icon": "textures/gui/skilltree/str/str_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_23",
       "name": "Minor STR #23",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.04,
+      "amt": 0.01,
       "x": -147,
       "y": -770,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_48.png"
+      "icon": "textures/gui/skilltree/str/str_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_24",
       "name": "STR #24",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.08,
+      "amt": 0.02,
       "x": -208,
       "y": -833,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_45.png"
+      "icon": "textures/gui/skilltree/str/str_45.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_25",
       "name": "Minor STR #25",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.04,
+      "amt": 0.01,
       "x": -304,
       "y": -794,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_48.png"
+      "icon": "textures/gui/skilltree/str/str_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_26",
       "name": "STR #26",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.08,
+      "amt": 0.02,
       "x": -419,
       "y": -847,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_31.png"
+      "icon": "textures/gui/skilltree/str/str_31.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_27",
-      "name": "Keystone STR #27",
+      "name": "Notable STR #27",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.16,
+      "amt": 0.04,
       "x": -446,
       "y": -907,
       "tier": 2,
-      "icon": "textures/gui/skilltree/str/str_33.png"
+      "icon": "textures/gui/skilltree/str/str_33.png",
+      "kind": "notable",
+      "cost": 1,
+      "op": "ADD",
+      "extra": [
+        {
+          "stat": "MANA_COOLDOWN",
+          "op": "ADD",
+          "amt": 0.006
+        }
+      ]
     },
     {
       "id": "str_28",
       "name": "Minor STR #28",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.04,
+      "amt": 0.01,
       "x": -330,
       "y": -935,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_48.png"
+      "icon": "textures/gui/skilltree/str/str_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_29",
       "name": "STR #29",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.08,
+      "amt": 0.02,
       "x": -217,
       "y": -944,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_19.png"
+      "icon": "textures/gui/skilltree/str/str_19.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_30",
       "name": "STR #30",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.08,
+      "amt": 0.02,
       "x": -124,
       "y": -974,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_21.png"
+      "icon": "textures/gui/skilltree/str/str_21.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_31",
       "name": "STR #31",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.08,
+      "amt": 0.02,
       "x": -265,
       "y": -1056,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_05.png"
+      "icon": "textures/gui/skilltree/str/str_05.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_32",
       "name": "Minor STR #32",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.04,
+      "amt": 0.01,
       "x": -152,
       "y": -1066,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_48.png"
+      "icon": "textures/gui/skilltree/str/str_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_33",
       "name": "STR #33",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.08,
+      "amt": 0.02,
       "x": -398,
       "y": -726,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_44.png"
+      "icon": "textures/gui/skilltree/str/str_44.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_34",
       "name": "Minor STR #34",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.04,
+      "amt": 0.01,
       "x": -55,
       "y": -1021,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_48.png"
+      "icon": "textures/gui/skilltree/str/str_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_35",
       "name": "STR #35",
       "branch": "STR",
       "stat": "CRIT_DAMAGE",
-      "amt": 0.08,
+      "amt": 0.02,
       "x": -89,
       "y": -1111,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_18.png"
+      "icon": "textures/gui/skilltree/str/str_18.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "str_36",
       "name": "Minor STR #36",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 0.5,
+      "amt": 0.005,
       "x": 119,
       "y": -287,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_49.png"
+      "icon": "textures/gui/skilltree/str/str_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_37",
       "name": "STR #37",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 1.0,
+      "amt": 0.01,
       "x": 200,
       "y": -327,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_07.png"
+      "icon": "textures/gui/skilltree/str/str_07.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_38",
       "name": "Minor STR #38",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 0.5,
+      "amt": 0.005,
       "x": 185,
       "y": -399,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_49.png"
+      "icon": "textures/gui/skilltree/str/str_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_39",
       "name": "STR #39",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 1.0,
+      "amt": 0.01,
       "x": 97,
       "y": -403,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_14.png"
+      "icon": "textures/gui/skilltree/str/str_14.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_40",
       "name": "STR #40",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 1.0,
+      "amt": 0.01,
       "x": 183,
       "y": -258,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_10.png"
+      "icon": "textures/gui/skilltree/str/str_10.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_41",
       "name": "Minor STR #41",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 0.5,
+      "amt": 0.005,
       "x": 137,
       "y": -493,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_49.png"
+      "icon": "textures/gui/skilltree/str/str_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_42",
       "name": "STR #42",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 1.0,
+      "amt": 0.01,
       "x": 246,
       "y": -467,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_09.png"
+      "icon": "textures/gui/skilltree/str/str_09.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_43",
       "name": "Minor STR #43",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 0.5,
+      "amt": 0.005,
       "x": 307,
       "y": -553,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_49.png"
+      "icon": "textures/gui/skilltree/str/str_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_44",
-      "name": "Keystone STR #44",
+      "name": "Execution",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 2.0,
+      "amt": 0.01,
       "x": 363,
       "y": -607,
       "tier": 2,
-      "icon": "textures/gui/skilltree/str/str_16.png"
+      "icon": "textures/gui/skilltree/str/str_16.png",
+      "kind": "keystone",
+      "cost": 3,
+      "op": "PERCENT_TOTAL",
+      "keystone": "execution"
     },
     {
       "id": "str_45",
       "name": "STR #45",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 1.0,
+      "amt": 0.01,
       "x": 237,
       "y": -622,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_11.png"
+      "icon": "textures/gui/skilltree/str/str_11.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_46",
       "name": "Minor STR #46",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 0.5,
+      "amt": 0.005,
       "x": 171,
       "y": -563,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_49.png"
+      "icon": "textures/gui/skilltree/str/str_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_47",
       "name": "STR #47",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 1.0,
+      "amt": 0.01,
       "x": 139,
       "y": -673,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_47.png"
+      "icon": "textures/gui/skilltree/str/str_47.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_48",
       "name": "STR #48",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 1.0,
+      "amt": 0.01,
       "x": 355,
       "y": -507,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_20.png"
+      "icon": "textures/gui/skilltree/str/str_20.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_49",
       "name": "Minor STR #49",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 0.5,
+      "amt": 0.005,
       "x": 281,
       "y": -707,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_49.png"
+      "icon": "textures/gui/skilltree/str/str_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_50",
       "name": "Minor STR #50",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 0.5,
+      "amt": 0.005,
       "x": 136,
       "y": -780,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_49.png"
+      "icon": "textures/gui/skilltree/str/str_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_51",
       "name": "STR #51",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 1.0,
+      "amt": 0.01,
       "x": 217,
       "y": -822,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_30.png"
+      "icon": "textures/gui/skilltree/str/str_30.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_52",
       "name": "Minor STR #52",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 0.5,
+      "amt": 0.005,
       "x": 320,
       "y": -791,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_49.png"
+      "icon": "textures/gui/skilltree/str/str_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_53",
       "name": "STR #53",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 1.0,
+      "amt": 0.01,
       "x": 425,
       "y": -826,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_46.png"
+      "icon": "textures/gui/skilltree/str/str_46.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_54",
-      "name": "Keystone STR #54",
+      "name": "Notable STR #54",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 2.0,
+      "amt": 0.02,
       "x": 465,
       "y": -916,
       "tier": 2,
-      "icon": "textures/gui/skilltree/str/str_17.png"
+      "icon": "textures/gui/skilltree/str/str_17.png",
+      "kind": "notable",
+      "cost": 1,
+      "op": "PERCENT_TOTAL",
+      "extra": [
+        {
+          "stat": "ATTACK_SPEED",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.01
+        }
+      ]
     },
     {
       "id": "str_55",
       "name": "Minor STR #55",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 0.5,
+      "amt": 0.005,
       "x": 347,
       "y": -932,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_49.png"
+      "icon": "textures/gui/skilltree/str/str_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_56",
       "name": "STR #56",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 1.0,
+      "amt": 0.01,
       "x": 220,
       "y": -933,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_41.png"
+      "icon": "textures/gui/skilltree/str/str_41.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_57",
       "name": "STR #57",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 1.0,
+      "amt": 0.01,
       "x": 121,
       "y": -987,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_26.png"
+      "icon": "textures/gui/skilltree/str/str_26.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_58",
       "name": "STR #58",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 1.0,
+      "amt": 0.01,
       "x": 248,
       "y": -1034,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_43.png"
+      "icon": "textures/gui/skilltree/str/str_43.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_59",
       "name": "Minor STR #59",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 0.5,
+      "amt": 0.005,
       "x": 134,
       "y": -1055,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_49.png"
+      "icon": "textures/gui/skilltree/str/str_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_60",
       "name": "STR #60",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 1.0,
+      "amt": 0.01,
       "x": 392,
       "y": -736,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_28.png"
+      "icon": "textures/gui/skilltree/str/str_28.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_61",
       "name": "Minor STR #61",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 0.5,
+      "amt": 0.005,
       "x": 60,
       "y": -1010,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_49.png"
+      "icon": "textures/gui/skilltree/str/str_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "str_62",
       "name": "STR #62",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 1.0,
+      "amt": 0.01,
       "x": 107,
       "y": -1112,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_03.png"
+      "icon": "textures/gui/skilltree/str/str_03.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_01",
       "name": "Minor AGI #01",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.03,
+      "amt": 0.005,
       "x": 145,
       "y": 0,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_01.png"
+      "icon": "textures/gui/skilltree/agi/agi_01.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_02",
       "name": "Minor AGI #02",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.03,
+      "amt": 0.005,
       "x": 230,
       "y": 11,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_01.png"
+      "icon": "textures/gui/skilltree/agi/agi_01.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_03",
-      "name": "Keystone Hub AGI #03",
+      "name": "Hub AGI #03",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.06,
+      "amt": 0.016,
       "x": 330,
       "y": -5,
       "tier": 2,
-      "icon": "textures/gui/skilltree/agi/agi_30.png"
+      "icon": "textures/gui/skilltree/agi/agi_30.png",
+      "kind": "hub",
+      "cost": 1,
+      "op": "ADD",
+      "extra": [
+        {
+          "stat": "MOVEMENT_SPEED",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.02
+        }
+      ]
     },
     {
       "id": "agi_04",
       "name": "Minor AGI #04",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.015,
+      "amt": 0.004,
       "x": 435,
       "y": -13,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_01.png"
+      "icon": "textures/gui/skilltree/agi/agi_01.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_05",
       "name": "AGI #05",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.03,
+      "amt": 0.008,
       "x": 535,
       "y": -1,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_02.png"
+      "icon": "textures/gui/skilltree/agi/agi_02.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_06",
-      "name": "Keystone Heart AGI #06",
+      "name": "Flurry",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.06,
+      "amt": 0.008,
       "x": 650,
       "y": -9,
       "tier": 2,
-      "icon": "textures/gui/skilltree/agi/agi_34.png"
+      "icon": "textures/gui/skilltree/agi/agi_34.png",
+      "kind": "keystone",
+      "cost": 3,
+      "op": "ADD",
+      "keystone": "flurry"
     },
     {
       "id": "agi_07",
       "name": "Minor AGI #07",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.03,
+      "amt": 0.005,
       "x": 760,
       "y": 4,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_01.png"
+      "icon": "textures/gui/skilltree/agi/agi_01.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_08",
-      "name": "Keystone Apex AGI #08",
+      "name": "Crit Chain",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.12,
+      "amt": 0.01,
       "x": 895,
       "y": 0,
       "tier": 2,
-      "icon": "textures/gui/skilltree/agi/agi_06.png"
+      "icon": "textures/gui/skilltree/agi/agi_06.png",
+      "kind": "keystone",
+      "cost": 3,
+      "op": "PERCENT_TOTAL",
+      "keystone": "crit_chain"
     },
     {
       "id": "agi_09",
       "name": "Minor AGI #09",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.015,
+      "amt": 0.004,
       "x": 275,
       "y": -113,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_48.png"
+      "icon": "textures/gui/skilltree/agi/agi_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_10",
       "name": "AGI #10",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.03,
+      "amt": 0.008,
       "x": 342,
       "y": -209,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_19.png"
+      "icon": "textures/gui/skilltree/agi/agi_19.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_11",
       "name": "Minor AGI #11",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.015,
+      "amt": 0.004,
       "x": 397,
       "y": -178,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_48.png"
+      "icon": "textures/gui/skilltree/agi/agi_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_12",
       "name": "AGI #12",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.03,
+      "amt": 0.008,
       "x": 399,
       "y": -88,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_26.png"
+      "icon": "textures/gui/skilltree/agi/agi_26.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_13",
       "name": "AGI #13",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.03,
+      "amt": 0.008,
       "x": 260,
       "y": -175,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_32.png"
+      "icon": "textures/gui/skilltree/agi/agi_32.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_14",
       "name": "Minor AGI #14",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.015,
+      "amt": 0.004,
       "x": 488,
       "y": -131,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_48.png"
+      "icon": "textures/gui/skilltree/agi/agi_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_15",
       "name": "AGI #15",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.03,
+      "amt": 0.008,
       "x": 467,
       "y": -257,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_12.png"
+      "icon": "textures/gui/skilltree/agi/agi_12.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_16",
       "name": "Minor AGI #16",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.015,
+      "amt": 0.004,
       "x": 554,
       "y": -296,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_48.png"
+      "icon": "textures/gui/skilltree/agi/agi_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_17",
-      "name": "Keystone AGI #17",
+      "name": "Momentum",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.06,
+      "amt": 0.008,
       "x": 613,
       "y": -355,
       "tier": 2,
-      "icon": "textures/gui/skilltree/agi/agi_14.png"
+      "icon": "textures/gui/skilltree/agi/agi_14.png",
+      "kind": "keystone",
+      "cost": 3,
+      "op": "ADD",
+      "keystone": "momentum"
     },
     {
       "id": "agi_18",
       "name": "AGI #18",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.03,
+      "amt": 0.008,
       "x": 640,
       "y": -224,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_09.png"
+      "icon": "textures/gui/skilltree/agi/agi_09.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_19",
       "name": "Minor AGI #19",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.015,
+      "amt": 0.004,
       "x": 578,
       "y": -172,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_48.png"
+      "icon": "textures/gui/skilltree/agi/agi_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_20",
       "name": "AGI #20",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.03,
+      "amt": 0.008,
       "x": 669,
       "y": -151,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_45.png"
+      "icon": "textures/gui/skilltree/agi/agi_45.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_21",
       "name": "AGI #21",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.03,
+      "amt": 0.008,
       "x": 504,
       "y": -357,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_39.png"
+      "icon": "textures/gui/skilltree/agi/agi_39.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_22",
       "name": "Minor AGI #22",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.015,
+      "amt": 0.004,
       "x": 707,
       "y": -266,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_48.png"
+      "icon": "textures/gui/skilltree/agi/agi_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_23",
       "name": "Minor AGI #23",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.015,
+      "amt": 0.004,
       "x": 766,
       "y": -139,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_48.png"
+      "icon": "textures/gui/skilltree/agi/agi_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_24",
       "name": "AGI #24",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.03,
+      "amt": 0.008,
       "x": 817,
       "y": -217,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_37.png"
+      "icon": "textures/gui/skilltree/agi/agi_37.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_25",
       "name": "Minor AGI #25",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.015,
+      "amt": 0.004,
       "x": 799,
       "y": -313,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_48.png"
+      "icon": "textures/gui/skilltree/agi/agi_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_26",
       "name": "AGI #26",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.03,
+      "amt": 0.008,
       "x": 832,
       "y": -423,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_33.png"
+      "icon": "textures/gui/skilltree/agi/agi_33.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_27",
-      "name": "Keystone AGI #27",
+      "name": "Notable AGI #27",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.06,
+      "amt": 0.016,
       "x": 917,
       "y": -447,
       "tier": 2,
-      "icon": "textures/gui/skilltree/agi/agi_38.png"
+      "icon": "textures/gui/skilltree/agi/agi_38.png",
+      "kind": "notable",
+      "cost": 1,
+      "op": "ADD",
+      "extra": [
+        {
+          "stat": "ATTACK_DAMAGE",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.01
+        }
+      ]
     },
     {
       "id": "agi_28",
       "name": "Minor AGI #28",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.015,
+      "amt": 0.004,
       "x": 942,
       "y": -324,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_48.png"
+      "icon": "textures/gui/skilltree/agi/agi_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_29",
       "name": "AGI #29",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.03,
+      "amt": 0.008,
       "x": 941,
       "y": -223,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_21.png"
+      "icon": "textures/gui/skilltree/agi/agi_21.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_30",
       "name": "AGI #30",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.03,
+      "amt": 0.008,
       "x": 990,
       "y": -115,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_17.png"
+      "icon": "textures/gui/skilltree/agi/agi_17.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_31",
       "name": "AGI #31",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.03,
+      "amt": 0.008,
       "x": 1046,
       "y": -251,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_07.png"
+      "icon": "textures/gui/skilltree/agi/agi_07.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_32",
       "name": "Minor AGI #32",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.015,
+      "amt": 0.004,
       "x": 1067,
       "y": -151,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_48.png"
+      "icon": "textures/gui/skilltree/agi/agi_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_33",
       "name": "AGI #33",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.03,
+      "amt": 0.008,
       "x": 719,
       "y": -390,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_18.png"
+      "icon": "textures/gui/skilltree/agi/agi_18.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_34",
       "name": "Minor AGI #34",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.015,
+      "amt": 0.004,
       "x": 1011,
       "y": -63,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_48.png"
+      "icon": "textures/gui/skilltree/agi/agi_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_35",
       "name": "AGI #35",
       "branch": "AGI",
       "stat": "CRIT_RATE",
-      "amt": 0.03,
+      "amt": 0.008,
       "x": 1101,
       "y": -99,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_29.png"
+      "icon": "textures/gui/skilltree/agi/agi_29.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "agi_36",
       "name": "Minor AGI #36",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.03,
+      "amt": 0.005,
       "x": 273,
       "y": 103,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_49.png"
+      "icon": "textures/gui/skilltree/agi/agi_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_37",
       "name": "AGI #37",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.06,
+      "amt": 0.01,
       "x": 340,
       "y": 193,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_08.png"
+      "icon": "textures/gui/skilltree/agi/agi_08.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_38",
       "name": "Minor AGI #38",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.03,
+      "amt": 0.005,
       "x": 411,
       "y": 171,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_49.png"
+      "icon": "textures/gui/skilltree/agi/agi_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_39",
       "name": "AGI #39",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.06,
+      "amt": 0.01,
       "x": 403,
       "y": 94,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_35.png"
+      "icon": "textures/gui/skilltree/agi/agi_35.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_40",
       "name": "AGI #40",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.06,
+      "amt": 0.01,
       "x": 274,
       "y": 184,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_11.png"
+      "icon": "textures/gui/skilltree/agi/agi_11.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_41",
       "name": "Minor AGI #41",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.03,
+      "amt": 0.005,
       "x": 481,
       "y": 149,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_49.png"
+      "icon": "textures/gui/skilltree/agi/agi_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_42",
       "name": "AGI #42",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.06,
+      "amt": 0.01,
       "x": 454,
       "y": 234,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_43.png"
+      "icon": "textures/gui/skilltree/agi/agi_43.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_43",
       "name": "Minor AGI #43",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.03,
+      "amt": 0.005,
       "x": 541,
       "y": 294,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_49.png"
+      "icon": "textures/gui/skilltree/agi/agi_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_44",
-      "name": "Keystone AGI #44",
+      "name": "Phantom Step",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.12,
+      "amt": 0.01,
       "x": 612,
       "y": 345,
       "tier": 2,
-      "icon": "textures/gui/skilltree/agi/agi_41.png"
+      "icon": "textures/gui/skilltree/agi/agi_41.png",
+      "kind": "keystone",
+      "cost": 3,
+      "op": "PERCENT_TOTAL",
+      "keystone": "phantom_step"
     },
     {
       "id": "agi_45",
       "name": "AGI #45",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.06,
+      "amt": 0.01,
       "x": 642,
       "y": 221,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_31.png"
+      "icon": "textures/gui/skilltree/agi/agi_31.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_46",
       "name": "Minor AGI #46",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.03,
+      "amt": 0.005,
       "x": 570,
       "y": 166,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_49.png"
+      "icon": "textures/gui/skilltree/agi/agi_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_47",
       "name": "AGI #47",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.06,
+      "amt": 0.01,
       "x": 672,
       "y": 144,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_04.png"
+      "icon": "textures/gui/skilltree/agi/agi_04.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_48",
       "name": "AGI #48",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.06,
+      "amt": 0.01,
       "x": 510,
       "y": 357,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_15.png"
+      "icon": "textures/gui/skilltree/agi/agi_15.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_49",
       "name": "Minor AGI #49",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.03,
+      "amt": 0.005,
       "x": 718,
       "y": 268,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_49.png"
+      "icon": "textures/gui/skilltree/agi/agi_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_50",
       "name": "Minor AGI #50",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.03,
+      "amt": 0.005,
       "x": 775,
       "y": 142,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_49.png"
+      "icon": "textures/gui/skilltree/agi/agi_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_51",
       "name": "AGI #51",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.06,
+      "amt": 0.01,
       "x": 825,
       "y": 214,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_05.png"
+      "icon": "textures/gui/skilltree/agi/agi_05.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_52",
       "name": "Minor AGI #52",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.03,
+      "amt": 0.005,
       "x": 787,
       "y": 323,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_49.png"
+      "icon": "textures/gui/skilltree/agi/agi_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_53",
       "name": "AGI #53",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.06,
+      "amt": 0.01,
       "x": 832,
       "y": 409,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_46.png"
+      "icon": "textures/gui/skilltree/agi/agi_46.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_54",
-      "name": "Keystone AGI #54",
+      "name": "Notable AGI #54",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.12,
+      "amt": 0.02,
       "x": 909,
       "y": 463,
       "tier": 2,
-      "icon": "textures/gui/skilltree/agi/agi_27.png"
+      "icon": "textures/gui/skilltree/agi/agi_27.png",
+      "kind": "notable",
+      "cost": 1,
+      "op": "PERCENT_TOTAL",
+      "extra": [
+        {
+          "stat": "MAX_HEALTH",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.017
+        }
+      ]
     },
     {
       "id": "agi_55",
       "name": "Minor AGI #55",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.03,
+      "amt": 0.005,
       "x": 938,
       "y": 344,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_49.png"
+      "icon": "textures/gui/skilltree/agi/agi_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_56",
       "name": "AGI #56",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.06,
+      "amt": 0.01,
       "x": 941,
       "y": 213,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_25.png"
+      "icon": "textures/gui/skilltree/agi/agi_25.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_57",
       "name": "AGI #57",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.06,
+      "amt": 0.01,
       "x": 975,
       "y": 127,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_24.png"
+      "icon": "textures/gui/skilltree/agi/agi_24.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_58",
       "name": "AGI #58",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.06,
+      "amt": 0.01,
       "x": 1034,
       "y": 254,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_16.png"
+      "icon": "textures/gui/skilltree/agi/agi_16.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_59",
       "name": "Minor AGI #59",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.03,
+      "amt": 0.005,
       "x": 1053,
       "y": 134,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_49.png"
+      "icon": "textures/gui/skilltree/agi/agi_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_60",
       "name": "AGI #60",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.06,
+      "amt": 0.01,
       "x": 730,
       "y": 385,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_36.png"
+      "icon": "textures/gui/skilltree/agi/agi_36.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_61",
       "name": "Minor AGI #61",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.03,
+      "amt": 0.005,
       "x": 1008,
       "y": 53,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_49.png"
+      "icon": "textures/gui/skilltree/agi/agi_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "agi_62",
       "name": "AGI #62",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.06,
+      "amt": 0.01,
       "x": 1109,
       "y": 84,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_20.png"
+      "icon": "textures/gui/skilltree/agi/agi_20.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_01",
       "name": "Minor VIT #01",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 2.0,
+      "amt": 0.0085,
       "x": 0,
       "y": 145,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_01.png"
+      "icon": "textures/gui/skilltree/vit/vit_01.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_02",
       "name": "Minor VIT #02",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 2.0,
+      "amt": 0.0085,
       "x": 7,
       "y": 230,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_01.png"
+      "icon": "textures/gui/skilltree/vit/vit_01.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_03",
-      "name": "Keystone Hub VIT #03",
+      "name": "Hub VIT #03",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 8.0,
+      "amt": 0.034,
       "x": 2,
       "y": 330,
       "tier": 2,
-      "icon": "textures/gui/skilltree/vit/vit_34.png"
+      "icon": "textures/gui/skilltree/vit/vit_34.png",
+      "kind": "hub",
+      "cost": 1,
+      "op": "PERCENT_TOTAL",
+      "extra": [
+        {
+          "stat": "ATTACK_DAMAGE",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.01
+        }
+      ]
     },
     {
       "id": "vit_04",
       "name": "Minor VIT #04",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 2.0,
+      "amt": 0.0085,
       "x": 1,
       "y": 435,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_01.png"
+      "icon": "textures/gui/skilltree/vit/vit_01.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_05",
       "name": "VIT #05",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 4.0,
+      "amt": 0.017,
       "x": 13,
       "y": 535,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_47.png"
+      "icon": "textures/gui/skilltree/vit/vit_47.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_06",
-      "name": "Keystone Heart VIT #06",
+      "name": "Regen Shield",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 8.0,
+      "amt": 0.017,
       "x": 12,
       "y": 650,
       "tier": 2,
-      "icon": "textures/gui/skilltree/vit/vit_35.png"
+      "icon": "textures/gui/skilltree/vit/vit_35.png",
+      "kind": "keystone",
+      "cost": 3,
+      "op": "PERCENT_TOTAL",
+      "keystone": "regen_shield"
     },
     {
       "id": "vit_07",
       "name": "Minor VIT #07",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 1.0,
+      "amt": 0.1,
       "x": -19,
       "y": 760,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_01.png"
+      "icon": "textures/gui/skilltree/vit/vit_01.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_08",
-      "name": "Keystone Apex VIT #08",
+      "name": "Last Stand",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 4.0,
+      "amt": 0.2,
       "x": -3,
       "y": 895,
       "tier": 2,
-      "icon": "textures/gui/skilltree/vit/vit_14.png"
+      "icon": "textures/gui/skilltree/vit/vit_14.png",
+      "kind": "keystone",
+      "cost": 3,
+      "op": "ADD",
+      "keystone": "last_stand"
     },
     {
       "id": "vit_09",
       "name": "Minor VIT #09",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 1.0,
+      "amt": 0.1,
       "x": -115,
       "y": 283,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_48.png"
+      "icon": "textures/gui/skilltree/vit/vit_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_10",
       "name": "VIT #10",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 2.0,
+      "amt": 0.2,
       "x": -207,
       "y": 340,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_28.png"
+      "icon": "textures/gui/skilltree/vit/vit_28.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_11",
       "name": "Minor VIT #11",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 1.0,
+      "amt": 0.1,
       "x": -181,
       "y": 405,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_48.png"
+      "icon": "textures/gui/skilltree/vit/vit_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_12",
       "name": "VIT #12",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 2.0,
+      "amt": 0.2,
       "x": -103,
       "y": 405,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_10.png"
+      "icon": "textures/gui/skilltree/vit/vit_10.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_13",
       "name": "VIT #13",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 2.0,
+      "amt": 0.2,
       "x": -180,
       "y": 263,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_29.png"
+      "icon": "textures/gui/skilltree/vit/vit_29.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_14",
       "name": "Minor VIT #14",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 1.0,
+      "amt": 0.1,
       "x": -145,
       "y": 488,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_48.png"
+      "icon": "textures/gui/skilltree/vit/vit_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_15",
       "name": "VIT #15",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 2.0,
+      "amt": 0.2,
       "x": -249,
       "y": 446,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_23.png"
+      "icon": "textures/gui/skilltree/vit/vit_23.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_16",
       "name": "Minor VIT #16",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 1.0,
+      "amt": 0.1,
       "x": -305,
       "y": 554,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_48.png"
+      "icon": "textures/gui/skilltree/vit/vit_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_17",
-      "name": "Keystone VIT #17",
+      "name": "Warding Pulse",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 4.0,
+      "amt": 0.2,
       "x": -349,
       "y": 616,
       "tier": 2,
-      "icon": "textures/gui/skilltree/vit/vit_46.png"
+      "icon": "textures/gui/skilltree/vit/vit_46.png",
+      "kind": "keystone",
+      "cost": 3,
+      "op": "ADD",
+      "keystone": "warding_pulse"
     },
     {
       "id": "vit_18",
       "name": "VIT #18",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 2.0,
+      "amt": 0.2,
       "x": -230,
       "y": 621,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_17.png"
+      "icon": "textures/gui/skilltree/vit/vit_17.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_19",
       "name": "Minor VIT #19",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 1.0,
+      "amt": 0.1,
       "x": -151,
       "y": 563,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_48.png"
+      "icon": "textures/gui/skilltree/vit/vit_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_20",
       "name": "VIT #20",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 2.0,
+      "amt": 0.2,
       "x": -151,
       "y": 686,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_22.png"
+      "icon": "textures/gui/skilltree/vit/vit_22.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_21",
       "name": "VIT #21",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 2.0,
+      "amt": 0.2,
       "x": -364,
       "y": 498,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_21.png"
+      "icon": "textures/gui/skilltree/vit/vit_21.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_22",
       "name": "Minor VIT #22",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 1.0,
+      "amt": 0.1,
       "x": -271,
       "y": 706,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_48.png"
+      "icon": "textures/gui/skilltree/vit/vit_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_23",
       "name": "Minor VIT #23",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 1.0,
+      "amt": 0.1,
       "x": -137,
       "y": 774,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_48.png"
+      "icon": "textures/gui/skilltree/vit/vit_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_24",
       "name": "VIT #24",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 2.0,
+      "amt": 0.2,
       "x": -208,
       "y": 823,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_16.png"
+      "icon": "textures/gui/skilltree/vit/vit_16.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_25",
       "name": "Minor VIT #25",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 1.0,
+      "amt": 0.1,
       "x": -327,
       "y": 801,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_48.png"
+      "icon": "textures/gui/skilltree/vit/vit_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_26",
       "name": "VIT #26",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 2.0,
+      "amt": 0.2,
       "x": -416,
       "y": 826,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_31.png"
+      "icon": "textures/gui/skilltree/vit/vit_31.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_27",
-      "name": "Keystone VIT #27",
+      "name": "Notable VIT #27",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 4.0,
+      "amt": 0.4,
       "x": -444,
       "y": 901,
       "tier": 2,
-      "icon": "textures/gui/skilltree/vit/vit_18.png"
+      "icon": "textures/gui/skilltree/vit/vit_18.png",
+      "kind": "notable",
+      "cost": 1,
+      "op": "ADD",
+      "extra": [
+        {
+          "stat": "MANA_COOLDOWN",
+          "op": "ADD",
+          "amt": 0.006
+        }
+      ]
     },
     {
       "id": "vit_28",
       "name": "Minor VIT #28",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 1.0,
+      "amt": 0.1,
       "x": -330,
       "y": 928,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_48.png"
+      "icon": "textures/gui/skilltree/vit/vit_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_29",
       "name": "VIT #29",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 2.0,
+      "amt": 0.2,
       "x": -216,
       "y": 954,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_09.png"
+      "icon": "textures/gui/skilltree/vit/vit_09.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_30",
       "name": "VIT #30",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 2.0,
+      "amt": 0.2,
       "x": -105,
       "y": 993,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_25.png"
+      "icon": "textures/gui/skilltree/vit/vit_25.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_31",
       "name": "VIT #31",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 2.0,
+      "amt": 0.2,
       "x": -250,
       "y": 1036,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_45.png"
+      "icon": "textures/gui/skilltree/vit/vit_45.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_32",
       "name": "Minor VIT #32",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 1.0,
+      "amt": 0.1,
       "x": -142,
       "y": 1066,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_48.png"
+      "icon": "textures/gui/skilltree/vit/vit_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_33",
       "name": "VIT #33",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 2.0,
+      "amt": 0.2,
       "x": -385,
       "y": 739,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_08.png"
+      "icon": "textures/gui/skilltree/vit/vit_08.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_34",
       "name": "Minor VIT #34",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 1.0,
+      "amt": 0.1,
       "x": -45,
       "y": 1018,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_48.png"
+      "icon": "textures/gui/skilltree/vit/vit_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_35",
       "name": "VIT #35",
       "branch": "VIT",
       "stat": "ARMOR",
-      "amt": 2.0,
+      "amt": 0.2,
       "x": -91,
       "y": 1113,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_30.png"
+      "icon": "textures/gui/skilltree/vit/vit_30.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "vit_36",
       "name": "Minor VIT #36",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 2.0,
+      "amt": 0.0085,
       "x": 127,
       "y": 274,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_49.png"
+      "icon": "textures/gui/skilltree/vit/vit_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_37",
       "name": "VIT #37",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 4.0,
+      "amt": 0.017,
       "x": 197,
       "y": 345,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_06.png"
+      "icon": "textures/gui/skilltree/vit/vit_06.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_38",
       "name": "Minor VIT #38",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 2.0,
+      "amt": 0.0085,
       "x": 180,
       "y": 415,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_49.png"
+      "icon": "textures/gui/skilltree/vit/vit_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_39",
       "name": "VIT #39",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 4.0,
+      "amt": 0.017,
       "x": 100,
       "y": 416,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_27.png"
+      "icon": "textures/gui/skilltree/vit/vit_27.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_40",
       "name": "VIT #40",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 4.0,
+      "amt": 0.017,
       "x": 184,
       "y": 270,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_03.png"
+      "icon": "textures/gui/skilltree/vit/vit_03.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_41",
       "name": "Minor VIT #41",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 2.0,
+      "amt": 0.0085,
       "x": 143,
       "y": 492,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_49.png"
+      "icon": "textures/gui/skilltree/vit/vit_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_42",
       "name": "VIT #42",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 4.0,
+      "amt": 0.017,
       "x": 237,
       "y": 460,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_11.png"
+      "icon": "textures/gui/skilltree/vit/vit_11.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_43",
       "name": "Minor VIT #43",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 2.0,
+      "amt": 0.0085,
       "x": 300,
       "y": 533,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_49.png"
+      "icon": "textures/gui/skilltree/vit/vit_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_44",
-      "name": "Keystone VIT #44",
+      "name": "Thorn Guard",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 8.0,
+      "amt": 0.017,
       "x": 346,
       "y": 609,
       "tier": 2,
-      "icon": "textures/gui/skilltree/vit/vit_38.png"
+      "icon": "textures/gui/skilltree/vit/vit_38.png",
+      "kind": "keystone",
+      "cost": 3,
+      "op": "PERCENT_TOTAL",
+      "keystone": "thorn_guard"
     },
     {
       "id": "vit_45",
       "name": "VIT #45",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 4.0,
+      "amt": 0.017,
       "x": 216,
       "y": 624,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_40.png"
+      "icon": "textures/gui/skilltree/vit/vit_40.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_46",
       "name": "Minor VIT #46",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 2.0,
+      "amt": 0.0085,
       "x": 168,
       "y": 560,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_49.png"
+      "icon": "textures/gui/skilltree/vit/vit_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_47",
       "name": "VIT #47",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 4.0,
+      "amt": 0.017,
       "x": 140,
       "y": 692,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_15.png"
+      "icon": "textures/gui/skilltree/vit/vit_15.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_48",
       "name": "VIT #48",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 4.0,
+      "amt": 0.017,
       "x": 376,
       "y": 511,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_37.png"
+      "icon": "textures/gui/skilltree/vit/vit_37.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_49",
       "name": "Minor VIT #49",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 2.0,
+      "amt": 0.0085,
       "x": 285,
       "y": 706,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_49.png"
+      "icon": "textures/gui/skilltree/vit/vit_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_50",
       "name": "Minor VIT #50",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 2.0,
+      "amt": 0.0085,
       "x": 126,
       "y": 768,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_49.png"
+      "icon": "textures/gui/skilltree/vit/vit_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_51",
       "name": "VIT #51",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 4.0,
+      "amt": 0.017,
       "x": 223,
       "y": 837,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_02.png"
+      "icon": "textures/gui/skilltree/vit/vit_02.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_52",
       "name": "Minor VIT #52",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 2.0,
+      "amt": 0.0085,
       "x": 303,
       "y": 786,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_49.png"
+      "icon": "textures/gui/skilltree/vit/vit_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_53",
       "name": "VIT #53",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 4.0,
+      "amt": 0.017,
       "x": 407,
       "y": 832,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_33.png"
+      "icon": "textures/gui/skilltree/vit/vit_33.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_54",
-      "name": "Keystone VIT #54",
+      "name": "Notable VIT #54",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 8.0,
+      "amt": 0.034,
       "x": 443,
       "y": 908,
       "tier": 2,
-      "icon": "textures/gui/skilltree/vit/vit_20.png"
+      "icon": "textures/gui/skilltree/vit/vit_20.png",
+      "kind": "notable",
+      "cost": 1,
+      "op": "PERCENT_TOTAL",
+      "extra": [
+        {
+          "stat": "ATTACK_SPEED",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.01
+        }
+      ]
     },
     {
       "id": "vit_55",
       "name": "Minor VIT #55",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 2.0,
+      "amt": 0.0085,
       "x": 336,
       "y": 936,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_49.png"
+      "icon": "textures/gui/skilltree/vit/vit_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_56",
       "name": "VIT #56",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 4.0,
+      "amt": 0.017,
       "x": 230,
       "y": 954,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_43.png"
+      "icon": "textures/gui/skilltree/vit/vit_43.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_57",
       "name": "VIT #57",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 4.0,
+      "amt": 0.017,
       "x": 123,
       "y": 990,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_05.png"
+      "icon": "textures/gui/skilltree/vit/vit_05.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_58",
       "name": "VIT #58",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 4.0,
+      "amt": 0.017,
       "x": 244,
       "y": 1047,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_32.png"
+      "icon": "textures/gui/skilltree/vit/vit_32.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_59",
       "name": "Minor VIT #59",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 2.0,
+      "amt": 0.0085,
       "x": 154,
       "y": 1055,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_49.png"
+      "icon": "textures/gui/skilltree/vit/vit_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_60",
       "name": "VIT #60",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 4.0,
+      "amt": 0.017,
       "x": 401,
       "y": 719,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_12.png"
+      "icon": "textures/gui/skilltree/vit/vit_12.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_61",
       "name": "Minor VIT #61",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 2.0,
+      "amt": 0.0085,
       "x": 50,
       "y": 1007,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_49.png"
+      "icon": "textures/gui/skilltree/vit/vit_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "vit_62",
       "name": "VIT #62",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 4.0,
+      "amt": 0.017,
       "x": 105,
       "y": 1103,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_19.png"
+      "icon": "textures/gui/skilltree/vit/vit_19.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_01",
       "name": "Minor INT #01",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.02,
+      "amt": 0.003,
       "x": -145,
       "y": 0,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_01.png"
+      "icon": "textures/gui/skilltree/int/int_01.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_02",
       "name": "Minor INT #02",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.04,
+      "amt": 0.0065,
       "x": -230,
       "y": -2,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_01.png"
+      "icon": "textures/gui/skilltree/int/int_01.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_03",
-      "name": "Keystone Hub INT #03",
+      "name": "Hub INT #03",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.08,
+      "amt": 0.012,
       "x": -330,
       "y": 10,
       "tier": 2,
-      "icon": "textures/gui/skilltree/int/int_28.png"
+      "icon": "textures/gui/skilltree/int/int_28.png",
+      "kind": "hub",
+      "cost": 1,
+      "op": "ADD",
+      "extra": [
+        {
+          "stat": "ATTACK_DAMAGE",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.01
+        }
+      ]
     },
     {
       "id": "int_04",
       "name": "Minor INT #04",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.04,
+      "amt": 0.0065,
       "x": -435,
       "y": -16,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_01.png"
+      "icon": "textures/gui/skilltree/int/int_01.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_05",
       "name": "INT #05",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.08,
+      "amt": 0.013,
       "x": -535,
       "y": -12,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_09.png"
+      "icon": "textures/gui/skilltree/int/int_09.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_06",
-      "name": "Keystone Heart INT #06",
+      "name": "Arcane Echo",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.08,
+      "amt": 0.006,
       "x": -650,
       "y": 12,
       "tier": 2,
-      "icon": "textures/gui/skilltree/int/int_26.png"
+      "icon": "textures/gui/skilltree/int/int_26.png",
+      "kind": "keystone",
+      "cost": 3,
+      "op": "ADD",
+      "keystone": "arcane_echo"
     },
     {
       "id": "int_07",
       "name": "Minor INT #07",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.04,
+      "amt": 0.0065,
       "x": -760,
       "y": -5,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_01.png"
+      "icon": "textures/gui/skilltree/int/int_01.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_08",
-      "name": "Keystone Apex INT #08",
+      "name": "Charged Cast",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.08,
+      "amt": 0.006,
       "x": -895,
       "y": 15,
       "tier": 2,
-      "icon": "textures/gui/skilltree/int/int_38.png"
+      "icon": "textures/gui/skilltree/int/int_38.png",
+      "kind": "keystone",
+      "cost": 3,
+      "op": "ADD",
+      "keystone": "charged_cast"
     },
     {
       "id": "int_09",
       "name": "Minor INT #09",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.04,
+      "amt": 0.0065,
       "x": -274,
       "y": -123,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_48.png"
+      "icon": "textures/gui/skilltree/int/int_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_10",
       "name": "INT #10",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.08,
+      "amt": 0.013,
       "x": -332,
       "y": -206,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_24.png"
+      "icon": "textures/gui/skilltree/int/int_24.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_11",
       "name": "Minor INT #11",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.04,
+      "amt": 0.0065,
       "x": -396,
       "y": -174,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_48.png"
+      "icon": "textures/gui/skilltree/int/int_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_12",
       "name": "INT #12",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.08,
+      "amt": 0.013,
       "x": -402,
       "y": -100,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_14.png"
+      "icon": "textures/gui/skilltree/int/int_14.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_13",
       "name": "INT #13",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.08,
+      "amt": 0.013,
       "x": -276,
       "y": -180,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_19.png"
+      "icon": "textures/gui/skilltree/int/int_19.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_14",
       "name": "Minor INT #14",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.04,
+      "amt": 0.0065,
       "x": -485,
       "y": -145,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_48.png"
+      "icon": "textures/gui/skilltree/int/int_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_15",
       "name": "INT #15",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.08,
+      "amt": 0.013,
       "x": -449,
       "y": -242,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_29.png"
+      "icon": "textures/gui/skilltree/int/int_29.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_16",
       "name": "Minor INT #16",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.04,
+      "amt": 0.0065,
       "x": -538,
       "y": -285,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_48.png"
+      "icon": "textures/gui/skilltree/int/int_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_17",
-      "name": "Keystone INT #17",
+      "name": "Spellblade",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.16,
+      "amt": 0.013,
       "x": -613,
       "y": -365,
       "tier": 2,
-      "icon": "textures/gui/skilltree/int/int_30.png"
+      "icon": "textures/gui/skilltree/int/int_30.png",
+      "kind": "keystone",
+      "cost": 3,
+      "op": "PERCENT_TOTAL",
+      "keystone": "spellblade"
     },
     {
       "id": "int_18",
       "name": "INT #18",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.08,
+      "amt": 0.013,
       "x": -641,
       "y": -229,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_44.png"
+      "icon": "textures/gui/skilltree/int/int_44.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_19",
       "name": "Minor INT #19",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.04,
+      "amt": 0.0065,
       "x": -563,
       "y": -154,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_48.png"
+      "icon": "textures/gui/skilltree/int/int_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_20",
       "name": "INT #20",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.08,
+      "amt": 0.013,
       "x": -686,
       "y": -147,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_32.png"
+      "icon": "textures/gui/skilltree/int/int_32.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_21",
       "name": "INT #21",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.08,
+      "amt": 0.013,
       "x": -513,
       "y": -361,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_04.png"
+      "icon": "textures/gui/skilltree/int/int_04.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_22",
       "name": "Minor INT #22",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.04,
+      "amt": 0.0065,
       "x": -705,
       "y": -281,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_48.png"
+      "icon": "textures/gui/skilltree/int/int_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_23",
       "name": "Minor INT #23",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.04,
+      "amt": 0.0065,
       "x": -760,
       "y": -133,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_48.png"
+      "icon": "textures/gui/skilltree/int/int_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_24",
       "name": "INT #24",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.08,
+      "amt": 0.013,
       "x": -822,
       "y": -219,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_22.png"
+      "icon": "textures/gui/skilltree/int/int_22.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_25",
       "name": "Minor INT #25",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.04,
+      "amt": 0.0065,
       "x": -781,
       "y": -325,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_48.png"
+      "icon": "textures/gui/skilltree/int/int_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_26",
       "name": "INT #26",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.08,
+      "amt": 0.013,
       "x": -831,
       "y": -404,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_25.png"
+      "icon": "textures/gui/skilltree/int/int_25.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_27",
-      "name": "Keystone INT #27",
+      "name": "Notable INT #27",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.16,
+      "amt": 0.026,
       "x": -909,
       "y": -465,
       "tier": 2,
-      "icon": "textures/gui/skilltree/int/int_05.png"
+      "icon": "textures/gui/skilltree/int/int_05.png",
+      "kind": "notable",
+      "cost": 1,
+      "op": "PERCENT_TOTAL",
+      "extra": [
+        {
+          "stat": "ATTACK_DAMAGE",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.01
+        }
+      ]
     },
     {
       "id": "int_28",
       "name": "Minor INT #28",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.04,
+      "amt": 0.0065,
       "x": -922,
       "y": -344,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_48.png"
+      "icon": "textures/gui/skilltree/int/int_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_29",
       "name": "INT #29",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.08,
+      "amt": 0.013,
       "x": -949,
       "y": -215,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_02.png"
+      "icon": "textures/gui/skilltree/int/int_02.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_30",
       "name": "INT #30",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.08,
+      "amt": 0.013,
       "x": -986,
       "y": -113,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_10.png"
+      "icon": "textures/gui/skilltree/int/int_10.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_31",
       "name": "INT #31",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.08,
+      "amt": 0.013,
       "x": -1046,
       "y": -259,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_36.png"
+      "icon": "textures/gui/skilltree/int/int_36.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_32",
       "name": "Minor INT #32",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.04,
+      "amt": 0.0065,
       "x": -1074,
       "y": -152,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_48.png"
+      "icon": "textures/gui/skilltree/int/int_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_33",
       "name": "INT #33",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.08,
+      "amt": 0.013,
       "x": -733,
       "y": -384,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_45.png"
+      "icon": "textures/gui/skilltree/int/int_45.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_34",
       "name": "Minor INT #34",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.04,
+      "amt": 0.0065,
       "x": -1013,
       "y": -57,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_48.png"
+      "icon": "textures/gui/skilltree/int/int_48.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_35",
       "name": "INT #35",
       "branch": "INT",
       "stat": "SPELL_POWER",
-      "amt": 0.08,
+      "amt": 0.013,
       "x": -1105,
       "y": -97,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_46.png"
+      "icon": "textures/gui/skilltree/int/int_46.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "PERCENT_TOTAL"
     },
     {
       "id": "int_36",
       "name": "Minor INT #36",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.02,
+      "amt": 0.003,
       "x": -269,
       "y": 124,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_49.png"
+      "icon": "textures/gui/skilltree/int/int_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_37",
       "name": "INT #37",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.04,
+      "amt": 0.006,
       "x": -342,
       "y": 199,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_31.png"
+      "icon": "textures/gui/skilltree/int/int_31.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_38",
       "name": "Minor INT #38",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.02,
+      "amt": 0.003,
       "x": -417,
       "y": 163,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_49.png"
+      "icon": "textures/gui/skilltree/int/int_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_39",
       "name": "INT #39",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.04,
+      "amt": 0.006,
       "x": -422,
       "y": 101,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_34.png"
+      "icon": "textures/gui/skilltree/int/int_34.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_40",
       "name": "INT #40",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.04,
+      "amt": 0.006,
       "x": -258,
       "y": 184,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_37.png"
+      "icon": "textures/gui/skilltree/int/int_37.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_41",
       "name": "Minor INT #41",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.02,
+      "amt": 0.003,
       "x": -483,
       "y": 129,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_49.png"
+      "icon": "textures/gui/skilltree/int/int_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_42",
       "name": "INT #42",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.04,
+      "amt": 0.006,
       "x": -450,
       "y": 233,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_11.png"
+      "icon": "textures/gui/skilltree/int/int_11.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_43",
       "name": "Minor INT #43",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.02,
+      "amt": 0.003,
       "x": -556,
       "y": 293,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_49.png"
+      "icon": "textures/gui/skilltree/int/int_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_44",
-      "name": "Keystone INT #44",
+      "name": "Mana Barrier",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.08,
+      "amt": 0.006,
       "x": -625,
       "y": 365,
       "tier": 2,
-      "icon": "textures/gui/skilltree/int/int_43.png"
+      "icon": "textures/gui/skilltree/int/int_43.png",
+      "kind": "keystone",
+      "cost": 3,
+      "op": "ADD",
+      "keystone": "mana_barrier"
     },
     {
       "id": "int_45",
       "name": "INT #45",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.04,
+      "amt": 0.006,
       "x": -629,
       "y": 215,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_21.png"
+      "icon": "textures/gui/skilltree/int/int_21.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_46",
       "name": "Minor INT #46",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.02,
+      "amt": 0.003,
       "x": -568,
       "y": 167,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_49.png"
+      "icon": "textures/gui/skilltree/int/int_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_47",
       "name": "INT #47",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.04,
+      "amt": 0.006,
       "x": -669,
       "y": 136,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_13.png"
+      "icon": "textures/gui/skilltree/int/int_13.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_48",
       "name": "INT #48",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.04,
+      "amt": 0.006,
       "x": -519,
       "y": 358,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_47.png"
+      "icon": "textures/gui/skilltree/int/int_47.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_49",
       "name": "Minor INT #49",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.02,
+      "amt": 0.003,
       "x": -705,
       "y": 269,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_49.png"
+      "icon": "textures/gui/skilltree/int/int_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_50",
       "name": "Minor INT #50",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.02,
+      "amt": 0.003,
       "x": -772,
       "y": 144,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_49.png"
+      "icon": "textures/gui/skilltree/int/int_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_51",
       "name": "INT #51",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.04,
+      "amt": 0.006,
       "x": -821,
       "y": 224,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_06.png"
+      "icon": "textures/gui/skilltree/int/int_06.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_52",
       "name": "Minor INT #52",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.02,
+      "amt": 0.003,
       "x": -799,
       "y": 312,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_49.png"
+      "icon": "textures/gui/skilltree/int/int_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_53",
       "name": "INT #53",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.04,
+      "amt": 0.006,
       "x": -827,
       "y": 415,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_07.png"
+      "icon": "textures/gui/skilltree/int/int_07.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_54",
-      "name": "Keystone INT #54",
+      "name": "Notable INT #54",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.08,
+      "amt": 0.012,
       "x": -912,
       "y": 462,
       "tier": 2,
-      "icon": "textures/gui/skilltree/int/int_16.png"
+      "icon": "textures/gui/skilltree/int/int_16.png",
+      "kind": "notable",
+      "cost": 1,
+      "op": "ADD",
+      "extra": [
+        {
+          "stat": "MAX_HEALTH",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.017
+        }
+      ]
     },
     {
       "id": "int_55",
       "name": "Minor INT #55",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.02,
+      "amt": 0.003,
       "x": -931,
       "y": 342,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_49.png"
+      "icon": "textures/gui/skilltree/int/int_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_56",
       "name": "INT #56",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.04,
+      "amt": 0.006,
       "x": -944,
       "y": 213,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_23.png"
+      "icon": "textures/gui/skilltree/int/int_23.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_57",
       "name": "INT #57",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.04,
+      "amt": 0.006,
       "x": -975,
       "y": 121,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_33.png"
+      "icon": "textures/gui/skilltree/int/int_33.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_58",
       "name": "INT #58",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.04,
+      "amt": 0.006,
       "x": -1039,
       "y": 264,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_08.png"
+      "icon": "textures/gui/skilltree/int/int_08.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_59",
       "name": "Minor INT #59",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.02,
+      "amt": 0.003,
       "x": -1066,
       "y": 141,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_49.png"
+      "icon": "textures/gui/skilltree/int/int_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_60",
       "name": "INT #60",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.04,
+      "amt": 0.006,
       "x": -719,
       "y": 405,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_39.png"
+      "icon": "textures/gui/skilltree/int/int_39.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_61",
       "name": "Minor INT #61",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.02,
+      "amt": 0.003,
       "x": -1025,
       "y": 58,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_49.png"
+      "icon": "textures/gui/skilltree/int/int_49.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "int_62",
       "name": "INT #62",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.04,
+      "amt": 0.006,
       "x": -1099,
       "y": 95,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_17.png"
+      "icon": "textures/gui/skilltree/int/int_17.png",
+      "kind": "stat",
+      "cost": 1,
+      "op": "ADD"
     },
     {
       "id": "br_sa_in_1",
-      "name": "STR\u2013AGI Bridge #1",
+      "name": "STR–AGI Bridge #1",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 0.5,
+      "amt": 0.005,
       "x": 286,
       "y": -292,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_48.png"
+      "icon": "textures/gui/skilltree/str/str_48.png",
+      "kind": "bridge",
+      "cost": 1,
+      "op": "PERCENT_TOTAL",
+      "extra": [
+        {
+          "stat": "ATTACK_SPEED",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.0025
+        }
+      ]
     },
     {
       "id": "br_sa_mid_1",
-      "name": "STR\u2013AGI Bridge #1",
+      "name": "STR–AGI Bridge #1",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 0.5,
+      "amt": 0.005,
       "x": 525,
       "y": -506,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_48.png"
+      "icon": "textures/gui/skilltree/str/str_48.png",
+      "kind": "bridge",
+      "cost": 1,
+      "op": "PERCENT_TOTAL",
+      "extra": [
+        {
+          "stat": "ATTACK_SPEED",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.0025
+        }
+      ]
     },
     {
       "id": "br_sa_out_1",
-      "name": "STR\u2013AGI Bridge #1",
+      "name": "STR–AGI Bridge #1",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 0.5,
+      "amt": 0.005,
       "x": 600,
       "y": -825,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_48.png"
+      "icon": "textures/gui/skilltree/str/str_48.png",
+      "kind": "bridge",
+      "cost": 1,
+      "op": "PERCENT_TOTAL",
+      "extra": [
+        {
+          "stat": "ATTACK_SPEED",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.0025
+        }
+      ]
     },
     {
       "id": "br_sa_out_2",
-      "name": "STR\u2013AGI Bridge #2",
+      "name": "STR–AGI Bridge #2",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 1.0,
+      "amt": 0.01,
       "x": 751,
       "y": -726,
       "tier": 1,
-      "icon": "textures/gui/skilltree/str/str_38.png"
+      "icon": "textures/gui/skilltree/str/str_38.png",
+      "kind": "bridge",
+      "cost": 1,
+      "op": "PERCENT_TOTAL",
+      "extra": [
+        {
+          "stat": "ATTACK_SPEED",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.005
+        }
+      ]
     },
     {
       "id": "br_sa_out_3",
-      "name": "STR\u2013AGI Bridge #3",
+      "name": "STR–AGI Bridge #3",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.03,
+      "amt": 0.005,
       "x": 848,
       "y": -614,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_49.png"
+      "icon": "textures/gui/skilltree/agi/agi_49.png",
+      "kind": "bridge",
+      "cost": 1,
+      "op": "PERCENT_TOTAL",
+      "extra": [
+        {
+          "stat": "ATTACK_DAMAGE",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.0025
+        }
+      ]
     },
     {
       "id": "br_av_in_1",
-      "name": "AGI\u2013VIT Bridge #1",
+      "name": "AGI–VIT Bridge #1",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.03,
+      "amt": 0.005,
       "x": 280,
       "y": 289,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_48.png"
+      "icon": "textures/gui/skilltree/agi/agi_48.png",
+      "kind": "bridge",
+      "cost": 1,
+      "op": "PERCENT_TOTAL",
+      "extra": [
+        {
+          "stat": "MAX_HEALTH",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.00425
+        }
+      ]
     },
     {
       "id": "br_av_mid_1",
-      "name": "AGI\u2013VIT Bridge #1",
+      "name": "AGI–VIT Bridge #1",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.03,
+      "amt": 0.005,
       "x": 518,
       "y": 499,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_48.png"
+      "icon": "textures/gui/skilltree/agi/agi_48.png",
+      "kind": "bridge",
+      "cost": 1,
+      "op": "PERCENT_TOTAL",
+      "extra": [
+        {
+          "stat": "MAX_HEALTH",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.00425
+        }
+      ]
     },
     {
       "id": "br_av_out_1",
-      "name": "AGI\u2013VIT Bridge #1",
+      "name": "AGI–VIT Bridge #1",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.03,
+      "amt": 0.005,
       "x": 816,
       "y": 611,
       "tier": 0,
-      "icon": "textures/gui/skilltree/agi/agi_48.png"
+      "icon": "textures/gui/skilltree/agi/agi_48.png",
+      "kind": "bridge",
+      "cost": 1,
+      "op": "PERCENT_TOTAL",
+      "extra": [
+        {
+          "stat": "MAX_HEALTH",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.00425
+        }
+      ]
     },
     {
       "id": "br_av_out_2",
-      "name": "AGI\u2013VIT Bridge #2",
+      "name": "AGI–VIT Bridge #2",
       "branch": "AGI",
       "stat": "ATTACK_SPEED",
-      "amt": 0.06,
+      "amt": 0.01,
       "x": 718,
       "y": 735,
       "tier": 1,
-      "icon": "textures/gui/skilltree/agi/agi_38.png"
+      "icon": "textures/gui/skilltree/agi/agi_38.png",
+      "kind": "bridge",
+      "cost": 1,
+      "op": "PERCENT_TOTAL",
+      "extra": [
+        {
+          "stat": "MAX_HEALTH",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.0085
+        }
+      ]
     },
     {
       "id": "br_av_out_3",
-      "name": "AGI\u2013VIT Bridge #3",
+      "name": "AGI–VIT Bridge #3",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 2.0,
+      "amt": 0.0085,
       "x": 595,
       "y": 845,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_49.png"
+      "icon": "textures/gui/skilltree/vit/vit_49.png",
+      "kind": "bridge",
+      "cost": 1,
+      "op": "PERCENT_TOTAL",
+      "extra": [
+        {
+          "stat": "ATTACK_SPEED",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.0025
+        }
+      ]
     },
     {
       "id": "br_vi_in_1",
-      "name": "VIT\u2013INT Bridge #1",
+      "name": "VIT–INT Bridge #1",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 2.0,
+      "amt": 0.0085,
       "x": -296,
       "y": 292,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_48.png"
+      "icon": "textures/gui/skilltree/vit/vit_48.png",
+      "kind": "bridge",
+      "cost": 1,
+      "op": "PERCENT_TOTAL",
+      "extra": [
+        {
+          "stat": "MANA_COOLDOWN",
+          "op": "ADD",
+          "amt": 0.0015
+        }
+      ]
     },
     {
       "id": "br_vi_mid_1",
-      "name": "VIT\u2013INT Bridge #1",
+      "name": "VIT–INT Bridge #1",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 2.0,
+      "amt": 0.0085,
       "x": -518,
       "y": 518,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_48.png"
+      "icon": "textures/gui/skilltree/vit/vit_48.png",
+      "kind": "bridge",
+      "cost": 1,
+      "op": "PERCENT_TOTAL",
+      "extra": [
+        {
+          "stat": "MANA_COOLDOWN",
+          "op": "ADD",
+          "amt": 0.0015
+        }
+      ]
     },
     {
       "id": "br_vi_out_1",
-      "name": "VIT\u2013INT Bridge #1",
+      "name": "VIT–INT Bridge #1",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 2.0,
+      "amt": 0.0085,
       "x": -584,
       "y": 829,
       "tier": 0,
-      "icon": "textures/gui/skilltree/vit/vit_48.png"
+      "icon": "textures/gui/skilltree/vit/vit_48.png",
+      "kind": "bridge",
+      "cost": 1,
+      "op": "PERCENT_TOTAL",
+      "extra": [
+        {
+          "stat": "MANA_COOLDOWN",
+          "op": "ADD",
+          "amt": 0.0015
+        }
+      ]
     },
     {
       "id": "br_vi_out_2",
-      "name": "VIT\u2013INT Bridge #2",
+      "name": "VIT–INT Bridge #2",
       "branch": "VIT",
       "stat": "MAX_HEALTH",
-      "amt": 4.0,
+      "amt": 0.017,
       "x": -731,
       "y": 734,
       "tier": 1,
-      "icon": "textures/gui/skilltree/vit/vit_38.png"
+      "icon": "textures/gui/skilltree/vit/vit_38.png",
+      "kind": "bridge",
+      "cost": 1,
+      "op": "PERCENT_TOTAL",
+      "extra": [
+        {
+          "stat": "MANA_COOLDOWN",
+          "op": "ADD",
+          "amt": 0.003
+        }
+      ]
     },
     {
       "id": "br_vi_out_3",
-      "name": "VIT\u2013INT Bridge #3",
+      "name": "VIT–INT Bridge #3",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.02,
+      "amt": 0.003,
       "x": -834,
       "y": 613,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_49.png"
+      "icon": "textures/gui/skilltree/int/int_49.png",
+      "kind": "bridge",
+      "cost": 1,
+      "op": "ADD",
+      "extra": [
+        {
+          "stat": "MAX_HEALTH",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.00425
+        }
+      ]
     },
     {
       "id": "br_is_in_1",
-      "name": "INT\u2013STR Bridge #1",
+      "name": "INT–STR Bridge #1",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.02,
+      "amt": 0.003,
       "x": -279,
       "y": -276,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_48.png"
+      "icon": "textures/gui/skilltree/int/int_48.png",
+      "kind": "bridge",
+      "cost": 1,
+      "op": "ADD",
+      "extra": [
+        {
+          "stat": "ATTACK_DAMAGE",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.0025
+        }
+      ]
     },
     {
       "id": "br_is_mid_1",
-      "name": "INT\u2013STR Bridge #1",
+      "name": "INT–STR Bridge #1",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.02,
+      "amt": 0.003,
       "x": -530,
       "y": -513,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_48.png"
+      "icon": "textures/gui/skilltree/int/int_48.png",
+      "kind": "bridge",
+      "cost": 1,
+      "op": "ADD",
+      "extra": [
+        {
+          "stat": "ATTACK_DAMAGE",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.0025
+        }
+      ]
     },
     {
       "id": "br_is_out_1",
-      "name": "INT\u2013STR Bridge #1",
+      "name": "INT–STR Bridge #1",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.02,
+      "amt": 0.003,
       "x": -815,
       "y": -626,
       "tier": 0,
-      "icon": "textures/gui/skilltree/int/int_48.png"
+      "icon": "textures/gui/skilltree/int/int_48.png",
+      "kind": "bridge",
+      "cost": 1,
+      "op": "ADD",
+      "extra": [
+        {
+          "stat": "ATTACK_DAMAGE",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.0025
+        }
+      ]
     },
     {
       "id": "br_is_out_2",
-      "name": "INT\u2013STR Bridge #2",
+      "name": "INT–STR Bridge #2",
       "branch": "INT",
       "stat": "MANA_COOLDOWN",
-      "amt": 0.04,
+      "amt": 0.006,
       "x": -715,
       "y": -741,
       "tier": 1,
-      "icon": "textures/gui/skilltree/int/int_38.png"
+      "icon": "textures/gui/skilltree/int/int_38.png",
+      "kind": "bridge",
+      "cost": 1,
+      "op": "ADD",
+      "extra": [
+        {
+          "stat": "ATTACK_DAMAGE",
+          "op": "PERCENT_TOTAL",
+          "amt": 0.005
+        }
+      ]
     },
     {
       "id": "br_is_out_3",
-      "name": "INT\u2013STR Bridge #3",
+      "name": "INT–STR Bridge #3",
       "branch": "STR",
       "stat": "ATTACK_DAMAGE",
-      "amt": 0.5,
+      "amt": 0.005,
       "x": -597,
       "y": -819,
       "tier": 0,
-      "icon": "textures/gui/skilltree/str/str_49.png"
+      "icon": "textures/gui/skilltree/str/str_49.png",
+      "kind": "bridge",
+      "cost": 1,
+      "op": "PERCENT_TOTAL",
+      "extra": [
+        {
+          "stat": "MANA_COOLDOWN",
+          "op": "ADD",
+          "amt": 0.0015
+        }
+      ]
     }
   ],
   "edges": [
@@ -4721,5 +5795,317 @@
       "b": "str_27",
       "bridge": true
     }
-  ]
+  ],
+  "affinity": {
+    "STR": {
+      "stat": "MAX_HEALTH",
+      "type": "PERCENT_TOTAL",
+      "full": 0.26,
+      "note": "ดิ่ง STR -> เลือดเพิ่ม",
+      "thresholds": [
+        {
+          "points": 10,
+          "share": 0.15
+        },
+        {
+          "points": 25,
+          "share": 0.4
+        },
+        {
+          "points": 40,
+          "share": 0.7
+        },
+        {
+          "points": 55,
+          "share": 1.0
+        }
+      ]
+    },
+    "VIT": {
+      "stat": "ATTACK_DAMAGE",
+      "type": "CONVERT",
+      "full_rate": 0.015,
+      "per": "1 HP ที่ได้จากโหนด VIT",
+      "note": "damage +1.5% ต่อ 1 HP ที่ได้จากสาย VIT (นับเฉพาะ HP จากต้นไม้ VIT กัน loop)",
+      "thresholds": [
+        {
+          "points": 10,
+          "share": 0.15
+        },
+        {
+          "points": 25,
+          "share": 0.4
+        },
+        {
+          "points": 40,
+          "share": 0.7
+        },
+        {
+          "points": 55,
+          "share": 1.0
+        }
+      ]
+    },
+    "AGI": {
+      "stat": "MOVEMENT_SPEED",
+      "type": "PERCENT_TOTAL",
+      "full": 0.1,
+      "extra": {
+        "stat": "PROJECTILE_DAMAGE_TAKEN",
+        "full": -0.12
+      },
+      "note": "ดิ่ง AGI -> วิ่งเร็วขึ้น และโดน projectile เจ็บน้อยลง",
+      "thresholds": [
+        {
+          "points": 10,
+          "share": 0.15
+        },
+        {
+          "points": 25,
+          "share": 0.4
+        },
+        {
+          "points": 40,
+          "share": 0.7
+        },
+        {
+          "points": 55,
+          "share": 1.0
+        }
+      ]
+    },
+    "INT": {
+      "stat": "ATTACK_DAMAGE",
+      "type": "CONVERT_FROM_SPELL_POWER",
+      "full_rate": 0.45,
+      "note": "melee damage +45% ของ SPELL_POWER ที่ได้จากต้นไม้ (นับเฉพาะโหนด INT)",
+      "thresholds": [
+        {
+          "points": 10,
+          "share": 0.15
+        },
+        {
+          "points": 25,
+          "share": 0.4
+        },
+        {
+          "points": 40,
+          "share": 0.7
+        },
+        {
+          "points": 55,
+          "share": 1.0
+        }
+      ]
+    }
+  },
+  "keystones": {
+    "bloodlust": {
+      "name": "Bloodlust",
+      "kind": "offense",
+      "desc": "ตีโดน +1.5% damage ต่อ stack (สูงสุด 5 stack = +7.5%) อยู่ 4 วิ โดนตีแล้วรีเซ็ต",
+      "trigger": "ON_HIT",
+      "params": {
+        "per_stack": 0.015,
+        "max_stacks": 5,
+        "duration": 4.0,
+        "reset_on_damaged": true
+      },
+      "node": "str_06",
+      "branch": "STR"
+    },
+    "rending_strikes": {
+      "name": "Rending Strikes",
+      "kind": "offense",
+      "desc": "ตีโดนครั้งที่ 3 ติดเลือด 10% ของ base damage ต่อวินาที นาน 4 วิ (ไม่ซ้อน รีเฟรชเวลา)",
+      "trigger": "ON_HIT_EVERY_N",
+      "params": {
+        "n": 3,
+        "dot_ratio_per_sec": 0.1,
+        "duration": 4.0,
+        "stackable": false
+      },
+      "node": "str_08",
+      "branch": "STR"
+    },
+    "battle_rhythm": {
+      "name": "Battle Rhythm",
+      "kind": "hybrid",
+      "desc": "ตีโดนแล้วลดคูลดาวน์สกิลทั้งหมด 0.25 วิ (ICD 1 วิ)  [หันหน้าไปสาย INT]",
+      "trigger": "ON_HIT",
+      "icd": 1.0,
+      "params": {
+        "cooldown_reduce": 0.25
+      },
+      "node": "str_17",
+      "branch": "STR"
+    },
+    "execution": {
+      "name": "Execution",
+      "kind": "hybrid",
+      "desc": "ศัตรูเลือด < 30% โดนดาเมจเพิ่ม +12%  ฆ่าได้ฟื้นเลือด 3% max HP  [หันหน้าไปสาย AGI]",
+      "trigger": "PASSIVE_CONDITION",
+      "params": {
+        "hp_below": 0.3,
+        "damage_bonus": 0.12,
+        "heal_on_kill": 0.03
+      },
+      "node": "str_44",
+      "branch": "STR"
+    },
+    "flurry": {
+      "name": "Flurry",
+      "kind": "offense",
+      "desc": "ตีโดนต่อเนื่อง 4 ครั้งใน 2 วิ ครั้งที่ 5 แรงขึ้น +30%",
+      "trigger": "ON_HIT_COMBO",
+      "params": {
+        "hits": 4,
+        "window": 2.0,
+        "bonus": 0.3
+      },
+      "node": "agi_06",
+      "branch": "AGI"
+    },
+    "crit_chain": {
+      "name": "Crit Chain",
+      "kind": "offense",
+      "desc": "ติด crit แล้ว +8% attack speed นาน 3 วิ (รีเฟรช ไม่ซ้อน)",
+      "trigger": "ON_CRIT",
+      "params": {
+        "attack_speed": 0.08,
+        "duration": 3.0,
+        "stackable": false
+      },
+      "node": "agi_08",
+      "branch": "AGI"
+    },
+    "momentum": {
+      "name": "Momentum",
+      "kind": "hybrid",
+      "desc": "หลบสำเร็จหรือวิ่งต่อเนื่อง 2 วิ -> การตีถัดไป +15% damage และ +10% crit rate (ICD 3 วิ)  [หันหน้าไปสาย STR]",
+      "trigger": "ON_DODGE_OR_SPRINT",
+      "icd": 3.0,
+      "params": {
+        "damage": 0.15,
+        "crit_rate": 0.1,
+        "sprint_time": 2.0
+      },
+      "node": "agi_17",
+      "branch": "AGI"
+    },
+    "phantom_step": {
+      "name": "Phantom Step",
+      "kind": "hybrid",
+      "desc": "หลบสำเร็จ -> ลดดาเมจที่โดน 15% นาน 3 วิ (คูลดาวน์ 6 วิ)  [หันหน้าไปสาย VIT]",
+      "trigger": "ON_DODGE",
+      "cooldown": 6.0,
+      "params": {
+        "damage_reduction": 0.15,
+        "duration": 3.0
+      },
+      "node": "agi_44",
+      "branch": "AGI"
+    },
+    "regen_shield": {
+      "name": "Regen Shield",
+      "kind": "defense",
+      "desc": "ไม่โดนดาเมจ 5 วิ -> ได้ absorption เท่า 10% ของ max HP (คูลดาวน์ 10 วิ)",
+      "trigger": "NO_DAMAGE_TIMER",
+      "cooldown": 10.0,
+      "params": {
+        "idle": 5.0,
+        "absorb_ratio": 0.1
+      },
+      "node": "vit_06",
+      "branch": "VIT"
+    },
+    "last_stand": {
+      "name": "Last Stand",
+      "kind": "defense",
+      "desc": "เลือด < 30% -> ลดดาเมจที่โดน 20% นาน 5 วิ (คูลดาวน์ 60 วิ)",
+      "trigger": "ON_LOW_HP",
+      "cooldown": 60.0,
+      "params": {
+        "hp_below": 0.3,
+        "damage_reduction": 0.2,
+        "duration": 5.0
+      },
+      "node": "vit_08",
+      "branch": "VIT"
+    },
+    "warding_pulse": {
+      "name": "Warding Pulse",
+      "kind": "hybrid",
+      "desc": "โดนดาเมจแล้วลดคูลดาวน์สกิล 0.5 วิ (ICD 2 วิ)  [หันหน้าไปสาย INT]",
+      "trigger": "ON_DAMAGED",
+      "icd": 2.0,
+      "params": {
+        "cooldown_reduce": 0.5
+      },
+      "node": "vit_17",
+      "branch": "VIT"
+    },
+    "thorn_guard": {
+      "name": "Thorn Guard",
+      "kind": "hybrid",
+      "desc": "บล็อก/ป้องกันสำเร็จ -> สะท้อน 30% ของดาเมจที่กันได้ (ICD 1 วิ)  [หันหน้าไปสาย AGI]",
+      "trigger": "ON_BLOCK",
+      "icd": 1.0,
+      "params": {
+        "reflect_ratio": 0.3
+      },
+      "node": "vit_44",
+      "branch": "VIT"
+    },
+    "arcane_echo": {
+      "name": "Arcane Echo",
+      "kind": "offense",
+      "desc": "ใช้สกิลแล้วสกิลถัดไป (ภายใน 5 วิ) แรงขึ้น +15%",
+      "trigger": "ON_SKILL_CAST",
+      "params": {
+        "next_skill_bonus": 0.15,
+        "window": 5.0
+      },
+      "node": "int_06",
+      "branch": "INT"
+    },
+    "charged_cast": {
+      "name": "Charged Cast",
+      "kind": "offense",
+      "desc": "สกิลที่คูลดาวน์พร้อมใช้นานเกิน 10 วิ แรงขึ้น +25%",
+      "trigger": "ON_SKILL_CAST",
+      "params": {
+        "ready_time": 10.0,
+        "bonus": 0.25
+      },
+      "node": "int_08",
+      "branch": "INT"
+    },
+    "spellblade": {
+      "name": "Spellblade",
+      "kind": "hybrid",
+      "desc": "ตีระยะประชิดได้ 1 Arcane Charge (สูงสุด 3 อยู่ 5 วิ) สกิลถัดไปใช้หมดทุก charge +6% ต่อ charge  [หันหน้าไปสาย STR]",
+      "trigger": "ON_HIT",
+      "params": {
+        "max_charges": 3,
+        "duration": 5.0,
+        "per_charge": 0.06
+      },
+      "node": "int_17",
+      "branch": "INT"
+    },
+    "mana_barrier": {
+      "name": "Mana Barrier",
+      "kind": "hybrid",
+      "desc": "ใช้สกิลแล้วได้ absorption เท่า 5% ของ max HP นาน 4 วิ (ICD 5 วิ)  [หันหน้าไปสาย VIT]",
+      "trigger": "ON_SKILL_CAST",
+      "icd": 5.0,
+      "params": {
+        "absorb_ratio": 0.05,
+        "duration": 4.0
+      },
+      "node": "int_44",
+      "branch": "INT"
+    }
+  }
 }
