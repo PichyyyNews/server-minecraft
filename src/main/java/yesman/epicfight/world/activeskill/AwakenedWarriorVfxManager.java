@@ -1,9 +1,11 @@
 package yesman.epicfight.world.activeskill;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,6 +34,7 @@ import yesman.epicfight.network.server.SPStopBbModelVfx;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.damagesource.StunType;
+import yesman.epicfight.world.skilltree.PlayerSkillTreeData;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -43,17 +46,20 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Clean, lag-free port of AWAKENED_WARRIOR (7 skills):
- * - Exact original MythicMobs tick timelines, imploding charge sphere, backflip & SOF_PRO stun
- * - Authentic bundled `awakened_warrior.*` OGG sounds + Epic Fight fractures & camera shake
- * - Synchronized per-phase Epic Fight animations via SkillPhaseAnimator with crisp 0.15s idle cutoffs
- * - Compact batched particle rings/shells (no 1-particle-per-packet spam)
- * - Tracked fall-damage immunity during aerial slam / backflip phases
+ * AWAKENED_WARRIOR (7 skills) — synced to real Epic Fight animation contact & recovery times:
+ * - True multi-frame flipbooks for brutal_combo (8f), relentless_whirlwind (8f), strike_of_fury (13f),
+ *   berserker_leap (13f), vicious_strike (13f), and vfx_earthquake_rupture (5f)
+ * - Manual Action-MMO 5-stage chaining for Brutal Combo (1->2->3->4->5, 1/5 mana each, 4s window)
+ * - Authentic bundled `awakened_warrior.*` OGG sounds, Epic Fight fractures, camera shake & SOF_PRO stun
+ * - Player-attached aerial models track real player Y (no floor/roof snapping)
+ * - Compact batched particle emissions (no 1-particle-per-packet spam)
  */
 @EventBusSubscriber(modid = EpicFightMod.MODID)
 public final class AwakenedWarriorVfxManager {
     private static final String BASE = "bbmodels/awakened_warrior/";
     private static final double SYNC_RADIUS_SQ = 64.0D * 64.0D;
+    private static final long BRUTAL_WINDOW_TICKS = 80L; // 4.0s to press next combo stage
+    private static final int BRUTAL_STAGE_GATE_TICKS = 7; // 0.35s anti-spam between stages
 
     // Exact colors from RPG_Class_Awakened_Warrior_Skills_MMOCORE.yml
     private static final DustColorTransitionOptions DUST_BULWARK_INNER = dust(0xFF7F17, 0xFF2802, 0.70F);
@@ -68,6 +74,7 @@ public final class AwakenedWarriorVfxManager {
     private static final Map<UUID, BarrierState> BARRIERS = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> BULWARK_COOLDOWNS = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> FALL_IMMUNE_UNTIL = new ConcurrentHashMap<>();
+    private static final Map<UUID, BrutalComboState> BRUTAL_COMBOS = new ConcurrentHashMap<>();
 
     private AwakenedWarriorVfxManager() {}
 
@@ -78,6 +85,24 @@ public final class AwakenedWarriorVfxManager {
         ScheduledTask(int ticksLeft, Runnable action) {
             this.ticksLeft = ticksLeft;
             this.action = action;
+        }
+    }
+
+    private static final class BrutalComboState {
+        final ServerPlayer player;
+        final ServerLevel level;
+        final int slot;
+        final int fullCooldownTicks;
+        int nextStage; // 2..5
+        long expiresAt;
+
+        BrutalComboState(ServerPlayer player, ServerLevel level, int slot, int fullCooldownTicks, int nextStage, long expiresAt) {
+            this.player = player;
+            this.level = level;
+            this.slot = slot;
+            this.fullCooldownTicks = fullCooldownTicks;
+            this.nextStage = nextStage;
+            this.expiresAt = expiresAt;
         }
     }
 
@@ -223,7 +248,6 @@ public final class AwakenedWarriorVfxManager {
         return floor(player, level).add(look(player).scale(dist)).add(0.0D, y, 0.0D);
     }
 
-    /** Compact batched ring: uses at most `segments` packets with small spread instead of 80 single-particle packets. */
     private static void compactRing(ServerLevel level, Vec3 center, double radius, ParticleOptions particle,
                                     int segments, int perSegment, double vSpread) {
         for (int i = 0; i < segments; i++) {
@@ -242,7 +266,6 @@ public final class AwakenedWarriorVfxManager {
         }
     }
 
-    /** Compact Fibonacci sphere shell: ~14 packets per pulse × 4–5 particles instead of 100+ single packets. */
     private static void compactSphereShell(ServerLevel level, Vec3 center, double radius, int packets, int perPacket) {
         double spread = Math.min(0.45D, 0.08D + radius * 0.05D);
         for (int i = 0; i < packets; i++) {
@@ -347,18 +370,16 @@ public final class AwakenedWarriorVfxManager {
 
         playAwSound(level, center, "warrior_airdash", 0.75F, randPitch(level, 0.4F, 0.6F));
         sendModel(level, "bloodbound_barrier/bloodbound_barrier.bbmodel", "animation",
-                center, 1.3D, player.getYRot(), 1.0F, 0.7F, player.getId(), key);
+                center, 1.25D, player.getYRot(), 1.0F, 0.85F, player.getId(), key);
         expandingRings(level, center, DUST_BARRIER_RING, 1, 3, 0);
 
-        // Transition seamlessly to idle_bloodbound_barrier once the spawn animation finishes
-        schedule(12, () -> {
+        schedule(16, () -> {
             BarrierState cur = BARRIERS.get(player.getUUID());
             if (cur == state && player.isAlive() && cur.blocksLeft > 0) {
                 sendModel(level, "bloodbound_barrier/bloodbound_barrier.bbmodel", "idle_bloodbound_barrier",
-                        floor(player, level), 1.3D, player.getYRot(), 1.0F, 7.5F, player.getId(), key);
+                        floor(player, level), 1.25D, player.getYRot(), 1.0F, 7.2F, player.getId(), key);
             }
         });
-        // Release player body pose quickly so combat feels responsive inside the barrier
         schedule(14, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
         schedule(160, () -> {
             if (BARRIERS.get(player.getUUID()) == state) {
@@ -368,188 +389,240 @@ public final class AwakenedWarriorVfxManager {
     }
 
     // -------------------------------------------------------------------------
-    // 3. Brutal Combo (Epic — exact 5-stage combo: 0 / 8 / 16 / 24 / 32t)
+    // 3. Brutal Combo (Epic — manual Action-MMO 1->2->3->4->5, 1/5 mana each, 4s window)
     // -------------------------------------------------------------------------
-    public static void castBrutalCombo(ServerPlayer player, ServerLevel level) {
+    public static boolean castBrutalComboStage(ServerPlayer player, ServerLevel level, int slot, ActiveSkillCatalog.Entry entry) {
+        UUID uuid = player.getUUID();
+        int[] cds = PlayerActiveSkillData.getServerCooldowns(uuid);
+        int[] delays = PlayerActiveSkillData.getServerCastDelays(uuid);
+        if (cds[slot] > 0 || delays[slot] > 0) return false;
+
+        float stageMana = Math.max(1.0F, entry.manaCost() / 5.0F);
+        float mana = PlayerActiveSkillData.getMana(player);
+        if (mana < stageMana) {
+            player.sendSystemMessage(Component.literal("Not enough Mana (" + Math.round(stageMana) + ")")
+                    .withStyle(ChatFormatting.AQUA), true);
+            return false;
+        }
+
+        long now = level.getGameTime();
+        BrutalComboState prev = BRUTAL_COMBOS.get(uuid);
+        int stage = (prev != null && prev.expiresAt > now) ? prev.nextStage : 1;
+
+        double cdr = PlayerSkillTreeData.getCooldownReduction(player);
+        int fullCd = entry.cooldownTicks(cdr);
+        PlayerActiveSkillData.setMana(player, mana - stageMana);
+        delays[slot] = BRUTAL_STAGE_GATE_TICKS;
+
         long token = SkillPhaseAnimator.begin(player);
-        Vec3 direction = look(player);
-        float yaw = player.getYRot();
-        String key = "aw_brutal:" + player.getUUID() + ":" + level.getGameTime();
+        String key = "aw_brutal:" + uuid + ":" + now;
 
-        // Stage 1 (t=0): Left diagonal slash
-        SkillPhaseAnimator.playPhase(player, token, Animations.GREATSWORD_AUTO1, 0.05F);
-        comboSlash(level, player, "slash_left_diag", key + ":1", 0.2D, yaw, 3.0D, 0.55D, 0.22D, 0.12D);
-        playAwSound(level, player.position(), "warrior_slash", 0.7F, randPitch(level, 0.9F, 1.1F));
+        switch (stage) {
+            case 1 -> {
+                // GREATSWORD_AUTO1: antic=3t, contact=5t, total=13t
+                SkillPhaseAnimator.playPhase(player, token, Animations.GREATSWORD_AUTO1, 0.05F);
+                schedule(4, () -> {
+                    if (!SkillPhaseAnimator.isActive(player, token)) return;
+                    comboFlipbookSlash(level, player, "slash_left_diag", key + ":1", 0.25D, 3.0D, 0.58D, 0.22D, 0.10D);
+                    playAwSound(level, player.position(), "warrior_slash", 0.75F, randPitch(level, 0.9F, 1.05F));
+                });
+                schedule(15, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+            }
+            case 2 -> {
+                // GREATSWORD_AUTO2: antic=10t, contact=13t, total=30t
+                SkillPhaseAnimator.playPhase(player, token, Animations.GREATSWORD_AUTO2, 0.05F);
+                schedule(11, () -> {
+                    if (!SkillPhaseAnimator.isActive(player, token)) return;
+                    comboFlipbookSlash(level, player, "slash_right_diag", key + ":2", 0.25D, 3.2D, 0.65D, 0.28D, 0.12D);
+                    playAwSound(level, player.position(), "warrior_slash", 0.80F, randPitch(level, 0.85F, 1.0F));
+                });
+                schedule(28, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+            }
+            case 3 -> {
+                // GREATSWORD_DASH: antic=4t, contact=7t, total=24t
+                SkillPhaseAnimator.playPhase(player, token, Animations.GREATSWORD_DASH, 0.05F);
+                Vec3 d = look(player);
+                player.setDeltaMovement(d.x * 0.55D, -0.05D, d.z * 0.55D);
+                player.hurtMarked = true;
+                schedule(6, () -> {
+                    if (!SkillPhaseAnimator.isActive(player, token)) return;
+                    Vec3 p = forward(player, level, 0.25D, 1.25D);
+                    sendFlipbook(level, "brutal_combo/brutal_combo", 8, "pierce",
+                            p, 0.0D, player.getYRot(), 1.05F, 1, 0.65F, -1, key + ":3");
+                    lineDamage(level, player, p, look(player), 5.5D, 1.35D, ActiveSkillDamage.melee(player, 0.72D), 0.40D, 6);
+                    playAwSound(level, p, "warrior_pierce", 0.75F, randPitch(level, 0.9F, 1.1F));
+                    emit(level, DUST_SLASH_RED, p, 12, 0.45D, 0.3D, 0.45D, 0.02D);
+                    shake(level, p, 12.0D, 0.55F, 0.12F);
+                });
+                schedule(24, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+            }
+            case 4 -> {
+                // Rising double spin (follows player Y cleanly!)
+                SkillPhaseAnimator.playPhase(player, token, Animations.STEEL_WHIRLWIND, 0.05F);
+                Vec3 d = look(player);
+                scheduleLunge(player, token, d, 0.48D, 0.44D, 5, 0);
+                grantFallImmunity(player, level, 28);
+                sendFlipbook(level, "brutal_combo/brutal_combo", 8, "spin",
+                        floor(player, level), 1.35D, player.getYRot(), 1.05F, 1, 0.65F, player.getId(), key + ":spin1");
+                impact(level, player, floor(player, level).add(0.0D, 1.0D, 0.0D), 3.2D, 2.5D,
+                        ActiveSkillDamage.melee(player, 0.65D), 0.15D, 0.52D, 6);
+                playAwSound(level, player.position(), "move", 0.7F, randPitch(level, 0.7F, 0.8F));
+                playAwSound(level, player.position(), "warrior_wheel_spin", 0.75F, randPitch(level, 0.9F, 1.1F));
 
-        // Stage 2 (t=8): Right diagonal slash
-        schedule(8, () -> {
-            if (!SkillPhaseAnimator.isActive(player, token)) return;
-            SkillPhaseAnimator.playPhase(player, token, Animations.GREATSWORD_AUTO2, 0.05F);
-            comboSlash(level, player, "slash_right_diag", key + ":2", 0.2D, player.getYRot(), 3.0D, 0.58D, 0.22D, 0.12D);
-            playAwSound(level, player.position(), "warrior_slash", 0.7F, randPitch(level, 0.9F, 1.1F));
-        });
+                schedule(7, () -> {
+                    if (!SkillPhaseAnimator.isActive(player, token)) return;
+                    sendFlipbook(level, "brutal_combo/brutal_combo", 8, "spin_loop",
+                            floor(player, level), 1.35D, player.getYRot(), 1.05F, 1, 0.50F, player.getId(), key + ":spin2");
+                    impact(level, player, floor(player, level).add(0.0D, 1.0D, 0.0D), 3.2D, 2.5D,
+                            ActiveSkillDamage.melee(player, 0.65D), 0.15D, 0.52D, 6);
+                    playAwSound(level, player.position(), "warrior_wheel_spin", 0.75F, randPitch(level, 0.9F, 1.1F));
+                });
+                schedule(22, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+            }
+            default -> {
+                // Stage 5 finisher: vertical slam + rupture + full cooldown
+                SkillPhaseAnimator.playPhase(player, token, Animations.GREATSWORD_AIR_SLASH, 0.05F);
+                Vec3 d = look(player);
+                grantFallImmunity(player, level, 25);
+                scheduleLunge(player, token, d, 0.4D, -1.6D, 2, 0);
+                playAwSound(level, player.position(), "move", 0.7F, randPitch(level, 0.7F, 0.8F));
+                playAwSound(level, player.position(), "warrior_slash", 0.80F, randPitch(level, 0.85F, 1.0F));
+                impact(level, player, forward(player, level, 1.2D, 0.5D), 3.0D, 2.0D,
+                        ActiveSkillDamage.melee(player, 0.68D), 0.2D, -0.65D, 6);
 
-        // Stage 3 (t=16): Lunge + pierce (+2t)
-        schedule(16, () -> {
-            if (!SkillPhaseAnimator.isActive(player, token)) return;
-            SkillPhaseAnimator.playPhase(player, token, Animations.GREATSWORD_DASH, 0.05F);
-            player.setDeltaMovement(direction.x * 0.4D, -0.05D, direction.z * 0.4D);
-            player.hurtMarked = true;
-            schedule(2, () -> {
-                if (!SkillPhaseAnimator.isActive(player, token)) return;
-                Vec3 p = forward(player, level, 0.2D, 1.4D);
-                sendModel(level, "brutal_combo/brutal_combo_1.bbmodel", "pierce", p, 0.0D, player.getYRot(), 1.05F, 0.65F, -1, key + ":3");
-                lineDamage(level, player, p, look(player), 5.5D, 1.25D, ActiveSkillDamage.melee(player, 0.65D), 0.35D, 6);
-                playAwSound(level, p, "warrior_pierce", 0.7F, randPitch(level, 0.9F, 1.1F));
-                emit(level, DUST_SLASH_RED, p, 12, 0.45D, 0.3D, 0.45D, 0.02D);
-            });
-        });
+                schedule(5, () -> {
+                    if (!SkillPhaseAnimator.isActive(player, token)) return;
+                    sendFlipbook(level, "brutal_combo/brutal_combo", 8, "strike",
+                            forward(player, level, 0.2D, 1.35D), 0.0D, player.getYRot(), 1.1F, 1, 0.65F, -1, key + ":5");
+                });
+                schedule(9, () -> {
+                    if (!SkillPhaseAnimator.isActive(player, token)) return;
+                    float slamYaw = player.getYRot();
+                    Vec3 hit = forward(player, level, 2.0D, 0.05D);
+                    playAwSound(level, hit, "rupture_quick", 0.80F, randPitch(level, 0.75F, 0.9F));
+                    sendFlipbook(level, "extras/vfx_earthquake_rupture", 5, "skill2",
+                            hit, 0.0D, slamYaw, 1.15F, 4, 2.8F, -1, key + ":rupture");
+                    sendModel(level, "extras/vfx_rubbles.bbmodel", "skill",
+                            hit, 0.0D, slamYaw, 1.15F, 2.1F, -1, key + ":rubble");
+                    groundImpactFx(level, player, hit, 3.8D, 14, 28, 1.35F, 0.24F);
+                    impact(level, player, hit, 3.4D, 2.2D, ActiveSkillDamage.melee(player, 1.20D), 0.48D, 0.50D, 6);
+                    emit(level, DUST_SLASH_RED, hit.add(0.0D, 0.3D, 0.0D), 16, 0.85D, 0.3D, 0.85D, 0.04D);
+                });
+                schedule(22, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+            }
+        }
 
-        // Stage 4 (t=24): Rising double spin
-        schedule(24, () -> {
-            if (!SkillPhaseAnimator.isActive(player, token)) return;
-            SkillPhaseAnimator.playPhase(player, token, Animations.STEEL_WHIRLWIND, 0.05F);
-            Vec3 d = look(player);
-            scheduleLunge(player, token, d, 0.5D, 0.45D, 5, 0);
-            sendModel(level, "brutal_combo/brutal_combo_1.bbmodel", "spin", floor(player, level), 2.4D, player.getYRot(), 1.05F, 0.55F, player.getId(), key + ":spin1");
-            impact(level, player, floor(player, level).add(0.0D, 1.0D, 0.0D), 3.0D, 2.5D, ActiveSkillDamage.melee(player, 0.60D), 0.15D, 0.52D, 6);
-            playAwSound(level, player.position(), "move", 0.7F, randPitch(level, 0.7F, 0.8F));
-            playAwSound(level, player.position(), "warrior_wheel_spin", 0.7F, randPitch(level, 0.9F, 1.1F));
-
-            schedule(6, () -> {
-                if (!SkillPhaseAnimator.isActive(player, token)) return;
-                sendModel(level, "brutal_combo/brutal_combo_1.bbmodel", "spin_loop", floor(player, level), 2.4D, player.getYRot(), 1.05F, 0.55F, player.getId(), key + ":spin2");
-                impact(level, player, floor(player, level).add(0.0D, 1.0D, 0.0D), 3.0D, 2.5D, ActiveSkillDamage.melee(player, 0.60D), 0.15D, 0.52D, 6);
-                playAwSound(level, player.position(), "warrior_wheel_spin", 0.7F, randPitch(level, 0.9F, 1.1F));
-            });
-        });
-
-        // Stage 5 (t=32): Vertical slam down + rupture at +8t (t=40)
-        schedule(32, () -> {
-            if (!SkillPhaseAnimator.isActive(player, token)) return;
-            SkillPhaseAnimator.playPhase(player, token, Animations.GREATSWORD_AIR_SLASH, 0.05F);
-            Vec3 d = look(player);
-            grantFallImmunity(player, level, 22);
-            scheduleLunge(player, token, d, 0.4D, -1.6D, 2, 0);
-            playAwSound(level, player.position(), "move", 0.7F, randPitch(level, 0.7F, 0.8F));
-            playAwSound(level, player.position(), "warrior_slash", 0.75F, randPitch(level, 0.9F, 1.1F));
-            impact(level, player, forward(player, level, 1.2D, 0.5D), 3.0D, 2.0D, ActiveSkillDamage.melee(player, 0.65D), 0.2D, -0.65D, 6);
-
-            schedule(3, () -> {
-                if (!SkillPhaseAnimator.isActive(player, token)) return;
-                float slamYaw = player.getYRot();
-                sendModel(level, "brutal_combo/brutal_combo_1.bbmodel", "strike", forward(player, level, 0.2D, 1.4D), 0.0D, slamYaw, 1.05F, 0.65F, -1, key + ":5");
-            });
-            schedule(6, () -> {
-                if (!SkillPhaseAnimator.isActive(player, token)) return;
-                playAwSound(level, player.position(), "rupture_quick", 0.75F, randPitch(level, 0.75F, 0.9F));
-            });
-            schedule(8, () -> {
-                if (!SkillPhaseAnimator.isActive(player, token)) return;
-                float slamYaw = player.getYRot();
-                Vec3 hit = forward(player, level, 2.0D, 0.05D);
-                sendFlipbook(level, "extras/vfx_earthquake_rupture", 5, "skill2", hit, 0.0D, slamYaw, 1.1F, 4, 2.2F, -1, key + ":rupture");
-                sendModel(level, "extras/vfx_rubbles.bbmodel", "skill", hit, 0.0D, slamYaw, 1.1F, 1.2F, -1, key + ":rubble");
-                groundImpactFx(level, player, hit, 3.6D, 12, 24, 1.15F, 0.22F);
-                impact(level, player, hit, 3.2D, 2.0D, ActiveSkillDamage.melee(player, 1.05D), 0.45D, 0.48D, 6);
-                emit(level, DUST_SLASH_RED, hit.add(0.0D, 0.3D, 0.0D), 16, 0.8D, 0.3D, 0.8D, 0.04D);
-            });
-        });
-
-        // Clean cutoff back to idle after finisher impact
-        schedule(46, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+        if (stage >= 5) {
+            BRUTAL_COMBOS.remove(uuid);
+            cds[slot] = fullCd;
+            delays[slot] = 0;
+        } else {
+            BRUTAL_COMBOS.put(uuid, new BrutalComboState(player, level, slot, fullCd, stage + 1, now + BRUTAL_WINDOW_TICKS));
+        }
+        return true;
     }
 
-    private static void comboSlash(ServerLevel level, ServerPlayer player, String state, String key,
-                                   double distance, float yaw, double radius, double mult, double kb, double yLaunch) {
-        Vec3 p = forward(player, level, distance, 1.4D);
-        sendModel(level, "brutal_combo/brutal_combo_1.bbmodel", state, p, 0.0D, yaw, 1.05F, 0.6F, -1, key);
-        impact(level, player, forward(player, level, 1.2D, 0.8D), radius, 2.0D, ActiveSkillDamage.melee(player, mult), kb, yLaunch, 6);
+    private static void comboFlipbookSlash(ServerLevel level, ServerPlayer player, String state, String key,
+                                           double distance, double radius, double mult, double kb, double yLaunch) {
+        Vec3 p = forward(player, level, distance, 1.35D);
+        sendFlipbook(level, "brutal_combo/brutal_combo", 8, state,
+                p, 0.0D, player.getYRot(), 1.05F, 1, 0.55F, -1, key);
+        impact(level, player, forward(player, level, 1.2D, 0.8D), radius, 2.0D,
+                ActiveSkillDamage.melee(player, mult), kb, yLaunch, 6);
         emit(level, DUST_SLASH_RED, p, 12, 0.45D, 0.25D, 0.45D, 0.02D);
+        shake(level, p, 12.0D, 0.45F, 0.10F);
     }
 
     // -------------------------------------------------------------------------
-    // 4. Berserker's Leap (Rare — sweep line -> leap -> slam at t=23, idle at t=32)
+    // 4. Berserker's Leap (Rare — synced to GREATSWORD_AUTO1 contact -> leap -> slam)
     // -------------------------------------------------------------------------
     public static void castBerserkersLeap(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
-        Vec3 direction = look(player);
-        float yaw = player.getYRot();
-        Vec3 origin = floor(player, level);
         String key = "aw_berserker:" + player.getUUID() + ":" + level.getGameTime();
 
+        // Start swing at t=0; blade contact at t=4 (GREATSWORD_AUTO1 contact=0.25s, total=0.65s/13t)
         SkillPhaseAnimator.playPhase(player, token, Animations.GREATSWORD_AUTO1, 0.05F);
-        playAwSound(level, origin, "warrior_slash", 0.7F, randPitch(level, 0.9F, 1.1F));
-        playAwSound(level, origin, "rupture_quick", 0.7F, randPitch(level, 0.9F, 1.1F));
-        sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation", origin.add(direction.scale(0.7D)), 0.0D, yaw, 1.0F, 1, 1.6F, -1, key + ":line");
-        sendModel(level, "brutal_combo/brutal_combo_1.bbmodel", "slash_up", origin.add(0.0D, 1.4D, 0.0D), 0.0D, yaw, 1.0F, 0.55F, -1, key + ":up");
-        lineDamage(level, player, origin.add(direction.scale(0.7D)), direction, 6.0D, 2.5D, ActiveSkillDamage.melee(player, 0.65D), 0.65D, 6);
-        shake(level, origin, 14.0D, 0.65F, 0.14F);
+        schedule(4, () -> {
+            if (!SkillPhaseAnimator.isActive(player, token)) return;
+            Vec3 d = look(player);
+            float yaw = player.getYRot();
+            Vec3 origin = floor(player, level);
+            playAwSound(level, origin, "warrior_slash", 0.75F, randPitch(level, 0.9F, 1.1F));
+            playAwSound(level, origin, "rupture_quick", 0.75F, randPitch(level, 0.9F, 1.1F));
+            sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
+                    origin.add(d.scale(0.7D)), 0.0D, yaw, 1.0F, 2, 2.15F, -1, key + ":line");
+            sendFlipbook(level, "brutal_combo/brutal_combo", 8, "slash_up",
+                    origin.add(0.0D, 1.35D, 0.0D), 0.0D, yaw, 1.05F, 1, 0.55F, -1, key + ":up");
+            lineDamage(level, player, origin.add(d.scale(0.7D)), d, 6.0D, 2.5D,
+                    ActiveSkillDamage.melee(player, 0.70D), 0.65D, 6);
+            shake(level, origin, 14.0D, 0.70F, 0.16F);
+        });
 
-        // Leap forward & up at t=10
-        schedule(10, () -> {
+        // Leap at t=14 (right after AUTO1 finishes cleanly!)
+        schedule(14, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
             SkillPhaseAnimator.playPhase(player, token, Animations.GREATSWORD_AIR_SLASH, 0.06F);
             Vec3 d = look(player);
-            player.setDeltaMovement(d.x * 1.4D, 1.0D, d.z * 1.4D);
+            grantFallImmunity(player, level, 32);
+            player.setDeltaMovement(d.x * 1.35D, 0.98D, d.z * 1.35D);
             player.hurtMarked = true;
-            playAwSound(level, player.position(), "move", 0.7F, randPitch(level, 0.9F, 1.1F));
+            playAwSound(level, player.position(), "move", 0.75F, randPitch(level, 0.9F, 1.1F));
         });
 
-        // Dive slam at t=18
-        schedule(18, () -> {
+        // Dive slam at t=24
+        schedule(24, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
             Vec3 d = look(player);
-            grantFallImmunity(player, level, 25);
+            grantFallImmunity(player, level, 28);
             player.setDeltaMovement(d.x * 0.4D, -1.5D, d.z * 0.4D);
             player.hurtMarked = true;
-            playAwSound(level, player.position(), "warrior_airdash", 0.7F, randPitch(level, 0.9F, 1.1F));
-            schedule(3, () -> {
-                if (SkillPhaseAnimator.isActive(player, token)) {
-                    playAwSound(level, player.position(), "rupture_quick", 0.9F, randPitch(level, 0.9F, 1.1F));
-                }
-            });
+            playAwSound(level, player.position(), "warrior_airdash", 0.75F, randPitch(level, 0.9F, 1.1F));
         });
 
-        // Impact visuals at t=23, AoE damage at t=24
-        schedule(23, () -> {
+        // Impact visuals at t=29, AoE damage at t=30
+        schedule(29, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
             float hitYaw = player.getYRot();
             Vec3 hit = forward(player, level, 0.2D, 0.0D);
             Vec3 rupture = forward(player, level, 2.0D, 0.05D);
-            sendModel(level, "brutal_combo/brutal_combo_1.bbmodel", "strike", hit.add(0.0D, 1.4D, 0.0D), 0.0D, hitYaw, 1.05F, 0.65F, -1, key + ":down");
-            sendFlipbook(level, "extras/vfx_earthquake_rupture", 5, "skill2", rupture, 0.0D, hitYaw, 1.15F, 4, 2.2F, -1, key + ":rupture");
-            sendModel(level, "extras/vfx_rubbles.bbmodel", "skill", rupture, 0.0D, hitYaw, 1.15F, 1.25F, -1, key + ":rubble");
-            groundImpactFx(level, player, rupture, 3.8D, 12, 25, 1.35F, 0.24F);
+            playAwSound(level, rupture, "rupture_quick", 0.9F, randPitch(level, 0.9F, 1.1F));
+            sendFlipbook(level, "brutal_combo/brutal_combo", 8, "strike",
+                    hit.add(0.0D, 1.35D, 0.0D), 0.0D, hitYaw, 1.1F, 1, 0.65F, -1, key + ":down");
+            sendFlipbook(level, "extras/vfx_earthquake_rupture", 5, "skill2",
+                    rupture, 0.0D, hitYaw, 1.15F, 4, 2.8F, -1, key + ":rupture");
+            sendModel(level, "extras/vfx_rubbles.bbmodel", "skill",
+                    rupture, 0.0D, hitYaw, 1.15F, 2.1F, -1, key + ":rubble");
+            groundImpactFx(level, player, rupture, 3.8D, 14, 26, 1.40F, 0.25F);
             emit(level, DUST_SLASH_RED, rupture.add(0.0D, 0.3D, 0.0D), 18, 0.9D, 0.3D, 0.9D, 0.04D);
         });
-        schedule(24, () -> {
+        schedule(30, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
-            impact(level, player, forward(player, level, 1.5D, 0.2D), 3.2D, 2.2D, ActiveSkillDamage.melee(player, 1.25D), 0.55D, 0.28D, 6);
+            impact(level, player, forward(player, level, 1.5D, 0.2D), 3.4D, 2.2D,
+                    ActiveSkillDamage.melee(player, 1.30D), 0.55D, 0.30D, 6);
         });
 
-        // Clean cutoff back to idle
-        schedule(32, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+        // Smooth cutoff after full pull-up recovery
+        schedule(42, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
     }
 
     // -------------------------------------------------------------------------
-    // 5. Relentless Whirlwind (Epic — spin 30t -> backstep 32t -> 2 dash pierces)
+    // 5. Relentless Whirlwind (Epic — looping 8f spin2 -> backstep -> 2 synced 8f dash_pierces)
     // -------------------------------------------------------------------------
     public static void castRelentlessWhirlwind(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
         Vec3 direction = look(player);
-        Vec3 origin = floor(player, level);
         String key = "aw_whirlwind:" + player.getUUID() + ":" + level.getGameTime();
 
+        // Use TRUE 8-frame looping flipbook for spin2 at blade/waist height (yOffset=1.2D)
         SkillPhaseAnimator.playPhase(player, token, Animations.STEEL_WHIRLWIND, 0.05F);
-        sendModel(level, "relentless_whirlwind/relentless_whirlwind_1.bbmodel", "spin2",
-                origin, 2.6D, player.getYRot(), 1.05F, 1.5F, player.getId(), key + ":spin");
-        scheduleLunge(player, token, direction, 0.25D, 0.0D, 25, 0);
+        sendFlipbook(level, "relentless_whirlwind/relentless_whirlwind", 8, "spin2",
+                floor(player, level), 1.2D, player.getYRot(), 1.05F, 1, 1.6F, player.getId(), key + ":spin");
+        scheduleLunge(player, token, direction, 0.22D, 0.0D, 26, 0);
 
         for (int i = 0; i < 5; i++) {
             schedule(i * 5, () -> {
                 if (SkillPhaseAnimator.isActive(player, token)) {
-                    playAwSound(level, player.position(), "warrior_wheel_spin", 0.7F, randPitch(level, 0.8F, 1.1F));
+                    playAwSound(level, player.position(), "warrior_wheel_spin", 0.72F, randPitch(level, 0.85F, 1.1F));
                 }
             });
         }
@@ -557,7 +630,8 @@ public final class AwakenedWarriorVfxManager {
             schedule(i * 7, () -> {
                 if (!SkillPhaseAnimator.isActive(player, token)) return;
                 Vec3 p = floor(player, level).add(0.0D, 0.6D, 0.0D);
-                List<LivingEntity> hit = impact(level, player, p, 5.5D, 2.5D, ActiveSkillDamage.melee(player, 0.44D), 0.12D, 0.36D, 8);
+                List<LivingEntity> hit = impact(level, player, p, 5.5D, 2.5D,
+                        ActiveSkillDamage.melee(player, 0.45D), 0.12D, 0.36D, 8);
                 schedule(3, () -> {
                     for (LivingEntity e : hit) {
                         if (e.isAlive()) {
@@ -570,54 +644,54 @@ public final class AwakenedWarriorVfxManager {
             });
         }
 
-        // End spin & backstep at t=30..32
-        schedule(30, () -> stopModel(level, player.position(), key + ":spin"));
+        // End spin cleanly at t=32 and backstep
         schedule(32, () -> {
+            stopModel(level, player.position(), key + ":spin");
             if (!SkillPhaseAnimator.isActive(player, token)) return;
             SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_STEP_BACKWARD, 0.05F);
             Vec3 d = look(player);
-            scheduleLunge(player, token, d.scale(-1.0D), 1.15D, -0.05D, 2, 0);
+            scheduleLunge(player, token, d.scale(-1.0D), 1.05D, -0.05D, 2, 0);
             playAwSound(level, player.position(), "move", 0.7F, randPitch(level, 0.7F, 0.8F));
         });
 
-        // First dash pierce (t=37..39)
-        schedule(37, () -> {
+        // Pierce #1: GREATSWORD_DASH at t=40, contact at t=46 (+6t)
+        schedule(40, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
             SkillPhaseAnimator.playPhase(player, token, Animations.GREATSWORD_DASH, 0.05F);
             Vec3 d = look(player);
             player.setDeltaMovement(d.x * 0.7D, -0.05D, d.z * 0.7D);
             player.hurtMarked = true;
             playAwSound(level, player.position(), "move", 0.7F, randPitch(level, 0.7F, 0.8F));
-            schedule(2, () -> whirlwindPierce(player, level, token, d, key + ":pierce1"));
+            schedule(6, () -> whirlwindPierce(player, level, token, look(player), key + ":pierce1"));
         });
 
-        // Second dash pierce (t=42..44)
-        schedule(42, () -> {
+        // Pierce #2: SPEAR_DASH at t=52, contact at t=57 (+5t)
+        schedule(52, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
             SkillPhaseAnimator.playPhase(player, token, Animations.SPEAR_DASH, 0.05F);
             Vec3 d = look(player);
-            player.setDeltaMovement(d.x * 0.5D, -0.05D, d.z * 0.5D);
+            player.setDeltaMovement(d.x * 0.55D, -0.05D, d.z * 0.55D);
             player.hurtMarked = true;
-            schedule(2, () -> whirlwindPierce(player, level, token, d, key + ":pierce2"));
+            schedule(5, () -> whirlwindPierce(player, level, token, look(player), key + ":pierce2"));
         });
 
-        // Clean cutoff back to idle
-        schedule(52, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+        schedule(68, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
     }
 
     private static void whirlwindPierce(ServerPlayer player, ServerLevel level, long token, Vec3 dir, String key) {
         if (!SkillPhaseAnimator.isActive(player, token)) return;
-        Vec3 p = forward(player, level, 0.8D, 1.3D);
+        // dash_pierce already offsets brutal_combo by Z=-39 (2.4 blocks forward), so attach directly to player at waist height
+        Vec3 hitOrigin = forward(player, level, 0.8D, 1.2D);
         sendFlipbook(level, "relentless_whirlwind/relentless_whirlwind", 8, "dash_pierce",
-                floor(player, level), 2.4D, player.getYRot(), 1.0F, 1, 0.55F, player.getId(), key);
-        lineDamage(level, player, p, dir, 7.0D, 1.4D, ActiveSkillDamage.melee(player, 0.50D), 0.50D, 8);
-        playAwSound(level, p, "warrior_pierce", 0.7F, randPitch(level, 0.7F, 0.9F));
-        emit(level, DUST_SLASH_RED, p.add(dir.scale(1.5D)), 14, 0.6D, 0.25D, 0.6D, 0.03D);
-        shake(level, p, 14.0D, 0.65F, 0.14F);
+                floor(player, level), 1.2D, player.getYRot(), 1.0F, 1, 0.65F, player.getId(), key);
+        lineDamage(level, player, hitOrigin, dir, 7.0D, 1.4D, ActiveSkillDamage.melee(player, 0.52D), 0.50D, 8);
+        playAwSound(level, hitOrigin, "warrior_pierce", 0.75F, randPitch(level, 0.75F, 0.95F));
+        emit(level, DUST_SLASH_RED, hitOrigin.add(dir.scale(1.5D)), 14, 0.6D, 0.25D, 0.6D, 0.03D);
+        shake(level, hitOrigin, 14.0D, 0.65F, 0.14F);
     }
 
     // -------------------------------------------------------------------------
-    // 6. Vicious Strike (Rare — root & charge 25t -> 14-block rupture line)
+    // 6. Vicious Strike (Rare — blade slams EXACTLY at t=25 when ground cracks, full pull-up until t=43!)
     // -------------------------------------------------------------------------
     public static void castViciousStrike(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
@@ -626,40 +700,47 @@ public final class AwakenedWarriorVfxManager {
         String key = "aw_vicious:" + player.getUUID() + ":" + level.getGameTime();
 
         SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_GREATSWORD, 0.08F);
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 25, 50, false, false, false));
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 26, 50, false, false, false));
         sendModel(level, "vicious_strike/vicious_strike_charge.bbmodel", "charge",
-                origin, 2.4D, yaw, 1.0F, 1.3F, player.getId(), key + ":charge");
+                origin, 2.4D, yaw, 1.0F, 1.45F, player.getId(), key + ":charge");
         playAwSound(level, origin, "warrior_stomp_charge", 0.75F, randPitch(level, 0.9F, 1.1F));
 
+        // Lead the greatsword slam by 7 ticks (GREATSWORD_DASH contact = 0.35s = 7t!)
+        schedule(18, () -> {
+            if (!SkillPhaseAnimator.isActive(player, token)) return;
+            SkillPhaseAnimator.playPhase(player, token, Animations.GREATSWORD_DASH, 0.05F);
+        });
+
+        // EXACT impact tick (t=25): greatsword hits the ground simultaneously with the rupture & sound!
         schedule(25, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) {
                 stopModel(level, player.position(), key + ":charge");
                 return;
             }
-            SkillPhaseAnimator.playPhase(player, token, Animations.GREATSWORD_DASH, 0.05F);
             Vec3 d = look(player);
             float castYaw = player.getYRot();
             Vec3 base = floor(player, level);
             Vec3 start = base.add(d.scale(0.7D));
             stopModel(level, base, key + ":charge");
             sendFlipbook(level, "vicious_strike/vicious_strike", 13, "animation",
-                    start, 0.0D, castYaw, 1.05F, 1, 1.6F, -1, key + ":line");
-            sendModel(level, "brutal_combo/brutal_combo_1.bbmodel", "slash_up2",
-                    base.add(0.0D, 1.4D, 0.0D), 0.0D, castYaw, 1.0F, 0.65F, -1, key + ":up");
-            lineDamage(level, player, start, d, 14.0D, 2.5D, ActiveSkillDamage.melee(player, 1.05D), 1.05D, 9);
+                    start, 0.0D, castYaw, 1.05F, 2, 2.2F, -1, key + ":line");
+            sendFlipbook(level, "brutal_combo/brutal_combo", 8, "slash_up2",
+                    base.add(0.0D, 1.35D, 0.0D), 0.0D, castYaw, 1.05F, 1, 0.55F, -1, key + ":up");
+            lineDamage(level, player, start, d, 14.0D, 2.5D, ActiveSkillDamage.melee(player, 1.10D), 1.05D, 9);
             Vec3 mid = start.add(d.scale(4.5D));
-            groundImpactFx(level, player, mid, 3.6D, 14, 28, 1.40F, 0.24F);
+            groundImpactFx(level, player, mid, 3.8D, 14, 28, 1.45F, 0.25F);
             emit(level, DUST_SLASH_RED, mid.add(0.0D, 0.35D, 0.0D), 18, 1.0D, 0.3D, 1.0D, 0.05D);
-            playAwSound(level, start, "warrior_stomp", 0.75F, randPitch(level, 0.9F, 1.1F));
-            schedule(2, () -> playAwSound(level, start, "rupture_big", 0.75F, randPitch(level, 0.9F, 1.1F)));
+            playAwSound(level, start, "warrior_stomp", 0.80F, randPitch(level, 0.9F, 1.1F));
+            schedule(2, () -> playAwSound(level, start, "rupture_big", 0.80F, randPitch(level, 0.9F, 1.1F)));
         });
 
-        // Clean cutoff back to idle
-        schedule(38, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+        // Hold until t=43 (18 + 25t) so player finishes pulling the greatsword fully back up before idle!
+        schedule(43, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
     }
 
     // -------------------------------------------------------------------------
-    // 7. Strike of Fury (Legendary — imploding sphere, 4 slashes, slam, backflip, SOF_PRO stun!)
+    // 7. Strike of Fury (Legendary — 13f looping flipbooks, full sword_stomp 2.15s & floor_crack 3.6s,
+    //    true airborne tracking, rhythmic 8t slashes, backflip, SOF_PRO 2x damage + 4s LONG stun!)
     // -------------------------------------------------------------------------
     public static void castStrikeOfFury(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
@@ -668,15 +749,17 @@ public final class AwakenedWarriorVfxManager {
         String key = "aw_strike:" + player.getUUID() + ":" + level.getGameTime();
         String swordKey = key + ":sword";
 
-        // Phase 1 (t=0..40): Levitate & charge with exact IMPLODING orange-red sphere (r=5.0 -> 0.5 over ticks 0..9)
+        // Phase 1 (t=0..40): Levitate + charge with 13f looping flipbook (follows true player Y!)
         SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_GREATSWORD, 0.08F);
         player.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 40, 0, false, false, false));
-        sendModel(level, "strike_of_fury/strike_of_fury_1.bbmodel", "charge_sword",
-                origin, 2.4D, yaw, 1.0F, 2.05F, player.getId(), swordKey);
+        grantFallImmunity(player, level, 55);
+        sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "charge_sword",
+                origin, 1.9D, yaw, 1.0F, 1, 2.05F, player.getId(), swordKey);
         playAwSound(level, origin, "warrior_charge", 0.85F, 1.0F);
         level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.BREEZE_INHALE, SoundSource.PLAYERS, 0.8F, 0.7F);
         level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 0.8F, 1.0F);
 
+        // Exact IMPLODING orange-red sphere (radius 5.0 -> 0.5 over ticks 0..9)
         for (int i = 0; i < 10; i++) {
             final double radius = 5.0D - i * 0.5D;
             final int packets = Math.max(6, 14 - i);
@@ -687,57 +770,57 @@ public final class AwakenedWarriorVfxManager {
             });
         }
 
-        // Phase 2 (t=40, 45, 50, 55): 4 rapid alternating greatsword slashes
+        // Phase 2 (t=40, 48, 56, 64): Heavy rhythmic 4-slash barrage (13f flipbook, full 0.95s arcs!)
         schedule(40, () -> strikeSlash(level, player, token, swordKey, "sword_slash1", true, false));
-        schedule(45, () -> strikeSlash(level, player, token, swordKey, "sword_slash2", false, false));
-        schedule(50, () -> strikeSlash(level, player, token, swordKey, "sword_slash1", true, true));
-        schedule(55, () -> strikeSlash(level, player, token, swordKey, "sword_slash2", false, true));
+        schedule(48, () -> strikeSlash(level, player, token, swordKey, "sword_slash2", false, false));
+        schedule(56, () -> strikeSlash(level, player, token, swordKey, "sword_slash1", true, true));
+        schedule(64, () -> strikeSlash(level, player, token, swordKey, "sword_slash2", false, true));
 
-        // Phase 3 (t=65): Leap high
-        schedule(65, () -> {
+        // Phase 3 (t=74): Leap high with floating sword
+        schedule(74, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
             SkillPhaseAnimator.playPhase(player, token, Animations.GREATSWORD_AIR_SLASH, 0.05F);
             Vec3 d = look(player);
-            sendModel(level, "strike_of_fury/strike_of_fury_1.bbmodel", "sword_jump",
-                    floor(player, level), 2.4D, player.getYRot(), 1.0F, 0.65F, player.getId(), swordKey);
-            player.setDeltaMovement(d.x * 1.4D, 1.4D, d.z * 1.4D);
+            grantFallImmunity(player, level, 35);
+            sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "sword_jump",
+                    floor(player, level), 1.9D, player.getYRot(), 1.0F, 1, 1.25F, player.getId(), swordKey);
+            player.setDeltaMovement(d.x * 1.35D, 1.35D, d.z * 1.35D);
             player.hurtMarked = true;
-            playAwSound(level, player.position(), "move", 0.7F, randPitch(level, 0.7F, 0.8F));
+            playAwSound(level, player.position(), "move", 0.75F, randPitch(level, 0.7F, 0.8F));
         });
 
-        // Phase 4 (t=77): Slam straight down
-        schedule(77, () -> {
+        // Phase 4 (t=88): Giant sword stomp (full 2.15s animation!)
+        schedule(88, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
             Vec3 d = look(player);
-            grantFallImmunity(player, level, 35);
-            sendModel(level, "strike_of_fury/strike_of_fury_1.bbmodel", "sword_stomp",
-                    floor(player, level), 2.4D, player.getYRot(), 1.0F, 0.55F, player.getId(), swordKey);
+            grantFallImmunity(player, level, 38);
+            sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "sword_stomp",
+                    floor(player, level), 1.9D, player.getYRot(), 1.0F, 1, 2.15F, player.getId(), swordKey);
             player.setDeltaMovement(d.x * 0.4D, -2.0D, d.z * 0.4D);
             player.hurtMarked = true;
-            playAwSound(level, player.position(), "warrior_airdash", 0.75F, randPitch(level, 0.9F, 1.1F));
+            playAwSound(level, player.position(), "warrior_airdash", 0.80F, randPitch(level, 0.9F, 1.1F));
         });
 
-        // Phase 5 (t=85): Crater impact + schedule SOF_PRO delayed detonation (+20t -> t=105)
-        schedule(85, () -> {
+        // Phase 5 (t=96): Full 3.6s floor_crack eruption + schedule SOF_PRO delayed detonation (+20t -> t=116)
+        schedule(96, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
-            stopModel(level, player.position(), swordKey);
-            final Vec3 hitPos = floor(player, level).add(0.0D, 0.1D, 0.0D);
+            final Vec3 hitPos = floor(player, level).add(0.0D, 0.08D, 0.0D);
             final float hitYaw = player.getYRot();
             sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "floor_crack",
-                    hitPos, 0.0D, hitYaw, 1.15F, 2, 2.2F, -1, key + ":rupture");
-            groundImpactFx(level, player, hitPos, 5.0D, 20, 36, 1.85F, 0.30F);
+                    hitPos, 0.0D, hitYaw, 1.15F, 2, 3.6F, -1, key + ":rupture");
+            groundImpactFx(level, player, hitPos, 5.0D, 22, 38, 1.90F, 0.30F);
             emit(level, DUST_SLASH_RED, hitPos.add(0.0D, 0.35D, 0.0D), 22, 1.4D, 0.4D, 1.4D, 0.06D);
             impact(level, player, hitPos, 4.5D, 3.0D, ActiveSkillDamage.melee(player, 1.50D), 0.55D, 0.25D, 10);
-            playAwSound(level, hitPos, "rupture_quick", 0.75F, randPitch(level, 0.6F, 0.7F));
-            playAwSound(level, hitPos, "ult_stomp", 0.85F, randPitch(level, 0.9F, 1.1F));
+            playAwSound(level, hitPos, "rupture_quick", 0.80F, randPitch(level, 0.6F, 0.7F));
+            playAwSound(level, hitPos, "ult_stomp", 0.88F, randPitch(level, 0.9F, 1.1F));
 
-            // SOF_PRO: delayed 2x damage + StunType.LONG (4.0s / 80t) + orbital crits (exact YAML lines 469-490)
+            // SOF_PRO: delayed 2x damage + StunType.LONG (4.0s / 80t) + orbital crits
             schedule(20, () -> {
                 if (!player.isAlive()) return;
-                playAwSound(level, hitPos, "rupture_big", 0.9F, 0.85F);
-                shake(level, hitPos, 26.0D, 2.1F, 0.35F);
-                compactRing(level, hitPos, 3.5D, DUST_BARRIER_RING, 16, 4, 0.15D);
-                emit(level, ParticleTypes.EXPLOSION, hitPos.add(0.0D, 0.6D, 0.0D), 3, 1.2D, 0.3D, 1.2D, 0.0D);
+                playAwSound(level, hitPos, "rupture_big", 0.95F, 0.85F);
+                shake(level, hitPos, 26.0D, 2.2F, 0.38F);
+                compactRing(level, hitPos, 3.8D, DUST_BARRIER_RING, 16, 4, 0.15D);
+                emit(level, ParticleTypes.EXPLOSION, hitPos.add(0.0D, 0.6D, 0.0D), 4, 1.3D, 0.35D, 1.3D, 0.0D);
                 List<LivingEntity> stunned = impact(level, player, hitPos, 6.0D, 4.0D,
                         ActiveSkillDamage.melee(player, 2.0D), 0.25D, 0.35D, 12);
                 synchronized (ORBITAL_CRITS) {
@@ -752,45 +835,48 @@ public final class AwakenedWarriorVfxManager {
             });
         });
 
-        // Phase 6 (t=95 -> t=107): Authentic backflip leap up & back, then slam down
-        schedule(95, () -> {
+        // Phase 6 (t=106 -> t=118): Authentic backflip leap up & back, then slam down
+        schedule(106, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
             SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_STEP_BACKWARD, 0.06F);
             Vec3 back = look(player).scale(-1.0D);
-            player.setDeltaMovement(back.x * 1.6D, 1.4D, back.z * 1.6D);
+            grantFallImmunity(player, level, 32);
+            player.setDeltaMovement(back.x * 1.5D, 1.35D, back.z * 1.5D);
             player.hurtMarked = true;
-            playAwSound(level, player.position(), "move", 0.7F, randPitch(level, 0.7F, 0.8F));
+            playAwSound(level, player.position(), "move", 0.72F, randPitch(level, 0.7F, 0.8F));
         });
-        schedule(107, () -> {
+        schedule(118, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
             Vec3 back = look(player).scale(-1.0D);
             grantFallImmunity(player, level, 30);
             player.setDeltaMovement(back.x * 0.4D, -2.0D, back.z * 0.4D);
             player.hurtMarked = true;
-            playAwSound(level, player.position(), "warrior_airdash", 0.7F, randPitch(level, 0.9F, 1.1F));
+            playAwSound(level, player.position(), "warrior_airdash", 0.72F, randPitch(level, 0.9F, 1.1F));
         });
 
-        // Clean cutoff back to idle
-        schedule(116, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+        schedule(130, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
     }
 
     private static void strikeSlash(ServerLevel level, ServerPlayer player, long token, String swordKey,
                                     String modelState, boolean firstSwing, boolean secondPair) {
         if (!SkillPhaseAnimator.isActive(player, token)) return;
         SkillPhaseAnimator.playPhase(player, token,
-                firstSwing ? Animations.GREATSWORD_AUTO1 : Animations.GREATSWORD_AUTO2, 0.04F);
+                firstSwing ? Animations.GREATSWORD_AUTO1 : Animations.GREATSWORD_AUTO2, 0.05F);
         Vec3 p = floor(player, level);
-        sendModel(level, "strike_of_fury/strike_of_fury_1.bbmodel", modelState,
-                p, 2.4D, player.getYRot(), 1.0F, 0.45F, player.getId(), swordKey);
-        impact(level, player, forward(player, level, 1.6D, 1.0D), 4.0D, 2.2D,
-                ActiveSkillDamage.melee(player, 0.50D), 0.16D, 0.08D, 8);
-        emit(level, DUST_GOLD_SPARK, p.add(0.0D, 1.2D, 0.0D), 12, 0.8D, 0.4D, 0.8D, 0.03D);
+        sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, modelState,
+                p, 1.9D, player.getYRot(), 1.0F, 1, 0.95F, player.getId(), swordKey);
+        schedule(3, () -> {
+            if (!SkillPhaseAnimator.isActive(player, token)) return;
+            impact(level, player, forward(player, level, 1.8D, 1.0D), 4.2D, 2.2D,
+                    ActiveSkillDamage.melee(player, 0.54D), 0.16D, 0.08D, 8);
+            emit(level, DUST_GOLD_SPARK, floor(player, level).add(0.0D, 1.2D, 0.0D), 14, 0.85D, 0.4D, 0.85D, 0.03D);
+            shake(level, floor(player, level), 14.0D, 0.65F, 0.12F);
+        });
         if (secondPair) {
-            playAwSound(level, p, "warrior_slash_ult_slash", 0.75F, randPitch(level, 0.9F, 1.1F));
+            playAwSound(level, p, "warrior_slash_ult_slash", 0.80F, randPitch(level, 0.9F, 1.1F));
         } else {
-            playAwSound(level, p, "warrior_slash_ult", 0.75F, firstSwing ? randPitch(level, 0.6F, 0.7F) : randPitch(level, 0.8F, 0.9F));
+            playAwSound(level, p, "warrior_slash_ult", 0.80F, firstSwing ? randPitch(level, 0.6F, 0.7F) : randPitch(level, 0.8F, 0.9F));
         }
-        shake(level, p, 14.0D, 0.60F, 0.10F);
     }
 
     // -------------------------------------------------------------------------
@@ -806,6 +892,7 @@ public final class AwakenedWarriorVfxManager {
     public static void clearPlayer(UUID playerId) {
         FALL_IMMUNE_UNTIL.remove(playerId);
         BULWARK_COOLDOWNS.remove(playerId);
+        BRUTAL_COMBOS.remove(playerId);
         BarrierState state = BARRIERS.remove(playerId);
         if (state != null) {
             stopModel(state.level, state.player.position(), state.key);
@@ -817,7 +904,6 @@ public final class AwakenedWarriorVfxManager {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (!(player.level() instanceof ServerLevel level)) return;
 
-        // Cancel fall damage during leap/slam/backflip windows
         if (event.getSource().is(DamageTypeTags.IS_FALL)) {
             Long until = FALL_IMMUNE_UNTIL.get(player.getUUID());
             if (until != null && level.getGameTime() <= until) {
@@ -852,7 +938,7 @@ public final class AwakenedWarriorVfxManager {
 
         if (state.blocksLeft <= 0) {
             sendModel(level, "bloodbound_barrier/bloodbound_barrier.bbmodel", "hit",
-                    center, 1.3D, player.getYRot(), 1.0F, 0.45F, player.getId(), state.key);
+                    center, 1.25D, player.getYRot(), 1.0F, 0.45F, player.getId(), state.key);
             schedule(9, () -> {
                 if (BARRIERS.get(player.getUUID()) == state) {
                     clearBarrier(player);
@@ -860,13 +946,13 @@ public final class AwakenedWarriorVfxManager {
             });
         } else {
             sendModel(level, "bloodbound_barrier/bloodbound_barrier.bbmodel", "hit",
-                    center, 1.3D, player.getYRot(), 1.0F, 0.5F, player.getId(), state.key);
+                    center, 1.25D, player.getYRot(), 1.0F, 0.5F, player.getId(), state.key);
             schedule(10, () -> {
                 BarrierState cur = BARRIERS.get(player.getUUID());
                 if (cur == state && cur.hitSequence == seq && cur.blocksLeft > 0 && player.isAlive()) {
                     float remaining = Math.max(0.2F, (cur.expiresAt - level.getGameTime()) / 20.0F);
                     sendModel(level, "bloodbound_barrier/bloodbound_barrier.bbmodel", "idle_bloodbound_barrier",
-                            floor(player, level), 1.3D, player.getYRot(), 1.0F, remaining, player.getId(), state.key);
+                            floor(player, level), 1.25D, player.getYRot(), 1.0F, remaining, player.getId(), state.key);
                 }
             });
         }
@@ -889,7 +975,22 @@ public final class AwakenedWarriorVfxManager {
             action.run();
         }
 
-        // Orbital crit halo on Strike of Fury stunned enemies (every 2t to stay light on packets)
+        // Expire unfinished Brutal Combo chains -> trigger full cooldown cleanly
+        for (Map.Entry<UUID, BrutalComboState> e : BRUTAL_COMBOS.entrySet()) {
+            BrutalComboState st = e.getValue();
+            if (!st.player.isAlive() || st.level.getGameTime() >= st.expiresAt) {
+                if (BRUTAL_COMBOS.remove(e.getKey(), st)) {
+                    int[] cds = PlayerActiveSkillData.getServerCooldowns(e.getKey());
+                    int[] delays = PlayerActiveSkillData.getServerCastDelays(e.getKey());
+                    cds[st.slot] = st.fullCooldownTicks;
+                    delays[st.slot] = 0;
+                    if (st.player.isAlive()) {
+                        ActiveSkillEvents.sync(st.player);
+                    }
+                }
+            }
+        }
+
         synchronized (ORBITAL_CRITS) {
             Iterator<OrbitalCrit> it = ORBITAL_CRITS.iterator();
             while (it.hasNext()) {

@@ -84,6 +84,11 @@ public final class BbModel {
         return a != null ? a.length : 0.0F;
     }
 
+    public boolean isLoopingAnimation(String name) {
+        Animation a = this.animations.get(name);
+        return a != null && "loop".equalsIgnoreCase(a.loop);
+    }
+
     /** Renders a single pass (opaque or additive glow) so the manager can batch all opaque geometry before all additive glow. */
     public void renderPass(PoseStack poseStack, MultiBufferSource buffer, String animName, float timeSec,
                            float yawDeg, float scale, boolean glowPass, BbModel textureOverride,

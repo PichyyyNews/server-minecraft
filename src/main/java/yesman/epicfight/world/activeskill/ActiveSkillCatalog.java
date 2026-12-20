@@ -154,7 +154,7 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("ac_bell_of_absolution", "Ring a sacred bell 3 times: heal, cleanse & slow, then golden shield.");
         DESCRIPTIONS.put("bv_grimoire", "Stance shift: erupt S/M/B blood spikes and an expanding crimson ring.");
         DESCRIPTIONS.put("bv_scythe", "Stance shift: spin a blood scythe into twin sweeping slashes with lifesteal.");
-        DESCRIPTIONS.put("aw_brutal_combo", "Five-stage greatsword combo ending in a vertical ground-smashing finisher.");
+        DESCRIPTIONS.put("aw_brutal_combo", "Press repeatedly to chain a 5-stage greatsword combo (1/5 mana each). Full cooldown after Stage 5 or 4s idle.");
         DESCRIPTIONS.put("aw_relentless_whirlwind", "Spin through nearby enemies, then dash forward with two piercing strikes.");
 
         // ---- LEGENDARY (9) ----

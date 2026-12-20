@@ -167,7 +167,12 @@ public final class BbModelVfxClient {
             float animElapsed = realElapsed * inst.speed;
             BbModel texModel = base;
             if (inst.frameLocs.length > 1) {
-                int fIdx = Math.min(inst.frameLocs.length - 1, (int) (realElapsed * 20.0F / inst.ticksPerFrame));
+                int rawIdx = (int) (realElapsed * 20.0F / inst.ticksPerFrame);
+                boolean loopTex = base.isLoopingAnimation(inst.animation)
+                        || inst.frameLocs[0].getPath().contains("bbmodels/awakened_warrior/strike_of_fury/");
+                int fIdx = loopTex
+                        ? (rawIdx % inst.frameLocs.length)
+                        : Math.min(inst.frameLocs.length - 1, rawIdx);
                 texModel = BbModel.getOrLoad(inst.frameLocs[fIdx]);
             }
 
@@ -180,11 +185,12 @@ public final class BbModelVfxClient {
                 if (ent != null) {
                     px = ent.xo + (ent.getX() - ent.xo) * partial;
                     pz = ent.zo + (ent.getZ() - ent.zo) * partial;
-                    // Skill VFX from the three imported packs are ground skills. If a
-                    // player casts while jumping, do not let a player-bound model hang
-                    // at the airborne Y coordinate; keep its X/Z tracking and anchor it
-                    // to the surface below the player instead.
-                    if (ent instanceof Player && !ent.onGround()) {
+                    // Skill VFX from the imported ground-skill packs snap to the floor while jumping,
+                    // EXCEPT Awakened Warrior player-attached effects (spiritual sword, spin, barrier,
+                    // mid-air combo) which must follow the player's true interpolated Y coordinate.
+                    boolean isAwPlayerBound = inst.frameLocs.length > 0
+                            && inst.frameLocs[0].getPath().contains("bbmodels/awakened_warrior/");
+                    if (!isAwPlayerBound && ent instanceof Player && !ent.onGround()) {
                         int groundY = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                                 Mth.floor(ent.getX()), Mth.floor(ent.getZ()));
                         py = groundY + inst.yOffset + 0.025D;
