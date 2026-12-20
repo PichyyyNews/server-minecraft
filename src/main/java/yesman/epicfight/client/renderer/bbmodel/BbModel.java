@@ -143,13 +143,19 @@ public final class BbModel {
                             float rawTimeSec, boolean glowPass, List<TexEntry> texList, String hideBone, int rgb, int alpha) {
         if (!node.visible) return;
         if (node.name != null && node.name.equalsIgnoreCase("hitbox")) return;
+        String childHideBone = hideBone;
         if (hideBone != null && hideBone.startsWith(SHOW_ONLY_PREFIX)
                 && node.name != null && !node.name.isEmpty()) {
             String selector = hideBone.substring(SHOW_ONLY_PREFIX.length());
-            // Keep container bones alive so the renderer can descend to the selected groups.
-            if (!showOnlyAllows(node.name, selector) && !containsShowOnlyDescendant(node, selector)) return;
+            if (showOnlyAllows(node.name, selector)) {
+                // Once a selected bone matches, render its entire subtree without re-filtering child names.
+                childHideBone = null;
+            } else if (!containsShowOnlyDescendant(node, selector)) {
+                return;
+            }
         }
-        if (hideBone != null && !hideBone.isEmpty() && node.name != null && node.name.equalsIgnoreCase(hideBone)) return;
+        if (hideBone != null && !hideBone.isEmpty() && !hideBone.startsWith(SHOW_ONLY_PREFIX)
+                && node.name != null && node.name.equalsIgnoreCase(hideBone)) return;
 
         ps.pushPose();
         ps.translate(node.origin[0] / 16.0F, node.origin[1] / 16.0F, node.origin[2] / 16.0F);
@@ -210,7 +216,7 @@ public final class BbModel {
             }
         }
         for (Node child : node.children) {
-            renderNode(ps, buffer, child, anim, animTimeSec, rawTimeSec, glowPass, texList, hideBone, rgb, alpha);
+            renderNode(ps, buffer, child, anim, animTimeSec, rawTimeSec, glowPass, texList, childHideBone, rgb, alpha);
         }
         ps.popPose();
     }
