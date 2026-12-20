@@ -149,9 +149,15 @@ public final class AwakenedWarriorVfxManager {
 
     private static void sendModel(ServerLevel level, String model, String state, Vec3 pos, double yOffset,
                                   float yaw, float scale, float durationSec, int followId, String filter, String key) {
+        sendModel(level, model, state, pos, yOffset, yaw, scale, durationSec, followId, filter, true, key);
+    }
+
+    private static void sendModel(ServerLevel level, String model, String state, Vec3 pos, double yOffset,
+                                  float yaw, float scale, float durationSec, int followId, String filter,
+                                  boolean fadeBrightness, String key) {
         SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
                 AW + model, state, pos.x, pos.y, pos.z, yOffset,
-                yaw, scale, durationSec, 1.0F, followId, 0, 1, filter, 0.0F, true, key
+                yaw, scale, durationSec, 1.0F, followId, 0, 1, filter, 0.0F, fadeBrightness, key
         );
         for (ServerPlayer viewer : level.players()) {
             if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= SYNC_RADIUS_SQ) {
@@ -383,21 +389,23 @@ public final class AwakenedWarriorVfxManager {
         BARRIERS.put(player.getUUID(), state);
 
         playAwSound(level, center, "warrior_airdash", 0.78F, randPitch(level, 0.4F, 0.6F));
+        // yOffset=0.05 puts blood orbs rising from ground & shield centered at chest (internal +16px = +1.0m).
+        // fadeBrightness=false so the barrier doesn't fade away right as it spawns at 0.70..0.85s!
         sendModel(level, "bloodbound_barrier/bloodbound_barrier.bbmodel", "animation",
-                center, 1.25D, player.getYRot(), 1.0F, 0.85F, player.getId(), key);
+                center, 0.05D, player.getYRot(), 1.0F, 1.05F, player.getId(), "", false, key);
         expandingRings(level, center, DUST_BARRIER_RING, 1, 3, 0);
 
         schedule(17, () -> {
             BarrierState cur = BARRIERS.get(player.getUUID());
             if (cur == state && player.isAlive() && cur.blocksLeft > 0) {
                 sendModel(level, "bloodbound_barrier/bloodbound_barrier.bbmodel", "idle_bloodbound_barrier",
-                        floor(player, level), 1.25D, player.getYRot(), 1.0F, 7.2F, player.getId(), key);
+                        floor(player, level), 0.05D, player.getYRot(), 1.0F, 7.2F, player.getId(), "", true, key);
             }
         });
         schedule(14, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
         schedule(160, () -> {
             if (BARRIERS.get(player.getUUID()) == state) {
-                clearBarrier(player);
+                shatterBarrier(player, state);
             }
         });
     }
@@ -864,6 +872,16 @@ public final class AwakenedWarriorVfxManager {
         }
     }
 
+    private static void shatterBarrier(ServerPlayer player, BarrierState state) {
+        if (!BARRIERS.remove(player.getUUID(), state)) return;
+        Vec3 center = floor(player, state.level);
+        sendModel(state.level, "bloodbound_barrier/bloodbound_barrier.bbmodel", "hit",
+                center, 0.05D, player.getYRot(), 1.0F, 0.50F, player.getId(), "", true, state.key);
+        state.level.playSound(null, center.x, center.y, center.z, SoundEvents.SHIELD_BREAK, SoundSource.PLAYERS, 0.85F, 0.85F);
+        expandingRings(state.level, center, DUST_BARRIER_RING, 1, 4, 0);
+        schedule(4, () -> stopModel(state.level, floor(player, state.level), state.key));
+    }
+
     public static void clearPlayer(UUID playerId) {
         FALL_IMMUNE_UNTIL.remove(playerId);
         BULWARK_COOLDOWNS.remove(playerId);
@@ -914,22 +932,17 @@ public final class AwakenedWarriorVfxManager {
         shake(level, center, 16.0D, 0.82F, 0.16F);
 
         if (state.blocksLeft <= 0) {
-            sendModel(level, "bloodbound_barrier/bloodbound_barrier.bbmodel", "hit",
-                    center, 1.25D, player.getYRot(), 1.0F, 0.45F, player.getId(), state.key);
-            schedule(9, () -> {
-                if (BARRIERS.get(player.getUUID()) == state) {
-                    clearBarrier(player);
-                }
-            });
+            shatterBarrier(player, state);
         } else {
             sendModel(level, "bloodbound_barrier/bloodbound_barrier.bbmodel", "hit",
-                    center, 1.25D, player.getYRot(), 1.0F, 0.5F, player.getId(), state.key);
-            schedule(10, () -> {
+                    center, 0.05D, player.getYRot(), 1.0F, 0.55F, player.getId(), "", false, state.key);
+            // `hit` animation length = 0.20s (4 ticks); return cleanly to idle loop right when it finishes!
+            schedule(4, () -> {
                 BarrierState cur = BARRIERS.get(player.getUUID());
                 if (cur == state && cur.hitSequence == seq && cur.blocksLeft > 0 && player.isAlive()) {
-                    float remaining = Math.max(0.2F, (cur.expiresAt - level.getGameTime()) / 20.0F);
+                    float remaining = Math.max(0.3F, (cur.expiresAt - level.getGameTime()) / 20.0F);
                     sendModel(level, "bloodbound_barrier/bloodbound_barrier.bbmodel", "idle_bloodbound_barrier",
-                            floor(player, level), 1.25D, player.getYRot(), 1.0F, remaining, player.getId(), state.key);
+                            floor(player, level), 0.05D, player.getYRot(), 1.0F, remaining, player.getId(), "", true, state.key);
                 }
             });
         }

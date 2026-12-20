@@ -936,12 +936,19 @@ public final class AwakenedClericVfxManager {
         Vec3 c = SkillGrounding.playerFloor(level, player);
         float yaw = player.getYRot();
         String crossKey = "divine_cathedral_cross:" + player.getUUID();
+        String sigilKey = crossKey + ":sigil";
         Vec3 burstCenter = c.add(0.0D, 0.35D, 0.0D);
 
         // Spawn holy cross only (no wings, no launch/hover, no pillars/streams/debuffs)
         playSound(level, c.x, c.y, c.z, "holy_summon", 1.0F, 0.85F);
         sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "holy_spiritual_cross_spawn",
                 c, 0.0D, yaw, 1.15F, 1.60F, 1.0F, -1, crossKey);
+
+        // Ground magic circle matched to exact 10-block AoE radius (20m diameter):
+        // plane=7.5m * 0.35 * 1.5 * 0.9 = 3.54m at scale=1.0 -> scale=5.65F gives ~20.0m diameter!
+        sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "divine_sigil",
+                c, 0.04D, yaw, 5.65F, (spawnTicks + activeTicks) / 20.0F, 1.0F, -1, sigilKey,
+                "@show_only:all_sigill", -1.0F);
 
         // Transition seamlessly to idle animation for 10 seconds
         schedule(spawnTicks, () -> sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "holy_spiritual_idle",
@@ -970,9 +977,10 @@ public final class AwakenedClericVfxManager {
             });
         }
 
-        // Play despawn animation cleanly at the end of 10s (fades out via BbModel alpha fade)
+        // Play despawn animation cleanly at the end of 10s (both cross & AoE magic circle fade out smoothly)
         schedule(spawnTicks + activeTicks, () -> {
             playSound(level, c.x, c.y, c.z, "holy_impact", 0.65F, 0.85F);
+            stopBbVfx(level, sigilKey, c);
             sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "holy_spiritual_cross_despawn",
                     c, 0.0D, yaw, 1.15F, 1.75F, 1.0F, -1, crossKey);
         });
