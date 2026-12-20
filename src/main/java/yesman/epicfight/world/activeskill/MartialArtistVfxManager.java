@@ -297,7 +297,7 @@ public final class MartialArtistVfxManager {
     }
 
     private static void fracture(ServerLevel level, ServerPlayer player, Vec3 pos, double radius) {
-        LevelUtil.circleSlamFracture(player, level, pos.subtract(0.0D, 0.5D, 0.0D), radius, true, false, false);
+        // Disabled per user request: no Epic Fight ground fracture blocks on imported pack skills.
     }
 
     private static void shake(ServerLevel level, Vec3 pos, double range, float intensity, float durationSec) {
