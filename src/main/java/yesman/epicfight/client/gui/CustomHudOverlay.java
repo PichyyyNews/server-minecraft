@@ -258,7 +258,13 @@ public final class CustomHudOverlay {
                         g.pose().popPose();
                     }
                     if (lowMana) {
-                        g.renderOutline(sx, qy, slotSize, slotSize, 0x88CC5555);
+                        g.pose().pushPose();
+                        g.pose().translate(0.0F, 0.0F, 195.0F);
+                        // Dark blue-tinted veil + crisp mana-droplet "empty" icon with red slash
+                        g.fill(sx + 1, qy + 1, sx + slotSize - 1, qy + slotSize - 1, 0x660B1829);
+                        g.renderOutline(sx, qy, slotSize, slotSize, 0xBB38BDF8);
+                        drawNoManaIcon(g, sx + slotSize / 2, qy + slotSize / 2);
+                        g.pose().popPose();
                     }
                 }
                 if (isCharged) {
@@ -467,5 +473,26 @@ public final class CustomHudOverlay {
             b = 0;
         }
         return (0xFF << 24) | (r << 16) | (g << 8) | b;
+    }
+
+    /** Crisp pixel-art empty mana droplet with diagonal red slash centered at (cx, cy). */
+    private static void drawNoManaIcon(GuiGraphics g, int cx, int cy) {
+        int outline = 0xEE0F2942;
+        int fill = 0xEE38BDF8;
+        int hi = 0xEEAEE9FF;
+        // Droplet silhouette (centered)
+        g.fill(cx, cy - 4, cx + 1, cy - 3, outline);
+        g.fill(cx - 1, cy - 3, cx + 2, cy - 2, outline);
+        g.fill(cx - 2, cy - 2, cx + 3, cy + 2, outline);
+        g.fill(cx - 1, cy + 2, cx + 2, cy + 3, outline);
+        // Inner cyan fill
+        g.fill(cx, cy - 2, cx + 1, cy - 1, fill);
+        g.fill(cx - 1, cy - 1, cx + 2, cy + 2, fill);
+        g.fill(cx - 1, cy - 1, cx, cy + 1, hi);
+        // Diagonal red slash ("no mana")
+        int slash = 0xFFFF4D4D;
+        for (int d = -3; d <= 3; d++) {
+            g.fill(cx + d, cy + d, cx + d + 1, cy + d + 1, slash);
+        }
     }
 }
