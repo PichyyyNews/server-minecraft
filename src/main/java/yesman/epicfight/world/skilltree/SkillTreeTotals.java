@@ -129,12 +129,32 @@ public final class SkillTreeTotals {
         return this.raw(SkillTreeStatType.ATTACK_DAMAGE);
     }
 
+    /** Hybrid flat bonus per STR point (+0.25 ATK/pt) so early nodes feel impactful before gear. */
+    public double flatAttackDamage() {
+        return this.getBranchPoints(SkillTreeBranch.STR) * 0.25D;
+    }
+
     public double attackSpeedPercent() {
         return this.raw(SkillTreeStatType.ATTACK_SPEED);
     }
 
+    /** Hybrid flat bonus per AGI point (+0.02 ASpd/pt). */
+    public double flatAttackSpeed() {
+        return this.getBranchPoints(SkillTreeBranch.AGI) * 0.02D;
+    }
+
     public double maxHealthPercent() {
         return this.raw(SkillTreeStatType.MAX_HEALTH);
+    }
+
+    /** Hybrid flat bonus per VIT point (+0.5 HP/pt). */
+    public double flatMaxHealth() {
+        return this.getBranchPoints(SkillTreeBranch.VIT) * 0.50D;
+    }
+
+    /** Hybrid flat bonus per INT point (+2 Max Mana/pt). */
+    public double flatMaxMana() {
+        return this.getBranchPoints(SkillTreeBranch.INT) * 2.0D;
     }
 
     public double movementSpeedPercent() {

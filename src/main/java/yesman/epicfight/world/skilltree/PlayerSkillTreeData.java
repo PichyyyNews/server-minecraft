@@ -27,9 +27,12 @@ public final class PlayerSkillTreeData {
     private static final String TAG_NODES = "allocated_nodes";
 
     private static final ResourceLocation MOD_ATK = EpicFightMod.identifier("skill_tree_attack_damage");
+    private static final ResourceLocation MOD_ATK_FLAT = EpicFightMod.identifier("skill_tree_attack_damage_flat");
     private static final ResourceLocation MOD_HP = EpicFightMod.identifier("skill_tree_max_health");
+    private static final ResourceLocation MOD_HP_FLAT = EpicFightMod.identifier("skill_tree_max_health_flat");
     private static final ResourceLocation MOD_ARMOR = EpicFightMod.identifier("skill_tree_armor");
     private static final ResourceLocation MOD_ATK_SPD = EpicFightMod.identifier("skill_tree_attack_speed");
+    private static final ResourceLocation MOD_ATK_SPD_FLAT = EpicFightMod.identifier("skill_tree_attack_speed_flat");
     private static final ResourceLocation MOD_MOVE = EpicFightMod.identifier("skill_tree_move_speed");
     private static final ResourceLocation MOD_SPELL = EpicFightMod.identifier("skill_tree_spell_power");
 
@@ -165,6 +168,11 @@ public final class PlayerSkillTreeData {
     public static void applyAttributes(Player player) {
         SkillTreeTotals totals = SkillTreeTotals.compute(getAllocatedNodes(player));
         SERVER_TOTALS.put(player.getUUID(), totals);
+
+        // Hybrid flat bonuses (ADD_VALUE) so early points feel strong immediately without gear
+        updateModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), MOD_ATK_FLAT, totals.flatAttackDamage(), AttributeModifier.Operation.ADD_VALUE);
+        updateModifier(player.getAttribute(Attributes.ATTACK_SPEED), MOD_ATK_SPD_FLAT, totals.flatAttackSpeed(), AttributeModifier.Operation.ADD_VALUE);
+        updateModifier(player.getAttribute(Attributes.MAX_HEALTH), MOD_HP_FLAT, totals.flatMaxHealth(), AttributeModifier.Operation.ADD_VALUE);
 
         // % stats are applied as ONE ADD_MULTIPLIED_TOTAL modifier each (never per-node, which would compound)
         updateModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), MOD_ATK, totals.attackDamagePercent(), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);

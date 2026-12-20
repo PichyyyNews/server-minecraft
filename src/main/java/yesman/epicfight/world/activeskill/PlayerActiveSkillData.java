@@ -86,7 +86,7 @@ public final class PlayerActiveSkillData {
     }
 
     public static float getMaxMana(Player player) {
-        return DEFAULT_MAX_MANA;
+        return DEFAULT_MAX_MANA + (float) yesman.epicfight.world.skilltree.PlayerSkillTreeData.getTotals(player).flatMaxMana();
     }
 
     public static float getMana(Player player) {

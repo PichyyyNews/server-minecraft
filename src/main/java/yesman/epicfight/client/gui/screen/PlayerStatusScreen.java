@@ -275,24 +275,25 @@ public class PlayerStatusScreen extends Screen {
             }
             g.renderOutline(barX, barY, barW, 5, COLOR_DARK_LINE);
 
-            // Short branch stat lines
+            // Short branch stat lines (hybrid Flat + % from SkillTreeTotals)
+            yesman.epicfight.world.skilltree.SkillTreeTotals totals = PlayerSkillTreeData.getClientTotals();
             String line1, line2;
             switch (branch) {
                 case STR -> {
-                    line1 = "ATK +" + fmt(bonusAtk);
-                    line2 = "CDmg +" + fmtPct(bonusCritDmg);
+                    line1 = "ATK +" + fmt(totals.flatAttackDamage()) + " (+" + fmtPct(totals.attackDamagePercent()) + ")";
+                    line2 = "CDmg +" + fmtPct(totals.critDamageBonus());
                 }
                 case VIT -> {
-                    line1 = "HP +" + fmt(bonusHp);
-                    line2 = "ARM +" + fmt(bonusArmor);
+                    line1 = "HP +" + fmt(totals.flatMaxHealth()) + " (+" + fmtPct(totals.maxHealthPercent()) + ")";
+                    line2 = "ARM +" + fmt(totals.armorBonus());
                 }
                 case AGI -> {
-                    line1 = "CRit +" + fmtPct(bonusCritRate);
-                    line2 = "ASpd +" + fmt(bonusAtkSpd);
+                    line1 = "Crit +" + fmtPct(totals.critRate());
+                    line2 = "ASpd +" + String.format("%.2f", totals.flatAttackSpeed()) + " (+" + fmtPct(totals.attackSpeedPercent()) + ")";
                 }
                 default -> {
-                    line1 = "Spell +" + fmtPct(bonusSpell);
-                    line2 = "CDR +" + fmtPct(bonusManaCd);
+                    line1 = "Spell +" + fmtPct(totals.spellPower());
+                    line2 = "CDR +" + fmtPct(totals.cooldownReduction()) + " • +" + Math.round(totals.flatMaxMana()) + " MP";
                 }
             }
             drawScaledLeft(g, line1, tx, cy + 40, count > 0 ? 0xFFF0E4D4 : COLOR_MUTED, 0.70F);
@@ -311,7 +312,7 @@ public class PlayerStatusScreen extends Screen {
             double dr = armor > 0.0 ? (armor / (armor + 100.0)) * 100.0 : 0.0;
             double atkSpd = player.getAttributeValue(Attributes.ATTACK_SPEED);
             double critRate = Math.min(100.0, PlayerSkillTreeData.getCritRate(player) * 100.0);
-            double critDmg = (1.5 + PlayerSkillTreeData.getCritDamageBonus(player)) * 100.0;
+            double critDmg = PlayerSkillTreeData.getCritMultiplier(player) * 100.0;
 
             int col1 = rightX + 8;
             int col2 = rightX + rightW / 3 + 4;
