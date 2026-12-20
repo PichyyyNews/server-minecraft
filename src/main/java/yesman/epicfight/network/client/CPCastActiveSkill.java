@@ -225,7 +225,7 @@ public record CPCastActiveSkill(int slot) implements ManagedCustomPacketPayload 
                     }
                 }
                 case "ac_divine_cathedral" -> {
-                    patch.playAnimationSynchronized(anim, 0.0F);
+                    // Stationary holy cross summon — no forward/upward Tsunami lunge.
                     if (player.level() instanceof ServerLevel sl) {
                         yesman.epicfight.world.activeskill.AwakenedClericVfxManager.castDivineCathedral(player, sl);
                     }

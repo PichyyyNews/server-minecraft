@@ -164,7 +164,7 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("wrathful_lighting", "Call down crackling storm energy to obliterate surrounding foes.");
         DESCRIPTIONS.put("ma_multi_strike", "Vanish into a blazing barrage of rapid fire-and-wind punches.");
         DESCRIPTIONS.put("ac_sanctuary_beam", "Summon a giant pillar of light (7s) healing allies and slowing enemies.");
-        DESCRIPTIONS.put("ac_divine_cathedral", "Unfurl angel wings, soar above a radiant cross, buff allies and weaken foes.");
+        DESCRIPTIONS.put("ac_divine_cathedral", "Summon a holy cross for 10s. Every 0.7s it radiates light, heals nearby allies, and grants Resistance.");
         DESCRIPTIONS.put("bv_bloodmoon_combo", "3-stage blood combo: cross slash, heavy thrust, and backstep big slash.");
         DESCRIPTIONS.put("bv_vampiric_surge", "Transform under a blood moon with bats, meteor, spikes, and lifesteal nova.");
         DESCRIPTIONS.put("aw_strike_of_fury", "Charge a spiritual sword, unleash four slashes, and finish with a devastating crater smash.");

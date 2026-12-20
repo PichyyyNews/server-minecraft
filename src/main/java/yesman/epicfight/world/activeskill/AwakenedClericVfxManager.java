@@ -922,118 +922,62 @@ public final class AwakenedClericVfxManager {
         });
     }
 
-    /** 7. Divine Cathedral: grand wings -> launch -> sanctuary beam + giant cross + golden sky pillars + expanding halos */
+    /** 7. Divine Cathedral (reworked): stationary holy cross with idle & despawn; every 0.7s for 10s emits Bell light burst, Resistance buff & heal to nearby allies. */
     public static void castDivineCathedral(ServerPlayer player, ServerLevel level) {
         long now = level.getGameTime();
         Long activeUntil = ACTIVE_CATHEDRALS.get(player.getUUID());
         if (activeUntil != null && activeUntil > now) return;
-        ACTIVE_CATHEDRALS.put(player.getUUID(), now + 450L);
+        final int spawnTicks = 31;    // holy_spiritual_cross_spawn length = 1.55s
+        final int activeTicks = 200;  // 10.0s active duration
+        final int despawnTicks = 35;  // holy_spiritual_cross_despawn length = 1.75s
+        final int totalTicks = spawnTicks + activeTicks + despawnTicks;
+        ACTIVE_CATHEDRALS.put(player.getUUID(), now + totalTicks);
+
         Vec3 c = SkillGrounding.playerFloor(level, player);
         float yaw = player.getYRot();
-        String wingsKey = "divine_cathedral_wings:" + player.getUUID();
         String crossKey = "divine_cathedral_cross:" + player.getUUID();
-        sendBbVfx(level, "divine_cathedral_vfx_wings.bbmodel", "holy_wing_spawn", c, 1.0D, yaw, 1.05F, 10.0F, 1.0F, -1, wingsKey);
-        schedule(17, () -> {
-            if (player.isAlive()) {
-                sendBbVfx(level, "divine_cathedral_vfx_wings.bbmodel", "holy_wing_idle", c, 1.0D, player.getYRot(), 1.05F, 10.0F, 1.0F, -1, wingsKey);
-            }
-        });
-        schedule(217, () -> sendBbVfx(level, "divine_cathedral_vfx_wings.bbmodel", "holy_wing_despawn", c, 1.0D, player.getYRot(), 1.05F, 1.2F, 1.0F, -1, wingsKey));
-        level.playSound(null, c.x, c.y, c.z, SoundEvents.RAID_HORN.value(), SoundSource.PLAYERS, 0.85F, 0.9F);
+        Vec3 burstCenter = c.add(0.0D, 0.35D, 0.0D);
 
-        // 10t: Launch up with golden wing burst
-        schedule(10, () -> {
-            if (!player.isAlive()) return;
-            player.setDeltaMovement(0.0D, 1.15D, 0.0D);
-            player.hurtMarked = true;
-            playSound(level, player.getX(), player.getY(), player.getZ(), "move1", 0.90F, 1.0F);
-        });
-        // 17t..46t: gentle hover with falling golden feathers/sparkles
-        for (int t = 17; t <= 46; t++) {
-            final int tick = t;
-            schedule(t, () -> {
+        // Spawn holy cross only (no wings, no launch/hover, no pillars/streams/debuffs)
+        playSound(level, c.x, c.y, c.z, "holy_summon", 1.0F, 0.85F);
+        sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "holy_spiritual_cross_spawn",
+                c, 0.0D, yaw, 1.15F, 1.60F, 1.0F, -1, crossKey);
+
+        // Transition seamlessly to idle animation for 10 seconds
+        schedule(spawnTicks, () -> sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "holy_spiritual_idle",
+                c, 0.0D, yaw, 1.15F, activeTicks / 20.0F, 1.0F, -1, crossKey));
+
+        // Every 0.7s (14 ticks) for 10s: Bell-style expanding light burst + Resistance buff + heal to nearby players
+        for (int offset = 0; offset < activeTicks; offset += 14) {
+            final int pulseIdx = offset / 14;
+            schedule(spawnTicks + offset, () -> {
+                String pulseKey = crossKey + ":pulse:" + pulseIdx;
+                sendBbVfx(level, "cruciform_judgment_vfx.bbmodel", "holy_explosion",
+                        burstCenter, 0.0D, yaw, 3.0F, 1.25F, 1.0F, -1, pulseKey,
+                        "@show_only:all_ef_line_divine,all_ef_mini_aura_holy", -1.0F);
+                spawnBellStrikeFx(level, c);
+                playSound(level, c.x, c.y, c.z, "holy_explosion", 0.55F, 1.05F);
+                shake(level, c, 14.0D, 0.35F, 0.12F);
+
+                AABB aura = new AABB(c.x - 10.0D, c.y - 3.0D, c.z - 10.0D,
+                        c.x + 10.0D, c.y + 6.0D, c.z + 10.0D);
+                for (ServerPlayer ally : level.getEntitiesOfClass(ServerPlayer.class, aura, LivingEntity::isAlive)) {
+                    ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 40, 1, false, true, true));
+                }
                 if (player.isAlive()) {
-                    player.setDeltaMovement(player.getDeltaMovement().x * 0.85D, 0.06D, player.getDeltaMovement().z * 0.85D);
-                    player.hurtMarked = true;
-                    if (tick % 3 == 0) {
-                        emit(level, ParticleTypes.END_ROD, player.getX(), player.getY() + 0.6D, player.getZ(), 4, 0.8D, 0.3D, 0.8D, 0.02D);
-                    }
+                    healAllies(level, c, 10.0D, ActiveSkillDamage.heal(player, 0.14D), DUST_HEAL);
                 }
             });
         }
-        // 20t: summon giant cathedral cross + radiant sky pillar at ground
-        schedule(20, () -> {
-            playSound(level, c.x, c.y, c.z, "holy_summon", 1.2F, 0.75F);
-            playSound(level, c.x, c.y, c.z, "holy_explosion", 0.9F, 1.0F);
-            sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "holy_spiritual_cross_spawn", c, 0.0D, yaw, 1.25F, 10.0F, 1.0F, -1, crossKey);
-            schedule(30, () -> sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "holy_spiritual_idle", c, 0.0D, yaw, 1.25F, 20.0F, 1.0F, -1, crossKey));
-            schedule(430, () -> sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "holy_spiritual_cross_despawn", c, 0.0D, yaw, 1.25F, 1.2F, 1.0F, -1, crossKey));
-            // The original skill uses three staggered pillar impacts, not one noisy beam.
-            schedule(13, () -> emitCathedralPillar(level, c.add(5.0D, 0.0D, 0.0D)));
-            schedule(16, () -> emitCathedralPillar(level, c.add(-5.0D, 0.0D, 0.0D)));
-            schedule(19, () -> emitCathedralPillar(level, c.add(0.0D, 0.0D, 5.0D)));
-            // Cross ring expand (r=2..19)
-            for (int i = 0; i < 10; i++) {
-                final double r = 2.0D + i * 1.9D;
-                final ParticleOptions rp = i < 2 ? DUST_CATHEDRAL_A : DUST_CATHEDRAL_B;
-                schedule(i, () -> spawnRing(level, c.add(0, 0.1D, 0), r, 56, rp));
-            }
-            // Dual rotated cross polygons (yaw=0 & yaw=45, scale=9)
-            schedule(8, () -> {
-                spawnSquareCrossPolygon(level, c, 9.0D, 0.0D, DUST_CATHEDRAL_B);
-                spawnSquareCrossPolygon(level, c, 9.0D, 45.0D, DUST_CATHEDRAL_B);
-                for (int i = 0; i < 4; i++) {
-                    double a = i * Math.PI * 0.5D;
-                    double px = c.x + Math.cos(a) * 9.0D;
-                    double pz = c.z + Math.sin(a) * 9.0D;
-                    emit(level, ParticleTypes.END_ROD, px, c.y + 1.5D, pz, 12, 0.3D, 1.6D, 0.3D, 0.04D);
-                }
-            });
-            // Pulsing golden inner circles
-            schedule(20, () -> spawnRing(level, c.add(0, 0.1D, 0), 3.0D, 30, DUST_CATHEDRAL_A));
-            schedule(21, () -> spawnRing(level, c.add(0, 0.1D, 0), 5.0D, 40, DUST_CATHEDRAL_A));
-            schedule(22, () -> spawnRing(level, c.add(0, 0.1D, 0), 7.0D, 50, DUST_CATHEDRAL_B));
-            schedule(23, () -> emit(level, ParticleTypes.ENCHANTED_HIT, c.x, c.y + 0.05D, c.z, 20, 3.0D, 0.0D, 3.0D, 0.01D));
-            // Ground halo under the caster: a persistent low ring, separate from the cross burst.
-            for (int pulse = 0; pulse <= 220; pulse += 12) {
-                schedule(pulse, () -> {
-                    spawnRing(level, c.add(0.0D, 0.06D, 0.0D), 3.2D, 64, DUST_CATHEDRAL_A);
-                    emit(level, ParticleTypes.END_ROD, player.getX(), player.getY() + 0.08D, player.getZ(), 8,
-                            2.5D, 0.02D, 2.5D, 0.01D);
-                });
-            }
-            schedule(45, () -> {
-                spawnRing(level, c.add(0, 0.1D, 0), 19.0D, 90, DUST_CATHEDRAL_B);
-                fracture(level, player, c, 5.5D);
-                shake(level, c, 32.0D, 2.30F, 0.42F);
-            });
+
+        // Play despawn animation cleanly at the end of 10s (fades out via BbModel alpha fade)
+        schedule(spawnTicks + activeTicks, () -> {
+            playSound(level, c.x, c.y, c.z, "holy_impact", 0.65F, 0.85F);
+            sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "holy_spiritual_cross_despawn",
+                    c, 0.0D, yaw, 1.15F, 1.75F, 1.0F, -1, crossKey);
         });
-        // 37t: Slow Falling 200t (10s) + Speed/Strength to allies + Slow II/Weakness + divine_sigil to enemies in r=20
-        schedule(37, () -> {
-            if (!player.isAlive()) return;
-            player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 200, 0, false, false));
-            AABB r20 = new AABB(c.x - 20, c.y - 4, c.z - 20, c.x + 20, c.y + 8, c.z + 20);
-            for (ServerPlayer ally : level.getEntitiesOfClass(ServerPlayer.class, r20, LivingEntity::isAlive)) {
-                ally.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 80, 0, false, true));
-                ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 80, 0, false, true));
-            }
-            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, r20, ent -> ent != player && ent.isAlive())) {
-                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1, false, false));
-                e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0, false, false));
-                sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "divine_sigil", e.position(), 1.4D, 0.0F, 0.9F, 4.0F, 1.0F, e.getId());
-            }
-        });
-        // The original Cathedral continuously draws holy streams to nearby allies/enemies.
-        for (int t = 40; t <= 236; t += 4) {
-            schedule(t, () -> {
-                Vec3 source = c.add(0.0D, 0.4D, 0.0D);
-                AABB nearby = new AABB(c.x - 15.0D, c.y - 4.0D, c.z - 15.0D, c.x + 15.0D, c.y + 8.0D, c.z + 15.0D);
-                for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, nearby, e -> e != player && e.isAlive())) {
-                    emitCathedralStream(level, source, target.position().add(0.0D, 1.0D, 0.0D));
-                }
-            });
-        }
-        schedule(450, () -> ACTIVE_CATHEDRALS.remove(player.getUUID(), now + 450L));
+
+        schedule(totalTicks, () -> ACTIVE_CATHEDRALS.remove(player.getUUID(), now + totalTicks));
     }
 
     @SubscribeEvent
