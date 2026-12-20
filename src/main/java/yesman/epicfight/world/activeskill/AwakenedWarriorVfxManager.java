@@ -449,8 +449,6 @@ public final class AwakenedWarriorVfxManager {
                 Vec3 p = forward(player, level, 0.3D, 1.2D);
                 sendFlipbook(level, "brutal_combo/brutal_combo", 8, "pierce",
                         base, 1.2D, player.getYRot(), 1.22F, 1, 0.65F, player.getId(), "allwarrior_efv1_1", key + ":3");
-                sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
-                        base, 0.45D, player.getYRot(), 0.98F, 1, 0.68F, player.getId(), "@show_only:allef_fire_spin", key + ":3f");
                 lineDamage(level, player, p, dir, 6.4D, 1.5D, ActiveSkillDamage.melee(player, 0.76D), 0.42D, 6);
                 particleLine(level, p.add(dir.scale(0.8D)), dir, 5.6D, 6, DUST_SLASH_RED, ParticleTypes.FLAME, 5);
                 playAwSound(level, p, "warrior_pierce", 0.86F, randPitch(level, 0.9F, 1.1F));
@@ -467,8 +465,6 @@ public final class AwakenedWarriorVfxManager {
             grantFallImmunity(player, level, 34);
             sendFlipbook(level, "brutal_combo/brutal_combo", 8, "spin",
                     floor(player, level), 1.2D, player.getYRot(), 1.20F, 1, 0.65F, player.getId(), "allwarrior_efv1_1", key + ":spin1");
-            sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
-                    floor(player, level), 0.55D, player.getYRot(), 1.18F, 1, 0.72F, player.getId(), "@show_only:allef_fire_spin", key + ":vortex");
             impact(level, player, floor(player, level).add(0.0D, 1.0D, 0.0D), 3.6D, 2.5D,
                     ActiveSkillDamage.melee(player, 0.70D), 0.14D, 0.54D, 6);
             compactRing(level, floor(player, level).add(0.0D, 0.8D, 0.0D), 2.6D, DUST_SLASH_RED, 16, 4, 0.25D);
@@ -517,7 +513,7 @@ public final class AwakenedWarriorVfxManager {
                 sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
                         hit, 0.0D, slamYaw, 1.18F, 1, 0.68F, -1, "@show_only:allef_impact", key + ":fin0");
                 sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "floor_crack",
-                        hit, 0.0D, slamYaw, 1.15F, 1, 2.4F, -1, "@show_only:allef_impact,allef_stone_impact", key + ":fin");
+                        hit, 0.0D, slamYaw, 1.15F, 1, 2.4F, -1, "@show_only:allef_impact", key + ":fin");
                 shockwaveImpactFx(level, hit, 4.2D, 20, 32, 1.65F, 0.30F);
                 impact(level, player, hit, 4.0D, 2.5D, ActiveSkillDamage.melee(player, 1.40D), 0.54D, 0.58D, 7);
             });
@@ -615,20 +611,9 @@ public final class AwakenedWarriorVfxManager {
         String key = "aw_whirlwind:" + player.getUUID() + ":" + level.getGameTime();
 
         SkillPhaseAnimator.playPhase(player, token, Animations.STEEL_WHIRLWIND, 0.05F);
-        // Continuous 3.0s (60t) spinning slash ring (allwarrior_efv1_1 hidden!)
+        // Continuous 3.0s (60t) spinning slash ring (no center fire column!)
         sendFlipbook(level, "relentless_whirlwind/relentless_whirlwind", 8, "spin2",
                 floor(player, level), 1.15D, player.getYRot(), 1.22F, 1, 3.1F, player.getId(), "allwarrior_efv1_1", key + ":spin");
-
-        // Re-pulse swirling fire vortex around the outer blade path (NO center charge ring!)
-        for (int t = 0; t <= 50; t += 10) {
-            final int pulse = t;
-            schedule(t, () -> {
-                if (!SkillPhaseAnimator.isActive(player, token)) return;
-                sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
-                        floor(player, level), 0.50D, player.getYRot(), 1.32F, 1, 0.72F, player.getId(),
-                        "@show_only:allef_fire_spin", key + ":fire:" + pulse);
-            });
-        }
 
         // Gentle forward drift so player glides smoothly through packs while spinning
         for (int t = 0; t < 58; t++) {
