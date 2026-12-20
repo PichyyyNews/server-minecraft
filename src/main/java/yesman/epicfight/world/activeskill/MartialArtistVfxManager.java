@@ -28,6 +28,9 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import yesman.epicfight.api.utils.LevelUtil;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+import yesman.epicfight.world.damagesource.StunType;
 import yesman.epicfight.main.EpicFightMod;
 import yesman.epicfight.network.server.SPCameraShake;
 import yesman.epicfight.registry.entries.EpicFightItems;
@@ -465,7 +468,10 @@ public final class MartialArtistVfxManager {
             AABB area = new AABB(origin.x - 5.0D, origin.y - 2.0D, origin.z - 5.0D, origin.x + 5.0D, origin.y + 3.5D, origin.z + 5.0D);
             for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area, e -> e != player && e.isAlive())) {
                 target.hurt(player.damageSources().playerAttack(player), ActiveSkillDamage.melee(player, 2.2D));
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 4, false, false));
+                LivingEntityPatch<?> ep = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+                if (ep != null) {
+                    ep.applyStun(StunType.LONG, 3.0F);
+                }
                 target.push(0.0D, -0.5D, 0.0D);
                 target.hurtMarked = true;
                 synchronized (ORBITALS) {

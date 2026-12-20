@@ -20,6 +20,9 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3f;
 import yesman.epicfight.api.utils.LevelUtil;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+import yesman.epicfight.world.damagesource.StunType;
 import yesman.epicfight.main.EpicFightMod;
 import yesman.epicfight.network.EpicFightNetworkManager;
 import yesman.epicfight.network.server.SPCameraShake;
@@ -227,10 +230,14 @@ public final class AwakenedClericVfxManager {
             target.hurt(caster.damageSources().playerAttack(caster), dmg);
             playSound(level, target.getX(), target.getY(), target.getZ(), "hit_impact_thud", 0.75F, 0.85F);
             if (stunSlowTicks > 0) {
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, stunSlowTicks, blueSlowFx ? 1 : 4, false, false));
                 if (blueSlowFx) {
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, stunSlowTicks, 1, false, false));
                     spawnSlowBlueTrail(level, target, stunSlowTicks);
                 } else {
+                    LivingEntityPatch<?> ep = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+                    if (ep != null) {
+                        ep.applyStun(StunType.LONG, stunSlowTicks / 20.0F);
+                    }
                     synchronized (ORBITALS) {
                         ORBITALS.add(new OrbitalCrit(level, target, stunSlowTicks));
                     }
@@ -380,7 +387,10 @@ public final class AwakenedClericVfxManager {
             schedule(10, () -> {
                 AABB box = new AABB(impact.x - 5.0D, impact.y - 2.0D, impact.z - 5.0D, impact.x + 5.0D, impact.y + 3.5D, impact.z + 5.0D);
                 for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box, e -> e != player && e.isAlive())) {
-                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 4, false, false));
+                    LivingEntityPatch<?> ep = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+                    if (ep != null) {
+                        ep.applyStun(StunType.LONG, 2.0F);
+                    }
                     synchronized (ORBITALS) {
                         ORBITALS.add(new OrbitalCrit(level, target, 40));
                     }
