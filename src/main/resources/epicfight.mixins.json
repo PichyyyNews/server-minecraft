@@ -27,6 +27,7 @@
     "client.MixinMouseHandler",
     "client.MixinOptions",
     "client.MixinParticleEngine",
+    "client.MixinSoundEngine",
     "client.MixinThrownTridentRenderer",
     "client.MixinVfxFullbright"
   ],
