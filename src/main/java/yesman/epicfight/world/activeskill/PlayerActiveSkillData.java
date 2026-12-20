@@ -29,7 +29,12 @@ public final class PlayerActiveSkillData {
     private static final String TAG_SLOTS = "slots";
 
     public static final float DEFAULT_MAX_MANA = 100.0F;
-    public static final float MANA_REGEN_PER_TICK = 8.0F / 20.0F; // +8 Mana/sec
+    public static final float MANA_REGEN_PER_TICK = 2.0F / 20.0F; // Base +2 Mana/sec
+
+    public static float getManaRegenPerTick(Player player) {
+        double bonus = yesman.epicfight.world.skilltree.PlayerSkillTreeData.getTotals(player).manaRegenPercent();
+        return (float) (MANA_REGEN_PER_TICK * (1.0D + bonus));
+    }
     public static final int CHARGED_CAST_DELAY_TICKS = 10; // 0.5s anti-spam delay between roll/step casts
 
     // Server-side per-player cooldowns & charges: slot index 0..4

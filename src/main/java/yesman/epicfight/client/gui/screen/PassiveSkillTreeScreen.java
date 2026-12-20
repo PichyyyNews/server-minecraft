@@ -1119,6 +1119,10 @@ public class PassiveSkillTreeScreen extends Screen {
                 case INT -> extraLines.add("▸ +" + (2 * c) + " Flat Max Mana");
                 default -> {}
             }
+            double mr = yesman.epicfight.world.skilltree.SkillTreeTotals.manaRegenForNode(node) * 100.0D;
+            if (mr > 0.0D) {
+                extraLines.add("▸ +" + String.format("%.1f", mr) + "% Mana Regen");
+            }
         }
         String ksDesc = null;
         if (node.isKeystone()) {

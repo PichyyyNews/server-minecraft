@@ -148,7 +148,7 @@ public final class ActiveSkillEvents {
         float mana = PlayerActiveSkillData.getMana(sp);
         float maxMana = PlayerActiveSkillData.getMaxMana(sp);
         if (mana < maxMana) {
-            PlayerActiveSkillData.setMana(sp, mana + PlayerActiveSkillData.MANA_REGEN_PER_TICK);
+            PlayerActiveSkillData.setMana(sp, mana + PlayerActiveSkillData.getManaRegenPerTick(sp));
         }
         // Periodic lightweight sync every 10 ticks (0.5s) to prevent any drift
         if (sp.tickCount % 10 == 0) {

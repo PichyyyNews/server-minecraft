@@ -20,6 +20,7 @@ public final class SkillTreeTotals {
     private final Set<String> keystones = new HashSet<>();
     private double vitHpFraction = 0.0D;
     private double intSpellFraction = 0.0D;
+    private double manaRegenBonus = 0.0D;
 
     private SkillTreeTotals() {
     }
@@ -55,6 +56,8 @@ public final class SkillTreeTotals {
             if (node.isKeystone()) {
                 t.keystones.add(node.getKeystoneId());
             }
+            // Every passive node grants +0.5% (SMALL), +1.2% (MEDIUM), or +2.5% (LARGE/Keystone) Mana Regen
+            t.manaRegenBonus += manaRegenForNode(node);
         }
 
         // Branch affinities (stat secondary to deep diving a single branch)
@@ -155,6 +158,21 @@ public final class SkillTreeTotals {
     /** Hybrid flat bonus per INT point (+2 Max Mana/pt). */
     public double flatMaxMana() {
         return this.getBranchPoints(SkillTreeBranch.INT) * 2.0D;
+    }
+
+    /** Mana Regen % bonus from a single node (SMALL: +0.5%, MEDIUM: +1.2%, LARGE: +2.5%). */
+    public static double manaRegenForNode(PassiveNode node) {
+        if (node == null || node.getKind() == PassiveNode.Kind.CORE) return 0.0D;
+        return switch (node.getTier()) {
+            case LARGE -> 0.025D;
+            case MEDIUM -> 0.012D;
+            default -> 0.005D;
+        };
+    }
+
+    /** Total Mana Regen % bonus from all allocated passive nodes. */
+    public double manaRegenPercent() {
+        return this.manaRegenBonus;
     }
 
     public double movementSpeedPercent() {
