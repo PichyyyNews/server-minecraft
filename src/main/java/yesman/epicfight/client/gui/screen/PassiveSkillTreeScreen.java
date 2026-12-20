@@ -1110,6 +1110,16 @@ public class PassiveSkillTreeScreen extends Screen {
                 extraLines.add("▸ " + ex.stat().format(ex.amount()) + " " + ex.stat().getDisplayName());
             }
         }
+        if (node.getKind() != PassiveNode.Kind.CORE && node.getCost() > 0) {
+            int c = node.getCost();
+            switch (node.getBranch()) {
+                case STR -> extraLines.add("▸ +" + String.format("%.2f", 0.25D * c) + " Flat Attack Damage");
+                case VIT -> extraLines.add("▸ +" + String.format("%.1f", 0.50D * c) + " Flat Max Health");
+                case AGI -> extraLines.add("▸ +" + String.format("%.2f", 0.02D * c) + " Flat Attack Speed");
+                case INT -> extraLines.add("▸ +" + (2 * c) + " Flat Max Mana");
+                default -> {}
+            }
+        }
         String ksDesc = null;
         if (node.isKeystone()) {
             PassiveSkillTree.KeystoneDef kd = PassiveSkillTree.getKeystone(node.getKeystoneId());
