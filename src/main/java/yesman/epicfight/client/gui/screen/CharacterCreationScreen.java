@@ -58,6 +58,10 @@ public class CharacterCreationScreen extends Screen {
     private static final int OUTFIT_SWATCH = 9;
     private static final int OUTFIT_GAP = 2;
     private static final int CLOSE_SIZE = 18;
+    private static final int MIN_UI_W = 560;
+    private static final int MIN_UI_H = 368;
+
+    private float uiScale = 1.0F;
 
     private static final int COLOR_TITLE = 0xFFF2D69A;
     private static final int COLOR_LABEL = 0xFFD9C7B4;
@@ -110,6 +114,7 @@ public class CharacterCreationScreen extends Screen {
     @Override
     protected void init() {
         super.init();
+        this.uiScale = Math.min(1.0F, Math.min(this.width / (float) MIN_UI_W, this.height / (float) MIN_UI_H));
         Minecraft mc = this.minecraft;
         if (mc != null && mc.player != null) {
             UUID uuid = mc.player.getUUID();
@@ -195,7 +200,7 @@ public class CharacterCreationScreen extends Screen {
         int btnGap = 6;
         int totalW = randomW + btnGap + confirmW + btnGap + resetW;
         int startX = stageCenter - totalW / 2;
-        int confirmY = this.height - 32;
+        int confirmY = vH() - 32;
 
         this.addRenderableWidget(Button.builder(Component.literal("Random"), b -> this.randomizeAppearance()).bounds(startX, confirmY, randomW, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("Confirm"), b -> this.confirmAndClose()).bounds(startX + randomW + btnGap, confirmY, confirmW, 20).build());
@@ -265,12 +270,20 @@ public class CharacterCreationScreen extends Screen {
     public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
     }
 
+    private int vW() {
+        return Math.round(this.width / this.uiScale);
+    }
+
+    private int vH() {
+        return Math.round(this.height / this.uiScale);
+    }
+
     private int leftPanelX() {
         return PANEL_MARGIN;
     }
 
     private int rightPanelX() {
-        return this.width - RIGHT_PANEL_W - PANEL_MARGIN;
+        return vW() - RIGHT_PANEL_W - PANEL_MARGIN;
     }
 
     private int panelTop() {
@@ -278,18 +291,22 @@ public class CharacterCreationScreen extends Screen {
     }
 
     private int panelBottom() {
-        return this.height - 14;
+        return vH() - 14;
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        double smx = mouseX / this.uiScale;
+        double smy = mouseY / this.uiScale;
         // Let vanilla Minecraft Button widgets handle clicks first!
-        if (super.mouseClicked(mouseX, mouseY, button)) {
+        if (super.mouseClicked(smx, smy, button)) {
             return true;
         }
         if (button != 0) {
             return false;
         }
+        mouseX = smx;
+        mouseY = smy;
 
         // Top-right close icon (only shown when re-customizing via Appearance Ticket)
         if (PlayerCharacterData.isClientCustomized() && inside(mouseX, mouseY, this.closeBtnX, this.closeBtnY, CLOSE_SIZE, CLOSE_SIZE)) {
@@ -399,7 +416,7 @@ public class CharacterCreationScreen extends Screen {
         if (button == 0) {
             this.draggingPreview = false;
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(mouseX / this.uiScale, mouseY / this.uiScale, button);
     }
 
     @Override
@@ -409,7 +426,7 @@ public class CharacterCreationScreen extends Screen {
             this.previewPitch = Mth.clamp(this.previewPitch - (float) dragY * 0.5F, -25.0F, 25.0F);
             return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseDragged(mouseX / this.uiScale, mouseY / this.uiScale, button, dragX, dragY);
     }
 
     @Override
@@ -480,6 +497,11 @@ public class CharacterCreationScreen extends Screen {
         float sceneYaw = this.previewYaw - 180.0F;
         this.campfireScene.render(guiGraphics, this.width, this.height, this.heroEntity, sceneYaw, this.previewPitch, heightScale, zoomProgress);
 
+        guiGraphics.pose().pushPose();
+        guiGraphics.pose().scale(this.uiScale, this.uiScale, 1.0F);
+        mouseX = Math.round(mouseX / this.uiScale);
+        mouseY = Math.round(mouseY / this.uiScale);
+
         int lpX = leftPanelX();
         int rpX = rightPanelX();
         int pTop = panelTop();
@@ -489,11 +511,11 @@ public class CharacterCreationScreen extends Screen {
         int stageCenter = (stageLeft + stageRight) / 2;
 
         // 2. Top bar using the sliced resource-pack espresso panel
-        RpgGuiTheme.drawPanel(guiGraphics, -2, -2, this.width + 4, 26);
-        guiGraphics.drawCenteredString(this.font, "CHARACTER CREATION", this.width / 2, 8, COLOR_TITLE);
+        RpgGuiTheme.drawPanel(guiGraphics, -2, -2, vW() + 4, 26);
+        guiGraphics.drawCenteredString(this.font, "CHARACTER CREATION", vW() / 2, 8, COLOR_TITLE);
 
         if (PlayerCharacterData.isClientCustomized()) {
-            this.closeBtnX = this.width - CLOSE_SIZE - 4;
+            this.closeBtnX = vW() - CLOSE_SIZE - 4;
             this.closeBtnY = 3;
             RpgGuiTheme.drawCloseIcon(guiGraphics, this.closeBtnX, this.closeBtnY, CLOSE_SIZE);
         }
@@ -628,7 +650,7 @@ public class CharacterCreationScreen extends Screen {
         }
 
         // Control hint above vanilla bottom buttons
-        drawScaledCenteredString(guiGraphics, "Drag: Rotate  |  Scroll: Zoom (" + Math.round(this.previewZoom * 100) + "%)", stageCenter, this.height - 44, COLOR_LABEL, 0.75F);
+        drawScaledCenteredString(guiGraphics, "Drag: Rotate  |  Scroll: Zoom (" + Math.round(this.previewZoom * 100) + "%)", stageCenter, vH() - 44, COLOR_LABEL, 0.75F);
 
         // 5. Render vanilla Minecraft Button widgets (auto-adapts to active resource pack!)
         super.render(guiGraphics, mouseX, mouseY, partialTick);
@@ -636,6 +658,7 @@ public class CharacterCreationScreen extends Screen {
         if (hoveredTooltip != null) {
             guiGraphics.renderTooltip(this.font, hoveredTooltip, mouseX, mouseY);
         }
+        guiGraphics.pose().popPose();
     }
 
     private Component drawHeadSelector(GuiGraphics guiGraphics, int rCenter, int topY, String title, String countLabel, String fullName, RemotePlayer entity, int mouseX, int mouseY, Component currentTooltip) {
