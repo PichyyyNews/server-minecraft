@@ -19,6 +19,7 @@
     "client.MixinKeyboardHandler",
     "client.MixinLevelRenderer",
     "client.MixinLightTexture",
+    "client.MixinListener",
     "client.MixinLivingEntityRenderer",
     "client.MixinLivingEntityRendererOverlay",
     "client.MixinLocalPlayer",
@@ -27,7 +28,6 @@
     "client.MixinMouseHandler",
     "client.MixinOptions",
     "client.MixinParticleEngine",
-    "client.MixinSoundEngine",
     "client.MixinThrownTridentRenderer",
     "client.MixinVfxFullbright"
   ],
