@@ -13,6 +13,7 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.ThrowablePotionItem;
+import yesman.epicfight.world.item.MmoPotionItem;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -63,7 +64,7 @@ public final class QuickSlotUseManager {
         if (stack.getItem() instanceof ThrowablePotionItem) {
             return false;
         }
-        if (stack.getItem() instanceof PotionItem) {
+        if (stack.getItem() instanceof PotionItem || stack.getItem() instanceof MmoPotionItem) {
             return true;
         }
         FoodProperties food = stack.get(DataComponents.FOOD);
@@ -105,7 +106,7 @@ public final class QuickSlotUseManager {
         }
 
         use.elapsed++;
-        boolean isPotion = current.getItem() instanceof PotionItem;
+        boolean isPotion = current.getItem() instanceof PotionItem || current.getItem() instanceof MmoPotionItem;
 
         // Play authentic eating/drinking sounds & crumbs every 4 ticks
         if (use.elapsed % 4 == 0 && use.elapsed < use.totalDuration) {
@@ -191,7 +192,7 @@ public final class QuickSlotUseManager {
     }
 
     public static boolean isClientEntityConsumingPotion(LivingEntity entity) {
-        return isClientEntityConsuming(entity) && clientActiveStack.getItem() instanceof PotionItem;
+        return isClientEntityConsuming(entity) && (clientActiveStack.getItem() instanceof PotionItem || clientActiveStack.getItem() instanceof MmoPotionItem);
     }
 
     public static ItemStack getClientRenderOverride(LivingEntity entity) {
