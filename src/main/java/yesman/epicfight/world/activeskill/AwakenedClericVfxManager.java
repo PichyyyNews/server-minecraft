@@ -305,50 +305,28 @@ public final class AwakenedClericVfxManager {
         });
     }
 
-    /** 2. Divine Revelation: 2 golden rings + advancing slashing holy wave moving forward */
+    /** 2. Divine Revelation: clean, single smooth low holy wave sweeping forward from feet level */
     public static void castDivineRevelation(ServerPlayer player, ServerLevel level) {
         Vec3 fwd = flatLook(player);
         float yaw = player.getYRot();
         Vec3 start = player.position();
-        playSound(level, start.x, start.y, start.z, "holy_impact", 0.90F, 1.0F);
-        playSound(level, start.x, start.y, start.z, "mace_swing", 0.85F, 1.15F);
-        spawnRing(level, start.add(0, 0.15D, 0), 1.4D, 48, DUST_REVELATION);
-        emit(level, ParticleTypes.END_ROD, start.x, start.y + 1.0D, start.z, 18, 0.6D, 0.5D, 0.6D, 0.08D);
-        schedule(4, () -> spawnRing(level, player.position().add(0, 0.15D, 0), 2.2D, 56, DUST_RING_GOLD));
-        sendBbVfx(level, "divine_revelation_vfx.bbmodel", "on", start, 0.0D, yaw, 1.1F, 1.3F, 1.0F, player.getId());
-        shake(level, start, 18.0D, 1.05F, 0.22F);
+        playSound(level, start.x, start.y, start.z, "holy_impact", 0.85F, 1.0F);
+        playSound(level, start.x, start.y, start.z, "mace_swing", 0.75F, 1.10F);
+        spawnRing(level, start.add(0, 0.12D, 0), 1.3D, 40, DUST_REVELATION);
+        sendBbVfx(level, "divine_revelation_vfx.bbmodel", "on", start, 0.0D, yaw, 1.0F, 1.25F, 1.0F, player.getId());
+        // Single clean wave starting low near feet (not stacked mid-body!)
+        sendBbVfx(level, "sacred_combo_vfx_5.bbmodel", "holy_wave", start.add(fwd.scale(1.4D)).add(0, 0.18D, 0), 0.0D, yaw, 1.05F, 1.10F, 0.85F, -1);
+        shake(level, start, 16.0D, 0.90F, 0.20F);
 
-        Vec3 right = new Vec3(-fwd.z, 0.0D, fwd.x);
-        // Advancing golden slash wave: alternates tilted vertical/diagonal arcs like real sword/mace waves
-        for (int i = 1; i <= 8; i++) {
+        for (int i = 1; i <= 7; i++) {
             final int step = i;
-            schedule(i * 2, () -> {
+            schedule(i * 3, () -> {
                 if (!player.isAlive()) return;
-                Vec3 p = start.add(0, 1.15D, 0).add(fwd.scale(step * 1.65D));
-                // Moving wave model crest that pushes forward
-                if (step == 1 || step == 3 || step == 5 || step == 7) {
-                    float waveScale = 0.85F + step * 0.08F;
-                    sendBbVfx(level, "sacred_combo_vfx_5.bbmodel", "holy_wave", p, 0.0D, yaw, waveScale, 0.45F, 1.35F, -1);
-                }
-                // Alternating tilted vertical/diagonal crescent arc (not flat on the ground!)
-                double tiltRad = (step % 2 == 0) ? Math.toRadians(52.0D) : Math.toRadians(-52.0D);
-                double cosT = Math.cos(tiltRad);
-                double sinT = Math.sin(tiltRad);
-                for (int arc = -5; arc <= 5; arc++) {
-                    double t = arc * 0.34D;
-                    double rOff = t * cosT;
-                    double yOff = t * sinT;
-                    // Curve backward at the tips so it reads as a sharp slicing crescent moving forward
-                    double curveBack = -(arc * arc) * 0.045D;
-                    Vec3 ap = p.add(right.scale(rOff)).add(0.0D, yOff, 0.0D).add(fwd.scale(curveBack));
-                    emit(level, DUST_REVELATION, ap.x, ap.y, ap.z, 3, 0.06D, 0.06D, 0.06D, 0.01D);
-                    if (arc % 2 == 0) {
-                        emit(level, ParticleTypes.END_ROD, ap.x, ap.y, ap.z, 1, 0.03D, 0.03D, 0.03D, 0.025D);
-                    }
-                }
-                emit(level, DUST_RING_GOLD, p.x, start.y + 0.15D, p.z, 8, 0.55D, 0.10D, 0.55D, 0.02D);
-                damageEnemies(level, player, p, 3.2D, 2.2D, ActiveSkillDamage.spell(player, 0.90D), 0.12D, 40, false);
-                healAllies(level, p, 3.2D, ActiveSkillDamage.heal(player, 0.10D), DUST_HEAL);
+                Vec3 p = start.add(0, 0.25D, 0).add(fwd.scale(step * 1.7D));
+                emit(level, DUST_REVELATION, p.x, p.y, p.z, 6, 0.45D, 0.15D, 0.45D, 0.01D);
+                emit(level, ParticleTypes.END_ROD, p.x, p.y + 0.15D, p.z, 2, 0.35D, 0.12D, 0.35D, 0.02D);
+                damageEnemies(level, player, p.add(0, 0.75D, 0), 3.0D, 2.2D, ActiveSkillDamage.spell(player, 0.90D), 0.12D, 40, false);
+                healAllies(level, p.add(0, 0.75D, 0), 3.0D, ActiveSkillDamage.heal(player, 0.10D), DUST_HEAL);
             });
         }
     }
@@ -569,6 +547,13 @@ public final class AwakenedClericVfxManager {
                 shake(level, c, 32.0D, 2.30F, 0.42F);
             });
         });
+        // Ambient choir/beacon hum while Divine Cathedral is active
+        for (int t = 30; t <= 170; t += 35) {
+            schedule(t, () -> {
+                level.playSound(null, c.x, c.y + 1.0D, c.z, SoundEvents.BEACON_AMBIENT, SoundSource.PLAYERS, 0.95F, 1.05F);
+                playSound(level, c.x, c.y + 1.0D, c.z, "stream_loop", 0.45F, 0.95F);
+            });
+        }
         // 190t..200t: Graceful Cathedral outro (dissolve burst, sound, expanding golden halo & wing feathers)
         schedule(190, () -> {
             playSound(level, c.x, c.y, c.z, "holy_explosion", 0.95F, 1.25F);
@@ -599,7 +584,7 @@ public final class AwakenedClericVfxManager {
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, r20, ent -> ent != player && ent.isAlive())) {
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1, false, false));
                 e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0, false, false));
-                sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "divine_sigil", e.position(), 1.4D, 0.0F, 0.9F, 4.0F, 1.0F, e.getId());
+                sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "divine_sigil", e.position(), 0.08D, 0.0F, 0.95F, 4.0F, 1.0F, e.getId());
             }
         });
     }
