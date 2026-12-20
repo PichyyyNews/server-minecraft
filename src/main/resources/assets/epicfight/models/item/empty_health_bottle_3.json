@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "epicfight:item/empty_health_bottle_3"
+  }
+}

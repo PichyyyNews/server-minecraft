@@ -44,6 +44,26 @@ public final class EpicFightCreativeTabs {
 			.displayItems((params, output) -> {
 				output.accept(EpicFightItems.APPEARANCE_TICKET.get());
 				output.accept(EpicFightItems.PASSIVE_RESET_SCROLL.get());
+				output.accept(EpicFightItems.HEALTH_POTION_1.get());
+				output.accept(EpicFightItems.HEALTH_POTION_2.get());
+				output.accept(EpicFightItems.HEALTH_POTION_3.get());
+				output.accept(EpicFightItems.HEALTH_POTION_4.get());
+				output.accept(EpicFightItems.HEALTH_POTION_5.get());
+				output.accept(EpicFightItems.MANA_POTION_1.get());
+				output.accept(EpicFightItems.MANA_POTION_2.get());
+				output.accept(EpicFightItems.MANA_POTION_3.get());
+				output.accept(EpicFightItems.MANA_POTION_4.get());
+				output.accept(EpicFightItems.MANA_POTION_5.get());
+				output.accept(EpicFightItems.EMPTY_HEALTH_BOTTLE_1.get());
+				output.accept(EpicFightItems.EMPTY_HEALTH_BOTTLE_2.get());
+				output.accept(EpicFightItems.EMPTY_HEALTH_BOTTLE_3.get());
+				output.accept(EpicFightItems.EMPTY_HEALTH_BOTTLE_4.get());
+				output.accept(EpicFightItems.EMPTY_HEALTH_BOTTLE_5.get());
+				output.accept(EpicFightItems.EMPTY_MANA_BOTTLE_1.get());
+				output.accept(EpicFightItems.EMPTY_MANA_BOTTLE_2.get());
+				output.accept(EpicFightItems.EMPTY_MANA_BOTTLE_3.get());
+				output.accept(EpicFightItems.EMPTY_MANA_BOTTLE_4.get());
+				output.accept(EpicFightItems.EMPTY_MANA_BOTTLE_5.get());
 			})
 			.build()
 		);

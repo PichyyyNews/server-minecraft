@@ -15,6 +15,7 @@ import yesman.epicfight.world.item.DaggerItem;
 import yesman.epicfight.world.item.GloveItem;
 import yesman.epicfight.world.item.GreatswordItem;
 import yesman.epicfight.world.item.LongswordItem;
+import yesman.epicfight.world.item.MmoPotionItem;
 import yesman.epicfight.world.item.PassiveResetScrollItem;
 import yesman.epicfight.world.item.SkillBookItem;
 import yesman.epicfight.world.item.SpearItem;
@@ -154,4 +155,31 @@ public final class EpicFightItems {
 	public static final DeferredHolder<Item, BlockItem> TRAINING_DUMMY = REGISTRY.register("training_dummy", () -> new BlockItem(EpicFightBlocks.TRAINING_DUMMY.get(), new Item.Properties()));
 	public static final DeferredHolder<Item, Item> MARTIAL_ARTIST_VFX = REGISTRY.register("martial_artist_vfx", () -> new Item(new Item.Properties().stacksTo(1)));
 	public static final DeferredHolder<Item, Item> AWAKENED_CLERIC_VFX = REGISTRY.register("awakened_cleric_vfx", () -> new Item(new Item.Properties().stacksTo(1)));
+
+	// Empty Bottles (returned after drinking matching potions)
+	public static final DeferredHolder<Item, Item> EMPTY_HEALTH_BOTTLE_1 = REGISTRY.register("empty_health_bottle_1", () -> new Item(new Item.Properties().stacksTo(10)));
+	public static final DeferredHolder<Item, Item> EMPTY_HEALTH_BOTTLE_2 = REGISTRY.register("empty_health_bottle_2", () -> new Item(new Item.Properties().stacksTo(10)));
+	public static final DeferredHolder<Item, Item> EMPTY_HEALTH_BOTTLE_3 = REGISTRY.register("empty_health_bottle_3", () -> new Item(new Item.Properties().stacksTo(10)));
+	public static final DeferredHolder<Item, Item> EMPTY_HEALTH_BOTTLE_4 = REGISTRY.register("empty_health_bottle_4", () -> new Item(new Item.Properties().stacksTo(10)));
+	public static final DeferredHolder<Item, Item> EMPTY_HEALTH_BOTTLE_5 = REGISTRY.register("empty_health_bottle_5", () -> new Item(new Item.Properties().stacksTo(10)));
+
+	public static final DeferredHolder<Item, Item> EMPTY_MANA_BOTTLE_1 = REGISTRY.register("empty_mana_bottle_1", () -> new Item(new Item.Properties().stacksTo(10)));
+	public static final DeferredHolder<Item, Item> EMPTY_MANA_BOTTLE_2 = REGISTRY.register("empty_mana_bottle_2", () -> new Item(new Item.Properties().stacksTo(10)));
+	public static final DeferredHolder<Item, Item> EMPTY_MANA_BOTTLE_3 = REGISTRY.register("empty_mana_bottle_3", () -> new Item(new Item.Properties().stacksTo(10)));
+	public static final DeferredHolder<Item, Item> EMPTY_MANA_BOTTLE_4 = REGISTRY.register("empty_mana_bottle_4", () -> new Item(new Item.Properties().stacksTo(10)));
+	public static final DeferredHolder<Item, Item> EMPTY_MANA_BOTTLE_5 = REGISTRY.register("empty_mana_bottle_5", () -> new Item(new Item.Properties().stacksTo(10)));
+
+	// Health Potions (15% / 25% / 40% / 60% / 85% Max HP, stack 10)
+	public static final DeferredHolder<Item, MmoPotionItem> HEALTH_POTION_1 = REGISTRY.register("health_potion_1", () -> new MmoPotionItem(MmoPotionItem.Type.HEALTH, 0.15F, EMPTY_HEALTH_BOTTLE_1, new Item.Properties().rarity(Rarity.COMMON)));
+	public static final DeferredHolder<Item, MmoPotionItem> HEALTH_POTION_2 = REGISTRY.register("health_potion_2", () -> new MmoPotionItem(MmoPotionItem.Type.HEALTH, 0.25F, EMPTY_HEALTH_BOTTLE_2, new Item.Properties().rarity(Rarity.COMMON)));
+	public static final DeferredHolder<Item, MmoPotionItem> HEALTH_POTION_3 = REGISTRY.register("health_potion_3", () -> new MmoPotionItem(MmoPotionItem.Type.HEALTH, 0.40F, EMPTY_HEALTH_BOTTLE_3, new Item.Properties().rarity(Rarity.UNCOMMON)));
+	public static final DeferredHolder<Item, MmoPotionItem> HEALTH_POTION_4 = REGISTRY.register("health_potion_4", () -> new MmoPotionItem(MmoPotionItem.Type.HEALTH, 0.60F, EMPTY_HEALTH_BOTTLE_4, new Item.Properties().rarity(Rarity.RARE)));
+	public static final DeferredHolder<Item, MmoPotionItem> HEALTH_POTION_5 = REGISTRY.register("health_potion_5", () -> new MmoPotionItem(MmoPotionItem.Type.HEALTH, 0.85F, EMPTY_HEALTH_BOTTLE_5, new Item.Properties().rarity(Rarity.EPIC)));
+
+	// Mana Potions (15% / 25% / 40% / 60% / 85% Max Mana, stack 10)
+	public static final DeferredHolder<Item, MmoPotionItem> MANA_POTION_1 = REGISTRY.register("mana_potion_1", () -> new MmoPotionItem(MmoPotionItem.Type.MANA, 0.15F, EMPTY_MANA_BOTTLE_1, new Item.Properties().rarity(Rarity.COMMON)));
+	public static final DeferredHolder<Item, MmoPotionItem> MANA_POTION_2 = REGISTRY.register("mana_potion_2", () -> new MmoPotionItem(MmoPotionItem.Type.MANA, 0.25F, EMPTY_MANA_BOTTLE_2, new Item.Properties().rarity(Rarity.COMMON)));
+	public static final DeferredHolder<Item, MmoPotionItem> MANA_POTION_3 = REGISTRY.register("mana_potion_3", () -> new MmoPotionItem(MmoPotionItem.Type.MANA, 0.40F, EMPTY_MANA_BOTTLE_3, new Item.Properties().rarity(Rarity.UNCOMMON)));
+	public static final DeferredHolder<Item, MmoPotionItem> MANA_POTION_4 = REGISTRY.register("mana_potion_4", () -> new MmoPotionItem(MmoPotionItem.Type.MANA, 0.60F, EMPTY_MANA_BOTTLE_4, new Item.Properties().rarity(Rarity.RARE)));
+	public static final DeferredHolder<Item, MmoPotionItem> MANA_POTION_5 = REGISTRY.register("mana_potion_5", () -> new MmoPotionItem(MmoPotionItem.Type.MANA, 0.85F, EMPTY_MANA_BOTTLE_5, new Item.Properties().rarity(Rarity.EPIC)));
 }

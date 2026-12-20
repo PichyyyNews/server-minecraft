@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "epicfight:item/empty_mana_bottle_1"
+  }
+}
