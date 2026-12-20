@@ -278,7 +278,8 @@ public final class MartialArtistVfxManager {
 
     private static Vec3 forwardPos(ServerPlayer player, double forward, double yOffset, double sideOffset) {
         Vec3 fwd = flatLook(player);
-        return player.position().add(fwd.scale(forward)).add(rightVec(fwd, sideOffset)).add(0.0D, yOffset, 0.0D);
+        Vec3 floor = SkillGrounding.playerFloor((ServerLevel) player.level(), player);
+        return floor.add(fwd.scale(forward)).add(rightVec(fwd, sideOffset)).add(0.0D, yOffset, 0.0D);
     }
 
     private static void dealAreaDamage(ServerLevel level, ServerPlayer player, Vec3 center, double radiusH, double radiusV, float dmg, double kbH, double kbV) {
@@ -312,7 +313,7 @@ public final class MartialArtistVfxManager {
         player.hurtMarked = true;
         playSound(level, player.getX(), player.getY(), player.getZ(), "evasion", 1.0F, 1.0F);
         shake(level, player.position(), 8.0D, 0.40F, 0.12F);
-        spawnStandVfx(level, player.position(), player.getYRot(), EquipmentSlot.HEAD, 0.0F, 0.0F, EVASION, TIMING_STEP3_4, 12);
+        spawnStandVfx(level, SkillGrounding.playerFloor(level, player), player.getYRot(), EquipmentSlot.HEAD, 0.0F, 0.0F, EVASION, TIMING_STEP3_4, 12);
     }
 
     public static void castDoubleStrike(ServerPlayer player, ServerLevel level) {
@@ -361,7 +362,7 @@ public final class MartialArtistVfxManager {
         playSound(level, player.getX(), player.getY(), player.getZ(), "agile_strike_dash", 1.0F, 1.0F);
         schedule(4, () -> {
             if (!player.isAlive()) return;
-            spawnStandVfx(level, player.position(), player.getYRot(), EquipmentSlot.MAINHAND, 0.0F, 0.0F, AGILE_STRIKE, TIMING_STEP2_4, 8);
+            spawnStandVfx(level, SkillGrounding.playerFloor(level, player), player.getYRot(), EquipmentSlot.MAINHAND, 0.0F, 0.0F, AGILE_STRIKE, TIMING_STEP2_4, 8);
         });
         schedule(5, () -> {
             if (!player.isAlive()) return;
@@ -382,7 +383,7 @@ public final class MartialArtistVfxManager {
         player.setDeltaMovement(fwd.x * 0.25D, 0.72D, fwd.z * 0.25D);
         player.hurtMarked = true;
         playSound(level, player.getX(), player.getY(), player.getZ(), "uppercut_swing", 1.0F, 1.0F);
-        spawnStandVfx(level, player.position(), player.getYRot(), EquipmentSlot.MAINHAND, 0.0F, 0.0F, UPPERCUT, TIMING_FAST_6, 6);
+        spawnStandVfx(level, SkillGrounding.playerFloor(level, player), player.getYRot(), EquipmentSlot.MAINHAND, 0.0F, 0.0F, UPPERCUT, TIMING_FAST_6, 6);
         schedule(4, () -> {
             if (!player.isAlive()) return;
             playSound(level, player.getX(), player.getY(), player.getZ(), "small_punch", 1.0F, 1.0F);
@@ -409,11 +410,11 @@ public final class MartialArtistVfxManager {
                 e.hurtMarked = true;
             }
             playSound(level, player.getX(), player.getY(), player.getZ(), "diving_strike_swing", 1.0F, 1.0F);
-            spawnStandVfx(level, player.position(), player.getYRot(), EquipmentSlot.MAINHAND, 0.0F, 0.0F, BLUE_UPPERCUT, TIMING_FAST_6, 6);
+            spawnStandVfx(level, SkillGrounding.playerFloor(level, player), player.getYRot(), EquipmentSlot.MAINHAND, 0.0F, 0.0F, BLUE_UPPERCUT, TIMING_FAST_6, 6);
         });
         schedule(6, () -> {
             if (!player.isAlive()) return;
-            Vec3 impact = player.position();
+            Vec3 impact = SkillGrounding.playerFloor(level, player);
             float yaw = player.getYRot();
             playSound(level, impact.x, impact.y, impact.z, "diving_strike_smash", 1.5F, 1.0F);
             spawnStandVfx(level, impact, yaw, EquipmentSlot.OFFHAND, 0.0F, 0.0F, BLUE_STRIKE, TIMING_FAST_6, 6);

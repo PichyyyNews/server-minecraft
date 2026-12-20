@@ -3,6 +3,7 @@ package yesman.epicfight.world.activeskill;
 import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,22 +12,32 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Interaction;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3f;
 import yesman.epicfight.api.utils.LevelUtil;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.damagesource.StunType;
+import yesman.epicfight.world.entity.BellCollisionEntity;
+import yesman.epicfight.registry.entries.EpicFightEntityTypes;
 import yesman.epicfight.main.EpicFightMod;
 import yesman.epicfight.network.EpicFightNetworkManager;
 import yesman.epicfight.network.server.SPCameraShake;
 import yesman.epicfight.network.server.SPPlayBbModelVfx;
+import yesman.epicfight.network.server.SPStopBbModelVfx;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -58,10 +69,15 @@ public final class AwakenedClericVfxManager {
 
     private static final double[] BELL_RING_RADII = { 3, 4, 5, 6, 7, 8, 8.5, 9, 9.4, 9.7, 9.9, 10, 10.1 };
     private static final int[] BELL_RING_DELAYS = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 18 };
+    private static final double BELL_HEIGHT_OFFSET = 0.35D;
 
     private static final List<ScheduledTask> TASKS = new ArrayList<>();
     private static final List<OrbitalCrit> ORBITALS = new ArrayList<>();
     private static final Map<UUID, Long> INVINCIBLE_UNTIL = new ConcurrentHashMap<>();
+    private static final Map<UUID, BellState> ACTIVE_BELLS = new ConcurrentHashMap<>();
+    private static final Map<UUID, BenedictionOrb> ACTIVE_BENEDICTION_ORBS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> ACTIVE_CATHEDRALS = new ConcurrentHashMap<>();
+    private static final String BELL_TAG = "epicfight_bell_of_absolution";
 
     private AwakenedClericVfxManager() {}
 
@@ -109,6 +125,61 @@ public final class AwakenedClericVfxManager {
         }
     }
 
+    private static final class BenedictionOrb {
+        final UUID id;
+        final UUID casterId;
+        final ServerLevel level;
+        final Vec3 position;
+        final String effectKey;
+        final long expiresAt;
+        final float healAmount;
+
+        BenedictionOrb(UUID id, UUID casterId, ServerLevel level, Vec3 position, String effectKey, long expiresAt,
+                       float healAmount) {
+            this.id = id;
+            this.casterId = casterId;
+            this.level = level;
+            this.position = position;
+            this.effectKey = effectKey;
+            this.expiresAt = expiresAt;
+            this.healAmount = healAmount;
+        }
+    }
+
+    private enum BellPhase { SPAWNING, IDLE, ACTIVATED, FINISHED }
+
+    private static final class BellState {
+        final ServerPlayer caster;
+        final ServerLevel level;
+        final Interaction hitbox;
+        final ArmorStand visualAnchor;
+        final BellCollisionEntity collisionBody;
+        final Vec3 center;
+        final float yaw;
+        final String effectKey;
+        final long expiresAt;
+        BellPhase phase;
+        long lastActionTimestamp = -1L;
+        long lastFallbackSwingTick = Long.MIN_VALUE;
+        long suppressPollUntil = Long.MIN_VALUE;
+        long hitSequence;
+        int hitCount;
+
+        BellState(ServerPlayer caster, ServerLevel level, Interaction hitbox, ArmorStand visualAnchor,
+                  BellCollisionEntity collisionBody, Vec3 center, float yaw, String effectKey, long expiresAt) {
+            this.caster = caster;
+            this.level = level;
+            this.hitbox = hitbox;
+            this.visualAnchor = visualAnchor;
+            this.collisionBody = collisionBody;
+            this.center = center;
+            this.yaw = yaw;
+            this.effectKey = effectKey;
+            this.expiresAt = expiresAt;
+            this.phase = BellPhase.SPAWNING;
+        }
+    }
+
     /** Sends particles with force=true (longDistance) to every player within 64 blocks so they never get culled. */
     private static void emit(ServerLevel level, ParticleOptions particle, double x, double y, double z, int count, double dx, double dy, double dz, double speed) {
         double maxDistSq = 64.0D * 64.0D;
@@ -120,7 +191,30 @@ public final class AwakenedClericVfxManager {
     }
 
     private static void sendBbVfx(ServerLevel level, String modelFile, String anim, Vec3 pos, double yOffset, float yaw, float scale, float durationSec, float speed, int followEntityId) {
-        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(BASE + modelFile, anim, pos.x, pos.y, pos.z, yOffset, yaw, scale, durationSec, speed, followEntityId);
+        sendBbVfx(level, modelFile, anim, pos, yOffset, yaw, scale, durationSec, speed, followEntityId, "");
+    }
+
+    private static void sendBbVfx(ServerLevel level, String modelFile, String anim, Vec3 pos, double yOffset, float yaw,
+                                  float scale, float durationSec, float speed, int followEntityId, String effectKey) {
+        sendBbVfx(level, modelFile, anim, pos, yOffset, yaw, scale, durationSec, speed, followEntityId,
+                effectKey, "", -1.0F);
+    }
+
+    private static void sendBbVfx(ServerLevel level, String modelFile, String anim, Vec3 pos, double yOffset, float yaw,
+                                  float scale, float durationSec, float speed, int followEntityId, String effectKey,
+                                  String visibilitySelector, float visibilityAfterSec) {
+        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(BASE + modelFile, anim, pos.x, pos.y, pos.z, yOffset, yaw, scale,
+                durationSec, speed, followEntityId, 0, 1, visibilitySelector, visibilityAfterSec, false, effectKey);
+        for (ServerPlayer viewer : level.players()) {
+            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= 64.0D * 64.0D) {
+                EpicFightNetworkManager.sendToPlayer(pkt, viewer);
+            }
+        }
+    }
+
+    private static void stopBbVfx(ServerLevel level, String effectKey, Vec3 pos) {
+        if (effectKey == null || effectKey.isEmpty()) return;
+        SPStopBbModelVfx pkt = new SPStopBbModelVfx(effectKey);
         for (ServerPlayer viewer : level.players()) {
             if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= 64.0D * 64.0D) {
                 EpicFightNetworkManager.sendToPlayer(pkt, viewer);
@@ -172,6 +266,26 @@ public final class AwakenedClericVfxManager {
         return flat.lengthSqr() > 1.0E-4D ? flat.normalize() : new Vec3(0.0D, 0.0D, 1.0D);
     }
 
+    private static ArmorStand spawnVfxAnchor(ServerLevel level, Vec3 pos) {
+        return spawnVfxAnchor(level, pos, 0.0F);
+    }
+
+    private static ArmorStand spawnVfxAnchor(ServerLevel level, Vec3 pos, float yaw) {
+        ArmorStand anchor = EntityType.ARMOR_STAND.create(level);
+        if (anchor == null) return null;
+        anchor.moveTo(pos.x, pos.y, pos.z, yaw, 0.0F);
+        anchor.yRotO = yaw;
+        anchor.setYBodyRot(yaw);
+        anchor.yBodyRotO = yaw;
+        anchor.setInvisible(true);
+        anchor.setInvulnerable(true);
+        anchor.setNoGravity(true);
+        anchor.setSilent(true);
+        anchor.addTag("epicfight_vfx_anchor");
+        level.addFreshEntity(anchor);
+        return anchor;
+    }
+
     private static void spawnRing(ServerLevel level, Vec3 center, double radius, int points, ParticleOptions particle) {
         for (int i = 0; i < points; i++) {
             double angle = (i / (double) points) * Math.PI * 2.0D;
@@ -184,6 +298,26 @@ public final class AwakenedClericVfxManager {
             final double r = BELL_RING_RADII[i];
             schedule(BELL_RING_DELAYS[i], () -> spawnRing(level, center.add(0.0D, 0.1D, 0.0D), r, 64, particle));
         }
+    }
+
+    /** Quiet boundary marker for the Bell's persistent 10-block AOE. */
+    private static void spawnBellAoeBoundary(ServerLevel level, Vec3 center) {
+        spawnRing(level, center.add(0.0D, 0.08D, 0.0D), 10.0D, 24, DUST_RING_GOLD);
+    }
+
+    /** Compact two-colour impact: short sparks instead of the old 13-wave dust storm. */
+    private static void spawnBellStrikeFx(ServerLevel level, Vec3 center) {
+        for (int i = 0; i < 16; i++) {
+            double angle = (i / 16.0D) * Math.PI * 2.0D;
+            Vec3 dir = new Vec3(Math.cos(angle), 0.0D, Math.sin(angle));
+            for (int step = 0; step < 2; step++) {
+                Vec3 p = center.add(dir.scale(0.45D + step * 0.55D)).add(0.0D, 0.55D + step * 0.08D, 0.0D);
+                emit(level, DUST_RING_GOLD, p.x, p.y, p.z, 1, 0.025D, 0.035D, 0.025D, 0.02D);
+                emit(level, DUST_RING_CYAN, p.x, p.y + 0.04D, p.z, 1, 0.025D, 0.035D, 0.025D, 0.02D);
+            }
+        }
+        emit(level, ParticleTypes.END_ROD, center.x, center.y + 0.7D, center.z, 8,
+                0.28D, 0.35D, 0.28D, 0.035D);
     }
 
     private static void spawnSquareCrossPolygon(ServerLevel level, Vec3 center, double scale, double yawDeg, ParticleOptions particle) {
@@ -202,6 +336,26 @@ public final class AwakenedClericVfxManager {
                 double f = s / (double) steps;
                 emit(level, particle, x0 + (x1 - x0) * f, center.y + 0.1D, z0 + (z1 - z0) * f, 1, 0, 0, 0, 0);
             }
+        }
+    }
+
+    private static void emitCathedralPillar(ServerLevel level, Vec3 center) {
+        emit(level, ParticleTypes.END_ROD, center.x, center.y + 1.0D, center.z, 34, 0.45D, 5.5D, 0.45D, 0.06D);
+        emit(level, DUST_CATHEDRAL_A, center.x, center.y + 0.25D, center.z, 28, 0.9D, 0.2D, 0.9D, 0.02D);
+        spawnRing(level, center.add(0.0D, 0.1D, 0.0D), 2.5D, 40, DUST_CATHEDRAL_B);
+    }
+
+    private static void emitCathedralStream(ServerLevel level, Vec3 from, Vec3 to) {
+        Vec3 delta = to.subtract(from);
+        double length = delta.length();
+        if (length < 0.1D) return;
+        Vec3 dir = delta.scale(1.0D / length);
+        Vec3 side = new Vec3(-dir.z, 0.0D, dir.x);
+        for (int i = 0; i <= 12; i++) {
+            double f = i / 12.0D;
+            double zig = Math.sin(f * Math.PI * 4.0D) * 0.18D;
+            Vec3 p = from.add(delta.scale(f)).add(side.scale(zig));
+            emit(level, DUST_CATHEDRAL_B, p.x, p.y + 0.4D, p.z, 2, 0.06D, 0.06D, 0.06D, 0.01D);
         }
     }
 
@@ -226,7 +380,10 @@ public final class AwakenedClericVfxManager {
 
     private static void damageEnemies(ServerLevel level, ServerPlayer caster, Vec3 center, double radius, double vRadius, float dmg, double kbUp, int stunSlowTicks, boolean blueSlowFx) {
         AABB box = new AABB(center.x - radius, center.y - vRadius, center.z - radius, center.x + radius, center.y + vRadius, center.z + radius);
-        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box, e -> e != caster && e.isAlive())) {
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != caster && e.isAlive() && !(e instanceof ArmorStand)
+                        && !e.getTags().contains("epicfight_vfx_anchor")
+                        && !e.getTags().contains(BELL_TAG))) {
             target.hurt(caster.damageSources().playerAttack(caster), dmg);
             playSound(level, target.getX(), target.getY(), target.getZ(), "hit_impact_thud", 0.75F, 0.85F);
             if (stunSlowTicks > 0) {
@@ -250,6 +407,55 @@ public final class AwakenedClericVfxManager {
         }
     }
 
+    /** Bell-only AOE: damages hostile mobs, never the caster or nearby players. */
+    private static void damageBellEnemies(ServerLevel level, ServerPlayer caster, Vec3 center) {
+        double radius = 10.0D;
+        double vRadius = 3.5D;
+        AABB box = new AABB(center.x - radius, center.y - vRadius, center.z - radius,
+                center.x + radius, center.y + vRadius, center.z + radius);
+        float damage = ActiveSkillDamage.spell(caster, 0.45D);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != caster && !(e instanceof Player) && e.isAlive()
+                        && !(e instanceof ArmorStand)
+                        && !e.getTags().contains("epicfight_vfx_anchor")
+                        && !e.getTags().contains(BELL_TAG))) {
+            if (!target.hurt(caster.damageSources().playerAttack(caster), damage)) continue;
+            playSound(level, target.getX(), target.getY(), target.getZ(), "hit_impact_thud", 0.65F, 0.9F);
+            emit(level, DUST_RING_GOLD, target.getX(), target.getY() + 1.0D, target.getZ(),
+                    2, 0.16D, 0.28D, 0.16D, 0.02D);
+            emit(level, DUST_RING_CYAN, target.getX(), target.getY() + 1.0D, target.getZ(),
+                    2, 0.16D, 0.28D, 0.16D, 0.02D);
+            LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+            if (patch != null) patch.applyStun(StunType.SHORT, 1.25F);
+            target.push(0.0D, 0.10D, 0.0D);
+            target.hurtMarked = true;
+        }
+    }
+
+    private static void damageWaveTargets(ServerLevel level, ServerPlayer caster, Vec3 center, double radius,
+                                          double vRadius, float dmg, Map<UUID, Long> hitCooldown) {
+        long now = level.getGameTime();
+        AABB box = new AABB(center.x - radius, center.y - vRadius, center.z - radius,
+                center.x + radius, center.y + vRadius, center.z + radius);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != caster && e.isAlive() && !(e instanceof ArmorStand)
+                        && !e.getTags().contains("epicfight_vfx_anchor")
+                        && !e.getTags().contains(BELL_TAG))) {
+            Long nextHit = hitCooldown.get(target.getUUID());
+            if (nextHit != null && now < nextHit) continue;
+            hitCooldown.put(target.getUUID(), now + 10L);
+            if (!target.hurt(caster.damageSources().playerAttack(caster), dmg)) continue;
+            playSound(level, target.getX(), target.getY(), target.getZ(), "hit_impact_thud", 0.75F, 0.85F);
+            LivingEntityPatch<?> ep = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+            if (ep != null) ep.applyStun(StunType.LONG, 2.0F);
+            synchronized (ORBITALS) {
+                ORBITALS.add(new OrbitalCrit(level, target, 40));
+            }
+            target.push(0.0D, 0.12D, 0.0D);
+            target.hurtMarked = true;
+        }
+    }
+
     // ==================== 7 AWAKENED CLERIC SKILLS (1:1 YAML TIMING & PARTICLES) ====================
 
     /** 1. Sacred Combo: ST1 (swing_left) -> ST2 (swing_right) -> ST3 (lunge + bash) -> ST4 (smash + rupture + smoke + heal) */
@@ -258,23 +464,23 @@ public final class AwakenedClericVfxManager {
         schedule(0, () -> {
             if (!player.isAlive()) return;
             float yaw = player.getYRot();
-            Vec3 pos = player.position().add(flatLook(player).scale(0.2D)).add(0, 1.4D, 0);
+            Vec3 pos = SkillGrounding.playerFloor(level, player).add(flatLook(player).scale(0.2D)).add(0, 1.4D, 0);
             playSound(level, player.getX(), player.getY(), player.getZ(), "mace_swing", 0.8F, 1.0F);
             sendFlipbook(level, "sacred_combo_vfx", 8, "swing_left", pos, 0.0D, yaw, 1.0F, 1, 0.65F, "ef_mace_swing", 0.50F, true, -1);
             emit(level, DUST_REVELATION, pos.x + flatLook(player).x * 1.4D, pos.y, pos.z + flatLook(player).z * 1.4D, 16, 0.8D, 0.4D, 0.8D, 0.02D);
             shake(level, pos, 10.0D, 0.35F, 0.10F);
-            damageEnemies(level, player, player.position().add(flatLook(player).scale(1.6D)).add(0, 1, 0), 3.0D, 2.0D, ActiveSkillDamage.hybrid(player, 0.65D, 0.25D), 0.08D, 0, false);
+            damageEnemies(level, player, SkillGrounding.playerFloor(level, player).add(flatLook(player).scale(1.6D)).add(0, 1, 0), 3.0D, 2.0D, ActiveSkillDamage.hybrid(player, 0.65D, 0.25D), 0.08D, 0, false);
         });
         // ST2 (7t)
         schedule(7, () -> {
             if (!player.isAlive()) return;
             float yaw = player.getYRot();
-            Vec3 pos = player.position().add(flatLook(player).scale(0.2D)).add(0, 1.4D, 0);
+            Vec3 pos = SkillGrounding.playerFloor(level, player).add(flatLook(player).scale(0.2D)).add(0, 1.4D, 0);
             playSound(level, player.getX(), player.getY(), player.getZ(), "mace_swing", 0.8F, 1.08F);
             sendFlipbook(level, "sacred_combo_vfx", 8, "swing_right", pos, 0.0D, yaw, 1.0F, 1, 0.65F, "ef_mace_swing", 0.50F, true, -1);
             emit(level, DUST_REVELATION, pos.x + flatLook(player).x * 1.4D, pos.y, pos.z + flatLook(player).z * 1.4D, 16, 0.8D, 0.4D, 0.8D, 0.02D);
             shake(level, pos, 10.0D, 0.45F, 0.10F);
-            damageEnemies(level, player, player.position().add(flatLook(player).scale(1.6D)).add(0, 1, 0), 3.0D, 2.0D, ActiveSkillDamage.hybrid(player, 0.75D, 0.30D), 0.08D, 0, false);
+            damageEnemies(level, player, SkillGrounding.playerFloor(level, player).add(flatLook(player).scale(1.6D)).add(0, 1, 0), 3.0D, 2.0D, ActiveSkillDamage.hybrid(player, 0.75D, 0.30D), 0.08D, 0, false);
         });
         // ST3 (14t lunge + 17t bash)
         schedule(14, () -> {
@@ -287,7 +493,7 @@ public final class AwakenedClericVfxManager {
         schedule(17, () -> {
             if (!player.isAlive()) return;
             Vec3 fwd = flatLook(player);
-            Vec3 pos = player.position().add(fwd.scale(2.2D)).add(0, 1.1D, 0);
+            Vec3 pos = SkillGrounding.playerFloor(level, player).add(fwd.scale(2.2D)).add(0, 1.1D, 0);
             playSound(level, pos.x, pos.y, pos.z, "bash", 0.85F, 1.0F);
             sendFlipbook(level, "sacred_combo_vfx", 8, "holy_bash", pos, 0.0D, player.getYRot(), 1.0F, 1, 0.85F, "ef_mace_swing", 0.0F, true, -1);
             emit(level, DUST_RING_GOLD, pos.x, pos.y + 0.1D, pos.z, 22, 1.0D, 0.3D, 1.0D, 0.02D);
@@ -297,7 +503,7 @@ public final class AwakenedClericVfxManager {
         // ST4 (24t smash + 26t smoke + rupture + 27t rupture_quick sound)
         schedule(24, () -> {
             if (!player.isAlive()) return;
-            Vec3 pos = player.position().add(flatLook(player).scale(1.5D));
+            Vec3 pos = SkillGrounding.playerFloor(level, player).add(flatLook(player).scale(1.5D));
             playSound(level, pos.x, pos.y, pos.z, "holy_impact", 0.9F, 0.65F);
             sendFlipbook(level, "sacred_combo_vfx", 8, "holy_ground_smash", pos, 0.0D, player.getYRot(), 1.0F, 2, 1.15F, "ef_mace_swing", 0.0F, true, -1);
             emit(level, DUST_RING_GOLD, pos.x, pos.y + 0.2D, pos.z, 36, 1.5D, 0.3D, 1.5D, 0.04D);
@@ -316,31 +522,44 @@ public final class AwakenedClericVfxManager {
     public static void castDivineRevelation(ServerPlayer player, ServerLevel level) {
         Vec3 fwd = flatLook(player);
         float yaw = player.getYRot();
-        Vec3 start = player.position();
+        Vec3 start = SkillGrounding.playerFloor(level, player);
+        String coreKey = "divine_revelation_core:" + player.getUUID();
+        String waveKey = "divine_revelation_wave:" + player.getUUID();
         playSound(level, start.x, start.y, start.z, "holy_impact", 0.85F, 1.0F);
         playSound(level, start.x, start.y, start.z, "mace_swing", 0.75F, 1.10F);
         spawnRing(level, start.add(0, 0.12D, 0), 1.3D, 40, DUST_REVELATION);
-        sendBbVfx(level, "divine_revelation_vfx.bbmodel", "on", start, 0.0D, yaw, 1.0F, 1.25F, 1.0F, player.getId());
-        // Single clean wave starting low near feet (not stacked mid-body!)
-        sendBbVfx(level, "sacred_combo_vfx_5.bbmodel", "holy_wave", start.add(fwd.scale(1.4D)).add(0, 0.18D, 0), 0.0D, yaw, 1.05F, 1.10F, 0.85F, -1);
+        sendBbVfx(level, "divine_revelation_vfx.bbmodel", "on", start, 0.0D, yaw, 1.0F, 1.25F, 1.0F, player.getId(), coreKey);
+        ArmorStand wave = spawnVfxAnchor(level, start.add(fwd.scale(0.8D)).add(0.0D, 0.18D, 0.0D), yaw);
+        if (wave == null) return;
+        // Keep the renderer alive for the full server-side travel, not only the first 30 ticks.
+        sendBbVfx(level, "sacred_combo_vfx_5.bbmodel", "holy_wave", wave.position(), 0.0D, yaw, 1.05F, 2.7F, 0.85F, wave.getId(), waveKey);
         shake(level, start, 16.0D, 0.90F, 0.20F);
-
-        for (int i = 1; i <= 7; i++) {
+        Map<UUID, Long> hitCooldown = new ConcurrentHashMap<>();
+        final int waveSteps = 48;
+        final double waveStepDistance = 0.42D;
+        for (int i = 1; i <= waveSteps; i++) {
             final int step = i;
-            schedule(i * 3, () -> {
+            schedule(i, () -> {
                 if (!player.isAlive()) return;
-                Vec3 p = start.add(0, 0.25D, 0).add(fwd.scale(step * 1.7D));
+                Vec3 p = start.add(0.0D, 0.18D, 0.0D).add(fwd.scale(0.8D + step * waveStepDistance));
+                wave.moveTo(p.x, p.y, p.z, yaw, 0.0F);
                 emit(level, DUST_REVELATION, p.x, p.y, p.z, 6, 0.45D, 0.15D, 0.45D, 0.01D);
                 emit(level, ParticleTypes.END_ROD, p.x, p.y + 0.15D, p.z, 2, 0.35D, 0.12D, 0.35D, 0.02D);
-                damageEnemies(level, player, p.add(0, 0.75D, 0), 3.0D, 2.2D, ActiveSkillDamage.spell(player, 0.90D), 0.12D, 40, false);
+                damageWaveTargets(level, player, p.add(0, 0.75D, 0), 3.0D, 2.2D,
+                        ActiveSkillDamage.spell(player, 0.90D), hitCooldown);
                 healAllies(level, p.add(0, 0.75D, 0), 3.0D, ActiveSkillDamage.heal(player, 0.10D), DUST_HEAL);
             });
         }
+        schedule(waveSteps + 2, () -> {
+            wave.discard();
+            stopBbVfx(level, waveKey, wave.position());
+        });
     }
 
     /** 3. Orbs of Benediction: divine_revelation_vfx at self + 5 orbs scattered within r=9 healing allies in r=4 */
     public static void castOrbsOfBenediction(ServerPlayer player, ServerLevel level) {
-        Vec3 c = player.position();
+        clearBenedictionOrbs(player.getUUID());
+        Vec3 c = SkillGrounding.playerFloor(level, player);
         sendBbVfx(level, "divine_revelation_vfx.bbmodel", "on", c, 0.05D, player.getYRot(), 1.0F, 1.4F, 1.0F, -1);
         shake(level, c, 10.0D, 0.35F, 0.15F);
         for (int r = 0; r < 3; r++) {
@@ -350,14 +569,48 @@ public final class AwakenedClericVfxManager {
             double ang = (i * Math.PI * 2.0D / 5.0D) + level.random.nextDouble() * 0.4D;
             double dist = 2.8D + level.random.nextDouble() * 4.5D;
             Vec3 orbPos = c.add(Math.cos(ang) * dist, 0.2D, Math.sin(ang) * dist);
-            sendBbVfx(level, "orbs_of_benediction_vfx.bbmodel", "loop", orbPos, 0.0D, player.getYRot(), 1.0F, 8.0F, 1.0F, -1);
-            // Active heal trigger when player steps near
-            for (int t = 10; t <= 160; t += 10) {
-                schedule(t, () -> {
-                    emit(level, DUST_HEAL, orbPos.x, orbPos.y + 0.6D, orbPos.z, 5, 0.25D, 0.25D, 0.25D, 0.0D);
-                    healAllies(level, orbPos, 3.0D, ActiveSkillDamage.heal(player, 0.10D), DUST_HEAL);
-                });
+            String effectKey = "orbs_of_benediction:" + player.getUUID() + ":" + i + ":" + level.getGameTime();
+            sendBbVfx(level, "orbs_of_benediction_vfx.bbmodel", "loop", orbPos, 0.0D, player.getYRot(),
+                    1.0F, 8.0F, 1.0F, -1, effectKey);
+            UUID orbId = UUID.randomUUID();
+            ACTIVE_BENEDICTION_ORBS.put(orbId, new BenedictionOrb(orbId, player.getUUID(), level, orbPos,
+                    effectKey, level.getGameTime() + 160L, ActiveSkillDamage.heal(player, 0.18D)));
+        }
+    }
+
+    private static void clearBenedictionOrbs(UUID casterId) {
+        ACTIVE_BENEDICTION_ORBS.entrySet().removeIf(entry -> {
+            BenedictionOrb orb = entry.getValue();
+            if (orb.casterId.equals(casterId)) {
+                stopBbVfx(orb.level, orb.effectKey, orb.position);
+                return true;
             }
+            return false;
+        });
+    }
+
+    private static void tickBenedictionOrbs() {
+        for (Map.Entry<UUID, BenedictionOrb> entry : ACTIVE_BENEDICTION_ORBS.entrySet()) {
+            BenedictionOrb orb = entry.getValue();
+            if (orb.level.getGameTime() >= orb.expiresAt) {
+                stopBbVfx(orb.level, orb.effectKey, orb.position);
+                ACTIVE_BENEDICTION_ORBS.remove(entry.getKey(), orb);
+                continue;
+            }
+
+            AABB pickupBox = new AABB(orb.position.x - 1.25D, orb.position.y - 1.25D, orb.position.z - 1.25D,
+                    orb.position.x + 1.25D, orb.position.y + 1.75D, orb.position.z + 1.25D);
+            ServerPlayer collector = orb.level.getEntitiesOfClass(ServerPlayer.class, pickupBox, LivingEntity::isAlive)
+                    .stream().filter(player -> player.distanceToSqr(orb.position) <= 1.8D).findFirst().orElse(null);
+            if (collector == null) continue;
+
+            stopBbVfx(orb.level, orb.effectKey, orb.position);
+            ACTIVE_BENEDICTION_ORBS.remove(entry.getKey(), orb);
+            collector.heal(orb.healAmount);
+            orb.level.playSound(null, collector.getX(), collector.getY(), collector.getZ(),
+                    SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8F, 1.35F);
+            emit(orb.level, DUST_HEAL, collector.getX(), collector.getY() + 0.7D, collector.getZ(),
+                    30, 0.4D, 0.7D, 0.4D, 0.0D);
         }
     }
 
@@ -365,24 +618,58 @@ public final class AwakenedClericVfxManager {
     public static void castCruciformJudgement(ServerPlayer player, ServerLevel level) {
         Vec3 fwd = flatLook(player);
         float yaw = player.getYRot();
-        Vec3 origin = player.position();
+        Vec3 origin = SkillGrounding.playerFloor(level, player).add(0.0D, 1.0D, 0.0D)
+                .add(fwd.scale(-0.5D)).add(0.0D, -0.2D, 0.0D);
+        String projectileKey = "cruciform_projectile:" + player.getUUID();
         playSound(level, origin.x, origin.y, origin.z, "holy_wave_x", 0.75F, 1.0F);
-        sendBbVfx(level, "cruciform_judgment_vfx.bbmodel", "x_shape_wave", origin.add(fwd.scale(2.2D)).add(0, 1.1D, 0), 0.0D, yaw, 1.0F, 0.9F, 1.0F, -1);
-        for (int s = 1; s <= 4; s++) {
+        ArmorStand projectile = spawnVfxAnchor(level, origin.add(fwd.scale(0.5D)), yaw);
+        if (projectile == null) return;
+        sendBbVfx(level, "cruciform_judgment_vfx.bbmodel", "x_shape_wave", projectile.position(), 0.0D, yaw, 1.0F, 1.2F, 1.0F, projectile.getId(), projectileKey);
+        final boolean[] detonated = { false };
+        for (int s = 1; s <= 19; s++) {
             final int step = s;
-            schedule(s * 2, () -> {
-                if (!player.isAlive()) return;
-                damageEnemies(level, player, origin.add(fwd.scale(step * 2.5D)).add(0, 1, 0), 3.0D, 2.2D, ActiveSkillDamage.spell(player, 0.90D), 0.12D, 0, false);
+            schedule(s, () -> {
+                if (!player.isAlive() || detonated[0]) {
+                    if (!player.isAlive()) {
+                        stopBbVfx(level, projectileKey, projectile.position());
+                        projectile.discard();
+                    }
+                    return;
+                }
+                Vec3 previous = projectile.position();
+                Vec3 current = origin.add(fwd.scale(0.5D + step * 0.65D));
+                projectile.moveTo(current.x, current.y, current.z, yaw, 0.0F);
+                Vec3 min = new Vec3(Math.min(previous.x, current.x), Math.min(previous.y, current.y), Math.min(previous.z, current.z));
+                Vec3 max = new Vec3(Math.max(previous.x, current.x), Math.max(previous.y, current.y), Math.max(previous.z, current.z));
+                AABB sweep = new AABB(min, max).inflate(1.15D);
+                LivingEntity hitTarget = level.getEntitiesOfClass(LivingEntity.class, sweep, e ->
+                        e != player && e.isAlive() && !(e instanceof ArmorStand)
+                                && !e.getTags().contains("epicfight_vfx_anchor")
+                                && !e.getTags().contains(BELL_TAG)
+                ).stream().findFirst().orElse(null);
+                emit(level, DUST_REVELATION, current.x, current.y, current.z, 5, 0.25D, 0.15D, 0.25D, 0.01D);
+                if (hitTarget != null || step == 19) {
+                    detonated[0] = true;
+                    Vec3 impact = hitTarget == null ? current : hitTarget.position().add(0.0D, 0.1D, 0.0D);
+                    stopBbVfx(level, projectileKey, current);
+                    projectile.discard();
+                    detonateCruciform(player, level, impact, yaw);
+                }
             });
         }
-        schedule(10, () -> {
-            if (!player.isAlive()) return;
-            Vec3 impact = origin.add(fwd.scale(10.0D));
-            playSound(level, impact.x, impact.y, impact.z, "holy_explosion", 0.95F, 1.0F);
-            sendBbVfx(level, "cruciform_judgment_vfx.bbmodel", "holy_explosion", impact, 0.0D, yaw, 1.25F, 1.4F, 1.0F, -1);
-            fracture(level, player, impact, 3.6D);
-            shake(level, impact, 26.0D, 1.85F, 0.30F);
-            damageEnemies(level, player, impact, 5.0D, 3.5D, ActiveSkillDamage.spell(player, 1.85D), 0.35D, 0, false);
+        schedule(20, () -> {
+            stopBbVfx(level, projectileKey, projectile.position());
+            projectile.discard();
+        });
+    }
+
+    private static void detonateCruciform(ServerPlayer player, ServerLevel level, Vec3 impact, float yaw) {
+        if (!player.isAlive()) return;
+        playSound(level, impact.x, impact.y, impact.z, "holy_explosion", 0.95F, 1.0F);
+        sendBbVfx(level, "cruciform_judgment_vfx.bbmodel", "holy_explosion", impact, 0.0D, yaw, 1.25F, 1.4F, 1.0F, -1);
+        fracture(level, player, impact, 3.6D);
+        shake(level, impact, 26.0D, 1.85F, 0.30F);
+        damageEnemies(level, player, impact, 5.0D, 3.5D, ActiveSkillDamage.spell(player, 1.85D), 0.35D, 0, false);
             // Delayed stun + orbital crit (10 ticks later, exact YAML)
             schedule(10, () -> {
                 AABB box = new AABB(impact.x - 5.0D, impact.y - 2.0D, impact.z - 5.0D, impact.x + 5.0D, impact.y + 3.5D, impact.z + 5.0D);
@@ -396,61 +683,211 @@ public final class AwakenedClericVfxManager {
                     }
                 }
             });
+    }
+
+    /** 5. Bell of Absolution: a visible idle bell with a separate one-shot Interaction hitbox. */
+    public static void castBellOfAbsolution(ServerPlayer player, ServerLevel level) {
+        clearExistingBells(level, player);
+        Vec3 c = SkillGrounding.playerFloor(level, player).add(flatLook(player).scale(2.5D));
+        float yaw = player.getYRot();
+        ArmorStand visualAnchor = spawnVfxAnchor(level, c.add(0.0D, BELL_HEIGHT_OFFSET, 0.0D), yaw);
+        Interaction hitbox = EntityType.INTERACTION.create(level);
+        if (visualAnchor == null || hitbox == null) {
+            if (visualAnchor != null) visualAnchor.discard();
+            return;
+        }
+        visualAnchor.addTag(BELL_TAG);
+        hitbox.moveTo(c.x, c.y + BELL_HEIGHT_OFFSET, c.z, yaw, 0.0F);
+        CompoundTag hitboxData = new CompoundTag();
+        hitbox.saveWithoutId(hitboxData);
+        hitboxData.putFloat("width", 2.2F);
+        hitboxData.putFloat("height", 2.8F);
+        hitboxData.putBoolean("response", true);
+        hitbox.load(hitboxData);
+        hitbox.addTag(BELL_TAG);
+        level.addFreshEntity(hitbox);
+        BellCollisionEntity collisionBody = EpicFightEntityTypes.BELL_COLLISION.get().create(level);
+        if (collisionBody == null) {
+            hitbox.discard();
+            visualAnchor.discard();
+            return;
+        }
+        collisionBody.setInvisible(true);
+        collisionBody.setInvulnerable(true);
+        collisionBody.setSilent(true);
+        collisionBody.addTag(BELL_TAG);
+        collisionBody.moveTo(c.x, c.y + BELL_HEIGHT_OFFSET, c.z, yaw, 0.0F);
+        level.addFreshEntity(collisionBody);
+        String effectKey = "bell_of_absolution:" + player.getUUID();
+        // The Bell is a short interaction window: 8 seconds from summon.
+        ACTIVE_BELLS.put(hitbox.getUUID(), new BellState(player, level, hitbox, visualAnchor, collisionBody, c, yaw,
+                effectKey, level.getGameTime() + 160L));
+        level.playSound(null, c.x, c.y, c.z, SoundEvents.RAID_HORN.value(), SoundSource.PLAYERS, 0.65F, 1.15F);
+        sendBbVfx(level, "bell_of_absolution_vfx.bbmodel", "bell_spawn", visualAnchor.position(), 0.0D, yaw,
+                1.0F, 1.0F, 1.0F, visualAnchor.getId(), effectKey);
+        schedule(20, () -> {
+            if (bellIsActive(hitbox.getUUID())) {
+                BellState state = ACTIVE_BELLS.get(hitbox.getUUID());
+                state.phase = BellPhase.IDLE;
+                sendBbVfx(level, "bell_of_absolution_vfx.bbmodel", "bell_idle", visualAnchor.position(), 0.0D,
+                        yaw, 1.0F, 600.0F, 1.0F, visualAnchor.getId(), effectKey);
+            }
         });
     }
 
-    /** 5. Bell of Absolution: bell_spawn -> 3 rings (13-step expanding gold heal / cyan cleanse+slow / shield+invincibility) */
-    public static void castBellOfAbsolution(ServerPlayer player, ServerLevel level) {
-        Vec3 c = player.position().add(flatLook(player).scale(2.5D));
-        float yaw = player.getYRot();
-        level.playSound(null, c.x, c.y, c.z, SoundEvents.RAID_HORN.value(), SoundSource.PLAYERS, 0.65F, 1.15F);
-        sendBbVfx(level, "bell_of_absolution_vfx.bbmodel", "bell_spawn", c, 0.0D, yaw, 1.0F, 1.0F, 1.0F, -1);
-
-        // Ring 1 (0t): Heal + 13-step expanding golden ring (r=3..10.1)
-        schedule(10, () -> {
-            if (!player.isAlive()) return;
-            sendBbVfx(level, "bell_of_absolution_vfx.bbmodel", "bell_hit", c, 0.0D, yaw, 1.0F, 1.2F, 1.0F, -1);
-            level.playSound(null, c.x, c.y, c.z, SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 1.0F, 0.75F);
-            spawnExpandingRing(level, c, DUST_RING_GOLD);
-            healAllies(level, c, 10.0D, ActiveSkillDamage.heal(player, 0.22D), DUST_HEAL);
-            shake(level, c, 16.0D, 0.55F, 0.16F);
-        });
-
-        // Ring 2 (34t): Cleanse 13 debuffs + Slow r=10 with blue trail + 13-step cyan ring
-        schedule(34, () -> {
-            if (!player.isAlive()) return;
-            sendBbVfx(level, "bell_of_absolution_vfx.bbmodel", "bell_hit", c, 0.0D, yaw, 1.0F, 1.2F, 1.0F, -1);
-            level.playSound(null, c.x, c.y, c.z, SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 1.0F, 0.75F);
-            spawnExpandingRing(level, c, DUST_RING_CYAN);
-            player.removeEffect(MobEffects.BAD_OMEN);
-            player.removeEffect(MobEffects.BLINDNESS);
-            player.removeEffect(MobEffects.DARKNESS);
-            player.removeEffect(MobEffects.HUNGER);
-            player.removeEffect(MobEffects.DIG_SLOWDOWN);
-            player.removeEffect(MobEffects.CONFUSION);
-            player.removeEffect(MobEffects.POISON);
-            player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
-            player.removeEffect(MobEffects.UNLUCK);
-            player.removeEffect(MobEffects.WEAKNESS);
-            player.removeEffect(MobEffects.WITHER);
-            damageEnemies(level, player, c, 10.0D, 3.0D, ActiveSkillDamage.spell(player, 0.95D), 0.0D, 80, true);
-            shake(level, c, 18.0D, 0.75F, 0.18F);
-        });
-
-        // Ring 3 (58t): Homing golden dust + divine_shield + invincibility + ground fracture
-        schedule(58, () -> {
-            if (!player.isAlive()) return;
+    /** Plays one Bell strike. This is intentionally repeatable for every hit during the window. */
+    private static void ringBell(BellState bell) {
+        if (bell.phase == BellPhase.FINISHED || bell.level.getGameTime() >= bell.expiresAt) return;
+        bell.phase = BellPhase.IDLE;
+        ServerLevel level = bell.level;
+        ServerPlayer player = bell.caster;
+        Vec3 c = bell.center;
+        float yaw = bell.yaw;
+        long sequence = ++bell.hitSequence;
+        bell.hitCount++;
+        sendBbVfx(level, "bell_of_absolution_vfx.bbmodel", "bell_hit", bell.visualAnchor.position(), 0.0D, yaw,
+                1.0F, 1.2F, 1.0F, bell.visualAnchor.getId(), bell.effectKey);
+        level.playSound(null, c.x, c.y, c.z, SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 1.0F, 0.75F);
+        spawnBellStrikeFx(level, c);
+        // Every strike gets its own key so rapid hits layer explosions instead of replacing the previous one.
+        String explosionKey = bell.effectKey + ":holy_explosion:" + sequence;
+        Vec3 bellVisualCenter = bell.visualAnchor.position().subtract(0.0D, 0.65D, 0.0D);
+        sendBbVfx(level, "cruciform_judgment_vfx.bbmodel", "holy_explosion", bellVisualCenter, 0.0D, yaw,
+                3.3F, 1.7F, 1.0F, -1, explosionKey,
+                "@show_only:all_ef_line_divine,all_ef_mini_aura_holy", -1.0F);
+        playSound(level, c.x, c.y, c.z, "holy_explosion", 0.72F, 1.0F);
+        schedule(36, () -> stopBbVfx(level, explosionKey, c));
+        damageBellEnemies(level, player, c);
+        healAllies(level, c, 10.0D, ActiveSkillDamage.heal(player, 0.22D), DUST_HEAL);
+        shake(level, c, 16.0D, 0.55F, 0.16F);
+        // One strike grants the existing protection buff; later strikes still
+        // restart the animation and rings without stacking another shield.
+        if (bell.hitCount == 1 && player.isAlive()) {
             INVINCIBLE_UNTIL.put(player.getUUID(), level.getGameTime() + 60L);
             level.playSound(null, c.x, c.y, c.z, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.45F, 1.25F);
-            sendBbVfx(level, "bell_of_absolution_vfx_shield.bbmodel", "divine_shield", player.position(), 0.0D, yaw, 1.0F, 3.0F, 1.0F, player.getId());
+            sendBbVfx(level, "bell_of_absolution_vfx_shield.bbmodel", "divine_shield", player.position(), 0.0D,
+                    yaw, 1.0F, 3.0F, 1.0F, player.getId(), bell.effectKey + ":shield");
             emit(level, DUST_SHIELD_GOLD, player.getX(), player.getY() + 0.7D, player.getZ(), 50, 0.45D, 0.7D, 0.45D, 0.0D);
             shake(level, c, 22.0D, 1.45F, 0.28F);
+        }
+
+        // Return to idle only if no newer hit has restarted the animation.
+        schedule(24, () -> {
+            if (bell.phase != BellPhase.FINISHED && bell.hitSequence == sequence) {
+                sendBbVfx(level, "bell_of_absolution_vfx.bbmodel", "bell_idle", bell.visualAnchor.position(), 0.0D,
+                        yaw, 1.0F, 8.0F, 1.0F, bell.visualAnchor.getId(), bell.effectKey);
+            }
         });
+    }
+
+    private static boolean bellIsActive(UUID hitboxId) {
+        BellState state = ACTIVE_BELLS.get(hitboxId);
+        return state != null && state.phase != BellPhase.FINISHED && !state.hitbox.isRemoved();
+    }
+
+    /**
+     * Reads the action recorded by the vanilla Interaction entity itself.
+     *
+     * Epic Fight can consume the normal NeoForge AttackEntityEvent while it is
+     * building its own combat command. Interaction still records the attacker
+     * in skipAttackInteraction(), so this is the authoritative fallback and
+     * does not depend on the player's vanilla swinging flag.
+     */
+    private static long actionTimestamp(CompoundTag saved, String name) {
+        if (!saved.contains(name)) return -1L;
+        CompoundTag action = saved.getCompound(name);
+        return action.contains("timestamp") ? action.getLong("timestamp") : -1L;
+    }
+
+    private static boolean bellWasUsed(BellState bell) {
+        LivingEntity attacker = bell.hitbox.getLastAttacker();
+        LivingEntity interactor = bell.hitbox.getTarget();
+        if ((attacker instanceof ServerPlayer attackerPlayer && attackerPlayer.getUUID().equals(bell.caster.getUUID()))
+                || (interactor instanceof ServerPlayer interactorPlayer && interactorPlayer.getUUID().equals(bell.caster.getUUID()))) {
+            CompoundTag saved = new CompoundTag();
+            bell.hitbox.saveWithoutId(saved);
+            long latest = Math.max(actionTimestamp(saved, "attack"), actionTimestamp(saved, "interaction"));
+            if (latest > bell.lastActionTimestamp) {
+                bell.lastActionTimestamp = latest;
+                return true;
+            }
+        }
+
+        long now = bell.level.getGameTime();
+        if (now <= bell.suppressPollUntil) return false;
+
+        // Last-resort ray fallback for combat integrations that bypass both
+        // Interaction callbacks and the normal player attack path.
+        ServerPlayer player = bell.caster;
+        if (!player.swinging || player.distanceToSqr(bell.center) > 64.0D
+                || now - bell.lastFallbackSwingTick < 3L) return false;
+        Vec3 eye = player.getEyePosition();
+        Vec3 end = eye.add(player.getViewVector(1.0F).scale(8.0D));
+        if (!bell.hitbox.getBoundingBox().inflate(0.45D).clip(eye, end).isPresent()) return false;
+        bell.lastFallbackSwingTick = now;
+        return true;
+    }
+
+    /** Resolves both the large Interaction hitbox and the invisible model anchor. */
+    private static BellState bellForTarget(Entity target) {
+        if (!(target instanceof Interaction) && !(target instanceof ArmorStand) && !(target instanceof BellCollisionEntity)) return null;
+        for (BellState bell : ACTIVE_BELLS.values()) {
+            if (bell.hitbox == target || bell.visualAnchor == target || bell.collisionBody == target) return bell;
+        }
+        return null;
+    }
+
+    private static void finishBell(BellState bell) {
+        if (bell.phase == BellPhase.FINISHED) return;
+        bell.phase = BellPhase.FINISHED;
+        if (bell.caster.isAlive()) {
+            // The Bell's final blessing is the reward for keeping it active.
+            bell.caster.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,
+                    200, 0, false, true, true));
+            Vec3 playerPos = bell.caster.position();
+            String rewardShieldKey = bell.effectKey + ":shield_reward";
+            // Show the Bell shield around the player when the final armor buff is granted.
+            sendBbVfx(bell.level, "bell_of_absolution_vfx_shield.bbmodel", "divine_shield", playerPos, 0.0D,
+                    bell.yaw, 1.0F, 4.0F, 1.0F, bell.caster.getId(), rewardShieldKey);
+            emit(bell.level, DUST_SHIELD_GOLD, bell.caster.getX(), bell.caster.getY() + 0.8D,
+                    bell.caster.getZ(), 36, 0.4D, 0.65D, 0.4D, 0.02D);
+            schedule(80, () -> {
+                stopBbVfx(bell.level, rewardShieldKey, bell.caster.position());
+            });
+        }
+        ACTIVE_BELLS.remove(bell.hitbox.getUUID(), bell);
+        stopBbVfx(bell.level, bell.effectKey, bell.center);
+        stopBbVfx(bell.level, bell.effectKey + ":shield", bell.center);
+        bell.hitbox.discard();
+        bell.visualAnchor.discard();
+        bell.collisionBody.discard();
+    }
+
+    private static void clearExistingBells(ServerLevel level, ServerPlayer caster) {
+        ACTIVE_BELLS.entrySet().removeIf(entry -> {
+            BellState state = entry.getValue();
+            if (state.caster.getUUID().equals(caster.getUUID()) && state.level == level) {
+                finishBell(state);
+                return true;
+            }
+            return false;
+        });
+        AABB area = caster.getBoundingBox().inflate(32.0D, 16.0D, 32.0D);
+        for (Interaction interaction : level.getEntitiesOfClass(Interaction.class, area,
+                entity -> entity.getTags().contains(BELL_TAG))) interaction.discard();
+        for (ArmorStand stand : level.getEntitiesOfClass(ArmorStand.class, area,
+                entity -> entity.getTags().contains(BELL_TAG))) stand.discard();
+        for (BellCollisionEntity body : level.getEntitiesOfClass(BellCollisionEntity.class, area,
+                entity -> entity.getTags().contains(BELL_TAG))) body.discard();
+        // Also clean collision bodies from an older dev run (the previous
+        // implementation used invisible Slimes).
+        for (LivingEntity body : level.getEntitiesOfClass(LivingEntity.class, area,
+                entity -> entity.getTags().contains(BELL_TAG))) body.discard();
     }
 
     /** 6. Sanctuary Beam: summon -> 32t windup -> 140t (7s) beam with outer rings r=9/10.1, heal+RESISTANCE, dmg+slow */
     public static void castSanctuaryBeam(ServerPlayer player, ServerLevel level) {
-        Vec3 target = player.position().add(flatLook(player).scale(5.0D));
+        Vec3 target = SkillGrounding.playerFloor(level, player).add(flatLook(player).scale(5.0D));
         playSound(level, target.x, target.y, target.z, "holy_summon", 0.9F, 1.0F);
         sendBbVfx(level, "sanctuary_beam_vfx.bbmodel", "on", target, 0.1D, player.getYRot(), 1.0F, 8.6F, 1.0F, -1);
 
@@ -487,11 +924,22 @@ public final class AwakenedClericVfxManager {
 
     /** 7. Divine Cathedral: grand wings -> launch -> sanctuary beam + giant cross + golden sky pillars + expanding halos */
     public static void castDivineCathedral(ServerPlayer player, ServerLevel level) {
-        Vec3 c = player.position();
+        long now = level.getGameTime();
+        Long activeUntil = ACTIVE_CATHEDRALS.get(player.getUUID());
+        if (activeUntil != null && activeUntil > now) return;
+        ACTIVE_CATHEDRALS.put(player.getUUID(), now + 450L);
+        Vec3 c = SkillGrounding.playerFloor(level, player);
         float yaw = player.getYRot();
-        sendBbVfx(level, "divine_cathedral_vfx_wings.bbmodel", "holy_wing_spawn", c, 0.0D, yaw, 1.25F, 10.0F, 1.0F, player.getId());
+        String wingsKey = "divine_cathedral_wings:" + player.getUUID();
+        String crossKey = "divine_cathedral_cross:" + player.getUUID();
+        sendBbVfx(level, "divine_cathedral_vfx_wings.bbmodel", "holy_wing_spawn", c, 1.0D, yaw, 1.05F, 10.0F, 1.0F, -1, wingsKey);
+        schedule(17, () -> {
+            if (player.isAlive()) {
+                sendBbVfx(level, "divine_cathedral_vfx_wings.bbmodel", "holy_wing_idle", c, 1.0D, player.getYRot(), 1.05F, 10.0F, 1.0F, -1, wingsKey);
+            }
+        });
+        schedule(217, () -> sendBbVfx(level, "divine_cathedral_vfx_wings.bbmodel", "holy_wing_despawn", c, 1.0D, player.getYRot(), 1.05F, 1.2F, 1.0F, -1, wingsKey));
         level.playSound(null, c.x, c.y, c.z, SoundEvents.RAID_HORN.value(), SoundSource.PLAYERS, 0.85F, 0.9F);
-        emit(level, ParticleTypes.END_ROD, c.x, c.y + 1.0D, c.z, 26, 0.9D, 0.8D, 0.9D, 0.08D);
 
         // 10t: Launch up with golden wing burst
         schedule(10, () -> {
@@ -499,8 +947,6 @@ public final class AwakenedClericVfxManager {
             player.setDeltaMovement(0.0D, 1.15D, 0.0D);
             player.hurtMarked = true;
             playSound(level, player.getX(), player.getY(), player.getZ(), "move1", 0.90F, 1.0F);
-            emit(level, DUST_CATHEDRAL_A, player.getX(), player.getY() + 0.5D, player.getZ(), 28, 0.9D, 0.4D, 0.9D, 0.04D);
-            emit(level, ParticleTypes.END_ROD, player.getX(), player.getY() + 0.8D, player.getZ(), 18, 0.7D, 0.6D, 0.7D, 0.06D);
         });
         // 17t..46t: gentle hover with falling golden feathers/sparkles
         for (int t = 17; t <= 46; t++) {
@@ -519,68 +965,48 @@ public final class AwakenedClericVfxManager {
         schedule(20, () -> {
             playSound(level, c.x, c.y, c.z, "holy_summon", 1.2F, 0.75F);
             playSound(level, c.x, c.y, c.z, "holy_explosion", 0.9F, 1.0F);
-            sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "holy_spiritual_cross_spawn", c, 0.0D, yaw, 1.25F, 10.0F, 1.0F, -1);
-            sendBbVfx(level, "sanctuary_beam_vfx.bbmodel", "on", c, 0.1D, yaw, 1.15F, 4.5F, 1.0F, -1);
-            // Sky-high golden pillar sparkles
-            for (int y = 0; y < 14; y++) {
-                emit(level, ParticleTypes.END_ROD, c.x, c.y + y * 0.9D, c.z, 5, 0.75D, 0.3D, 0.75D, 0.02D);
-                if (y % 2 == 0) {
-                    emit(level, DUST_CATHEDRAL_A, c.x, c.y + y * 0.9D, c.z, 8, 1.2D, 0.4D, 1.2D, 0.01D);
-                }
-            }
+            sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "holy_spiritual_cross_spawn", c, 0.0D, yaw, 1.25F, 10.0F, 1.0F, -1, crossKey);
+            schedule(30, () -> sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "holy_spiritual_idle", c, 0.0D, yaw, 1.25F, 20.0F, 1.0F, -1, crossKey));
+            schedule(430, () -> sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "holy_spiritual_cross_despawn", c, 0.0D, yaw, 1.25F, 1.2F, 1.0F, -1, crossKey));
+            // The original skill uses three staggered pillar impacts, not one noisy beam.
+            schedule(13, () -> emitCathedralPillar(level, c.add(5.0D, 0.0D, 0.0D)));
+            schedule(16, () -> emitCathedralPillar(level, c.add(-5.0D, 0.0D, 0.0D)));
+            schedule(19, () -> emitCathedralPillar(level, c.add(0.0D, 0.0D, 5.0D)));
             // Cross ring expand (r=2..19)
             for (int i = 0; i < 10; i++) {
                 final double r = 2.0D + i * 1.9D;
                 final ParticleOptions rp = i < 2 ? DUST_CATHEDRAL_A : DUST_CATHEDRAL_B;
-                schedule(i, () -> spawnRing(level, c.add(0, 0.15D, 0), r, 64, rp));
+                schedule(i, () -> spawnRing(level, c.add(0, 0.1D, 0), r, 56, rp));
             }
             // Dual rotated cross polygons (yaw=0 & yaw=45, scale=9)
             schedule(8, () -> {
-                spawnSquareCrossPolygon(level, c, 9.5D, 0.0D, DUST_CATHEDRAL_B);
-                spawnSquareCrossPolygon(level, c, 9.5D, 45.0D, DUST_CATHEDRAL_B);
+                spawnSquareCrossPolygon(level, c, 9.0D, 0.0D, DUST_CATHEDRAL_B);
+                spawnSquareCrossPolygon(level, c, 9.0D, 45.0D, DUST_CATHEDRAL_B);
                 for (int i = 0; i < 4; i++) {
                     double a = i * Math.PI * 0.5D;
-                    double px = c.x + Math.cos(a) * 9.5D;
-                    double pz = c.z + Math.sin(a) * 9.5D;
+                    double px = c.x + Math.cos(a) * 9.0D;
+                    double pz = c.z + Math.sin(a) * 9.0D;
                     emit(level, ParticleTypes.END_ROD, px, c.y + 1.5D, pz, 12, 0.3D, 1.6D, 0.3D, 0.04D);
                 }
             });
             // Pulsing golden inner circles
-            schedule(18, () -> spawnRing(level, c.add(0, 0.15D, 0), 3.0D, 36, DUST_CATHEDRAL_A));
-            schedule(20, () -> spawnRing(level, c.add(0, 0.15D, 0), 5.0D, 48, DUST_CATHEDRAL_A));
-            schedule(22, () -> spawnRing(level, c.add(0, 0.15D, 0), 7.5D, 56, DUST_CATHEDRAL_B));
-            schedule(23, () -> emit(level, ParticleTypes.ENCHANTED_HIT, c.x, c.y + 0.2D, c.z, 40, 4.0D, 0.3D, 4.0D, 0.05D));
+            schedule(20, () -> spawnRing(level, c.add(0, 0.1D, 0), 3.0D, 30, DUST_CATHEDRAL_A));
+            schedule(21, () -> spawnRing(level, c.add(0, 0.1D, 0), 5.0D, 40, DUST_CATHEDRAL_A));
+            schedule(22, () -> spawnRing(level, c.add(0, 0.1D, 0), 7.0D, 50, DUST_CATHEDRAL_B));
+            schedule(23, () -> emit(level, ParticleTypes.ENCHANTED_HIT, c.x, c.y + 0.05D, c.z, 20, 3.0D, 0.0D, 3.0D, 0.01D));
+            // Ground halo under the caster: a persistent low ring, separate from the cross burst.
+            for (int pulse = 0; pulse <= 220; pulse += 12) {
+                schedule(pulse, () -> {
+                    spawnRing(level, c.add(0.0D, 0.06D, 0.0D), 3.2D, 64, DUST_CATHEDRAL_A);
+                    emit(level, ParticleTypes.END_ROD, player.getX(), player.getY() + 0.08D, player.getZ(), 8,
+                            2.5D, 0.02D, 2.5D, 0.01D);
+                });
+            }
             schedule(45, () -> {
-                spawnRing(level, c.add(0, 0.15D, 0), 19.0D, 96, DUST_CATHEDRAL_B);
-                emit(level, ParticleTypes.END_ROD, c.x, c.y + 1.2D, c.z, 45, 5.0D, 1.5D, 5.0D, 0.08D);
+                spawnRing(level, c.add(0, 0.1D, 0), 19.0D, 90, DUST_CATHEDRAL_B);
                 fracture(level, player, c, 5.5D);
                 shake(level, c, 32.0D, 2.30F, 0.42F);
             });
-        });
-        // Ambient choir/beacon hum while Divine Cathedral is active
-        for (int t = 30; t <= 170; t += 35) {
-            schedule(t, () -> {
-                level.playSound(null, c.x, c.y + 1.0D, c.z, SoundEvents.BEACON_AMBIENT, SoundSource.PLAYERS, 0.95F, 1.05F);
-                playSound(level, c.x, c.y + 1.0D, c.z, "stream_loop", 0.45F, 0.95F);
-            });
-        }
-        // 190t..200t: Graceful Cathedral outro (dissolve burst, sound, expanding golden halo & wing feathers)
-        schedule(190, () -> {
-            playSound(level, c.x, c.y, c.z, "holy_explosion", 0.95F, 1.25F);
-            level.playSound(null, c.x, c.y, c.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0F, 0.85F);
-            emit(level, ParticleTypes.END_ROD, c.x, c.y + 2.0D, c.z, 40, 2.8D, 2.6D, 2.8D, 0.09D);
-            emit(level, DUST_CATHEDRAL_A, c.x, c.y + 1.2D, c.z, 36, 3.2D, 1.5D, 3.2D, 0.04D);
-            spawnRing(level, c.add(0, 0.2D, 0), 12.0D, 72, DUST_CATHEDRAL_B);
-            if (player.isAlive()) {
-                level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.85F, 1.2F);
-                emit(level, ParticleTypes.END_ROD, player.getX(), player.getY() + 1.1D, player.getZ(), 28, 0.9D, 0.7D, 0.9D, 0.07D);
-                emit(level, DUST_CATHEDRAL_A, player.getX(), player.getY() + 1.0D, player.getZ(), 22, 0.8D, 0.6D, 0.8D, 0.03D);
-            }
-            shake(level, c, 24.0D, 0.85F, 0.22F);
-        });
-        schedule(198, () -> {
-            spawnRing(level, c.add(0, 0.2D, 0), 6.0D, 48, DUST_CATHEDRAL_A);
-            emit(level, ParticleTypes.FLASH, c.x, c.y + 2.2D, c.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
         });
         // 37t: Slow Falling 200t (10s) + Speed/Strength to allies + Slow II/Weakness + divine_sigil to enemies in r=20
         schedule(37, () -> {
@@ -594,13 +1020,38 @@ public final class AwakenedClericVfxManager {
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, r20, ent -> ent != player && ent.isAlive())) {
                 e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1, false, false));
                 e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0, false, false));
-                sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "divine_sigil", e.position(), 0.08D, 0.0F, 0.95F, 4.0F, 1.0F, e.getId());
+                sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "divine_sigil", e.position(), 1.4D, 0.0F, 0.9F, 4.0F, 1.0F, e.getId());
             }
         });
+        // The original Cathedral continuously draws holy streams to nearby allies/enemies.
+        for (int t = 40; t <= 236; t += 4) {
+            schedule(t, () -> {
+                Vec3 source = c.add(0.0D, 0.4D, 0.0D);
+                AABB nearby = new AABB(c.x - 15.0D, c.y - 4.0D, c.z - 15.0D, c.x + 15.0D, c.y + 8.0D, c.z + 15.0D);
+                for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, nearby, e -> e != player && e.isAlive())) {
+                    emitCathedralStream(level, source, target.position().add(0.0D, 1.0D, 0.0D));
+                }
+            });
+        }
+        schedule(450, () -> ACTIVE_CATHEDRALS.remove(player.getUUID(), now + 450L));
     }
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
+        tickBenedictionOrbs();
+        for (Map.Entry<UUID, BellState> entry : ACTIVE_BELLS.entrySet()) {
+            BellState bell = entry.getValue();
+            if (bell.hitbox.isRemoved() || bell.visualAnchor.isRemoved() || bell.level.getGameTime() >= bell.expiresAt) {
+                finishBell(bell);
+            } else {
+                if (bell.phase == BellPhase.IDLE && bell.level.getGameTime() % 10L == 0L) {
+                    spawnBellAoeBoundary(bell.level, bell.center);
+                }
+                if (bell.phase != BellPhase.FINISHED && bellWasUsed(bell)) {
+                    ringBell(bell);
+                }
+            }
+        }
         synchronized (ORBITALS) {
             Iterator<OrbitalCrit> it = ORBITALS.iterator();
             while (it.hasNext()) {
@@ -625,6 +1076,27 @@ public final class AwakenedClericVfxManager {
                 r.run();
             }
         }
+    }
+
+    @SubscribeEvent
+    public static void onAttackEntity(AttackEntityEvent event) {
+        BellState bell = bellForTarget(event.getTarget());
+        if (bell == null || !(event.getEntity() instanceof ServerPlayer)) return;
+        // Never let a player destroy the invisible anchor or make the
+        // Interaction entity fall through to normal damage handling.
+        event.setCanceled(true);
+        bell.suppressPollUntil = bell.level.getGameTime() + 1L;
+        ringBell(bell);
+    }
+
+    /** Some combat modes consume the normal attack event; keep the Bell clickable through the entity interaction path too. */
+    @SubscribeEvent
+    public static void onInteractEntity(PlayerInteractEvent.EntityInteract event) {
+        BellState bell = bellForTarget(event.getTarget());
+        if (bell == null || !(event.getEntity() instanceof ServerPlayer)) return;
+        event.setCanceled(true);
+        bell.suppressPollUntil = bell.level.getGameTime() + 1L;
+        ringBell(bell);
     }
 
     @SubscribeEvent

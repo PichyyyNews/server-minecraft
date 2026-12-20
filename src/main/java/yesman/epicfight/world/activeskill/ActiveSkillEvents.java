@@ -64,6 +64,8 @@ public final class ActiveSkillEvents {
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
             MartialArtistVfxManager.clearPlayerLocks(sp.getUUID());
+            AwakenedWarriorVfxManager.clearPlayer(sp.getUUID());
+            SkillPhaseAnimator.clear(sp.getUUID());
             PENDING_CHAINS.remove(sp.getUUID());
             sync(sp);
         }
@@ -74,6 +76,8 @@ public final class ActiveSkillEvents {
         UUID uuid = event.getEntity().getUUID();
         PlayerActiveSkillData.clearServerCooldowns(uuid);
         MartialArtistVfxManager.clearPlayerLocks(uuid);
+        AwakenedWarriorVfxManager.clearPlayer(uuid);
+        SkillPhaseAnimator.clear(uuid);
         PENDING_CHAINS.remove(uuid);
     }
 
@@ -82,6 +86,8 @@ public final class ActiveSkillEvents {
         if (event.getEntity() instanceof ServerPlayer sp) {
             PENDING_CHAINS.remove(sp.getUUID());
             MartialArtistVfxManager.clearPlayerLocks(sp.getUUID());
+            AwakenedWarriorVfxManager.clearPlayer(sp.getUUID());
+            SkillPhaseAnimator.clear(sp.getUUID());
             PlayerActiveSkillData.setMana(sp, PlayerActiveSkillData.getMaxMana(sp));
             sync(sp);
         }

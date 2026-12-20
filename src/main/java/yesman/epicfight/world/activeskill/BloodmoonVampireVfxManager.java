@@ -138,7 +138,14 @@ public final class BloodmoonVampireVfxManager {
 
     private static Vec3 forwardPos(ServerPlayer player, double fwdDist, double yOff, double sideOffset) {
         Vec3 fwd = flatLook(player);
-        return player.position().add(fwd.scale(fwdDist)).add(rightVec(fwd, sideOffset)).add(0.0D, yOff, 0.0D);
+        Vec3 floor = SkillGrounding.playerFloor((ServerLevel) player.level(), player);
+        return floor.add(fwd.scale(fwdDist)).add(rightVec(fwd, sideOffset)).add(0.0D, yOff, 0.0D);
+    }
+
+    /** The dagger model is authored around its own pivot, not around the player's feet. */
+    private static double bloodborneBladeOffset(ServerPlayer player) {
+        // The source model is centered below its authored bone pivot. Keep the aura at chest/shoulder height.
+        return player.getBbHeight() + 2.25D;
     }
 
     private static void spawnRing(ServerLevel level, Vec3 center, double radius, int points, ParticleOptions particle) {
@@ -203,7 +210,7 @@ public final class BloodmoonVampireVfxManager {
             case SCYTHE -> "vfx_bloodborne_scythe.bbmodel";
         };
         double oy = switch (st) {
-            case BLADES -> 2.4D;
+            case BLADES -> bloodborneBladeOffset(player);
             case NEEDLES -> 3.0D;
             case GRIMOIRE -> 4.0D;
             case SCYTHE -> 1.8D;
@@ -224,7 +231,7 @@ public final class BloodmoonVampireVfxManager {
                     double angle = (tick * (Math.PI * 2.0D / 45.0D)) + strand * (Math.PI * 2.0D / 3.0D);
                     emit(level, BLOOD_DUST,
                             player.getX() + Math.cos(angle) * 0.6D,
-                            player.getY() + yOff,
+                            SkillGrounding.playerFloor(level, player).y + yOff,
                             player.getZ() + Math.sin(angle) * 0.6D,
                             2, 0.02D, 0.02D, 0.02D, 0.0D);
                 }
@@ -238,7 +245,7 @@ public final class BloodmoonVampireVfxManager {
         PLAYER_STANCE.put(player.getUUID(), Stance.BLADES);
         float yaw = player.getYRot();
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.5F, 0.5F);
-        sendBbVfx(level, "vfx_bloodborne_dagger.bbmodel", "skill1", player.position(), 2.4D, yaw, 1.0F, 0.8F, 1.0F, player.getId());
+        sendBbVfx(level, "vfx_bloodborne_dagger.bbmodel", "skill1", player.position(), bloodborneBladeOffset(player), yaw, 1.0F, 0.8F, 1.0F, player.getId());
 
         schedule(5, () -> {
             if (!player.isAlive()) return;
@@ -259,7 +266,7 @@ public final class BloodmoonVampireVfxManager {
         PLAYER_STANCE.put(player.getUUID(), Stance.NEEDLES);
         Vec3 fwd = flatLook(player);
         float yaw = player.getYRot();
-        Vec3 origin = player.position();
+        Vec3 origin = SkillGrounding.playerFloor(level, player);
         sendBbVfx(level, "vfx_bloodborne_needle.bbmodel", "spawn", origin, 2.5D, yaw, 1.15F, 0.65F, 1.0F, player.getId());
         for (int i = 1; i <= 5; i++) {
             final int idx = i;
@@ -296,7 +303,7 @@ public final class BloodmoonVampireVfxManager {
         PLAYER_STANCE.put(player.getUUID(), Stance.GRIMOIRE);
         Vec3 fwd = flatLook(player);
         float yaw = player.getYRot();
-        Vec3 origin = player.position();
+        Vec3 origin = SkillGrounding.playerFloor(level, player);
         sendBbVfx(level, "vfx_bloodborne_grimoire.bbmodel", "skill", origin, 4.0D, yaw, 1.0F, 1.5F, 1.0F, player.getId());
 
         schedule(4, () -> {
@@ -330,7 +337,7 @@ public final class BloodmoonVampireVfxManager {
     public static void castScythe(ServerPlayer player, ServerLevel level) {
         PLAYER_STANCE.put(player.getUUID(), Stance.SCYTHE);
         float yaw = player.getYRot();
-        Vec3 c = player.position();
+        Vec3 c = SkillGrounding.playerFloor(level, player);
         Vec3 fwd = flatLook(player);
         // Gentle forward dash matching YAML lunge{velocity=0.28}
         player.setDeltaMovement(fwd.x * 0.42D, 0.05D, fwd.z * 0.42D);
@@ -390,22 +397,42 @@ public final class BloodmoonVampireVfxManager {
         schedule(20, () -> {
             if (!player.isAlive()) return;
             Vec3 f3 = flatLook(player);
-            float y3 = player.getYRot();
             Vec3 p3 = forwardPos(player, 2.0D, 0.4D, 0.0D);
             player.setDeltaMovement(-f3.x * 0.60D, 0.08D, -f3.z * 0.60D);
             player.hurtMarked = true;
             level.playSound(null, p3.x, p3.y, p3.z, SoundEvents.ENDER_DRAGON_FLAP, SoundSource.PLAYERS, 0.85F, 1.2F);
-            sendBbVfx(level, "vfx_bloodmoon_dash.bbmodel", "skill", player.position(), 0.2D, y3, 1.0F, 0.7F, 1.0F, -1);
-            sendFlipbook(level, "vfx_bloodmoon_slash", 8, "bigslash2", p3, 0.0D, y3, 1.15F, 2, -1);
-            fracture(level, player, p3, 4.0D);
-            shake(level, p3, 28.0D, 2.05F, 0.34F);
-            dealDamage(level, player, p3.add(0, 0.6D, 0), 4.5D, 2.6D, ActiveSkillDamage.hybrid(player, 1.35D, 0.65D), 0.95D, 0.28D, true, true);
+        });
+
+        // Stage 3 continuation: forward lunge -> thrust -> twin horizontal slash.
+        schedule(28, () -> {
+            if (!player.isAlive()) return;
+            Vec3 fwd = flatLook(player);
+            player.setDeltaMovement(fwd.x * 0.60D, -0.05D, fwd.z * 0.60D);
+            player.hurtMarked = true;
+            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.PLAYERS, 0.85F, 1.1F);
+        });
+        schedule(31, () -> {
+            if (!player.isAlive()) return;
+            Vec3 thrust = forwardPos(player, 2.0D, 1.0D, 0.0D);
+            sendFlipbook(level, "vfx_bloodmoon_thrust", 7, "skill", thrust, 0.0D, player.getYRot(), 1.0F, 2, -1);
+            level.playSound(null, thrust.x, thrust.y, thrust.z, SoundEvents.TRIDENT_HIT, SoundSource.PLAYERS, 0.8F, 1.0F);
+            dealDamage(level, player, thrust, 3.0D, 2.0D, ActiveSkillDamage.hybrid(player, 0.85D, 0.35D), 0.45D, 0.12D, true, true);
+        });
+        schedule(36, () -> {
+            if (!player.isAlive()) return;
+            float yaw = player.getYRot();
+            Vec3 left = forwardPos(player, -0.2D, 0.9D, -2.2D);
+            Vec3 right = forwardPos(player, -0.2D, 0.9D, 2.2D);
+            sendFlipbook(level, "vfx_bloodmoon_slash", 8, "left-right-horiz", left, 0.0D, yaw, 1.0F, 2, -1);
+            sendFlipbook(level, "vfx_bloodmoon_slash", 8, "right-left-horiz", right, 0.0D, yaw, 1.0F, 2, -1);
+            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 0.7F);
+            dealDamage(level, player, forwardPos(player, 2.0D, 1.0D, 0.0D), 4.4D, 2.5D, ActiveSkillDamage.hybrid(player, 1.15D, 0.60D), 0.65D, 0.22D, true, true);
         });
     }
 
     /** 7. Vampiric Surge (Legendary): Transform + meteor + bats + 5-frame rupture + expanding blood ring + lifesteal nova */
     public static void castVampiricSurge(ServerPlayer player, ServerLevel level) {
-        Vec3 c = player.position();
+        Vec3 c = SkillGrounding.playerFloor(level, player);
         float yaw = player.getYRot();
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 1, false, false));
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 100, 0, false, false));
@@ -419,7 +446,7 @@ public final class BloodmoonVampireVfxManager {
         }
         schedule(14, () -> {
             if (!player.isAlive()) return;
-            Vec3 ic = player.position();
+            Vec3 ic = SkillGrounding.playerFloor(level, player);
             level.playSound(null, ic.x, ic.y, ic.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.5F, 0.7F);
             spawnBloodRingExpand(level, ic);
             emit(level, BLOOD_DUST, ic.x, ic.y + 0.9D, ic.z, 60, 1.2D, 0.8D, 1.2D, 0.0D);

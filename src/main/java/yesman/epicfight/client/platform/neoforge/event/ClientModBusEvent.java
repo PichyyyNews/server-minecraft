@@ -73,6 +73,7 @@ public final class ClientModBusEvent {
 	@SubscribeEvent
 	public static void epicfight$registerRenderers(RegisterRenderers event) {
 		event.registerEntityRenderer(EpicFightEntityTypes.AREA_EFFECT_BREATH.get(), NoopRenderer::new);
+        event.registerEntityRenderer(EpicFightEntityTypes.BELL_COLLISION.get(), NoopRenderer::new);
 		event.registerEntityRenderer(EpicFightEntityTypes.DROPPED_NETHER_STAR.get(), DroppedNetherStarRenderer::new);
 		event.registerEntityRenderer(EpicFightEntityTypes.DEATH_HARVEST_ORB.get(), NoopRenderer::new);
 		event.registerEntityRenderer(EpicFightEntityTypes.DODGE_LOCATION_INDICATOR.get(), NoopRenderer::new);

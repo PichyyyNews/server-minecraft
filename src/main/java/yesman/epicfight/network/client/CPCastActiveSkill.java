@@ -212,8 +212,8 @@ public record CPCastActiveSkill(int slot) implements ManagedCustomPacketPayload 
                     }
                 }
                 case "ac_bell_of_absolution" -> {
-                    patch.getAnimator().getVariables().put(EpicFightSynchedAnimationVariableKeys.CHARGING_TICKS.get(), anim, 30);
-                    patch.playAnimationSynchronized(anim, 0.0F);
+                    // Bell is a stationary summon. Do not reuse the old attack animation here;
+                    // STEEL_WHIRLWIND makes the caster lunge forward while the bell is spawning.
                     if (player.level() instanceof ServerLevel sl) {
                         yesman.epicfight.world.activeskill.AwakenedClericVfxManager.castBellOfAbsolution(player, sl);
                     }
@@ -272,6 +272,41 @@ public record CPCastActiveSkill(int slot) implements ManagedCustomPacketPayload 
                     patch.playAnimationSynchronized(anim, 0.0F);
                     if (player.level() instanceof ServerLevel sl) {
                         yesman.epicfight.world.activeskill.BloodmoonVampireVfxManager.castVampiricSurge(player, sl);
+                    }
+                }
+                case "aw_berserkers_leap" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedWarriorVfxManager.castBerserkersLeap(player, sl);
+                    }
+                }
+                case "aw_bloodbound_barrier" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedWarriorVfxManager.castBloodboundBarrier(player, sl);
+                    }
+                }
+                case "aw_brutal_combo" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedWarriorVfxManager.castBrutalCombo(player, sl);
+                    }
+                }
+                case "aw_bulwark_instinct" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedWarriorVfxManager.castBulwarkInstinct(player, sl);
+                    }
+                }
+                case "aw_relentless_whirlwind" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedWarriorVfxManager.castRelentlessWhirlwind(player, sl);
+                    }
+                }
+                case "aw_strike_of_fury" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedWarriorVfxManager.castStrikeOfFury(player, sl);
+                    }
+                }
+                case "aw_vicious_strike" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedWarriorVfxManager.castViciousStrike(player, sl);
                     }
                 }
                 default -> {

@@ -12,6 +12,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import yesman.epicfight.main.EpicFightMod;
 import yesman.epicfight.world.entity.AreaEffectBreath;
+import yesman.epicfight.world.entity.BellCollisionEntity;
 import yesman.epicfight.world.entity.DeathHarvestOrb;
 import yesman.epicfight.world.entity.DodgeLocationIndicator;
 import yesman.epicfight.world.entity.DroppedNetherStar;
@@ -27,6 +28,11 @@ public final class EpicFightEntityTypes {
 	public static final DeferredHolder<EntityType<?>, EntityType<AreaEffectBreath>> AREA_EFFECT_BREATH = REGISTRY.register("area_effect_breath", () ->
 		EntityType.Builder.<AreaEffectBreath>of(AreaEffectBreath::new, MobCategory.MISC)
 			.fireImmune().sized(6.0F, 0.5F).clientTrackingRange(10).updateInterval(Integer.MAX_VALUE).noSummon().build("area_effect_breath")
+		);
+
+	public static final DeferredHolder<EntityType<?>, EntityType<BellCollisionEntity>> BELL_COLLISION = REGISTRY.register("bell_collision", () ->
+		EntityType.Builder.<BellCollisionEntity>of(BellCollisionEntity::new, MobCategory.MISC)
+			.sized(2.6F, 2.8F).clientTrackingRange(8).updateInterval(1).noSummon().noSave().build("bell_collision")
 		);
 	
 	public static final DeferredHolder<EntityType<?>, EntityType<DroppedNetherStar>> DROPPED_NETHER_STAR = REGISTRY.register("dropped_nether_star", () ->

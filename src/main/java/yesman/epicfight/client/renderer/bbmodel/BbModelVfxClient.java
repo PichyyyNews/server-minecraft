@@ -8,7 +8,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -46,11 +48,13 @@ public final class BbModelVfxClient {
         final String hideBone;
         final float hideBoneAfterSec;
         final boolean fadeBrightness;
+        final String effectKey;
         final long startMs;
 
         Instance(ResourceLocation[] frameLocs, String animation, double x, double y, double z, double yOffset,
                  float yaw, float scale, float durationSec, float speed, int followEntityId,
-                 int ticksPerFrame, String hideBone, float hideBoneAfterSec, boolean fadeBrightness) {
+                 int ticksPerFrame, String hideBone, float hideBoneAfterSec, boolean fadeBrightness,
+                 String effectKey) {
             this.frameLocs = frameLocs;
             this.animation = animation;
             this.x = x;
@@ -66,6 +70,7 @@ public final class BbModelVfxClient {
             this.hideBone = hideBone == null ? "" : hideBone;
             this.hideBoneAfterSec = hideBoneAfterSec;
             this.fadeBrightness = fadeBrightness;
+            this.effectKey = effectKey == null ? "" : effectKey;
             this.startMs = System.currentTimeMillis();
         }
     }
@@ -73,13 +78,13 @@ public final class BbModelVfxClient {
     public static void play(String modelPath, String animation, double x, double y, double z, double yOffset,
                             float yaw, float scale, float durationSec, float speed, int followEntityId) {
         play(modelPath, animation, x, y, z, yOffset, yaw, scale, durationSec, speed, followEntityId,
-                0, 1, "", -1.0F, false);
+                0, 1, "", -1.0F, false, "");
     }
 
     public static void play(String modelPath, String animation, double x, double y, double z, double yOffset,
                             float yaw, float scale, float durationSec, float speed, int followEntityId,
                             int flipbookFrames, int ticksPerFrame, String hideBone, float hideBoneAfterSec,
-                            boolean fadeBrightness) {
+                            boolean fadeBrightness, String effectKey) {
         ResourceLocation[] locs;
         if (flipbookFrames > 1) {
             locs = new ResourceLocation[flipbookFrames];
@@ -93,8 +98,18 @@ public final class BbModelVfxClient {
             locs = new ResourceLocation[]{loc};
         }
         synchronized (ACTIVE) {
+            if (effectKey != null && !effectKey.isEmpty()) {
+                ACTIVE.removeIf(instance -> effectKey.equals(instance.effectKey));
+            }
             ACTIVE.add(new Instance(locs, animation, x, y, z, yOffset, yaw, scale, durationSec, speed,
-                    followEntityId, ticksPerFrame, hideBone, hideBoneAfterSec, fadeBrightness));
+                    followEntityId, ticksPerFrame, hideBone, hideBoneAfterSec, fadeBrightness, effectKey));
+        }
+    }
+
+    public static void stop(String effectKey) {
+        if (effectKey == null || effectKey.isEmpty()) return;
+        synchronized (ACTIVE) {
+            ACTIVE.removeIf(instance -> effectKey.equals(instance.effectKey));
         }
     }
 
@@ -164,8 +179,18 @@ public final class BbModelVfxClient {
                 Entity ent = mc.level.getEntity(inst.followEntityId);
                 if (ent != null) {
                     px = ent.xo + (ent.getX() - ent.xo) * partial;
-                    py = ent.yo + (ent.getY() - ent.yo) * partial + inst.yOffset;
                     pz = ent.zo + (ent.getZ() - ent.zo) * partial;
+                    // Skill VFX from the three imported packs are ground skills. If a
+                    // player casts while jumping, do not let a player-bound model hang
+                    // at the airborne Y coordinate; keep its X/Z tracking and anchor it
+                    // to the surface below the player instead.
+                    if (ent instanceof Player && !ent.onGround()) {
+                        int groundY = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                                Mth.floor(ent.getX()), Mth.floor(ent.getZ()));
+                        py = groundY + inst.yOffset + 0.025D;
+                    } else {
+                        py = ent.yo + (ent.getY() - ent.yo) * partial + inst.yOffset;
+                    }
                     if (ent instanceof LivingEntity living) {
                         yaw = Mth.rotLerp(partial, living.yBodyRotO, living.yBodyRot);
                     } else {
@@ -188,7 +213,9 @@ public final class BbModelVfxClient {
                 }
             }
 
-            String hideBone = (!inst.hideBone.isEmpty() && inst.hideBoneAfterSec >= 0.0F && realElapsed >= inst.hideBoneAfterSec)
+            boolean showOnly = inst.hideBone.startsWith("@show_only:");
+            String hideBone = showOnly
+                    || (!inst.hideBone.isEmpty() && inst.hideBoneAfterSec >= 0.0F && realElapsed >= inst.hideBoneAfterSec)
                     ? inst.hideBone : null;
 
             baseModels[i] = base;
@@ -208,6 +235,12 @@ public final class BbModelVfxClient {
         for (int i = 0; i < count; i++) {
             if (baseModels[i] == null) continue;
             Instance inst = snapshot.get(i);
+            if (inst.frameLocs.length > 0
+                    && inst.frameLocs[0].getPath().contains("bbmodels/awakened_cleric/bell_of_absolution_vfx_shield")) {
+                // The shield's emissive pass is additive and would show through the player from behind.
+                // Keep its opaque/depth-tested pass only.
+                continue;
+            }
             ps.pushPose();
             ps.translate(pxArr[i] - cam.x, pyArr[i] - cam.y, pzArr[i] - cam.z);
             baseModels[i].renderPass(ps, buf, inst.animation, elapsedArr[i], yawArr[i], inst.scale,
@@ -222,8 +255,10 @@ public final class BbModelVfxClient {
             Instance inst = snapshot.get(i);
             ps.pushPose();
             ps.translate(pxArr[i] - cam.x, pyArr[i] - cam.y, pzArr[i] - cam.z);
+            float glowColorScale = inst.frameLocs.length > 0
+                    && inst.frameLocs[0].getPath().contains("bbmodels/awakened_cleric/") ? 0.62F : 1.0F;
             baseModels[i].renderPass(ps, buf, inst.animation, elapsedArr[i], yawArr[i], inst.scale,
-                    true, texModels[i], hideArr[i], brArr[i]);
+                    true, texModels[i], hideArr[i], brArr[i], glowColorScale);
             ps.popPose();
         }
         buf.endBatch();

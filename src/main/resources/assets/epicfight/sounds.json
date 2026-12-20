@@ -786,5 +786,87 @@
         "stream": false
       }
     ]
+  },
+  "awakened_warrior.move": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_warrior/move1", "stream": false },
+      { "name": "epicfight:awakened_warrior/move2", "stream": false }
+    ]
+  },
+  "awakened_warrior.rupture_big": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_warrior/rupture_big", "stream": false }
+    ]
+  },
+  "awakened_warrior.rupture_quick": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_warrior/rupture_quick", "stream": false }
+    ]
+  },
+  "awakened_warrior.ult_stomp": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_warrior/ult_stomp", "stream": false }
+    ]
+  },
+  "awakened_warrior.warrior_airdash": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_warrior/warrior_airdash", "stream": false }
+    ]
+  },
+  "awakened_warrior.warrior_charge": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_warrior/warrior_charge", "stream": false }
+    ]
+  },
+  "awakened_warrior.warrior_pierce": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_warrior/warrior_pierce", "stream": false },
+      { "name": "epicfight:awakened_warrior/warrior_pierce2", "stream": false }
+    ]
+  },
+  "awakened_warrior.warrior_slash": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_warrior/warrior_slash1", "stream": false },
+      { "name": "epicfight:awakened_warrior/warrior_slash2", "stream": false }
+    ]
+  },
+  "awakened_warrior.warrior_slash_ult": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_warrior/warrior_slash_ult1", "stream": false },
+      { "name": "epicfight:awakened_warrior/warrior_slash_ult2", "stream": false }
+    ]
+  },
+  "awakened_warrior.warrior_slash_ult_slash": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_warrior/warrior_slash_ult3", "stream": false }
+    ]
+  },
+  "awakened_warrior.warrior_stomp": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_warrior/warrior_stomp", "stream": false }
+    ]
+  },
+  "awakened_warrior.warrior_stomp_charge": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_warrior/warrior_stomp_charge", "stream": false }
+    ]
+  },
+  "awakened_warrior.warrior_wheel_spin": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_warrior/warrior_wheel_spin", "stream": false }
+    ]
   }
 }

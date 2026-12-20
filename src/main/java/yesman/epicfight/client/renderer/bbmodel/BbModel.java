@@ -51,6 +51,7 @@ import java.util.function.Function;
  *     Pass 2: semi-transparent + bright emissive pixels via TRUE additive glow (`SRC_ALPHA, ONE`, depthWrite=false)
  */
 public final class BbModel {
+    private static final String SHOW_ONLY_PREFIX = "@show_only:";
     private static final Map<ResourceLocation, BbModel> CACHE = new ConcurrentHashMap<>();
     private static final BbModel EMPTY = new BbModel(List.of(), Map.of(), List.of(), Map.of());
 
@@ -87,6 +88,14 @@ public final class BbModel {
     public void renderPass(PoseStack poseStack, MultiBufferSource buffer, String animName, float timeSec,
                            float yawDeg, float scale, boolean glowPass, BbModel textureOverride,
                            String hideBone, float brightness) {
+        renderPass(poseStack, buffer, animName, timeSec, yawDeg, scale, glowPass, textureOverride,
+                hideBone, brightness, 1.0F);
+    }
+
+    /** Renders with an optional colour-only multiplier for the additive glow layer. */
+    public void renderPass(PoseStack poseStack, MultiBufferSource buffer, String animName, float timeSec,
+                           float yawDeg, float scale, boolean glowPass, BbModel textureOverride,
+                           String hideBone, float brightness, float glowColorScale) {
         if (this.isEmpty()) return;
         Animation anim = (animName != null && !animName.isEmpty()) ? this.animations.get(animName) : null;
         float t = timeSec;
@@ -100,7 +109,7 @@ public final class BbModel {
         List<TexEntry> texList = (textureOverride != null && !textureOverride.textures.isEmpty())
                 ? textureOverride.textures : this.textures;
         float br = Math.max(0.0F, Math.min(1.0F, brightness));
-        int rgb = (int) (255.0F * br);
+        int rgb = (int) (255.0F * br * (glowPass ? Math.max(0.0F, Math.min(1.0F, glowColorScale)) : 1.0F));
         int alpha = glowPass ? (int) (255.0F * br) : 255;
         if (alpha <= 1) return;
 
@@ -129,6 +138,12 @@ public final class BbModel {
                             float rawTimeSec, boolean glowPass, List<TexEntry> texList, String hideBone, int rgb, int alpha) {
         if (!node.visible) return;
         if (node.name != null && node.name.equalsIgnoreCase("hitbox")) return;
+        if (hideBone != null && hideBone.startsWith(SHOW_ONLY_PREFIX)
+                && node.name != null && !node.name.isEmpty()) {
+            String selector = hideBone.substring(SHOW_ONLY_PREFIX.length());
+            // Keep container bones alive so the renderer can descend to the selected groups.
+            if (!showOnlyAllows(node.name, selector) && !containsShowOnlyDescendant(node, selector)) return;
+        }
         if (hideBone != null && !hideBone.isEmpty() && node.name != null && node.name.equalsIgnoreCase(hideBone)) return;
 
         ps.pushPose();
@@ -193,6 +208,30 @@ public final class BbModel {
             renderNode(ps, buffer, child, anim, animTimeSec, rawTimeSec, glowPass, texList, hideBone, rgb, alpha);
         }
         ps.popPose();
+    }
+
+    private static boolean showOnlyAllows(String nodeName, String selector) {
+        String[] names = selector.split(",");
+        for (String raw : names) {
+            String name = raw.trim();
+            if (name.isEmpty()) continue;
+            String childPrefix = name.startsWith("all_") ? name.substring(4) : name;
+            if (nodeName.equalsIgnoreCase(name) || nodeName.startsWith(name + "_")
+                    || nodeName.equalsIgnoreCase(childPrefix) || nodeName.startsWith(childPrefix + "_")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean containsShowOnlyDescendant(Node node, String selector) {
+        for (Node child : node.children) {
+            if ((child.name != null && showOnlyAllows(child.name, selector))
+                    || containsShowOnlyDescendant(child, selector)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void renderCube(PoseStack ps, MultiBufferSource buffer, Cube cube, float rawTimeSec,

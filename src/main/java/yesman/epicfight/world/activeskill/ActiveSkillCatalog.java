@@ -112,6 +112,7 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("ma_double_strike", "Unleash a quick 2-hit martial punch combo of fire and wind.");
         DESCRIPTIONS.put("ac_sacred_combo", "4-stage holy combo: twin mace swings, bash, and healing ground smash.");
         DESCRIPTIONS.put("bv_bloodbending", "Summon crimson helices and draw out your active Bloodborne weapon.");
+        DESCRIPTIONS.put("aw_bulwark_instinct", "Brace yourself with a short defensive stance that grants Resistance III.");
 
         // ---- RARE (18) ----
         DESCRIPTIONS.put("dagger_dual_dash", "Blink forward slicing enemies with twin crossing daggers.");
@@ -132,6 +133,9 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("ac_orbs_of_benediction", "Scatter 5 glowing healing orbs across the battlefield for 8s.");
         DESCRIPTIONS.put("bv_blades", "Stance shift: unleash dual diagonal crimson slashes with lifesteal.");
         DESCRIPTIONS.put("bv_needles", "Stance shift: fire a rapid barrage of blood needles that stick in foes.");
+        DESCRIPTIONS.put("aw_berserkers_leap", "Sweep a rupture line, leap forward, and crash down with a heavy area slam.");
+        DESCRIPTIONS.put("aw_bloodbound_barrier", "Raise a blood barrier that blocks up to five incoming hits and releases a pulse.");
+        DESCRIPTIONS.put("aw_vicious_strike", "Charge a red spiritual blade, then send a long destructive rupture straight ahead.");
 
         // ---- EPIC (16) ----
         DESCRIPTIONS.put("sweeping_edge", "Wide circular cleave hitting all enemies around the front arc.");
@@ -150,6 +154,8 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("ac_bell_of_absolution", "Ring a sacred bell 3 times: heal, cleanse & slow, then golden shield.");
         DESCRIPTIONS.put("bv_grimoire", "Stance shift: erupt S/M/B blood spikes and an expanding crimson ring.");
         DESCRIPTIONS.put("bv_scythe", "Stance shift: spin a blood scythe into twin sweeping slashes with lifesteal.");
+        DESCRIPTIONS.put("aw_brutal_combo", "Five-stage greatsword combo ending in a vertical ground-smashing finisher.");
+        DESCRIPTIONS.put("aw_relentless_whirlwind", "Spin through nearby enemies, then dash forward with two piercing strikes.");
 
         // ---- LEGENDARY (9) ----
         DESCRIPTIONS.put("the_guillotine", "Colossal overhead execution cleave with devastating stagger.");
@@ -161,6 +167,7 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("ac_divine_cathedral", "Unfurl angel wings, soar above a radiant cross, buff allies and weaken foes.");
         DESCRIPTIONS.put("bv_bloodmoon_combo", "3-stage blood combo: cross slash, heavy thrust, and backstep big slash.");
         DESCRIPTIONS.put("bv_vampiric_surge", "Transform under a blood moon with bats, meteor, spikes, and lifesteal nova.");
+        DESCRIPTIONS.put("aw_strike_of_fury", "Charge a spiritual sword, unleash four slashes, and finish with a devastating crater smash.");
     }
 
     static {
@@ -179,6 +186,7 @@ public final class ActiveSkillCatalog {
         regChain("ac_sacred_combo", "Sacred Combo", Tier.COMMON, 16, 100,
                 List.of(() -> Animations.SWORD_AUTO1, () -> Animations.SWORD_AUTO2, () -> Animations.SWORD_AUTO3));
         reg("bv_bloodbending", "Bloodbending", Tier.COMMON, 14, 100, () -> Animations.BIPED_STEP_FORWARD);
+        reg("aw_bulwark_instinct", "Bulwark Instinct", Tier.COMMON, 12, 200, () -> Animations.BIPED_STEP_BACKWARD);
 
         // ==================== RARE (Tier 2 — 2 pts) ====================
         reg("dagger_dual_dash", "Dual Dagger Dash", Tier.RARE, 18, 72, () -> Animations.DAGGER_DUAL_DASH);
@@ -199,6 +207,9 @@ public final class ActiveSkillCatalog {
         reg("ac_orbs_of_benediction", "Orbs of Benediction", Tier.RARE, 24, 180, () -> Animations.BIPED_STEP_FORWARD);
         reg("bv_blades", "Bloodborne Blades", Tier.RARE, 20, 110, () -> Animations.DAGGER_DUAL_DASH);
         reg("bv_needles", "Bloodborne Needles", Tier.RARE, 22, 130, () -> Animations.SPEAR_ONEHAND_AUTO);
+        reg("aw_berserkers_leap", "Berserker's Leap", Tier.RARE, 22, 160, () -> Animations.GREATSWORD_DASH);
+        reg("aw_bloodbound_barrier", "Bloodbound Barrier", Tier.RARE, 24, 220, () -> Animations.BIPED_HOLD_GREATSWORD);
+        reg("aw_vicious_strike", "Vicious Strike", Tier.RARE, 24, 180, () -> Animations.GREATSWORD_AUTO2);
 
         // ==================== EPIC (Tier 3 — 3 pts) ====================
         reg("sweeping_edge", "Sweeping Edge", Tier.EPIC, 28, 140, () -> Animations.SWEEPING_EDGE);
@@ -223,6 +234,10 @@ public final class ActiveSkillCatalog {
         reg("ac_bell_of_absolution", "Bell of Absolution", Tier.EPIC, 34, 240, () -> Animations.STEEL_WHIRLWIND);
         reg("bv_grimoire", "Bloodborne Grimoire", Tier.EPIC, 32, 200, () -> Animations.STEEL_WHIRLWIND);
         reg("bv_scythe", "Bloodborne Scythe", Tier.EPIC, 34, 210, () -> Animations.SWEEPING_EDGE);
+        regChain("aw_brutal_combo", "Brutal Combo", Tier.EPIC, 30, 150,
+                List.of(() -> Animations.GREATSWORD_AUTO1, () -> Animations.GREATSWORD_AUTO2, () -> Animations.GREATSWORD_DASH,
+                        () -> Animations.STEEL_WHIRLWIND, () -> Animations.GREATSWORD_AIR_SLASH));
+        reg("aw_relentless_whirlwind", "Relentless Whirlwind", Tier.EPIC, 32, 190, () -> Animations.STEEL_WHIRLWIND);
 
         // ==================== LEGENDARY (Tier 4 — 4 pts) ====================
         reg("the_guillotine", "The Guillotine", Tier.LEGENDARY, 42, 260, () -> Animations.THE_GUILLOTINE);
@@ -236,6 +251,7 @@ public final class ActiveSkillCatalog {
         regChain("bv_bloodmoon_combo", "Bloodmoon Combo", Tier.LEGENDARY, 44, 240,
                 List.of(() -> Animations.BLADE_RUSH_COMBO1, () -> Animations.BLADE_RUSH_COMBO2, () -> Animations.BLADE_RUSH_COMBO3));
         reg("bv_vampiric_surge", "Vampiric Surge", Tier.LEGENDARY, 50, 340, () -> Animations.THE_GUILLOTINE);
+        reg("aw_strike_of_fury", "Strike of Fury", Tier.LEGENDARY, 48, 360, () -> Animations.THE_GUILLOTINE);
     }
 
     private ActiveSkillCatalog() {}
