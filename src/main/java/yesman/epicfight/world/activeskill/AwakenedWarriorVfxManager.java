@@ -45,26 +45,23 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * AWAKENED_WARRIOR (7 skills) — Bell-style `@show_only:` cross-pack VFX compositing:
- * - Borrows sliced bones (`allef_fire_spin`, `allef_impact`, `allef_charge_bomb`, `allef_charge`,
- *   `allef_stone_impact`, `spikes`) plus crimson `bloodmoon_vampire` flipbooks (slashes, thrusts,
- *   impacts, scythe spin, dash, spikes) layered cleanly on top of AW's own models
- * - Hides static off-center `allwarrior_efv1_1` bone on spin/strike/pierce states
- * - Zero Epic Fight blocky fractures; pure bbmodel ruptures + fiery particle shockwaves
- * - Manual Action-MMO 5-stage Brutal Combo matched to real EF animations (thrust=SPEAR_DASH, slam=GREATSWORD_DASH)
+ * AWAKENED_WARRIOR (7 skills) — 100% pure AW assets, tier-balanced VFX:
+ * - Zero cross-pack assets (no bloodmoon_vampire), zero Epic Fight blocky fractures
+ * - Common/Rare (Bulwark, Barrier, Vicious Strike, Berserker's Leap): clean native models + shockwaves
+ * - Epic (Brutal Combo, Relentless Whirlwind): boosted with AW's own `@show_only:` fiery vortex/impact slices
+ * - Legendary (Strike of Fury): pure native 13f flipbooks + imploding sphere + SOF_PRO 4s LONG stun
  */
 @EventBusSubscriber(modid = EpicFightMod.MODID)
 public final class AwakenedWarriorVfxManager {
     private static final String AW = "bbmodels/awakened_warrior/";
-    private static final String BV = "bbmodels/bloodmoon_vampire/";
     private static final double SYNC_RADIUS_SQ = 64.0D * 64.0D;
     private static final long BRUTAL_WINDOW_TICKS = 90L;
 
-    private static final DustColorTransitionOptions DUST_BULWARK_INNER = dust(0xFF8C1A, 0xFF2802, 0.85F);
-    private static final DustColorTransitionOptions DUST_BULWARK_OUTER = dust(0xFF5E00, 0xC70000, 0.85F);
-    private static final DustColorTransitionOptions DUST_BARRIER_RING = dust(0xFF2410, 0x6B0505, 0.82F);
-    private static final DustColorTransitionOptions DUST_SLASH_RED = dust(0xFF7B10, 0x990000, 1.10F);
-    private static final DustColorTransitionOptions DUST_GOLD_SPARK = dust(0xFFF6B2, 0xFF7A00, 0.92F);
+    private static final DustColorTransitionOptions DUST_BULWARK_INNER = dust(0xFF8C1A, 0xFF2802, 0.82F);
+    private static final DustColorTransitionOptions DUST_BULWARK_OUTER = dust(0xFF5E00, 0xC70000, 0.82F);
+    private static final DustColorTransitionOptions DUST_BARRIER_RING = dust(0xFF2410, 0x6B0505, 0.80F);
+    private static final DustColorTransitionOptions DUST_SLASH_RED = dust(0xFF7B10, 0x990000, 1.05F);
+    private static final DustColorTransitionOptions DUST_GOLD_SPARK = dust(0xFFF6B2, 0xFF7A00, 0.90F);
     private static final ParticleOptions DIRT_CRACK = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DIRT.defaultBlockState());
 
     private static final List<ScheduledTask> TASKS = new ArrayList<>();
@@ -168,10 +165,15 @@ public final class AwakenedWarriorVfxManager {
         }
     }
 
-    private static void sendRawModel(ServerLevel level, String fullPath, String state, Vec3 pos, double yOffset,
-                                     float yaw, float scale, float durationSec, int followId, String filter, String key) {
+    private static void sendModel(ServerLevel level, String model, String state, Vec3 pos, double yOffset,
+                                  float yaw, float scale, float durationSec, int followId, String key) {
+        sendModel(level, model, state, pos, yOffset, yaw, scale, durationSec, followId, "", key);
+    }
+
+    private static void sendModel(ServerLevel level, String model, String state, Vec3 pos, double yOffset,
+                                  float yaw, float scale, float durationSec, int followId, String filter, String key) {
         SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
-                fullPath, state, pos.x, pos.y, pos.z, yOffset,
+                AW + model, state, pos.x, pos.y, pos.z, yOffset,
                 yaw, scale, durationSec, 1.0F, followId, 0, 1, filter, 0.0F, true, key
         );
         for (ServerPlayer viewer : level.players()) {
@@ -181,11 +183,17 @@ public final class AwakenedWarriorVfxManager {
         }
     }
 
-    private static void sendRawFlipbook(ServerLevel level, String fullPrefix, int frames, String state, Vec3 pos,
-                                        double yOffset, float yaw, float scale, int ticksPerFrame,
-                                        float durationSec, int followId, String filter, String key) {
+    private static void sendFlipbook(ServerLevel level, String prefix, int frames, String state, Vec3 pos,
+                                     double yOffset, float yaw, float scale, int ticksPerFrame,
+                                     float durationSec, int followId, String key) {
+        sendFlipbook(level, prefix, frames, state, pos, yOffset, yaw, scale, ticksPerFrame, durationSec, followId, "", key);
+    }
+
+    private static void sendFlipbook(ServerLevel level, String prefix, int frames, String state, Vec3 pos,
+                                     double yOffset, float yaw, float scale, int ticksPerFrame,
+                                     float durationSec, int followId, String filter, String key) {
         SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
-                fullPrefix, state, pos.x, pos.y, pos.z, yOffset,
+                AW + prefix, state, pos.x, pos.y, pos.z, yOffset,
                 yaw, scale, durationSec, 1.0F, followId, frames, ticksPerFrame, filter, 0.0F, true, key
         );
         for (ServerPlayer viewer : level.players()) {
@@ -193,28 +201,6 @@ public final class AwakenedWarriorVfxManager {
                 EpicFightNetworkManager.sendToPlayer(pkt, viewer);
             }
         }
-    }
-
-    private static void sendModel(ServerLevel level, String model, String state, Vec3 pos, double yOffset,
-                                  float yaw, float scale, float durationSec, int followId, String key) {
-        sendRawModel(level, AW + model, state, pos, yOffset, yaw, scale, durationSec, followId, "", key);
-    }
-
-    private static void sendModel(ServerLevel level, String model, String state, Vec3 pos, double yOffset,
-                                  float yaw, float scale, float durationSec, int followId, String filter, String key) {
-        sendRawModel(level, AW + model, state, pos, yOffset, yaw, scale, durationSec, followId, filter, key);
-    }
-
-    private static void sendFlipbook(ServerLevel level, String prefix, int frames, String state, Vec3 pos,
-                                     double yOffset, float yaw, float scale, int ticksPerFrame,
-                                     float durationSec, int followId, String key) {
-        sendRawFlipbook(level, AW + prefix, frames, state, pos, yOffset, yaw, scale, ticksPerFrame, durationSec, followId, "", key);
-    }
-
-    private static void sendFlipbook(ServerLevel level, String prefix, int frames, String state, Vec3 pos,
-                                     double yOffset, float yaw, float scale, int ticksPerFrame,
-                                     float durationSec, int followId, String filter, String key) {
-        sendRawFlipbook(level, AW + prefix, frames, state, pos, yOffset, yaw, scale, ticksPerFrame, durationSec, followId, filter, key);
     }
 
     private static void stopModel(ServerLevel level, Vec3 pos, String key) {
@@ -313,24 +299,15 @@ public final class AwakenedWarriorVfxManager {
         }
     }
 
-    /** Bell-style `@show_only:` slam composite: ground spikes + fiery impact burst + blood impact flash + particles. */
-    private static void heavySlamComposite(ServerLevel level, Vec3 pos, float yaw, float scale, String keyPrefix,
-                                           double ringRadius, float shakeIntensity, float shakeDur) {
-        // Sliced bones from AW + BV (zero Epic Fight blocky fractures!)
-        sendRawFlipbook(level, BV + "vfx_blood_rupture", 5, "skill",
-                pos, 0.0D, yaw, 1.05F * scale, 2, 1.8F, -1, "@show_only:spikes", keyPrefix + ":spikes");
-        sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "floor_crack",
-                pos, 0.0D, yaw, 1.15F * scale, 1, 1.35F, -1, "@show_only:allef_impact,allef_stone_impact", keyPrefix + ":imp");
-        sendRawFlipbook(level, BV + "vfx_blood_impact", 7, "skill",
-                pos.add(0.0D, 0.9D, 0.0D), 0.0D, yaw, 1.35F * scale, 2, 0.80F, -1, "", keyPrefix + ":flash");
-
-        emit(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, pos.add(0.0D, 0.18D, 0.0D), 22, 1.15D, 0.15D, 1.15D, 0.03D);
-        emit(level, DIRT_CRACK, pos.add(0.0D, 0.18D, 0.0D), 32, 1.10D, 0.30D, 1.10D, 0.10D);
-        emit(level, ParticleTypes.FLAME, pos.add(0.0D, 0.25D, 0.0D), 26, 1.10D, 0.35D, 1.10D, 0.08D);
-        emit(level, ParticleTypes.LAVA, pos.add(0.0D, 0.30D, 0.0D), 14, 0.85D, 0.35D, 0.85D, 0.06D);
-        compactRing(level, pos, ringRadius * 0.6D, DUST_SLASH_RED, 16, 4, 0.18D);
-        compactRing(level, pos, ringRadius, DUST_GOLD_SPARK, 18, 4, 0.12D);
-        shake(level, pos, 24.0D, shakeIntensity, shakeDur);
+    private static void shockwaveImpactFx(ServerLevel level, Vec3 pos, double ringRadius,
+                                          int smokeCount, int dirtCount, float shakeIntensity, float shakeDur) {
+        emit(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, pos.add(0.0D, 0.18D, 0.0D), smokeCount, 1.15D, 0.15D, 1.15D, 0.03D);
+        emit(level, DIRT_CRACK, pos.add(0.0D, 0.18D, 0.0D), dirtCount, 1.10D, 0.30D, 1.10D, 0.10D);
+        emit(level, ParticleTypes.FLAME, pos.add(0.0D, 0.25D, 0.0D), 22, 1.05D, 0.30D, 1.05D, 0.07D);
+        emit(level, ParticleTypes.LAVA, pos.add(0.0D, 0.28D, 0.0D), 10, 0.80D, 0.30D, 0.80D, 0.05D);
+        compactRing(level, pos, ringRadius * 0.6D, DUST_SLASH_RED, 14, 4, 0.16D);
+        compactRing(level, pos, ringRadius, DUST_GOLD_SPARK, 16, 4, 0.12D);
+        shake(level, pos, 22.0D, shakeIntensity, shakeDur);
     }
 
     private static void slashBurstFx(ServerLevel level, Vec3 center, Vec3 dir) {
@@ -362,8 +339,8 @@ public final class AwakenedWarriorVfxManager {
                 target.setDeltaMovement(dir.x * knockback, yLaunch, dir.z * knockback);
                 target.hurtMarked = true;
             }
-            emit(level, ParticleTypes.CRIT, target.position().add(0.0D, 1.1D, 0.0D), 8, 0.25D, 0.28D, 0.25D, 0.05D);
-            emit(level, ParticleTypes.FLAME, target.position().add(0.0D, 1.0D, 0.0D), 5, 0.22D, 0.22D, 0.22D, 0.04D);
+            emit(level, ParticleTypes.CRIT, target.position().add(0.0D, 1.1D, 0.0D), 7, 0.25D, 0.26D, 0.25D, 0.05D);
+            emit(level, ParticleTypes.FLAME, target.position().add(0.0D, 1.0D, 0.0D), 4, 0.22D, 0.22D, 0.22D, 0.04D);
         }
         return hit;
     }
@@ -387,14 +364,14 @@ public final class AwakenedWarriorVfxManager {
                     target.setDeltaMovement(direction.x * knockback, 0.20D, direction.z * knockback);
                     target.hurtMarked = true;
                 }
-                emit(level, ParticleTypes.CRIT, target.position().add(0.0D, 1.1D, 0.0D), 8, 0.25D, 0.25D, 0.25D, 0.05D);
-                emit(level, ParticleTypes.FLAME, target.position().add(0.0D, 1.0D, 0.0D), 5, 0.22D, 0.22D, 0.22D, 0.04D);
+                emit(level, ParticleTypes.CRIT, target.position().add(0.0D, 1.1D, 0.0D), 7, 0.25D, 0.25D, 0.25D, 0.05D);
+                emit(level, ParticleTypes.FLAME, target.position().add(0.0D, 1.0D, 0.0D), 4, 0.22D, 0.22D, 0.22D, 0.04D);
             }
         }
     }
 
     // -------------------------------------------------------------------------
-    // 1. Bulwark Instinct (Common — adds sliced fiery battle aura!)
+    // 1. Bulwark Instinct (Common — clean orange-red rings + light aura)
     // -------------------------------------------------------------------------
     public static void castBulwarkInstinct(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
@@ -409,17 +386,14 @@ public final class AwakenedWarriorVfxManager {
         BULWARK_COOLDOWNS.put(player.getUUID(), now + 200L);
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 2, false, true, true));
         Vec3 center = floor(player, level);
-        playAwSound(level, center, "warrior_airdash", 0.75F, randPitch(level, 0.7F, 0.8F));
-        sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "charge_sword",
-                center, 0.25D, player.getYRot(), 1.10F, 1, 0.90F, player.getId(), "@show_only:allef_charge",
-                "aw_bulwark:" + player.getUUID() + ":" + now);
-        compactRing(level, center, 0.75D, DUST_BULWARK_INNER, 12, 4, 0.30D);
-        compactRing(level, center, 1.6D, DUST_BULWARK_OUTER, 16, 4, 0.12D);
-        emit(level, ParticleTypes.FLAME, center.add(0.0D, 0.6D, 0.0D), 16, 0.55D, 0.45D, 0.55D, 0.04D);
+        playAwSound(level, center, "warrior_airdash", 0.72F, randPitch(level, 0.7F, 0.8F));
+        compactRing(level, center, 0.75D, DUST_BULWARK_INNER, 12, 3, 0.28D);
+        compactRing(level, center, 1.55D, DUST_BULWARK_OUTER, 14, 3, 0.10D);
+        emit(level, ParticleTypes.FLAME, center.add(0.0D, 0.6D, 0.0D), 10, 0.45D, 0.40D, 0.45D, 0.03D);
     }
 
     // -------------------------------------------------------------------------
-    // 2. Bloodbound Barrier (Rare — adds charge vortex + explosive block flash!)
+    // 2. Bloodbound Barrier (Rare — clean native barrier + AW impact ring on block)
     // -------------------------------------------------------------------------
     public static void castBloodboundBarrier(ServerPlayer player, ServerLevel level) {
         clearBarrier(player);
@@ -431,20 +405,16 @@ public final class AwakenedWarriorVfxManager {
         BarrierState state = new BarrierState(player, level, key, level.getGameTime() + 160L);
         BARRIERS.put(player.getUUID(), state);
 
-        playAwSound(level, center, "warrior_airdash", 0.80F, randPitch(level, 0.4F, 0.6F));
+        playAwSound(level, center, "warrior_airdash", 0.78F, randPitch(level, 0.4F, 0.6F));
         sendModel(level, "bloodbound_barrier/bloodbound_barrier.bbmodel", "animation",
-                center, 1.25D, player.getYRot(), 1.05F, 0.85F, player.getId(), key);
-        // Sliced charge aura from vicious_strike_charge
-        sendModel(level, "vicious_strike/vicious_strike_charge.bbmodel", "charge",
-                center, 1.0D, player.getYRot(), 1.20F, 1.15F, player.getId(), "@show_only:allef_charge", key + ":aura");
-        expandingRings(level, center, DUST_BARRIER_RING, 1, 4, 0);
-        emit(level, ParticleTypes.FLAME, center.add(0.0D, 1.0D, 0.0D), 18, 0.75D, 0.65D, 0.75D, 0.03D);
+                center, 1.25D, player.getYRot(), 1.0F, 0.85F, player.getId(), key);
+        expandingRings(level, center, DUST_BARRIER_RING, 1, 3, 0);
 
         schedule(16, () -> {
             BarrierState cur = BARRIERS.get(player.getUUID());
             if (cur == state && player.isAlive() && cur.blocksLeft > 0) {
                 sendModel(level, "bloodbound_barrier/bloodbound_barrier.bbmodel", "idle_bloodbound_barrier",
-                        floor(player, level), 1.25D, player.getYRot(), 1.05F, 7.2F, player.getId(), key);
+                        floor(player, level), 1.25D, player.getYRot(), 1.0F, 7.2F, player.getId(), key);
             }
         });
         schedule(14, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
@@ -456,7 +426,7 @@ public final class AwakenedWarriorVfxManager {
     }
 
     // -------------------------------------------------------------------------
-    // 3. Brutal Combo (Epic — manual 5-stage + layered Bloodmoon slashes/thrust/spikes!)
+    // 3. Brutal Combo (Epic — manual 5-stage + boosted with AW's OWN `@show_only:` slices!)
     // -------------------------------------------------------------------------
     public static boolean castBrutalComboStage(ServerPlayer player, ServerLevel level, int slot, ActiveSkillCatalog.Entry entry) {
         UUID uuid = player.getUUID();
@@ -489,7 +459,11 @@ public final class AwakenedWarriorVfxManager {
                 SkillPhaseAnimator.playPhase(player, token, Animations.GREATSWORD_AUTO1, 0.05F);
                 schedule(4, () -> {
                     if (!SkillPhaseAnimator.isActive(player, token)) return;
-                    comboFlipbookSlash(level, player, "slash_left_diag", "left-right-diag", key + ":1", 1.25D, 1.15F, 3.2D, 0.62D, 0.24D, 0.10D);
+                    comboFlipbookSlash(level, player, "slash_left_diag", key + ":1", 1.25D, 1.15F, 3.2D, 0.62D, 0.24D, 0.10D);
+                    // AW-native impact flash slice from berserker_leap!
+                    sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
+                            forward(player, level, 1.4D, 0.0D), 0.15D, player.getYRot(), 0.90F, 1, 0.70F, -1,
+                            "@show_only:allef_impact", key + ":1i");
                     playAwSound(level, player.position(), "warrior_slash", 0.82F, randPitch(level, 0.9F, 1.05F));
                 });
                 schedule(15, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
@@ -499,7 +473,11 @@ public final class AwakenedWarriorVfxManager {
                 SkillPhaseAnimator.playPhase(player, token, Animations.GREATSWORD_AUTO2, 0.05F);
                 schedule(11, () -> {
                     if (!SkillPhaseAnimator.isActive(player, token)) return;
-                    comboFlipbookSlash(level, player, "slash_right_diag", "right-left-diag", key + ":2", 1.25D, 1.22F, 3.5D, 0.72D, 0.30D, 0.12D);
+                    comboFlipbookSlash(level, player, "slash_right_diag", key + ":2", 1.25D, 1.22F, 3.5D, 0.72D, 0.30D, 0.12D);
+                    // AW-native impact flash slice from strike_of_fury!
+                    sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "floor_crack",
+                            forward(player, level, 1.5D, 0.0D), 0.20D, player.getYRot(), 0.92F, 1, 0.75F, -1,
+                            "@show_only:allef_impact", key + ":2i");
                     playAwSound(level, player.position(), "warrior_slash", 0.88F, randPitch(level, 0.82F, 0.98F));
                 });
                 schedule(28, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
@@ -516,12 +494,12 @@ public final class AwakenedWarriorVfxManager {
                     Vec3 base = floor(player, level);
                     Vec3 p = forward(player, level, 0.3D, 1.2D);
                     sendFlipbook(level, "brutal_combo/brutal_combo", 8, "pierce",
-                            base, 1.2D, player.getYRot(), 1.15F, 1, 0.65F, player.getId(), "allwarrior_efv1_1", key + ":3");
-                    // Layered Bloodmoon crimson thrust cone!
-                    sendRawFlipbook(level, BV + "vfx_bloodmoon_thrust", 7, "skill",
-                            base, 0.85D, player.getYRot(), 1.15F, 1, 0.75F, player.getId(), "", key + ":3t");
+                            base, 1.2D, player.getYRot(), 1.20F, 1, 0.65F, player.getId(), "allwarrior_efv1_1", key + ":3");
+                    // AW-native fiery burst around player on lunge thrust!
+                    sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
+                            base, 0.45D, player.getYRot(), 0.95F, 1, 0.70F, player.getId(), "@show_only:allef_fire_spin", key + ":3f");
                     lineDamage(level, player, p, dir, 6.2D, 1.5D, ActiveSkillDamage.melee(player, 0.82D), 0.45D, 6);
-                    particleLine(level, p.add(dir.scale(0.8D)), dir, 5.4D, 6, DUST_SLASH_RED, ParticleTypes.FLAME, 4);
+                    particleLine(level, p.add(dir.scale(0.8D)), dir, 5.4D, 6, DUST_SLASH_RED, ParticleTypes.FLAME, 5);
                     playAwSound(level, p, "warrior_pierce", 0.85F, randPitch(level, 0.9F, 1.1F));
                     shake(level, p, 14.0D, 0.68F, 0.14F);
                 });
@@ -534,10 +512,10 @@ public final class AwakenedWarriorVfxManager {
                 scheduleLunge(player, token, d, 0.48D, 0.42D, 5, 0);
                 grantFallImmunity(player, level, 30);
                 sendFlipbook(level, "brutal_combo/brutal_combo", 8, "spin",
-                        floor(player, level), 1.2D, player.getYRot(), 1.15F, 1, 0.65F, player.getId(), "allwarrior_efv1_1", key + ":spin1");
-                // Sliced fiery vortex from berserker_leap!
+                        floor(player, level), 1.2D, player.getYRot(), 1.18F, 1, 0.65F, player.getId(), "allwarrior_efv1_1", key + ":spin1");
+                // AW-native fiery vortex from berserker_leap!
                 sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
-                        floor(player, level), 0.6D, player.getYRot(), 1.15F, 1, 0.90F, player.getId(), "@show_only:allef_fire_spin", key + ":vortex");
+                        floor(player, level), 0.55D, player.getYRot(), 1.15F, 1, 0.95F, player.getId(), "@show_only:allef_fire_spin", key + ":vortex");
                 impact(level, player, floor(player, level).add(0.0D, 1.0D, 0.0D), 3.4D, 2.5D,
                         ActiveSkillDamage.melee(player, 0.70D), 0.15D, 0.54D, 6);
                 compactRing(level, floor(player, level).add(0.0D, 0.8D, 0.0D), 2.5D, DUST_SLASH_RED, 16, 3, 0.25D);
@@ -548,7 +526,7 @@ public final class AwakenedWarriorVfxManager {
                 schedule(7, () -> {
                     if (!SkillPhaseAnimator.isActive(player, token)) return;
                     sendFlipbook(level, "brutal_combo/brutal_combo", 8, "spin_loop",
-                            floor(player, level), 1.2D, player.getYRot(), 1.15F, 1, 0.50F, player.getId(), "allwarrior_efv1_1", key + ":spin2");
+                            floor(player, level), 1.2D, player.getYRot(), 1.18F, 1, 0.50F, player.getId(), "allwarrior_efv1_1", key + ":spin2");
                     impact(level, player, floor(player, level).add(0.0D, 1.0D, 0.0D), 3.4D, 2.5D,
                             ActiveSkillDamage.melee(player, 0.70D), 0.15D, 0.54D, 6);
                     compactRing(level, floor(player, level).add(0.0D, 1.0D, 0.0D), 2.8D, DUST_GOLD_SPARK, 16, 3, 0.25D);
@@ -579,7 +557,11 @@ public final class AwakenedWarriorVfxManager {
                             hit, 0.0D, slamYaw, 1.25F, 4, 2.8F, -1, key + ":rupture");
                     sendModel(level, "extras/vfx_rubbles.bbmodel", "skill",
                             hit, 0.0D, slamYaw, 1.25F, 2.1F, -1, key + ":rubble");
-                    heavySlamComposite(level, hit, slamYaw, 1.05F, key + ":fin", 4.0D, 1.65F, 0.28F);
+                    // AW-native impact & stone burst slice from strike_of_fury (Epic finisher!)
+                    sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "floor_crack",
+                            hit, 0.0D, slamYaw, 1.12F, 1, 1.25F, -1,
+                            "@show_only:allef_impact,allef_stone_impact", key + ":fin");
+                    shockwaveImpactFx(level, hit, 4.0D, 18, 30, 1.60F, 0.28F);
                     impact(level, player, hit, 3.8D, 2.4D, ActiveSkillDamage.melee(player, 1.35D), 0.52D, 0.55D, 6);
                 });
                 schedule(25, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
@@ -596,16 +578,13 @@ public final class AwakenedWarriorVfxManager {
         return true;
     }
 
-    private static void comboFlipbookSlash(ServerLevel level, ServerPlayer player, String awState, String bvAnim, String key,
+    private static void comboFlipbookSlash(ServerLevel level, ServerPlayer player, String awState, String key,
                                            double yOffset, float scale, double radius, double mult, double kb, double yLaunch) {
         Vec3 dir = look(player);
         Vec3 base = floor(player, level);
         float yaw = player.getYRot();
         sendFlipbook(level, "brutal_combo/brutal_combo", 8, awState,
                 base, yOffset, yaw, scale, 1, 0.55F, player.getId(), "allwarrior_efv1_1", key);
-        // Layered Bloodmoon crimson slash arc!
-        sendRawFlipbook(level, BV + "vfx_bloodmoon_slash", 8, bvAnim,
-                base, yOffset - 0.1D, yaw, scale * 0.95F, 1, 0.62F, player.getId(), "", key + ":bv");
         slashBurstFx(level, base.add(0.0D, yOffset, 0.0D), dir);
         impact(level, player, forward(player, level, 1.4D, 0.9D), radius, 2.1D,
                 ActiveSkillDamage.melee(player, mult), kb, yLaunch, 6);
@@ -613,7 +592,7 @@ public final class AwakenedWarriorVfxManager {
     }
 
     // -------------------------------------------------------------------------
-    // 4. Berserker's Leap (Rare — layered slash + dash aura + spikes/impact/flash!)
+    // 4. Berserker's Leap (Rare — clean native VFX, no Strike of Fury borrow!)
     // -------------------------------------------------------------------------
     public static void castBerserkersLeap(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
@@ -625,18 +604,16 @@ public final class AwakenedWarriorVfxManager {
             Vec3 d = look(player);
             float yaw = player.getYRot();
             Vec3 origin = floor(player, level);
-            playAwSound(level, origin, "warrior_slash", 0.82F, randPitch(level, 0.9F, 1.1F));
-            playAwSound(level, origin, "rupture_quick", 0.82F, randPitch(level, 0.9F, 1.1F));
+            playAwSound(level, origin, "warrior_slash", 0.80F, randPitch(level, 0.9F, 1.1F));
+            playAwSound(level, origin, "rupture_quick", 0.80F, randPitch(level, 0.9F, 1.1F));
             sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
-                    origin.add(d.scale(0.7D)), 0.0D, yaw, 1.08F, 2, 2.15F, -1, key + ":line");
+                    origin.add(d.scale(0.7D)), 0.0D, yaw, 1.05F, 2, 2.15F, -1, key + ":line");
             sendFlipbook(level, "brutal_combo/brutal_combo", 8, "slash_up",
                     origin, 1.25D, yaw, 1.15F, 1, 0.55F, player.getId(), "allwarrior_efv1_1", key + ":up");
-            sendRawFlipbook(level, BV + "vfx_bloodmoon_slash", 8, "down-up-vert",
-                    origin, 1.15D, yaw, 1.15F, 1, 0.62F, player.getId(), "", key + ":bvup");
-            particleLine(level, origin.add(d.scale(0.7D)).add(0.0D, 0.25D, 0.0D), d, 6.0D, 7, DUST_SLASH_RED, ParticleTypes.FLAME, 5);
+            particleLine(level, origin.add(d.scale(0.7D)).add(0.0D, 0.25D, 0.0D), d, 6.0D, 7, DUST_SLASH_RED, ParticleTypes.FLAME, 4);
             lineDamage(level, player, origin.add(d.scale(0.7D)), d, 6.0D, 2.5D,
                     ActiveSkillDamage.melee(player, 0.72D), 0.65D, 6);
-            shake(level, origin, 15.0D, 0.78F, 0.16F);
+            shake(level, origin, 15.0D, 0.75F, 0.16F);
         });
 
         schedule(14, () -> {
@@ -646,9 +623,7 @@ public final class AwakenedWarriorVfxManager {
             grantFallImmunity(player, level, 34);
             player.setDeltaMovement(d.x * 1.35D, 0.98D, d.z * 1.35D);
             player.hurtMarked = true;
-            sendRawModel(level, BV + "vfx_bloodmoon_dash.bbmodel", "skill",
-                    floor(player, level), 0.8D, player.getYRot(), 1.15F, 0.75F, player.getId(), "", key + ":dash");
-            emit(level, ParticleTypes.FLAME, player.position().add(0.0D, 0.3D, 0.0D), 16, 0.55D, 0.25D, 0.55D, 0.05D);
+            emit(level, ParticleTypes.FLAME, player.position().add(0.0D, 0.3D, 0.0D), 14, 0.55D, 0.25D, 0.55D, 0.05D);
             playAwSound(level, player.position(), "move", 0.78F, randPitch(level, 0.9F, 1.1F));
         });
 
@@ -666,26 +641,26 @@ public final class AwakenedWarriorVfxManager {
             float hitYaw = player.getYRot();
             Vec3 hit = forward(player, level, 0.2D, 0.0D);
             Vec3 rupture = forward(player, level, 2.0D, 0.05D);
-            playAwSound(level, rupture, "rupture_quick", 0.94F, randPitch(level, 0.9F, 1.1F));
+            playAwSound(level, rupture, "rupture_quick", 0.92F, randPitch(level, 0.9F, 1.1F));
             sendFlipbook(level, "brutal_combo/brutal_combo", 8, "strike",
                     hit.add(0.0D, 1.25D, 0.0D), 0.0D, hitYaw, 1.2F, 1, 0.65F, -1, "allwarrior_efv1_1", key + ":down");
             sendFlipbook(level, "extras/vfx_earthquake_rupture", 5, "skill2",
-                    rupture, 0.0D, hitYaw, 1.25F, 4, 2.8F, -1, key + ":rupture");
+                    rupture, 0.0D, hitYaw, 1.20F, 4, 2.8F, -1, key + ":rupture");
             sendModel(level, "extras/vfx_rubbles.bbmodel", "skill",
-                    rupture, 0.0D, hitYaw, 1.25F, 2.1F, -1, key + ":rubble");
-            heavySlamComposite(level, rupture, hitYaw, 1.10F, key + ":slam", 4.2D, 1.60F, 0.28F);
+                    rupture, 0.0D, hitYaw, 1.20F, 2.1F, -1, key + ":rubble");
+            shockwaveImpactFx(level, rupture, 3.8D, 18, 28, 1.48F, 0.26F);
         });
         schedule(30, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
             impact(level, player, forward(player, level, 1.5D, 0.2D), 3.6D, 2.2D,
-                    ActiveSkillDamage.melee(player, 1.38D), 0.58D, 0.34D, 6);
+                    ActiveSkillDamage.melee(player, 1.35D), 0.58D, 0.34D, 6);
         });
 
         schedule(42, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
     }
 
     // -------------------------------------------------------------------------
-    // 5. Relentless Whirlwind (Epic — TRIPLE-layered fiery cyclone, ZERO side blob!)
+    // 5. Relentless Whirlwind (Epic — pure AW cyclone + fiery vortex/charge/impact slices!)
     // -------------------------------------------------------------------------
     public static void castRelentlessWhirlwind(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
@@ -696,12 +671,12 @@ public final class AwakenedWarriorVfxManager {
         // Layer 1: AW spin2 (allwarrior_efv1_1 hidden!)
         sendFlipbook(level, "relentless_whirlwind/relentless_whirlwind", 8, "spin2",
                 floor(player, level), 1.15D, player.getYRot(), 1.15F, 1, 1.6F, player.getId(), "allwarrior_efv1_1", key + ":spin");
-        // Layer 2: Sliced fire vortex from berserker_leap!
+        // Layer 2: AW-native fire vortex from berserker_leap!
         sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
-                floor(player, level), 0.5D, player.getYRot(), 1.25F, 1, 1.6F, player.getId(), "@show_only:allef_fire_spin", key + ":fire");
-        // Layer 3: Bloodborne crimson cyclone spin!
-        sendRawModel(level, BV + "vfx_bloodborne_scythe_spin.bbmodel", "skill1",
-                floor(player, level), 1.05D, player.getYRot(), 1.15F, 1.6F, player.getId(), "", key + ":bvspin");
+                floor(player, level), 0.50D, player.getYRot(), 1.22F, 1, 1.6F, player.getId(), "@show_only:allef_fire_spin", key + ":fire");
+        // Layer 3: AW-native swirling energy ring from strike_of_fury!
+        sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "charge_sword",
+                floor(player, level), 0.35D, player.getYRot(), 1.12F, 1, 1.6F, player.getId(), "@show_only:allef_charge", key + ":charge");
         scheduleLunge(player, token, direction, 0.22D, 0.0D, 26, 0);
 
         for (int i = 0; i < 5; i++) {
@@ -734,13 +709,11 @@ public final class AwakenedWarriorVfxManager {
         schedule(32, () -> {
             stopModel(level, player.position(), key + ":spin");
             stopModel(level, player.position(), key + ":fire");
-            stopModel(level, player.position(), key + ":bvspin");
+            stopModel(level, player.position(), key + ":charge");
             if (!SkillPhaseAnimator.isActive(player, token)) return;
             SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_STEP_BACKWARD, 0.05F);
             Vec3 d = look(player);
             scheduleLunge(player, token, d.scale(-1.0D), 1.05D, -0.05D, 2, 0);
-            sendRawModel(level, BV + "vfx_bloodmoon_dash.bbmodel", "skill",
-                    floor(player, level), 0.8D, player.getYRot(), 1.05F, 0.60F, player.getId(), "", key + ":back");
             emit(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, floor(player, level).add(0.0D, 0.2D, 0.0D), 8, 0.45D, 0.12D, 0.45D, 0.02D);
             playAwSound(level, player.position(), "move", 0.78F, randPitch(level, 0.7F, 0.8F));
         });
@@ -773,12 +746,10 @@ public final class AwakenedWarriorVfxManager {
         Vec3 hitOrigin = forward(player, level, 0.8D, 1.2D);
         float yaw = player.getYRot();
         sendFlipbook(level, "relentless_whirlwind/relentless_whirlwind", 8, "dash_pierce",
-                base, 1.15D, yaw, 1.10F, 1, 0.65F, player.getId(), "allwarrior_efv1_1", key);
-        // Layered crimson thrust cone + impact flash!
-        sendRawFlipbook(level, BV + "vfx_bloodmoon_thrust", 7, "skill",
-                base, 0.85D, yaw, 1.25F, 1, 0.80F, player.getId(), "", key + ":bv");
-        schedule(2, () -> sendRawFlipbook(level, BV + "vfx_blood_impact", 7, "skill",
-                hitOrigin.add(dir.scale(3.0D)), 0.0D, yaw, 1.20F, 2, 0.65F, -1, "", key + ":imp"));
+                base, 1.15D, yaw, 1.15F, 1, 0.65F, player.getId(), "allwarrior_efv1_1", key);
+        // AW-native impact burst from berserker_leap!
+        sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
+                hitOrigin.add(dir.scale(2.5D)), 0.0D, yaw, 1.05F, 1, 0.70F, -1, "@show_only:allef_impact", key + ":imp");
         lineDamage(level, player, hitOrigin, dir, 7.0D, 1.5D, ActiveSkillDamage.melee(player, 0.56D), 0.52D, 8);
         particleLine(level, hitOrigin, dir, 6.8D, 7, DUST_SLASH_RED, ParticleTypes.FLAME, 5);
         playAwSound(level, hitOrigin, "warrior_pierce", 0.82F, randPitch(level, 0.75F, 0.95F));
@@ -786,7 +757,7 @@ public final class AwakenedWarriorVfxManager {
     }
 
     // -------------------------------------------------------------------------
-    // 6. Vicious Strike (Rare — blade contact EXACT at t=25 + fault-line spike eruption!)
+    // 6. Vicious Strike (Rare — clean native version, blade slams EXACT at t=25!)
     // -------------------------------------------------------------------------
     public static void castViciousStrike(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
@@ -798,9 +769,7 @@ public final class AwakenedWarriorVfxManager {
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 26, 50, false, false, false));
         sendModel(level, "vicious_strike/vicious_strike_charge.bbmodel", "charge",
                 origin, 2.4D, yaw, 1.08F, 1.45F, player.getId(), key + ":charge");
-        sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
-                origin, 0.45D, yaw, 1.10F, 1, 1.25F, player.getId(), "@show_only:allef_fire_spin", key + ":vortex");
-        playAwSound(level, origin, "warrior_stomp_charge", 0.82F, randPitch(level, 0.9F, 1.1F));
+        playAwSound(level, origin, "warrior_stomp_charge", 0.80F, randPitch(level, 0.9F, 1.1F));
         compactRing(level, origin, 1.5D, DUST_BULWARK_OUTER, 14, 4, 0.18D);
         schedule(10, () -> {
             if (SkillPhaseAnimator.isActive(player, token)) {
@@ -824,36 +793,22 @@ public final class AwakenedWarriorVfxManager {
             Vec3 base = floor(player, level);
             Vec3 start = base.add(d.scale(0.7D));
             stopModel(level, base, key + ":charge");
-            stopModel(level, base, key + ":vortex");
-
             sendFlipbook(level, "vicious_strike/vicious_strike", 13, "animation",
                     start, 0.0D, castYaw, 1.08F, 2, 2.2F, -1, key + ":line");
             sendFlipbook(level, "brutal_combo/brutal_combo", 8, "slash_up2",
                     base, 1.25D, castYaw, 1.15F, 1, 0.55F, player.getId(), "allwarrior_efv1_1", key + ":up");
-            // Sliced giant charge bomb & impact ring along the fault line!
-            sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "floor_crack",
-                    start.add(d.scale(3.0D)), 0.0D, castYaw, 1.30F, 1, 1.6F, -1,
-                    "@show_only:allef_charge_bomb,allef_impact", key + ":bomb");
-            // Escalating crimson spikes along the 12-block fault line!
-            schedule(2, () -> sendRawFlipbook(level, BV + "vfx_blood_rupture", 5, "skill",
-                    start.add(d.scale(3.5D)), 0.0D, castYaw, 1.15F, 2, 1.8F, -1, "@show_only:spikes", key + ":sp1"));
-            schedule(5, () -> sendRawFlipbook(level, BV + "vfx_blood_rupture", 5, "skill",
-                    start.add(d.scale(7.5D)), 0.0D, castYaw, 1.25F, 2, 1.8F, -1, "@show_only:spikes", key + ":sp2"));
-            schedule(8, () -> sendRawModel(level, BV + "vfx_blood_spike_b.bbmodel", "skill",
-                    start.add(d.scale(10.5D)), 0.0D, castYaw, 1.25F, 1.0F, -1, "", key + ":sp3"));
-
-            lineDamage(level, player, start, d, 14.0D, 2.6D, ActiveSkillDamage.melee(player, 1.18D), 1.05D, 9);
+            lineDamage(level, player, start, d, 14.0D, 2.6D, ActiveSkillDamage.melee(player, 1.15D), 1.05D, 9);
             particleLine(level, start.add(0.0D, 0.35D, 0.0D), d, 12.5D, 10, DUST_SLASH_RED, ParticleTypes.FLAME, 5);
-            heavySlamComposite(level, start.add(d.scale(4.5D)), castYaw, 1.10F, key + ":mid", 4.4D, 1.65F, 0.28F);
-            playAwSound(level, start, "warrior_stomp", 0.88F, randPitch(level, 0.9F, 1.1F));
-            schedule(2, () -> playAwSound(level, start, "rupture_big", 0.88F, randPitch(level, 0.9F, 1.1F)));
+            shockwaveImpactFx(level, start.add(d.scale(4.5D)), 4.2D, 18, 30, 1.55F, 0.26F);
+            playAwSound(level, start, "warrior_stomp", 0.85F, randPitch(level, 0.9F, 1.1F));
+            schedule(2, () -> playAwSound(level, start, "rupture_big", 0.85F, randPitch(level, 0.9F, 1.1F)));
         });
 
         schedule(43, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
     }
 
     // -------------------------------------------------------------------------
-    // 7. Strike of Fury (Legendary — FULL BOSS-TIER `@show_only:` COMPOSITE!)
+    // 7. Strike of Fury (Legendary — pure native 13f flipbooks, balanced & iconic!)
     // -------------------------------------------------------------------------
     public static void castStrikeOfFury(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
@@ -867,13 +822,7 @@ public final class AwakenedWarriorVfxManager {
         grantFallImmunity(player, level, 55);
         sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "charge_sword",
                 origin, 1.15D, yaw, 1.0F, 1, 2.05F, player.getId(), swordKey);
-        // Layered fiery vortex + charge aura during levitation!
-        sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
-                origin, 0.45D, yaw, 1.35F, 1, 2.0F, player.getId(), "@show_only:allef_fire_spin", key + ":cvortex");
-        sendModel(level, "vicious_strike/vicious_strike_charge.bbmodel", "charge",
-                origin, 0.8D, yaw, 1.25F, 1.9F, player.getId(), "@show_only:allef_charge", key + ":caura");
-
-        playAwSound(level, origin, "warrior_charge", 0.90F, 1.0F);
+        playAwSound(level, origin, "warrior_charge", 0.88F, 1.0F);
         level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.BREEZE_INHALE, SoundSource.PLAYERS, 0.85F, 0.7F);
         level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.SOUL_ESCAPE.value(), SoundSource.PLAYERS, 0.85F, 1.0F);
 
@@ -894,13 +843,11 @@ public final class AwakenedWarriorVfxManager {
             });
         }
 
-        // 4 Massive slashes (AW sword + Bloodmoon bigslash1/2/diag!)
-        schedule(40, () -> strikeSlash(level, player, token, swordKey, "sword_slash1", "bigslash1", true, false));
-        schedule(48, () -> strikeSlash(level, player, token, swordKey, "sword_slash2", "bigslash2", false, false));
-        schedule(56, () -> strikeSlash(level, player, token, swordKey, "sword_slash1", "left-right-diag", true, true));
-        schedule(64, () -> strikeSlash(level, player, token, swordKey, "sword_slash2", "right-left-diag", false, true));
+        schedule(40, () -> strikeSlash(level, player, token, swordKey, "sword_slash1", true, false));
+        schedule(48, () -> strikeSlash(level, player, token, swordKey, "sword_slash2", false, false));
+        schedule(56, () -> strikeSlash(level, player, token, swordKey, "sword_slash1", true, true));
+        schedule(64, () -> strikeSlash(level, player, token, swordKey, "sword_slash2", false, true));
 
-        // Leap high with crimson dash burst
         schedule(74, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
             SkillPhaseAnimator.playPhase(player, token, Animations.GREATSWORD_AIR_SLASH, 0.05F);
@@ -908,15 +855,12 @@ public final class AwakenedWarriorVfxManager {
             grantFallImmunity(player, level, 35);
             sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "sword_jump",
                     floor(player, level), 1.15D, player.getYRot(), 1.0F, 1, 1.25F, player.getId(), swordKey);
-            sendRawModel(level, BV + "vfx_bloodmoon_dash.bbmodel", "skill",
-                    floor(player, level), 0.9D, player.getYRot(), 1.25F, 0.75F, player.getId(), "", key + ":ldash");
             player.setDeltaMovement(d.x * 1.35D, 1.35D, d.z * 1.35D);
             player.hurtMarked = true;
-            emit(level, ParticleTypes.FLAME, player.position().add(0.0D, 0.5D, 0.0D), 18, 0.7D, 0.35D, 0.7D, 0.06D);
+            emit(level, ParticleTypes.FLAME, player.position().add(0.0D, 0.5D, 0.0D), 16, 0.65D, 0.35D, 0.65D, 0.05D);
             playAwSound(level, player.position(), "move", 0.80F, randPitch(level, 0.7F, 0.8F));
         });
 
-        // Giant sword stomp
         schedule(88, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
             Vec3 d = look(player);
@@ -928,41 +872,24 @@ public final class AwakenedWarriorVfxManager {
             playAwSound(level, player.position(), "warrior_airdash", 0.85F, randPitch(level, 0.9F, 1.1F));
         });
 
-        // Crater impact + layered rupture/spikes/impact flash + SOF_PRO (+20t -> t=116)
         schedule(96, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
             final Vec3 hitPos = floor(player, level).add(0.0D, 0.08D, 0.0D);
             final float hitYaw = player.getYRot();
             sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "floor_crack",
-                    hitPos, 0.0D, hitYaw, 1.25F, 2, 3.6F, -1, "sword", key + ":rupture");
-            sendFlipbook(level, "extras/vfx_earthquake_rupture", 5, "skill2",
-                    hitPos, 0.0D, hitYaw, 1.35F, 4, 3.0F, -1, key + ":eq");
-            heavySlamComposite(level, hitPos, hitYaw, 1.30F, key + ":crater", 5.2D, 2.05F, 0.34F);
+                    hitPos, 0.0D, hitYaw, 1.2F, 2, 3.6F, -1, "sword", key + ":rupture");
+            shockwaveImpactFx(level, hitPos, 5.2D, 24, 36, 2.0F, 0.32F);
             expandingRings(level, hitPos, DUST_SLASH_RED, 2, 6, 0);
             impact(level, player, hitPos, 4.8D, 3.0D, ActiveSkillDamage.melee(player, 1.55D), 0.58D, 0.28D, 10);
-            playAwSound(level, hitPos, "rupture_quick", 0.88F, randPitch(level, 0.6F, 0.7F));
-            playAwSound(level, hitPos, "ult_stomp", 0.95F, randPitch(level, 0.9F, 1.1F));
+            playAwSound(level, hitPos, "rupture_quick", 0.86F, randPitch(level, 0.6F, 0.7F));
+            playAwSound(level, hitPos, "ult_stomp", 0.92F, randPitch(level, 0.9F, 1.1F));
 
-            // SOF_PRO delayed cataclysm: giant charge_bomb pillar + 3 fanned blood spikes + 2x dmg + 4s LONG stun!
+            // SOF_PRO delayed 2x detonation + StunType.LONG (4.0s / 80t) + orbital crits
             schedule(20, () -> {
                 if (!player.isAlive()) return;
-                playAwSound(level, hitPos, "rupture_big", 1.0F, 0.85F);
-                sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "floor_crack",
-                        hitPos, 0.0D, hitYaw, 1.70F, 1, 2.0F, -1,
-                        "@show_only:allef_charge_bomb,allef_impact,allef_stone_impact", key + ":pro");
-                sendRawFlipbook(level, BV + "vfx_blood_impact", 7, "skill",
-                        hitPos.add(0.0D, 1.1D, 0.0D), 0.0D, hitYaw, 2.1F, 2, 0.90F, -1, "", key + ":proflash");
-                for (int s = 0; s < 3; s++) {
-                    double ang = Math.toRadians(hitYaw + s * 120.0D);
-                    Vec3 sp = hitPos.add(Math.cos(ang) * 2.8D, 0.0D, Math.sin(ang) * 2.8D);
-                    sendRawModel(level, BV + "vfx_blood_spike_b.bbmodel", "skill",
-                            sp, 0.0D, hitYaw + s * 120.0F, 1.35F, 1.0F, -1, "", key + ":prosp" + s);
-                }
-                emit(level, ParticleTypes.EXPLOSION, hitPos.add(0.0D, 0.8D, 0.0D), 5, 1.5D, 0.45D, 1.5D, 0.0D);
-                emit(level, ParticleTypes.FLAME, hitPos.add(0.0D, 0.6D, 0.0D), 32, 1.6D, 0.8D, 1.6D, 0.12D);
-                compactRing(level, hitPos, 5.5D, DUST_GOLD_SPARK, 20, 5, 0.25D);
-                shake(level, hitPos, 28.0D, 2.4F, 0.40F);
-
+                playAwSound(level, hitPos, "rupture_big", 0.98F, 0.85F);
+                shockwaveImpactFx(level, hitPos, 6.0D, 22, 30, 2.3F, 0.38F);
+                emit(level, ParticleTypes.EXPLOSION, hitPos.add(0.0D, 0.8D, 0.0D), 4, 1.4D, 0.4D, 1.4D, 0.0D);
                 List<LivingEntity> stunned = impact(level, player, hitPos, 6.2D, 4.0D,
                         ActiveSkillDamage.melee(player, 2.0D), 0.28D, 0.38D, 12);
                 synchronized (ORBITAL_CRITS) {
@@ -977,14 +904,11 @@ public final class AwakenedWarriorVfxManager {
             });
         });
 
-        // Backflip
         schedule(106, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
             SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_STEP_BACKWARD, 0.06F);
             Vec3 back = look(player).scale(-1.0D);
             grantFallImmunity(player, level, 32);
-            sendRawModel(level, BV + "vfx_bloodmoon_dash.bbmodel", "skill",
-                    floor(player, level), 0.8D, player.getYRot(), 1.15F, 0.60F, player.getId(), "", key + ":bfdash");
             player.setDeltaMovement(back.x * 1.5D, 1.35D, back.z * 1.5D);
             player.hurtMarked = true;
             playAwSound(level, player.position(), "move", 0.78F, randPitch(level, 0.7F, 0.8F));
@@ -1002,22 +926,18 @@ public final class AwakenedWarriorVfxManager {
     }
 
     private static void strikeSlash(ServerLevel level, ServerPlayer player, long token, String swordKey,
-                                    String modelState, String bvAnim, boolean firstSwing, boolean secondPair) {
+                                    String modelState, boolean firstSwing, boolean secondPair) {
         if (!SkillPhaseAnimator.isActive(player, token)) return;
         SkillPhaseAnimator.playPhase(player, token,
                 firstSwing ? Animations.GREATSWORD_AUTO1 : Animations.GREATSWORD_AUTO2, 0.05F);
         Vec3 p = floor(player, level);
-        float yaw = player.getYRot();
         sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, modelState,
-                p, 1.15D, yaw, 1.0F, 1, 0.48F, player.getId(), swordKey);
-        // Layered colossal Bloodmoon slash arc!
-        sendRawFlipbook(level, BV + "vfx_bloodmoon_slash", 8, bvAnim,
-                p, 1.15D, yaw, 1.35F, 1, 0.65F, player.getId(), "", swordKey + ":bv:" + bvAnim);
+                p, 1.15D, player.getYRot(), 1.0F, 1, 0.48F, player.getId(), swordKey);
         schedule(2, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
             Vec3 dir = look(player);
             slashBurstFx(level, floor(player, level).add(0.0D, 1.2D, 0.0D), dir);
-            emit(level, DUST_GOLD_SPARK, floor(player, level).add(0.0D, 1.2D, 0.0D), 16, 1.1D, 0.45D, 1.1D, 0.04D);
+            emit(level, DUST_GOLD_SPARK, floor(player, level).add(0.0D, 1.2D, 0.0D), 14, 1.0D, 0.4D, 1.0D, 0.04D);
             impact(level, player, forward(player, level, 1.9D, 1.0D), 4.4D, 2.2D,
                     ActiveSkillDamage.melee(player, 0.56D), 0.16D, 0.08D, 8);
             shake(level, floor(player, level), 15.0D, 0.72F, 0.12F);
@@ -1036,7 +956,6 @@ public final class AwakenedWarriorVfxManager {
         BarrierState state = BARRIERS.remove(player.getUUID());
         if (state != null) {
             stopModel(state.level, floor(player, state.level), state.key);
-            stopModel(state.level, floor(player, state.level), state.key + ":aura");
         }
     }
 
@@ -1047,7 +966,6 @@ public final class AwakenedWarriorVfxManager {
         BarrierState state = BARRIERS.remove(playerId);
         if (state != null) {
             stopModel(state.level, state.player.position(), state.key);
-            stopModel(state.level, state.player.position(), state.key + ":aura");
         }
     }
 
@@ -1084,19 +1002,16 @@ public final class AwakenedWarriorVfxManager {
 
         level.playSound(null, center.x, center.y, center.z, SoundEvents.ELDER_GUARDIAN_HURT, SoundSource.PLAYERS, 0.8F, 1.2F);
         level.playSound(null, center.x, center.y, center.z, SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1.0F, 0.85F);
-        // Bell-style counter-pulse using sliced impact ring + blood impact flash!
-        sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "floor_crack",
-                center, 0.0D, player.getYRot(), 1.35F, 1, 0.85F, -1, "@show_only:allef_impact", state.key + ":imp:" + seq);
-        sendRawFlipbook(level, BV + "vfx_blood_impact", 7, "skill",
-                center.add(0.0D, 1.0D, 0.0D), 0.0D, player.getYRot(), 1.25F, 2, 0.70F, -1, "", state.key + ":fl:" + seq);
+        sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
+                center, 0.0D, player.getYRot(), 1.05F, 1, 0.70F, -1, "@show_only:allef_impact", state.key + ":imp:" + seq);
         expandingRings(level, center, DUST_BARRIER_RING, 1, 7, 0);
-        emit(level, ParticleTypes.FLAME, center.add(0.0D, 1.0D, 0.0D), 18, 0.9D, 0.5D, 0.9D, 0.06D);
+        emit(level, ParticleTypes.FLAME, center.add(0.0D, 1.0D, 0.0D), 16, 0.85D, 0.45D, 0.85D, 0.05D);
         impact(level, player, center, 5.5D, 2.5D, ActiveSkillDamage.melee(player, 0.50D), 0.55D, 0.15D, 8);
-        shake(level, center, 16.0D, 0.85F, 0.16F);
+        shake(level, center, 16.0D, 0.82F, 0.16F);
 
         if (state.blocksLeft <= 0) {
             sendModel(level, "bloodbound_barrier/bloodbound_barrier.bbmodel", "hit",
-                    center, 1.25D, player.getYRot(), 1.05F, 0.45F, player.getId(), state.key);
+                    center, 1.25D, player.getYRot(), 1.0F, 0.45F, player.getId(), state.key);
             schedule(9, () -> {
                 if (BARRIERS.get(player.getUUID()) == state) {
                     clearBarrier(player);
@@ -1104,13 +1019,13 @@ public final class AwakenedWarriorVfxManager {
             });
         } else {
             sendModel(level, "bloodbound_barrier/bloodbound_barrier.bbmodel", "hit",
-                    center, 1.25D, player.getYRot(), 1.05F, 0.5F, player.getId(), state.key);
+                    center, 1.25D, player.getYRot(), 1.0F, 0.5F, player.getId(), state.key);
             schedule(10, () -> {
                 BarrierState cur = BARRIERS.get(player.getUUID());
                 if (cur == state && cur.hitSequence == seq && cur.blocksLeft > 0 && player.isAlive()) {
                     float remaining = Math.max(0.2F, (cur.expiresAt - level.getGameTime()) / 20.0F);
                     sendModel(level, "bloodbound_barrier/bloodbound_barrier.bbmodel", "idle_bloodbound_barrier",
-                            floor(player, level), 1.25D, player.getYRot(), 1.05F, remaining, player.getId(), state.key);
+                            floor(player, level), 1.25D, player.getYRot(), 1.0F, remaining, player.getId(), state.key);
                 }
             });
         }
