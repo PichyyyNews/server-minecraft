@@ -144,9 +144,7 @@ public class AbstractClientPlayerPatch<T extends AbstractClientPlayer> extends P
                 currentCompositeMotion = yesman.epicfight.world.inventory.QuickSlotUseManager.isClientEntityConsumingPotion(this.original)
                         ? LivingMotions.DRINK
                         : LivingMotions.EAT;
-                ModifyPlayerLivingMotionEvent.CompositeLayer compositeLayerEvent = new ModifyPlayerLivingMotionEvent.CompositeLayer(this, this.currentCompositeMotion);
-                EpicFightClientEventHooks.Entity.MODIFY_PLAYER_LIVING_MOTION_COMPOSITE.postWithListener(compositeLayerEvent, this.getEventListener());
-                this.currentCompositeMotion = compositeLayerEvent.getMotion();
+                this.currentCompositeMotion = currentCompositeMotion;
             } else {
                 // When item capabilities has custom living motion
                 if (customLivingMotion != null)
