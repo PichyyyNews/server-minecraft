@@ -354,5 +354,19 @@ public final class BbModelVfxClient {
             ps.popPose();
         }
         buf.endBatch();
+
+        // Pass 3: Grounded light pools, contact shadows & soft air bloom (zero-dependency, shader-safe)
+        for (int i = 0; i < count; i++) {
+            if (baseModels[i] == null) continue;
+            Instance inst = snapshot.get(i);
+            if (inst.frameLocs.length == 0) continue;
+            GroundedLightPoolRenderer.renderForInstance(
+                    ps, buf, event.getCamera(),
+                    inst.frameLocs[0].getPath(),
+                    pxArr[i], pyArr[i], pzArr[i],
+                    elapsedArr[i], brArr[i]
+            );
+        }
+        buf.endBatch();
     }
 }
