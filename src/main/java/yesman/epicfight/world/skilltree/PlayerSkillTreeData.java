@@ -36,6 +36,7 @@ public final class PlayerSkillTreeData {
     private static final ResourceLocation MOD_MOVE = EpicFightMod.identifier("skill_tree_move_speed");
     private static final ResourceLocation MOD_SPELL = EpicFightMod.identifier("skill_tree_spell_power");
     private static final ResourceLocation MOD_MAGIC_FLAT = EpicFightMod.identifier("skill_tree_magic_damage_flat");
+    private static final ResourceLocation MOD_MAGIC_PCT = EpicFightMod.identifier("skill_tree_magic_damage");
 
     // Server-side cache of aggregated totals (recomputed on allocate / reset / login / respawn)
     private static final Map<UUID, SkillTreeTotals> SERVER_TOTALS = new ConcurrentHashMap<>();
@@ -193,10 +194,11 @@ public final class PlayerSkillTreeData {
             }
         }
 
-        // Spell power & flat Magic Damage are real attributes so gear (Staff/Grimoire) adds cleanly without mixing with AD
+        // Spell power, flat & % Magic Damage are real attributes so gear (Staff/Grimoire) adds cleanly without mixing with AD
         if (EpicFightAttributes.MAGIC_DAMAGE != null) {
             AttributeInstance mag = player.getAttribute(EpicFightAttributes.MAGIC_DAMAGE);
             updateModifier(mag, MOD_MAGIC_FLAT, totals.flatMagicDamage(), AttributeModifier.Operation.ADD_VALUE);
+            updateModifier(mag, MOD_MAGIC_PCT, totals.magicDamagePercent(), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         }
         if (EpicFightAttributes.SPELL_POWER != null) {
             AttributeInstance spell = player.getAttribute(EpicFightAttributes.SPELL_POWER);

@@ -597,7 +597,7 @@ public class PassiveSkillTreeScreen extends Screen {
         drawBranchLabel(guiGraphics, "Max HP", 200, 490, 0xFF8CE99A);
         drawBranchLabel(guiGraphics, "Crit Rate", 490, -200, 0xFFFFE066);
         drawBranchLabel(guiGraphics, "Atk Spd", 490, 200, 0xFFFFE066);
-        drawBranchLabel(guiGraphics, "Spell", -490, -200, 0xFF7DD3FC);
+        drawBranchLabel(guiGraphics, "Magic", -490, -200, 0xFF7DD3FC);
         drawBranchLabel(guiGraphics, "Mana/CD", -490, 200, 0xFF7DD3FC);
 
         guiGraphics.pose().popPose();
@@ -1116,7 +1116,10 @@ public class PassiveSkillTreeScreen extends Screen {
                 case STR -> extraLines.add("▸ +" + String.format("%.2f", 0.25D * c) + " Flat Attack Damage");
                 case VIT -> extraLines.add("▸ +" + String.format("%.1f", 0.50D * c) + " Flat Max Health");
                 case AGI -> extraLines.add("▸ +" + String.format("%.2f", 0.02D * c) + " Flat Attack Speed");
-                case INT -> extraLines.add("▸ +" + (2 * c) + " Flat Max Mana");
+                case INT -> {
+                    extraLines.add("▸ +" + String.format("%.2f", 0.35D * c) + " Flat Magic Damage");
+                    extraLines.add("▸ +" + (2 * c) + " Flat Max Mana");
+                }
                 default -> {}
             }
             double mr = yesman.epicfight.world.skilltree.SkillTreeTotals.manaRegenForNode(node) * 100.0D;

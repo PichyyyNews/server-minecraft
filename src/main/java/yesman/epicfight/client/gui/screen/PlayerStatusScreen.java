@@ -292,8 +292,8 @@ public class PlayerStatusScreen extends Screen {
                     line2 = "ASpd +" + String.format("%.2f", totals.flatAttackSpeed()) + " (+" + fmtPct(totals.attackSpeedPercent()) + ")";
                 }
                 default -> {
-                    line1 = "Spell +" + fmtPct(totals.spellPower());
-                    line2 = "CDR +" + fmtPct(totals.cooldownReduction()) + " • +" + Math.round(totals.flatMaxMana()) + " MP";
+                    line1 = "MAG +" + fmt(totals.flatMagicDamage()) + " (+" + fmtPct(totals.magicDamagePercent()) + ")";
+                    line2 = "SP +" + fmtPct(totals.spellPower()) + " • CDR +" + fmtPct(totals.cooldownReduction()) + " • +" + Math.round(totals.flatMaxMana()) + " MP";
                 }
             }
             drawScaledLeft(g, line1, tx, cy + 40, count > 0 ? 0xFFF0E4D4 : COLOR_MUTED, 0.70F);

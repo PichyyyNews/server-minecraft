@@ -165,6 +165,11 @@ public final class SkillTreeTotals {
         return this.getBranchPoints(SkillTreeBranch.INT) * 0.35D;
     }
 
+    /** Fractional Magic Damage bonus applied with ADD_MULTIPLIED_TOTAL on MAGIC_DAMAGE attribute. */
+    public double magicDamagePercent() {
+        return this.raw(SkillTreeStatType.MAGIC_DAMAGE);
+    }
+
     /** Mana Regen % bonus from a single node (SMALL: +0.5%, MEDIUM: +1.2%, LARGE: +2.5%). */
     public static double manaRegenForNode(PassiveNode node) {
         if (node == null || node.getKind() == PassiveNode.Kind.CORE) return 0.0D;

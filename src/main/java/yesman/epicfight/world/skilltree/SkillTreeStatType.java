@@ -3,6 +3,7 @@ package yesman.epicfight.world.skilltree;
 public enum SkillTreeStatType {
     NONE("", false),
     ATTACK_DAMAGE("Attack Damage", true),
+    MAGIC_DAMAGE("Magic Damage", true),
     CRIT_DAMAGE("Crit Damage", true),
     MAX_HEALTH("Max Health", true),
     ARMOR("Armor", false),
