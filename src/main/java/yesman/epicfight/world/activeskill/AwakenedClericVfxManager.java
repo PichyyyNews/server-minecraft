@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -71,6 +72,7 @@ public final class AwakenedClericVfxManager {
     private static final double[] BELL_RING_RADII = { 3, 4, 5, 6, 7, 8, 8.5, 9, 9.4, 9.7, 9.9, 10, 10.1 };
     private static final int[] BELL_RING_DELAYS = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 18 };
     private static final double BELL_HEIGHT_OFFSET = 0.35D;
+    private static final long BELL_RING_COOLDOWN_TICKS = 10L;
 
     private static final List<ScheduledTask> TASKS = new ArrayList<>();
     private static final List<OrbitalCrit> ORBITALS = new ArrayList<>();
@@ -163,6 +165,7 @@ public final class AwakenedClericVfxManager {
         long lastActionTimestamp = -1L;
         long lastFallbackSwingTick = Long.MIN_VALUE;
         long suppressPollUntil = Long.MIN_VALUE;
+        long lastRingTick = -100L;
         long hitSequence;
         int hitCount;
 
@@ -738,7 +741,10 @@ public final class AwakenedClericVfxManager {
 
     /** Plays one Bell strike. This is intentionally repeatable for every hit during the window. */
     private static void ringBell(BellState bell) {
-        if (bell.phase == BellPhase.FINISHED || bell.level.getGameTime() >= bell.expiresAt) return;
+        long now = bell.level.getGameTime();
+        if (bell.phase == BellPhase.FINISHED || now >= bell.expiresAt) return;
+        if (now - bell.lastRingTick < BELL_RING_COOLDOWN_TICKS) return;
+        bell.lastRingTick = now;
         bell.phase = BellPhase.IDLE;
         ServerLevel level = bell.level;
         ServerPlayer player = bell.caster;
@@ -802,12 +808,10 @@ public final class AwakenedClericVfxManager {
 
     private static boolean bellWasUsed(BellState bell) {
         LivingEntity attacker = bell.hitbox.getLastAttacker();
-        LivingEntity interactor = bell.hitbox.getTarget();
-        if ((attacker instanceof ServerPlayer attackerPlayer && attackerPlayer.getUUID().equals(bell.caster.getUUID()))
-                || (interactor instanceof ServerPlayer interactorPlayer && interactorPlayer.getUUID().equals(bell.caster.getUUID()))) {
+        if (attacker instanceof ServerPlayer attackerPlayer && attackerPlayer.getUUID().equals(bell.caster.getUUID())) {
             CompoundTag saved = new CompoundTag();
             bell.hitbox.saveWithoutId(saved);
-            long latest = Math.max(actionTimestamp(saved, "attack"), actionTimestamp(saved, "interaction"));
+            long latest = actionTimestamp(saved, "attack");
             if (latest > bell.lastActionTimestamp) {
                 bell.lastActionTimestamp = latest;
                 return true;
@@ -1062,14 +1066,23 @@ public final class AwakenedClericVfxManager {
         ringBell(bell);
     }
 
-    /** Some combat modes consume the normal attack event; keep the Bell clickable through the entity interaction path too. */
+    /** Block right-click interaction on the Bell so only left-click attacks can ring it. */
     @SubscribeEvent
     public static void onInteractEntity(PlayerInteractEvent.EntityInteract event) {
         BellState bell = bellForTarget(event.getTarget());
         if (bell == null || !(event.getEntity() instanceof ServerPlayer)) return;
         event.setCanceled(true);
-        bell.suppressPollUntil = bell.level.getGameTime() + 1L;
-        ringBell(bell);
+        event.setCancellationResult(InteractionResult.FAIL);
+        bell.suppressPollUntil = bell.level.getGameTime() + 6L;
+    }
+
+    @SubscribeEvent
+    public static void onInteractEntitySpecific(PlayerInteractEvent.EntityInteractSpecific event) {
+        BellState bell = bellForTarget(event.getTarget());
+        if (bell == null || !(event.getEntity() instanceof ServerPlayer)) return;
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.FAIL);
+        bell.suppressPollUntil = bell.level.getGameTime() + 6L;
     }
 
     @SubscribeEvent
