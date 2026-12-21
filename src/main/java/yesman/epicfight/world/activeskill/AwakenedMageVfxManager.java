@@ -89,8 +89,8 @@ public final class AwakenedMageVfxManager {
             SkillPhaseAnimator.clear(id);
             yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch patch =
                     EpicFightCapabilities.getEntityPatch(player, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class);
-            if (patch != null && Animations.BIPED_WAVE_HAND != null) {
-                patch.playAnimationSynchronized(Animations.BIPED_WAVE_HAND, 0.12F);
+            if (patch != null && Animations.BIPED_WAVE_HAND_LOOP != null) {
+                patch.playAnimationSynchronized(Animations.BIPED_WAVE_HAND_LOOP, 0.08F);
             }
         } else if (AIMING_WAVE_TICK.remove(id) != null) {
             yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch patch =
@@ -1082,24 +1082,13 @@ public final class AwakenedMageVfxManager {
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
-        // 0. Loop BIPED_WAVE_HAND casting emote cleanly every 16 ticks while aiming hold-to-cast spells
+        // 0. Keep native infinite BIPED_WAVE_HAND_LOOP alive while aiming (clears dead players).
         if (!AIMING_WAVE_TICK.isEmpty()) {
-            for (Map.Entry<UUID, Integer> entry : AIMING_WAVE_TICK.entrySet()) {
-                ServerPlayer player = event.getServer().getPlayerList().getPlayer(entry.getKey());
+            for (UUID uid : new ArrayList<>(AIMING_WAVE_TICK.keySet())) {
+                ServerPlayer player = event.getServer().getPlayerList().getPlayer(uid);
                 if (player == null || !player.isAlive()) {
-                    AIMING_WAVE_TICK.remove(entry.getKey());
-                    continue;
+                    AIMING_WAVE_TICK.remove(uid);
                 }
-                int next = entry.getValue() + 1;
-                if (next >= 16) {
-                    next = 0;
-                    yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch patch =
-                            EpicFightCapabilities.getEntityPatch(player, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class);
-                    if (patch != null && Animations.BIPED_WAVE_HAND != null) {
-                        patch.playAnimationSynchronized(Animations.BIPED_WAVE_HAND, 0.12F);
-                    }
-                }
-                entry.setValue(next);
             }
         }
 

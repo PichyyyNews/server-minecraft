@@ -206,7 +206,7 @@ public final class ActiveSkillEvents {
 
         private static void stopAimVisuals() {
             yesman.epicfight.api.client.camera.EpicFightCameraAPI cam = yesman.epicfight.api.client.camera.EpicFightCameraAPI.getInstance();
-            cam.zoomOut(4);
+            cam.setForceSkillZoom(false);
             cam.setCouplingState(false);
             aimingSlot = -1;
             aimingKey = -1;
@@ -309,7 +309,7 @@ public final class ActiveSkillEvents {
                         aimingSlot = slot;
                         aimingKey = event.getKey();
                         yesman.epicfight.api.client.camera.EpicFightCameraAPI cam = yesman.epicfight.api.client.camera.EpicFightCameraAPI.getInstance();
-                        cam.zoomIn();
+                        cam.setForceSkillZoom(true);
                         cam.setCouplingState(true);
                         EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(slot, CPCastActiveSkill.ACTION_AIM_START, 0.0F, 0.0F));
                         return;

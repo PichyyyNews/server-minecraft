@@ -75,6 +75,7 @@ public final class EpicFightCameraAPI {
 
     // Camera zoom parameters to activate the cemera TPS position in third-person back
     private boolean zoomingIn;
+    private boolean forceSkillZoom;
     private int zoomTick = 0;
     private int zoomOutDelay = 0;
 
@@ -139,6 +140,15 @@ public final class EpicFightCameraAPI {
 
     public int zoomCount() {
         return this.zoomTick;
+    }
+
+    public void setForceSkillZoom(boolean flag) {
+        this.forceSkillZoom = flag;
+        if (flag) {
+            this.zoomIn();
+        } else {
+            this.zoomOut(4);
+        }
     }
 
     public void zoomIn() {
@@ -579,7 +589,10 @@ public final class EpicFightCameraAPI {
                 mainhandItemCap.isEmpty() || mainhandItemCap.getZoomInType() == ZoomInType.NONE
                     ? offhandItemCap.getZoomInType() : mainhandItemCap.getZoomInType();
 
-            switch (rangeWeaponZoomInType) {
+            if (this.forceSkillZoom) {
+                this.zoomIn();
+                this.couplingYRot = true;
+            } else switch (rangeWeaponZoomInType) {
                 case ALWAYS -> {
                     this.zoomIn();
                 }

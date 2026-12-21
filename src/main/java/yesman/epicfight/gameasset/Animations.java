@@ -207,6 +207,7 @@ public class Animations {
     public static AnimationAccessor<EmoteAnimation> BIPED_SALUTE;
     public static AnimationAccessor<EmoteAnimation> BIPED_SLIT_THROAT;
     public static AnimationAccessor<EmoteAnimation> BIPED_WAVE_HAND;
+    public static AnimationAccessor<StaticAnimation> BIPED_WAVE_HAND_LOOP;
     public static AnimationAccessor<RangedAttackAnimation> BIPED_MOB_THROW;
     public static AnimationAccessor<StaticAnimation> CREEPER_IDLE;
     public static AnimationAccessor<MovementAnimation> CREEPER_WALK;
@@ -1192,6 +1193,9 @@ public class Animations {
             new EmoteAnimation(accessor, Armatures.BIPED)
                 .addEvents(StaticAnimationProperty.ON_BEGIN_EVENTS, SimpleEvent.create(Animations.ReusableSources.SET_TOOLS_BACK, Side.CLIENT))
                 .addEvents(StaticAnimationProperty.ON_END_EVENTS, SimpleEvent.create(Animations.ReusableSources.REVERT_TO_HANDS, Side.CLIENT)));
+
+        BIPED_WAVE_HAND_LOOP = builder.nextAccessor("biped/emote/wave_hand_loop", (accessor) ->
+            new StaticAnimation(0.08F, true, accessor, Armatures.BIPED));
 
         BIPED_MOB_THROW = builder.nextAccessor("biped/combat/mob_throw", (accessor) -> new RangedAttackAnimation(0.11F, 0.1F, 0.45F, 0.49F, 0.95F, null, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED));
 
