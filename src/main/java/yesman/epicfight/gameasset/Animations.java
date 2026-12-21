@@ -208,7 +208,7 @@ public class Animations {
     public static AnimationAccessor<EmoteAnimation> BIPED_SLIT_THROAT;
     public static AnimationAccessor<EmoteAnimation> BIPED_WAVE_HAND;
     public static AnimationAccessor<StaticAnimation> BIPED_WAVE_HAND_LOOP;
-    public static AnimationAccessor<StaticAnimation> BIPED_ZEUS_THUNDER_STORM;
+    public static AnimationAccessor<ActionAnimation> BIPED_ZEUS_THUNDER_STORM;
     public static AnimationAccessor<RangedAttackAnimation> BIPED_MOB_THROW;
     public static AnimationAccessor<StaticAnimation> CREEPER_IDLE;
     public static AnimationAccessor<MovementAnimation> CREEPER_WALK;
@@ -1199,7 +1199,10 @@ public class Animations {
             new StaticAnimation(0.08F, true, accessor, Armatures.BIPED));
 
         BIPED_ZEUS_THUNDER_STORM = builder.nextAccessor("biped/skill/zeus_thunder_storm", (accessor) ->
-            new StaticAnimation(0.10F, false, accessor, Armatures.BIPED));
+            new ActionAnimation(0.10F, accessor, Armatures.BIPED)
+                .addProperty(ActionAnimationProperty.MOVE_VERTICAL, false)
+                .addProperty(ActionAnimationProperty.STOP_MOVEMENT, false)
+                .addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true));
 
         BIPED_MOB_THROW = builder.nextAccessor("biped/combat/mob_throw", (accessor) -> new RangedAttackAnimation(0.11F, 0.1F, 0.45F, 0.49F, 0.95F, null, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED));
 
