@@ -1256,26 +1256,47 @@ public final class AwakenedMageVfxManager {
     /** 9. Meteor of Doom (Legendary): Levitate + charge overhead -> smooth falling meteor straight onto forward ground target. */
     public static void castMeteorOfDoom(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
-        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_MAP_TWOHAND, 0.10F);
+        // Custom Atlas-hold -> explosive two-hand hurl animation locked frame-for-frame to launch at t=40 & impact at t=54!
+        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_METEOR_OF_DOOM, 0.10F);
 
         player.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 24, 1, false, false, false));
+        player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 90, 0, false, false, false));
         schedule(25, () -> {
             if (player.isAlive()) {
                 player.removeEffect(MobEffects.LEVITATION);
-                player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 45, 0, false, false, false));
+                player.setNoGravity(true);
+                player.setDeltaMovement(0.0D, 0.0D, 0.0D);
+                player.hurtMarked = true;
+                HOVER_UNTIL.put(player.getUUID(), level.getGameTime() + 25L);
             }
         });
 
         String chargeKey = nextKey("meteor_charge");
         sendBbVfx(level, "meteor_of_doom.bbmodel", "charge_meteor", player.position(), 0.2D,
-                player.getYRot(), 1.0F, 2.0F, 1.0F, player.getId(), true, chargeKey);
+                player.getYRot(), 1.0F, 2.05F, 1.0F, player.getId(), true, chargeKey);
         playSound(level, player.getX(), player.getY(), player.getZ(), "meteor_creation", 1.0F, 0.95F + level.random.nextFloat() * 0.1F);
+
+        // Swirling fiery aura & ground charge ring while holding the forming meteor overhead!
+        for (int t = 4; t <= 36; t += 4) {
+            final double r = 4.6D - (t / 36.0D) * 2.4D;
+            schedule(t, () -> {
+                if (!player.isAlive()) return;
+                Vec3 g = snapToFloor(level, player, player.getX(), player.getY() + 1.5D, player.getZ(), player.getY());
+                spawnRing(level, g.add(0.0D, 0.14D, 0.0D), r, 20, 1, DUST_METEOR_RING);
+                emit(level, ParticleTypes.FLAME, player.getX(), player.getY() + 1.8D, player.getZ(), 6, 1.1D, 0.9D, 1.1D, 0.04D);
+            });
+        }
 
         schedule(40, () -> {
             if (!player.isAlive()) return;
             stopBbVfx(level, chargeKey, player.position());
-            SkillPhaseAnimator.playPhase(player, token, Animations.SPEAR_ONEHAND_AUTO, 0.05F);
-            schedule(14, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+            // BIPED_METEOR_OF_DOOM automatically hits its explosive two-hand hurl right at t=40 (2.00s)!
+            schedule(10, () -> {
+                HOVER_UNTIL.remove(player.getUUID());
+                player.setNoGravity(false);
+                player.fallDistance = 0.0F;
+            });
+            schedule(18, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
 
             // meteor_of_doom.bbmodel under Conv B extends Y[-2.65,+5.28] -> offset launchPos up cleanly!
             float yaw = player.getYRot();

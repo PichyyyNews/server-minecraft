@@ -210,6 +210,7 @@ public class Animations {
     public static AnimationAccessor<StaticAnimation> BIPED_WAVE_HAND_LOOP;
     public static AnimationAccessor<ActionAnimation> BIPED_ZEUS_THUNDER_STORM;
     public static AnimationAccessor<ActionAnimation> BIPED_ZEUS_THUNDER_STRIKE;
+    public static AnimationAccessor<ActionAnimation> BIPED_METEOR_OF_DOOM;
     public static AnimationAccessor<RangedAttackAnimation> BIPED_MOB_THROW;
     public static AnimationAccessor<StaticAnimation> CREEPER_IDLE;
     public static AnimationAccessor<MovementAnimation> CREEPER_WALK;
@@ -1207,6 +1208,12 @@ public class Animations {
 
         BIPED_ZEUS_THUNDER_STRIKE = builder.nextAccessor("biped/skill/zeus_thunder_strike", (accessor) ->
             new ActionAnimation(0.06F, accessor, Armatures.BIPED)
+                .addProperty(ActionAnimationProperty.MOVE_VERTICAL, false)
+                .addProperty(ActionAnimationProperty.STOP_MOVEMENT, false)
+                .addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true));
+
+        BIPED_METEOR_OF_DOOM = builder.nextAccessor("biped/skill/meteor_of_doom", (accessor) ->
+            new ActionAnimation(0.10F, accessor, Armatures.BIPED)
                 .addProperty(ActionAnimationProperty.MOVE_VERTICAL, false)
                 .addProperty(ActionAnimationProperty.STOP_MOVEMENT, false)
                 .addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true));
