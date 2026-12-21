@@ -35,6 +35,7 @@ public final class PlayerSkillTreeData {
     private static final ResourceLocation MOD_ATK_SPD_FLAT = EpicFightMod.identifier("skill_tree_attack_speed_flat");
     private static final ResourceLocation MOD_MOVE = EpicFightMod.identifier("skill_tree_move_speed");
     private static final ResourceLocation MOD_SPELL = EpicFightMod.identifier("skill_tree_spell_power");
+    private static final ResourceLocation MOD_MAGIC_FLAT = EpicFightMod.identifier("skill_tree_magic_damage_flat");
 
     // Server-side cache of aggregated totals (recomputed on allocate / reset / login / respawn)
     private static final Map<UUID, SkillTreeTotals> SERVER_TOTALS = new ConcurrentHashMap<>();
@@ -192,7 +193,11 @@ public final class PlayerSkillTreeData {
             }
         }
 
-        // Spell power is a real attribute so gear / other mods can add to it too
+        // Spell power & flat Magic Damage are real attributes so gear (Staff/Grimoire) adds cleanly without mixing with AD
+        if (EpicFightAttributes.MAGIC_DAMAGE != null) {
+            AttributeInstance mag = player.getAttribute(EpicFightAttributes.MAGIC_DAMAGE);
+            updateModifier(mag, MOD_MAGIC_FLAT, totals.flatMagicDamage(), AttributeModifier.Operation.ADD_VALUE);
+        }
         if (EpicFightAttributes.SPELL_POWER != null) {
             AttributeInstance spell = player.getAttribute(EpicFightAttributes.SPELL_POWER);
             updateModifier(spell, MOD_SPELL, totals.spellPower(), AttributeModifier.Operation.ADD_VALUE);
@@ -226,6 +231,17 @@ public final class PlayerSkillTreeData {
     /** Fraction of cooldown removed from active skills (0.18 = 18%), capped at 40%. */
     public static double getCooldownReduction(Player player) {
         return getTotals(player).cooldownReduction();
+    }
+
+    /** Total base flat Magic Damage (5.0 base + Staff/Grimoire gear + INT flat). */
+    public static double getMagicDamage(Player player) {
+        if (EpicFightAttributes.MAGIC_DAMAGE != null) {
+            AttributeInstance inst = player.getAttribute(EpicFightAttributes.MAGIC_DAMAGE);
+            if (inst != null) {
+                return Math.max(1.0D, inst.getValue());
+            }
+        }
+        return 5.0D + getTotals(player).flatMagicDamage();
     }
 
     /** Total Spell Power of the player (tree + gear attributes) as a fraction (0.325 = +32.5%). */

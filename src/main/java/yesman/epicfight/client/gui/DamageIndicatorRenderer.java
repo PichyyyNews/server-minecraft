@@ -85,6 +85,16 @@ public final class DamageIndicatorRenderer {
                 rgb = 0x4ADE80;
                 duration = 1.05F;
             }
+            case SPDamageIndicator.TYPE_MAGIC -> {
+                label = numStr;
+                rgb = 0x5CC8FF;
+                duration = 1.05F;
+            }
+            case SPDamageIndicator.TYPE_MAGIC_CRIT -> {
+                label = numStr + "!";
+                rgb = 0xC084FC;
+                duration = 1.28F;
+            }
             default -> {
                 label = numStr;
                 rgb = 0xFFFFFF;
@@ -97,7 +107,8 @@ public final class DamageIndicatorRenderer {
         double oz = (RNG.nextDouble() - 0.5D) * 0.45D;
         double vx = (RNG.nextDouble() - 0.5D) * 0.85D;
         double vz = (RNG.nextDouble() - 0.5D) * 0.85D;
-        double vy = (type == SPDamageIndicator.TYPE_CRIT) ? 2.15D : 1.75D;
+        boolean isCrit = (type == SPDamageIndicator.TYPE_CRIT || type == SPDamageIndicator.TYPE_MAGIC_CRIT);
+        double vy = isCrit ? 2.15D : 1.75D;
 
         ACTIVE.add(new FloatingText(x + ox, y, z + oz, vx, vy, vz, label, rgb, type, duration));
         if (ACTIVE.size() > 140) {
@@ -148,20 +159,21 @@ public final class DamageIndicatorRenderer {
             int shadowArgb = (alpha << 24) | 0x0A0A0E;
 
             // Crisp scale pop-in (crits pop bigger!)
-            float baseScale = (ft.type == SPDamageIndicator.TYPE_CRIT) ? 0.036F : 0.025F;
+            boolean isCritPop = (ft.type == SPDamageIndicator.TYPE_CRIT || ft.type == SPDamageIndicator.TYPE_MAGIC_CRIT);
+            float baseScale = isCritPop ? 0.036F : 0.025F;
             float pop;
             if (age < 0.12F) {
                 float p = age / 0.12F;
-                pop = ft.type == SPDamageIndicator.TYPE_CRIT
+                pop = isCritPop
                         ? Mth.lerp(p, 0.4F, 1.48F)
                         : Mth.lerp(p, 0.55F, 1.15F);
             } else if (age < 0.24F) {
                 float p = (age - 0.12F) / 0.12F;
-                pop = ft.type == SPDamageIndicator.TYPE_CRIT
+                pop = isCritPop
                         ? Mth.lerp(p, 1.48F, 1.05F)
                         : Mth.lerp(p, 1.15F, 0.95F);
             } else {
-                pop = (ft.type == SPDamageIndicator.TYPE_CRIT) ? 1.05F : 0.95F;
+                pop = isCritPop ? 1.05F : 0.95F;
             }
 
             double dist = Math.sqrt(camPos.distanceToSqr(curX, curY, curZ));

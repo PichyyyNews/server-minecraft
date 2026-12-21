@@ -49,7 +49,9 @@ public final class EpicFightAttributes {
     public static final DeferredHolder<Attribute, Attribute> STUN_ARMOR = REGISTRY.register("stun_armor", () -> new RangedAttribute("attribute.name." + EpicFightMod.MODID + ".stun_armor", 0.0D, 0.0D, 1024.0D).setSyncable(true));
     public static final DeferredHolder<Attribute, Attribute> WEIGHT = REGISTRY.register("weight", () -> new RangedAttribute("attribute.name." + EpicFightMod.MODID + ".weight", 0.0D, 0.0D, 1024.0).setSyncable(true));
     public static final DeferredHolder<Attribute, Attribute> MAX_STRIKES = REGISTRY.register("max_strikes", () -> new RangedAttribute("attribute.name." + EpicFightMod.MODID + ".max_strikes", 1.0D, 1.0D, 1024.0).setSyncable(true));
-    /** Spell Power as a fraction (0.325 = +32.5% skill damage / healing). Passive tree adds to it; gear and other mods may too. */
+    /** Base flat Magic Damage for spells/healing (separate from Attack Damage). Staff/Grimoire gear & INT branch add to it. */
+    public static final DeferredHolder<Attribute, Attribute> MAGIC_DAMAGE = REGISTRY.register("magic_damage", () -> new RangedAttribute("attribute.name." + EpicFightMod.MODID + ".magic_damage", 5.0D, 0.0D, 1024.0D).setSyncable(true));
+    /** Spell Power as a fraction (0.325 = +32.5% magic damage / healing). Passive tree adds to it; gear and other mods may too. */
     public static final DeferredHolder<Attribute, Attribute> SPELL_POWER = REGISTRY.register("spell_power", () -> new RangedAttribute("attribute.name." + EpicFightMod.MODID + ".spell_power", 0.0D, 0.0D, 100.0D).setSyncable(true));
 	public static final DeferredHolder<Attribute, Attribute> ARMOR_NEGATION = REGISTRY.register("armor_negation", () -> new RangedAttribute("attribute.name." + EpicFightMod.MODID + ".armor_negation", 0.0D, 0.0D, 100.0D).setSyncable(true));
 	public static final DeferredHolder<Attribute, Attribute> IMPACT = REGISTRY.register("impact", () -> new RangedAttribute("attribute.name." + EpicFightMod.MODID + ".impact", 0.5D, 0.0D, 1024.0).setSyncable(true));
@@ -167,6 +169,7 @@ public final class EpicFightAttributes {
 	    	humanoid(entityType, event);
 			event.add(entityType, EpicFightAttributes.MAX_STAMINA);
 			event.add(entityType, EpicFightAttributes.STAMINA_REGEN);
+			event.add(entityType, EpicFightAttributes.MAGIC_DAMAGE);
 			event.add(entityType, EpicFightAttributes.SPELL_POWER);
 		}
 	    

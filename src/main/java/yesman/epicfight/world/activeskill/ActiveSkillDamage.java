@@ -6,13 +6,13 @@ import yesman.epicfight.world.skilltree.PlayerSkillTreeData;
 
 /**
  * Central damage/heal calculator for all active skills.
- * Computes every hit from the player's real stats (weapon + gear + passive tree),
- * never from hardcoded flat numbers.
+ * Strictly separates Physical (Attack Damage) from Magic (Magic Damage * (1 + Spell Power%)),
+ * so swords scale Warrior/Martial Artist and Staves/Grimoires/INT scale Mage/Cleric/Vampire spells.
  */
 public final class ActiveSkillDamage {
     private ActiveSkillDamage() {}
 
-    /** Player's current effective Attack Damage (base + weapon + gear + tree). */
+    /** Player's current effective Physical Attack Damage (base + weapon + gear + STR tree). */
     public static double attackDamage(ServerPlayer player) {
         return Math.max(1.0D, player.getAttributeValue(Attributes.ATTACK_DAMAGE));
     }
@@ -20,6 +20,11 @@ public final class ActiveSkillDamage {
     /** Player's current effective Spell Power multiplier (1.0 + tree/gear spell power). */
     public static double spellMult(ServerPlayer player) {
         return 1.0D + PlayerSkillTreeData.getSpellPower(player);
+    }
+
+    /** Player's current effective Magic Damage (base 5.0 + Staff/Grimoire + INT flat) * (1 + Spell Power%). */
+    public static double magicDamage(ServerPlayer player) {
+        return PlayerSkillTreeData.getMagicDamage(player) * spellMult(player);
     }
 
     /** Player's current Max Health (base + gear + tree). */
@@ -32,19 +37,18 @@ public final class ActiveSkillDamage {
         return (float) (attackDamage(player) * ratio);
     }
 
-    /** Spell / holy / blood magic skill damage: attackDamage * ratio * (1 + spellPower). */
+    /** Pure Magic / Holy / Blood spell damage: magicDamage * (1 + spellPower) * ratio. */
     public static float spell(ServerPlayer player, double ratio) {
-        return (float) (attackDamage(player) * ratio * spellMult(player));
+        return (float) (magicDamage(player) * ratio);
     }
 
-    /** Hybrid skill damage blending melee and spell power. */
+    /** Hybrid skill damage blending Physical AD and Magic Damage. */
     public static float hybrid(ServerPlayer player, double meleeRatio, double spellRatio) {
-        double ad = attackDamage(player);
-        return (float) (ad * meleeRatio + ad * spellRatio * spellMult(player));
+        return (float) (attackDamage(player) * meleeRatio + magicDamage(player) * spellRatio);
     }
 
-    /** Heal amount scaling with max HP and spell power. */
+    /** Heal amount blending Max HP (scaled by Spell Power) + Magic Damage so Staff/INT meaningfully boosts Cleric healing. */
     public static float heal(ServerPlayer player, double maxHpRatio) {
-        return (float) Math.max(0.5D, maxHealth(player) * maxHpRatio * spellMult(player));
+        return (float) Math.max(0.5D, maxHealth(player) * maxHpRatio * spellMult(player) + magicDamage(player) * 0.40D);
     }
 }

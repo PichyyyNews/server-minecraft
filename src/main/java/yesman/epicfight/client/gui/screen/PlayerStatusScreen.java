@@ -302,12 +302,15 @@ public class PlayerStatusScreen extends Screen {
 
         // --- BOTTOM RIGHT: Live Total Combat Stats ---
         int statY = y0 + 44 + 2 * (cardH + cardGap) + 4;
-        int statH = 42;
+        int statH = 58;
         RpgGuiTheme.drawSlot(g, rightX, statY, rightW, statH);
         if (player != null) {
             double curHp = player.getHealth();
             double maxHp = player.getMaxHealth();
             double atk = player.getAttributeValue(Attributes.ATTACK_DAMAGE);
+            double magBase = PlayerSkillTreeData.getMagicDamage(player);
+            double spellPct = PlayerSkillTreeData.getSpellPower(player) * 100.0;
+            double magEff = magBase * (1.0 + PlayerSkillTreeData.getSpellPower(player));
             double armor = player.getAttributeValue(Attributes.ARMOR);
             double dr = armor > 0.0 ? (armor / (armor + 100.0)) * 100.0 : 0.0;
             double atkSpd = player.getAttributeValue(Attributes.ATTACK_SPEED);
@@ -325,6 +328,10 @@ public class PlayerStatusScreen extends Screen {
             drawScaledLeft(g, "CRIT: " + String.format("%.1f%%", critRate), col1, statY + 24, 0xFFFFE066, 0.80F);
             drawScaledLeft(g, "CRIT DMG: " + Math.round(critDmg) + "%", col2, statY + 24, 0xFFFFA94D, 0.80F);
             drawScaledLeft(g, "SPD: " + String.format("%.2f", atkSpd), col3, statY + 24, 0xFF7DD3FC, 0.80F);
+
+            drawScaledLeft(g, "MAG: " + String.format("%.1f", magEff), col1, statY + 40, 0xFF5CC8FF, 0.80F);
+            drawScaledLeft(g, "SPELL: +" + String.format("%.1f%%", spellPct), col2, statY + 40, 0xFFC084FC, 0.80F);
+            drawScaledLeft(g, "CDR: " + Math.round(PlayerSkillTreeData.getCooldownReduction(player) * 100.0) + "%", col3, statY + 40, 0xFFA5D8FF, 0.80F);
         }
 
         // Render vanilla Minecraft Button widgets (auto-adapts to active resource pack!)

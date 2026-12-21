@@ -321,7 +321,8 @@ public final class AwakenedMageVfxManager {
                 return true;
             }
             if (this.ticksLeft % 20 == 0) {
-                this.target.hurt(this.caster.damageSources().playerAttack(this.caster), this.dmgPerSec);
+                yesman.epicfight.world.skilltree.SkillTreeEvents.skipNextCrit(this.target.getUUID());
+                this.target.hurt(this.caster.damageSources().indirectMagic(this.caster, this.caster), this.dmgPerSec);
                 emit(this.level, ParticleTypes.SMALL_FLAME, this.target.getX(), this.target.getY() + 1.0D, this.target.getZ(),
                         8, 0.3D, 0.65D, 0.3D, 0.03D);
                 this.level.playSound(null, this.target.getX(), this.target.getY(), this.target.getZ(),
@@ -357,7 +358,7 @@ public final class AwakenedMageVfxManager {
             if (this.ticksLeft <= 0) {
                 stopBbVfx(this.level, this.effectKey, this.target.position());
                 if (this.caster.isAlive()) {
-                    this.target.hurt(this.caster.damageSources().playerAttack(this.caster), this.shatterDamage);
+                    this.target.hurt(this.caster.damageSources().indirectMagic(this.caster, this.caster), this.shatterDamage);
                 }
                 this.level.playSound(null, this.target.getX(), this.target.getY(), this.target.getZ(),
                         SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.9F, 1.2F);
@@ -610,7 +611,7 @@ public final class AwakenedMageVfxManager {
         int count = 0;
         for (LivingEntity target : targets) {
             if (count >= limit) break;
-            if (target.hurt(caster.damageSources().playerAttack(caster), dmg)) {
+            if (target.hurt(caster.damageSources().indirectMagic(caster, caster), dmg)) {
                 hit.add(target);
                 count++;
                 emit(level, ParticleTypes.CRIT, target.getX(), target.getY() + 1.1D, target.getZ(), 5, 0.25D, 0.25D, 0.25D, 0.08D);

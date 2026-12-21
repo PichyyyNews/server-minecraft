@@ -28,6 +28,12 @@ import java.util.concurrent.ConcurrentHashMap;
 @EventBusSubscriber(modid = EpicFightMod.MODID)
 public final class SkillTreeEvents {
     private static final Map<UUID, Boolean> PENDING_CRITS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Boolean> SKIP_NEXT_CRIT = new ConcurrentHashMap<>();
+
+    /** Call immediately before applying Burn/DoT damage so passive ticks never trigger Crit. */
+    public static void skipNextCrit(UUID victimId) {
+        SKIP_NEXT_CRIT.put(victimId, Boolean.TRUE);
+    }
 
     private SkillTreeEvents() {
     }
@@ -111,7 +117,8 @@ public final class SkillTreeEvents {
                 event.setAmount((float) Math.max(0.0D, event.getAmount() * (1.0D + mod)));
             }
         }
-        if (event.getSource().getEntity() instanceof ServerPlayer attacker) {
+        boolean skipCrit = Boolean.TRUE.equals(SKIP_NEXT_CRIT.remove(victim.getUUID()));
+        if (!skipCrit && event.getSource().getEntity() instanceof ServerPlayer attacker) {
             SkillTreeTotals totals = PlayerSkillTreeData.getTotals(attacker);
             double critRate = totals.critRate();
             if (critRate > 0.0 && attacker.getRandom().nextDouble() < critRate) {
@@ -136,13 +143,15 @@ public final class SkillTreeEvents {
             return;
         }
 
+        boolean isMagic = event.getSource().is(net.minecraft.world.damagesource.DamageTypes.MAGIC)
+                || event.getSource().is(net.minecraft.world.damagesource.DamageTypes.INDIRECT_MAGIC);
         byte type;
         if (victim instanceof ServerPlayer) {
             type = SPDamageIndicator.TYPE_PLAYER_HURT;
         } else if (wasCrit) {
-            type = SPDamageIndicator.TYPE_CRIT;
+            type = isMagic ? SPDamageIndicator.TYPE_MAGIC_CRIT : SPDamageIndicator.TYPE_CRIT;
         } else {
-            type = SPDamageIndicator.TYPE_NORMAL;
+            type = isMagic ? SPDamageIndicator.TYPE_MAGIC : SPDamageIndicator.TYPE_NORMAL;
         }
 
         sendIndicator(victim, new SPDamageIndicator(

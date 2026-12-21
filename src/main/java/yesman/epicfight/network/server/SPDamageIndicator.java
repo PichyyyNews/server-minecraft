@@ -13,6 +13,8 @@ public record SPDamageIndicator(double x, double y, double z, float amount, byte
     public static final byte TYPE_CRIT = 1;
     public static final byte TYPE_PLAYER_HURT = 2;
     public static final byte TYPE_HEAL = 3;
+    public static final byte TYPE_MAGIC = 4;
+    public static final byte TYPE_MAGIC_CRIT = 5;
 
     public static final StreamCodec<ByteBuf, SPDamageIndicator> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.DOUBLE, SPDamageIndicator::x,

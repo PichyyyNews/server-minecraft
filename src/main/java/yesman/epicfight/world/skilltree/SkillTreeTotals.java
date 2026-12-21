@@ -160,6 +160,11 @@ public final class SkillTreeTotals {
         return this.getBranchPoints(SkillTreeBranch.INT) * 2.0D;
     }
 
+    /** Hybrid flat bonus per INT point (+0.35 Magic Damage/pt) so blue-branch mages scale independently from AD. */
+    public double flatMagicDamage() {
+        return this.getBranchPoints(SkillTreeBranch.INT) * 0.35D;
+    }
+
     /** Mana Regen % bonus from a single node (SMALL: +0.5%, MEDIUM: +1.2%, LARGE: +2.5%). */
     public static double manaRegenForNode(PassiveNode node) {
         if (node == null || node.getKind() == PassiveNode.Kind.CORE) return 0.0D;

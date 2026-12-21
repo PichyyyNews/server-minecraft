@@ -414,7 +414,7 @@ public final class AwakenedClericVfxManager {
                 e -> e != caster && e.isAlive() && !(e instanceof ArmorStand)
                         && !e.getTags().contains("epicfight_vfx_anchor")
                         && !e.getTags().contains(BELL_TAG))) {
-            target.hurt(caster.damageSources().playerAttack(caster), dmg);
+            target.hurt(caster.damageSources().indirectMagic(caster, caster), dmg);
             playSound(level, target.getX(), target.getY(), target.getZ(), "hit_impact_thud", 0.75F, 0.85F);
             if (stunSlowTicks > 0) {
                 if (blueSlowFx) {
@@ -449,7 +449,7 @@ public final class AwakenedClericVfxManager {
                         && !(e instanceof ArmorStand)
                         && !e.getTags().contains("epicfight_vfx_anchor")
                         && !e.getTags().contains(BELL_TAG))) {
-            if (!target.hurt(caster.damageSources().playerAttack(caster), damage)) continue;
+            if (!target.hurt(caster.damageSources().indirectMagic(caster, caster), damage)) continue;
             playSound(level, target.getX(), target.getY(), target.getZ(), "hit_impact_thud", 0.65F, 0.9F);
             emit(level, DUST_RING_GOLD, target.getX(), target.getY() + 1.0D, target.getZ(),
                     2, 0.16D, 0.28D, 0.16D, 0.02D);
@@ -474,7 +474,7 @@ public final class AwakenedClericVfxManager {
             Long nextHit = hitCooldown.get(target.getUUID());
             if (nextHit != null && now < nextHit) continue;
             hitCooldown.put(target.getUUID(), now + 10L);
-            if (!target.hurt(caster.damageSources().playerAttack(caster), dmg)) continue;
+            if (!target.hurt(caster.damageSources().indirectMagic(caster, caster), dmg)) continue;
             playSound(level, target.getX(), target.getY(), target.getZ(), "hit_impact_thud", 0.75F, 0.85F);
             LivingEntityPatch<?> ep = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
             if (ep != null) ep.applyStun(StunType.LONG, 2.0F);

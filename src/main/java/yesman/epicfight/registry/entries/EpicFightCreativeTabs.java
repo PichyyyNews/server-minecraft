@@ -26,7 +26,20 @@ public final class EpicFightCreativeTabs {
 				EpicFightItems.REGISTRY.getEntries().forEach(item -> {
 					// FIXME: bad implement, maybe based protocol better yet.
 					// ignore UCHIGATANA_SHEATH
-					if (item == EpicFightItems.UCHIGATANA_SHEATH || item == EpicFightItems.SKILLBOOK || item == EpicFightItems.APPEARANCE_TICKET || item == EpicFightItems.PASSIVE_RESET_SCROLL || item == EpicFightItems.TRAINING_DUMMY) {
+					if (item == EpicFightItems.UCHIGATANA_SHEATH
+							|| item == EpicFightItems.SKILLBOOK
+							|| item == EpicFightItems.APPEARANCE_TICKET
+							|| item == EpicFightItems.PASSIVE_RESET_SCROLL
+							|| item == EpicFightItems.TRAINING_DUMMY
+							|| item == EpicFightItems.STARTER_SWORD
+							|| item == EpicFightItems.STARTER_GREATSWORD
+							|| item == EpicFightItems.STARTER_SPEAR
+							|| item == EpicFightItems.STARTER_TACHI
+							|| item == EpicFightItems.STARTER_LONGSWORD
+							|| item == EpicFightItems.STARTER_DAGGER
+							|| item == EpicFightItems.STARTER_GLOVE
+							|| item == EpicFightItems.STARTER_STAFF
+							|| item == EpicFightItems.STARTER_GRIMOIRE) {
 						return;
 					}
 					
@@ -75,6 +88,25 @@ public final class EpicFightCreativeTabs {
 			.withTabsBefore(CreativeModeTabs.SPAWN_EGGS)
 			.displayItems((params, output) -> {
 				output.accept(EpicFightItems.TRAINING_DUMMY.get());
+			})
+			.build()
+		);
+
+	public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MMO_WEAPONS = REGISTRY.register("mmo_weapons", () ->
+		CreativeModeTab.builder()
+			.title(Component.translatable("itemGroup.epicfight.mmo_weapons"))
+			.icon(() -> new ItemStack(EpicFightItems.STARTER_STAFF.get()))
+			.withTabsBefore(CreativeModeTabs.SPAWN_EGGS)
+			.displayItems((params, output) -> {
+				output.accept(EpicFightItems.STARTER_SWORD.get());
+				output.accept(EpicFightItems.STARTER_GREATSWORD.get());
+				output.accept(EpicFightItems.STARTER_SPEAR.get());
+				output.accept(EpicFightItems.STARTER_TACHI.get());
+				output.accept(EpicFightItems.STARTER_LONGSWORD.get());
+				output.accept(EpicFightItems.STARTER_DAGGER.get());
+				output.accept(EpicFightItems.STARTER_GLOVE.get());
+				output.accept(EpicFightItems.STARTER_STAFF.get());
+				output.accept(EpicFightItems.STARTER_GRIMOIRE.get());
 			})
 			.build()
 		);

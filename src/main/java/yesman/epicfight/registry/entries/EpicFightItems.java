@@ -1,12 +1,16 @@
 package yesman.epicfight.registry.entries;
 
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import yesman.epicfight.main.EpicFightMod;
@@ -22,6 +26,7 @@ import yesman.epicfight.world.item.SpearItem;
 import yesman.epicfight.world.item.TachiItem;
 import yesman.epicfight.world.item.TieredWeaponItem;
 import yesman.epicfight.world.item.UchigatanaItem;
+import yesman.epicfight.world.item.WeaponItem;
 
 public final class EpicFightItems {
 	private EpicFightItems() {}
@@ -182,4 +187,47 @@ public final class EpicFightItems {
 	public static final DeferredHolder<Item, MmoPotionItem> MANA_POTION_3 = REGISTRY.register("mana_potion_3", () -> new MmoPotionItem(MmoPotionItem.Type.MANA, 0.40F, EMPTY_MANA_BOTTLE_3, new Item.Properties().rarity(Rarity.UNCOMMON)));
 	public static final DeferredHolder<Item, MmoPotionItem> MANA_POTION_4 = REGISTRY.register("mana_potion_4", () -> new MmoPotionItem(MmoPotionItem.Type.MANA, 0.60F, EMPTY_MANA_BOTTLE_4, new Item.Properties().rarity(Rarity.RARE)));
 	public static final DeferredHolder<Item, MmoPotionItem> MANA_POTION_5 = REGISTRY.register("mana_potion_5", () -> new MmoPotionItem(MmoPotionItem.Type.MANA, 0.85F, EMPTY_MANA_BOTTLE_5, new Item.Properties().rarity(Rarity.EPIC)));
+
+	// MMO Starter Weapons (7 Physical + 2 Magic melee catalysts)
+	public static final DeferredHolder<Item, SwordItem> STARTER_SWORD = REGISTRY.register("starter_sword", () ->
+		new SwordItem(Tiers.WOOD, new Item.Properties().attributes(SwordItem.createAttributes(Tiers.WOOD, 3, -2.4F)))
+	);
+	public static final DeferredHolder<Item, GreatswordItem> STARTER_GREATSWORD = REGISTRY.register("starter_greatsword", () ->
+		new GreatswordItem(Tiers.WOOD, new Item.Properties().attributes(GreatswordItem.createGreatswordAttributes(Tiers.WOOD)))
+	);
+	public static final DeferredHolder<Item, SpearItem> STARTER_SPEAR = REGISTRY.register("starter_spear", () ->
+		new SpearItem(Tiers.WOOD, new Item.Properties().attributes(SpearItem.createSpearAttributes(Tiers.WOOD)))
+	);
+	public static final DeferredHolder<Item, TachiItem> STARTER_TACHI = REGISTRY.register("starter_tachi", () ->
+		new TachiItem(Tiers.WOOD, new Item.Properties().attributes(TachiItem.createTachiAttributes(Tiers.WOOD)))
+	);
+	public static final DeferredHolder<Item, LongswordItem> STARTER_LONGSWORD = REGISTRY.register("starter_longsword", () ->
+		new LongswordItem(Tiers.WOOD, new Item.Properties().attributes(LongswordItem.createLongswordAttributes(Tiers.WOOD)))
+	);
+	public static final DeferredHolder<Item, DaggerItem> STARTER_DAGGER = REGISTRY.register("starter_dagger", () ->
+		new DaggerItem(Tiers.WOOD, new Item.Properties().attributes(DaggerItem.createDaggerAttributes(Tiers.WOOD)))
+	);
+	public static final DeferredHolder<Item, GloveItem> STARTER_GLOVE = REGISTRY.register("starter_glove", () ->
+		new GloveItem(new Item.Properties().durability(Tiers.WOOD.getUses()).attributes(TieredWeaponItem.createAttributes(2.0F, 0.0F)))
+	);
+	public static final DeferredHolder<Item, WeaponItem> STARTER_STAFF = REGISTRY.register("starter_staff", () ->
+		new WeaponItem(new Item.Properties().durability(Tiers.WOOD.getUses()).attributes(
+			ItemAttributeModifiers.builder()
+				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 1.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.8D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(EpicFightAttributes.MAGIC_DAMAGE, new AttributeModifier(EpicFightMod.identifier("starter_staff_magic_damage"), 8.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(EpicFightAttributes.SPELL_POWER, new AttributeModifier(EpicFightMod.identifier("starter_staff_spell_power"), 0.10D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.build()
+		))
+	);
+	public static final DeferredHolder<Item, WeaponItem> STARTER_GRIMOIRE = REGISTRY.register("starter_grimoire", () ->
+		new WeaponItem(new Item.Properties().durability(Tiers.WOOD.getUses()).attributes(
+			ItemAttributeModifiers.builder()
+				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 0.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -1.8D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(EpicFightAttributes.MAGIC_DAMAGE, new AttributeModifier(EpicFightMod.identifier("starter_grimoire_magic_damage"), 9.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(EpicFightAttributes.SPELL_POWER, new AttributeModifier(EpicFightMod.identifier("starter_grimoire_spell_power"), 0.15D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.build()
+		))
+	);
 }

@@ -231,7 +231,7 @@ public final class BloodmoonVampireVfxManager {
         float total = 0.0F;
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
                 e -> e != player && e.isAlive() && !e.getTags().contains("epicfight_vfx_anchor"))) {
-            if (target.hurt(player.damageSources().playerAttack(player), dmg)) {
+            if (target.hurt(player.damageSources().indirectMagic(player, player), dmg)) {
                 total += dmg;
                 siphonTrail(level, target, player);
                 if (impactFx) {
@@ -381,7 +381,7 @@ public final class BloodmoonVampireVfxManager {
                                         && !e.getTags().contains("epicfight_vfx_anchor"))) {
                             hitOnce.add(t.getUUID());
                             float nDmg = ActiveSkillDamage.spell(player, 0.65D);
-                            if (t.hurt(player.damageSources().playerAttack(player), nDmg)) {
+                            if (t.hurt(player.damageSources().indirectMagic(player, player), nDmg)) {
                                 siphonTrail(level, t, player);
                                 player.heal(Math.min(player.getMaxHealth() * 0.25F, nDmg * 0.30F));
                                 spawnBloodImpactBurst(level, t.position(), yaw);
