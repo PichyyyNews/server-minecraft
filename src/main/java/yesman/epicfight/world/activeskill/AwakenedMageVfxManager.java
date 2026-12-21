@@ -124,8 +124,8 @@ public final class AwakenedMageVfxManager {
         if (AIMING_WAVE_TICK.remove(id) != null) {
             yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch patch =
                     EpicFightCapabilities.getEntityPatch(player, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class);
-            if (patch != null && Animations.BIPED_IDLE != null) {
-                patch.playAnimationSynchronized(Animations.BIPED_IDLE, 0.12F);
+            if (patch != null && Animations.BIPED_WAVE_HAND_LOOP != null) {
+                patch.stopPlaying(Animations.BIPED_WAVE_HAND_LOOP);
             }
             return true;
         }
