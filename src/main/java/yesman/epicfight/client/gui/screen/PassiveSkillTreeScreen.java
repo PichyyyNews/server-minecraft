@@ -1101,6 +1101,7 @@ public class PassiveSkillTreeScreen extends Screen {
         }
 
         List<String> extraLines = new ArrayList<>();
+        List<Integer> extraColors = new ArrayList<>();
         String statLine = null;
         if (node.getStatType() != SkillTreeStatType.NONE) {
             statLine = "▸ " + node.getStatType().format(node.getAmount()) + " " + node.getStatType().getDisplayName();
@@ -1108,23 +1109,36 @@ public class PassiveSkillTreeScreen extends Screen {
         for (PassiveNode.Extra ex : node.getExtras()) {
             if (ex.stat() != SkillTreeStatType.NONE) {
                 extraLines.add("▸ " + ex.stat().format(ex.amount()) + " " + ex.stat().getDisplayName());
+                extraColors.add(statColor(ex.stat()));
             }
         }
         if (node.getKind() != PassiveNode.Kind.CORE && node.getCost() > 0) {
             int c = node.getCost();
             switch (node.getBranch()) {
-                case STR -> extraLines.add("▸ +" + String.format("%.2f", 0.25D * c) + " Flat Attack Damage");
-                case VIT -> extraLines.add("▸ +" + String.format("%.1f", 0.50D * c) + " Flat Max Health");
-                case AGI -> extraLines.add("▸ +" + String.format("%.2f", 0.02D * c) + " Flat Attack Speed");
+                case STR -> {
+                    extraLines.add("▸ +" + String.format("%.2f", 0.25D * c) + " Flat ATK");
+                    extraColors.add(0xFFFF6B6B);
+                }
+                case VIT -> {
+                    extraLines.add("▸ +" + String.format("%.1f", 0.50D * c) + " Flat Max HP");
+                    extraColors.add(0xFF4ADE80);
+                }
+                case AGI -> {
+                    extraLines.add("▸ +" + String.format("%.2f", 0.02D * c) + " Flat ASP");
+                    extraColors.add(0xFFFFD43B);
+                }
                 case INT -> {
-                    extraLines.add("▸ +" + String.format("%.2f", 0.35D * c) + " Flat Magic Damage");
-                    extraLines.add("▸ +" + (2 * c) + " Flat Max Mana");
+                    extraLines.add("▸ +" + String.format("%.2f", 0.35D * c) + " Flat MAG");
+                    extraColors.add(0xFF5CC8FF);
+                    extraLines.add("▸ +" + (2 * c) + " Max Mana");
+                    extraColors.add(0xFF5CC8FF);
                 }
                 default -> {}
             }
             double mr = yesman.epicfight.world.skilltree.SkillTreeTotals.manaRegenForNode(node) * 100.0D;
             if (mr > 0.0D) {
                 extraLines.add("▸ +" + String.format("%.1f", mr) + "% Mana Regen");
+                extraColors.add(0xFF7DD3FC);
             }
         }
         String ksDesc = null;
@@ -1212,8 +1226,8 @@ public class PassiveSkillTreeScreen extends Screen {
             g.drawString(this.font, statLine, tx + 7, ty + 37, brightBranch, true);
             footerY = ty + 50;
         }
-        for (String exLine : extraLines) {
-            g.drawString(this.font, exLine, tx + 7, footerY - 1, 0xFFE2E8F0, true);
+        for (int i = 0; i < extraLines.size(); i++) {
+            g.drawString(this.font, extraLines.get(i), tx + 7, footerY - 1, extraColors.get(i), true);
             footerY += 11;
         }
         if (!ksWrapped.isEmpty()) {
@@ -1255,6 +1269,16 @@ public class PassiveSkillTreeScreen extends Screen {
         g.renderOutline(x - 1, y, 9, 9, 0xFF281E1A);
         g.fill(x, y + 1, x + 7, y + 8, branch.getColor());
         g.drawString(this.font, label, x + 12, y, 0xFFD9C7B4, true);
+    }
+
+    private static int statColor(SkillTreeStatType stat) {
+        return switch (stat) {
+            case ATTACK_DAMAGE, CRIT_DAMAGE -> 0xFFFF6B6B;
+            case MAGIC_DAMAGE, SPELL_POWER, MANA_COOLDOWN -> 0xFF5CC8FF;
+            case MAX_HEALTH, ARMOR -> 0xFF4ADE80;
+            case CRIT_RATE, ATTACK_SPEED, MOVEMENT_SPEED -> 0xFFFFD43B;
+            default -> 0xFFE2E8F0;
+        };
     }
 
     private static boolean isInside(double mx, double my, int x, int y, int w, int h) {

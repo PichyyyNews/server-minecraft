@@ -297,9 +297,9 @@ public class ActiveSkillScreen extends Screen {
         if (hoveredEntry != null) {
             boolean unlocked = PlayerActiveSkillData.isClientUnlocked(hoveredEntry.id());
             boolean canAfford = pts >= hoveredEntry.pointCost();
-            List<net.minecraft.util.FormattedCharSequence> tip = yesman.epicfight.client.gui.ActiveSkillTooltip.build(
-                    this.font, Minecraft.getInstance().player, hoveredEntry, unlocked, canAfford);
-            g.renderTooltip(this.font, tip, mouseX, mouseY);
+            yesman.epicfight.client.gui.ActiveSkillTooltip.renderCard(
+                    g, this.font, this.width, this.height, mouseX, mouseY,
+                    Minecraft.getInstance().player, hoveredEntry, unlocked, canAfford);
         }
     }
 

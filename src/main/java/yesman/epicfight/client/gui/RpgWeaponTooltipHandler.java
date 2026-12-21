@@ -2,6 +2,7 @@ package yesman.epicfight.client.gui;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlotGroup;
@@ -14,7 +15,6 @@ import net.minecraft.world.item.TieredItem;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import yesman.epicfight.api.client.input.InputManager;
@@ -30,16 +30,18 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Keeps weapon tooltips ultra-compact and readable.
- * - When Simply Tooltips is loaded, avoids duplicating page-1 bars/stats and only formats
- *   raw Magic Damage / Spell Power lines cleanly (e.g. "+0.1 Spell Power" -> "+10% Spell Power").
- * - Otherwise, replaces the verbose attribute dump with 1-3 short color-coded damage lines.
+ * Strips verbose Epic Fight / vanilla weapon stat lines (Impact, Max Strikes, Armor Negation,
+ * One Handed, etc.) and replaces them with a single ultra-compact slash summary:
+ * - Physical: "4 ATK / 1.6 ASP" (Red = Physical)
+ * - Magic:    "+8 MAG / +10% SP / 1.2 ASP" (Blue = Magic)
  */
 @EventBusSubscriber(modid = EpicFightMod.MODID, value = Dist.CLIENT)
 public final class RpgWeaponTooltipHandler {
-    private static final int COL_ATK = 0xFFFF926B;
-    private static final int COL_MAG = 0xFF5CC8FF;
-    private static final int COL_SPELL = 0xFFC084FC;
+    private static final int COL_PHYS = 0xFFFF6B6B;   // Red = Physical
+    private static final int COL_MAG = 0xFF5CC8FF;    // Blue = Magic
+    private static final int COL_ASP = 0xFFFFD43B;    // Gold = Attack Speed
+    private static final int COL_CRIT = 0xFFFFB703;   // Amber = Crit
+    private static final int COL_SEP = 0xFF64748B;
 
     private RpgWeaponTooltipHandler() {}
 
@@ -51,9 +53,11 @@ public final class RpgWeaponTooltipHandler {
         if (InputManager.isActionPhysicallyActive(EpicFightInputAction.WEAPON_INNATE_SKILL_TOOLTIP)) return;
 
         double[] atkAdd = {0.0D};
+        double[] aspdAdd = {0.0D};
         double[] magAdd = {0.0D};
         double[] spellAdd = {0.0D};
         boolean[] hasAtk = {false};
+        boolean[] hasAspd = {false};
         boolean[] hasMag = {false};
         boolean[] hasSpell = {false};
 
@@ -62,6 +66,9 @@ public final class RpgWeaponTooltipHandler {
             if (attr.equals(Attributes.ATTACK_DAMAGE) && mod.operation() == AttributeModifier.Operation.ADD_VALUE) {
                 atkAdd[0] += mod.amount();
                 hasAtk[0] = true;
+            } else if (attr.equals(Attributes.ATTACK_SPEED) && mod.operation() == AttributeModifier.Operation.ADD_VALUE) {
+                aspdAdd[0] += mod.amount();
+                hasAspd[0] = true;
             } else if (EpicFightAttributes.MAGIC_DAMAGE != null && attr.equals(EpicFightAttributes.MAGIC_DAMAGE)
                     && mod.operation() == AttributeModifier.Operation.ADD_VALUE) {
                 magAdd[0] += mod.amount();
@@ -83,20 +90,7 @@ public final class RpgWeaponTooltipHandler {
         List<Component> tip = event.getToolTip();
         if (tip.isEmpty()) return;
 
-        // Simply Tooltips already draws clean Attack Damage / Speed / Impact bars on page 1 — don't bloat page 2!
-        if (ModList.get().isLoaded("simplytooltips")) {
-            for (int i = 1; i < tip.size(); i++) {
-                String plain = tip.get(i).getString().trim();
-                if (hasSpell[0] && plain.contains("Spell Power") && !plain.contains("%")) {
-                    tip.set(i, Component.literal("+" + fmt(spellAdd[0] * 100.0D) + "% Spell Power").withColor(COL_SPELL));
-                } else if (hasMag[0] && plain.contains("Magic Damage")) {
-                    tip.set(i, Component.literal("+" + fmt(magAdd[0]) + " Magic Damage").withColor(COL_MAG));
-                }
-            }
-            return;
-        }
-
-        // Without Simply Tooltips: keep ONLY compact damage lines (no dividers, no duplicated essays)
+        // Strip verbose Epic Fight & attribute lines while keeping title, lore, enchantments & innate hint
         List<Component> kept = new ArrayList<>();
         kept.add(tip.get(0));
         boolean inAttrBlock = false;
@@ -104,46 +98,75 @@ public final class RpgWeaponTooltipHandler {
             Component line = tip.get(i);
             String key = getTranslatableKey(line);
             String plain = line.getString().trim();
+            if (plain.isEmpty()) {
+                inAttrBlock = false;
+                continue;
+            }
             if (key != null && (key.startsWith("item.modifiers.") || key.equals("epicfight.gui.attribute"))) {
                 inAttrBlock = true;
                 continue;
             }
-            if (inAttrBlock) {
-                if (plain.isEmpty()) {
-                    inAttrBlock = false;
-                    continue;
-                }
-                if (key != null && (key.startsWith("attribute.modifier.")
-                        || key.startsWith("attribute.name.epicfight.")
-                        || key.startsWith("attribute.name.generic."))) {
-                    continue;
-                }
-                if (plain.startsWith(" ") || plain.startsWith("+") || plain.startsWith("-")) {
-                    continue;
-                }
-                inAttrBlock = false;
+            // Drop Epic Fight cluttered combat lines
+            if (plain.equals("One Handed") || plain.equals("Two Handed")
+                    || plain.contains("to see Moveset")
+                    || plain.endsWith("Impact")
+                    || plain.contains("Enemies per Swing")
+                    || plain.contains("Armor Negation")
+                    || plain.contains("Magic Damage")
+                    || plain.contains("Spell Power")
+                    || plain.equals("Attack Damage")
+                    || plain.equals("Attack Speed")) {
+                continue;
+            }
+            if (inAttrBlock && (key != null && (key.startsWith("attribute.modifier.")
+                    || key.startsWith("attribute.name.epicfight.")
+                    || key.startsWith("attribute.name.generic."))
+                    || plain.startsWith("+") || plain.startsWith("-") || plain.startsWith(" "))) {
+                continue;
             }
             if (key != null && (key.startsWith("attribute.modifier.") || key.startsWith("attribute.name.epicfight."))) {
+                continue;
+            }
+            // Keep Simply Tooltips attack/speed bars intact? No, drop them so our compact line owns stats cleanly
+            if (plain.startsWith("Attack Damage") || plain.startsWith("Attack Speed")) {
                 continue;
             }
             kept.add(line);
         }
 
-        List<Component> stats = new ArrayList<>();
-        if (hasAtk[0]) {
-            double totalAtk = player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) + atkAdd[0];
-            stats.add(Component.literal("ATK: " + fmt(totalAtk)).withColor(COL_ATK));
-        }
+        // Build ONE ultra-compact slash-separated stat line: e.g. "4 ATK / 1.6 ASP" or "+8 MAG / +10% SP / 1.2 ASP"
+        MutableComponent compact = Component.empty();
+        boolean first = true;
         if (hasMag[0]) {
-            stats.add(Component.literal("MAG: +" + fmt(magAdd[0])).withColor(COL_MAG));
+            compact.append(Component.literal("+" + fmt(magAdd[0]) + " MAG").withColor(COL_MAG));
+            first = false;
+            if (hasSpell[0]) {
+                compact.append(Component.literal(" / ").withColor(COL_SEP));
+                compact.append(Component.literal("+" + fmt(spellAdd[0] * 100.0D) + "% SP").withColor(COL_MAG));
+            }
+        } else if (hasAtk[0]) {
+            double totalAtk = player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) + atkAdd[0];
+            compact.append(Component.literal(fmt(totalAtk) + " ATK").withColor(COL_PHYS));
+            first = false;
         }
-        if (hasSpell[0]) {
-            stats.add(Component.literal("SP: +" + fmt(spellAdd[0] * 100.0D) + "%").withColor(COL_SPELL));
+        if (hasAspd[0]) {
+            double effAspd = Math.max(0.1D, player.getAttributeBaseValue(Attributes.ATTACK_SPEED) + aspdAdd[0]);
+            if (!first) compact.append(Component.literal(" / ").withColor(COL_SEP));
+            compact.append(Component.literal(fmt(effAspd) + " ASP").withColor(COL_ASP));
+            first = false;
+        }
+        // Only show ATK on Magic weapons if it actually adds bonus AD beyond starter base
+        if (hasMag[0] && hasAtk[0] && atkAdd[0] > 1.5D) {
+            double totalAtk = player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) + atkAdd[0];
+            if (!first) compact.append(Component.literal(" / ").withColor(COL_SEP));
+            compact.append(Component.literal(fmt(totalAtk) + " ATK").withColor(COL_PHYS));
         }
 
         tip.clear();
         tip.add(kept.get(0));
-        tip.addAll(stats);
+        if (!compact.getString().isEmpty()) {
+            tip.add(compact);
+        }
         for (int i = 1; i < kept.size(); i++) {
             tip.add(kept.get(i));
         }
