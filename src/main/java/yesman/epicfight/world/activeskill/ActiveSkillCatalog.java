@@ -177,7 +177,7 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("bv_vampiric_surge", "Costs 18% HP. Blood Moon ritual with bats, meteor, spikes, and 50% lifesteal nova.");
         DESCRIPTIONS.put("aw_strike_of_fury", "Charge a spiritual sword, unleash four slashes, and finish with a devastating crater smash.");
         DESCRIPTIONS.put("am_meteor_of_doom", "Levitate and charge a giant meteor overhead, hurling it down into a burning cross crater.");
-        DESCRIPTIONS.put("am_thunder_storm", "Unleash a raging storm for 4s, calling down 21 random Thunder Strikes all around you that shock and Stun foes.");
+        DESCRIPTIONS.put("am_thunder_storm", "Levitate and charge a raging storm (1.4s), then unleash 21 random Thunder Strikes all around you that shock and Stun foes.");
     }
 
     static {

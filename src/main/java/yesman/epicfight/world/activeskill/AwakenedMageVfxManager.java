@@ -769,41 +769,113 @@ public final class AwakenedMageVfxManager {
         });
     }
 
-    /** 4b. Thunder Storm (Legendary): 4s raging tempest summoning 18 random AoE Thunder Strikes + 3-bolt finale! */
+    /**
+     * 4b. Thunder Storm (Legendary — Zeus Tempest):
+     *  - Phase 1 (t=0..28, 1.4s): Ascend skyward raising hand (BIPED_WAVE_HAND_LOOP) while lightning spirals inward,
+     *    thunder_teleport coils around caster, storm rings expand on the ground, and distant warning arcs flicker.
+     *  - Phase 2 (t=28): Command eruption with thunder_explosion shockwave + 18 randomized AoE Thunder Strikes (360°).
+     *  - Phase 3 (t=98): Tri-bolt Judgment Finale + earthquake rupture + rubbles + LONG Stun (2.5s) + gentle landing.
+     */
     public static void castThunderStorm(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
-        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_MAP_TWOHAND, 0.08F);
+        // Phase 1: Zeus ascension — raise hand to the heavens while charging!
+        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_WAVE_HAND_LOOP, 0.08F);
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 34, 127, false, false, false));
+        player.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 22, 1, false, false, false));
+        player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 118, 0, false, false, false));
 
-        Vec3 center = player.position();
-        Vec3 centerFloor = snapToFloor(level, player, center.x, center.y + 1.5D, center.z, center.y);
+        Vec3 castStart = player.position();
+        Vec3 startFloor = snapToFloor(level, player, castStart.x, castStart.y + 1.5D, castStart.z, castStart.y);
+        float castYaw = player.getYRot();
 
-        // Opening storm roar & expanding violet ozone rings
-        playSound(level, center.x, center.y, center.z, "thunder_strike", 0.90F, 0.62F);
-        level.playSound(null, center.x, center.y, center.z,
-                SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 0.85F, 0.82F);
-        level.playSound(null, center.x, center.y, center.z,
-                SoundEvents.BREEZE_INHALE, SoundSource.PLAYERS, 0.80F, 0.65F);
-        spawnRing(level, centerFloor.add(0.0D, 0.14D, 0.0D), 3.2D, 24, 2, DUST_THUNDER_ARC);
-        spawnRing(level, centerFloor.add(0.0D, 0.18D, 0.0D), 6.5D, 32, 1, DUST_THUNDER_ARC);
-        shake(level, center, 30.0D, 1.05F, 0.28F);
+        // Deep divine charge-up audio + ambient storm buildup
+        level.playSound(null, castStart.x, castStart.y, castStart.z,
+                SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.85F, 0.65F);
+        level.playSound(null, castStart.x, castStart.y, castStart.z,
+                SoundEvents.BREEZE_INHALE, SoundSource.PLAYERS, 0.90F, 0.55F);
+        playSound(level, castStart.x, castStart.y, castStart.z, "thunder_teleport", 0.85F, 0.72F);
+        level.playSound(null, castStart.x, castStart.y, castStart.z,
+                SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 0.55F, 0.60F);
 
-        // Swirling storm aura around caster throughout the 4s tempest
-        for (int t = 4; t <= 72; t += 4) {
+        // Coiling native thunder_teleport electric rings around the ascending caster!
+        sendFlipbook(level, "thunder_teleport", 10, "animation", castStart, 0.0D, castYaw, 1.25F, 2, 1.0F, player.getId(), "");
+        schedule(12, () -> {
+            if (!player.isAlive()) return;
+            sendFlipbook(level, "thunder_teleport", 10, "animation", player.position(), 0.0D,
+                    player.getYRot() + 90.0F, 1.45F, 2, 0.95F, player.getId(), "");
+            playSound(level, player.getX(), player.getY(), player.getZ(), "thunder_teleport", 0.80F, 1.05F);
+        });
+
+        // Imploding storm energy rings + expanding floor warning zone (t = 0..24)
+        for (int i = 0; i <= 6; i++) {
+            final int step = i;
+            schedule(i * 4, () -> {
+                if (!player.isAlive()) return;
+                double shrinkR = 8.5D - step * 1.15D;
+                double warnR = 2.8D + step * 1.45D;
+                Vec3 p = player.position();
+                Vec3 g = snapToFloor(level, player, p.x, p.y + 1.5D, p.z, startFloor.y);
+                // Shrinking upper halo pulled inward into caster's raised hand
+                spawnRing(level, p.add(0.0D, 1.8D, 0.0D), shrinkR, 20, 2, DUST_THUNDER_ARC);
+                // Expanding storm perimeter on the ground below
+                spawnRing(level, g.add(0.0D, 0.14D, 0.0D), warnR, 26, 1, DUST_THUNDER_ARC);
+                emit(level, ParticleTypes.ELECTRIC_SPARK, p.x, p.y + 1.4D, p.z, 10, 0.9D, 0.9D, 0.9D, 0.16D);
+                emit(level, ParticleTypes.END_ROD, p.x, p.y + 2.0D, p.z, 6, 0.65D, 0.65D, 0.65D, 0.04D);
+                shake(level, p, 24.0D, 0.22F + step * 0.08F, 0.14F);
+            });
+        }
+
+        // Pre-strike warning crackles across the battlefield before the eruption (t = 14, 18, 22)
+        for (int w : new int[]{14, 18, 22}) {
+            schedule(w, () -> {
+                if (!player.isAlive()) return;
+                for (int k = 0; k < 2; k++) {
+                    double ang = level.random.nextDouble() * Math.PI * 2.0D;
+                    double dist = 3.0D + level.random.nextDouble() * 8.0D;
+                    Vec3 wp = snapToFloor(level, player,
+                            player.getX() + Math.cos(ang) * dist, player.getY() + 3.0D,
+                            player.getZ() + Math.sin(ang) * dist, startFloor.y);
+                    spawnRing(level, wp.add(0.0D, 0.12D, 0.0D), 1.8D, 14, 1, DUST_THUNDER_ARC);
+                    emit(level, ParticleTypes.ELECTRIC_SPARK, wp.x, wp.y + 0.5D, wp.z, 8, 0.45D, 0.45D, 0.45D, 0.08D);
+                }
+            });
+        }
+
+        // Phase 2: RELEASE THE TEMPEST! (t = 28)
+        schedule(28, () -> {
+            if (!player.isAlive()) return;
+            player.removeEffect(MobEffects.LEVITATION);
+            // Keep token active so t=108 stops both BIPED_WAVE_HAND_LOOP and BIPED_HOLD_MAP_TWOHAND cleanly!
+            SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_MAP_TWOHAND, 0.06F);
+            Vec3 p = player.position();
+            Vec3 g = snapToFloor(level, player, p.x, p.y + 1.5D, p.z, startFloor.y);
+            sendFlipbook(level, "thunder_explosion", 10, "animation", p.add(0.0D, 0.45D, 0.0D), 0.0D, player.getYRot(), 1.35F, 2, 1.05F, -1, "");
+            playSound(level, p.x, p.y, p.z, "thunder_strike", 1.0F, 0.62F);
+            level.playSound(null, p.x, p.y, p.z,
+                    SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 1.0F, 0.78F);
+            spawnRing(level, g.add(0.0D, 0.16D, 0.0D), 5.5D, 32, 2, DUST_THUNDER_ARC);
+            spawnRing(level, g.add(0.0D, 0.18D, 0.0D), 10.0D, 40, 1, DUST_THUNDER_ARC);
+            shake(level, p, 36.0D, 1.65F, 0.32F);
+        });
+
+        // Wait: keep token active for Phase 2/3 by NOT calling stopToIdle before t=28! Fix cleanly below:
+        // Swirling storm aura around caster during barrage (t = 30..94)
+        for (int t = 30; t <= 94; t += 4) {
             final int tick = t;
             schedule(t, () -> {
                 if (!player.isAlive()) return;
-                double r = 2.0D + ((tick % 16) * 0.45D);
-                Vec3 pFloor = SkillGrounding.playerFloor(level, player);
+                double r = 2.2D + (((tick - 30) % 16) * 0.48D);
+                Vec3 pFloor = snapToFloor(level, player, player.getX(), player.getY() + 1.5D, player.getZ(), startFloor.y);
                 spawnRing(level, pFloor.add(0.0D, 0.12D, 0.0D), r, 16, 1, DUST_THUNDER_ARC);
                 emit(level, ParticleTypes.END_ROD,
-                        player.getX(), player.getY() + 1.1D, player.getZ(),
+                        player.getX(), player.getY() + 1.2D, player.getZ(),
                         4, 1.8D, 0.8D, 1.8D, 0.03D);
             });
         }
 
         // 18 randomized thunder_strike AoE bolts all around the player (full 360°, r = 2.6..11.5m)
         String[] boltAnims = { "animation2", "animation3", "animation4" };
-        int[] strikeTicks = { 4, 8, 12, 16, 20, 23, 27, 30, 34, 38, 41, 45, 49, 52, 56, 60, 64, 68 };
+        int[] strikeTicks = { 30, 34, 38, 42, 46, 49, 53, 56, 60, 64, 67, 71, 75, 78, 82, 86, 90, 94 };
         for (int i = 0; i < strikeTicks.length; i++) {
             final int idx = i;
             schedule(strikeTicks[i], () -> {
@@ -812,15 +884,15 @@ public final class AwakenedMageVfxManager {
                 double dist = 2.6D + level.random.nextDouble() * 8.9D;
                 double tx = player.getX() + Math.cos(ang) * dist;
                 double tz = player.getZ() + Math.sin(ang) * dist;
-                Vec3 target = snapToFloor(level, player, tx, player.getY() + 3.5D, tz, player.getY());
+                Vec3 target = snapToFloor(level, player, tx, player.getY() + 4.5D, tz, startFloor.y);
                 float boltYaw = level.random.nextFloat() * 360.0F;
-                float boltScale = 0.92F + level.random.nextFloat() * 0.38F;
+                float boltScale = 0.94F + level.random.nextFloat() * 0.38F;
                 String anim = boltAnims[idx % boltAnims.length];
 
                 // Dual-layered crisp bolt flash + ozone burst + subtle rumble
-                sendFlipbook(level, "thunder_strike", 8, anim, target, 0.0D, boltYaw, boltScale, 1, 0.82F, -1, "");
+                sendFlipbook(level, "thunder_strike", 8, anim, target, 0.0D, boltYaw, boltScale, 1, 0.84F, -1, "");
                 schedule(1, () -> sendFlipbook(level, "thunder_strike", 8,
-                        boltAnims[(idx + 1) % boltAnims.length], target, 0.0D, boltYaw + 60.0F, boltScale * 0.95F, 1, 0.78F, -1, ""));
+                        boltAnims[(idx + 1) % boltAnims.length], target, 0.0D, boltYaw + 60.0F, boltScale * 0.95F, 1, 0.80F, -1, ""));
 
                 emit(level, DUST_THUNDER_ARC, target.x, target.y + 1.0D, target.z, 14, 1.2D, 1.4D, 1.2D, 0.0D);
                 emit(level, ParticleTypes.ELECTRIC_SPARK, target.x, target.y + 0.8D, target.z, 10, 0.9D, 0.9D, 0.9D, 0.14D);
@@ -839,15 +911,15 @@ public final class AwakenedMageVfxManager {
             });
         }
 
-        // Climax finale at t=72: 3 massive synchronized storm pillars + rupture + LONG stun (2.5s)!
-        schedule(72, () -> {
+        // Phase 3 — Climax Judgment Finale at t=98: 3 massive synchronized storm pillars + rupture + LONG stun (2.5s)!
+        schedule(98, () -> {
             if (!player.isAlive()) return;
-            Vec3 finCenter = SkillGrounding.playerFloor(level, player);
+            Vec3 finCenter = snapToFloor(level, player, player.getX(), player.getY() + 2.5D, player.getZ(), startFloor.y);
             double baseAng = level.random.nextDouble() * Math.PI * 2.0D;
             level.playSound(null, finCenter.x, finCenter.y, finCenter.z,
                     SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 1.0F, 0.72F);
             playSound(level, finCenter.x, finCenter.y, finCenter.z, "rupture_quick", 0.82F, 0.85F);
-            shake(level, finCenter, 34.0D, 1.85F, 0.34F);
+            shake(level, finCenter, 36.0D, 1.95F, 0.36F);
 
             for (int k = 0; k < 3; k++) {
                 double a = baseAng + k * (Math.PI * 2.0D / 3.0D);
@@ -855,10 +927,10 @@ public final class AwakenedMageVfxManager {
                 double fz = finCenter.z + Math.sin(a) * 4.5D;
                 Vec3 fPos = snapToFloor(level, player, fx, finCenter.y + 3.5D, fz, finCenter.y);
                 float fYaw = (float) Math.toDegrees(a);
-                sendFlipbook(level, "thunder_strike", 8, "animation2", fPos, 0.0D, fYaw, 1.38F, 1, 1.05F, -1, "");
-                sendFlipbook(level, "thunder_strike", 8, "animation4", fPos, 0.0D, fYaw + 45.0F, 1.32F, 1, 1.0F, -1, "");
-                sendBbVfx(level, "vfx_earthquake_rupture_1.bbmodel", "skill2", fPos, 0.03D, fYaw, 1.15F, 2.2F, 1.0F, -1);
-                sendBbVfx(level, "vfx_rubbles.bbmodel", "skill", fPos, 0.0D, level.random.nextFloat() * 360.0F, 1.1F, 2.0F, 1.0F, -1);
+                sendFlipbook(level, "thunder_strike", 8, "animation2", fPos, 0.0D, fYaw, 1.42F, 1, 1.08F, -1, "");
+                sendFlipbook(level, "thunder_strike", 8, "animation4", fPos, 0.0D, fYaw + 45.0F, 1.35F, 1, 1.02F, -1, "");
+                sendBbVfx(level, "vfx_earthquake_rupture_1.bbmodel", "skill2", fPos, 0.03D, fYaw, 1.18F, 2.2F, 1.0F, -1);
+                sendBbVfx(level, "vfx_rubbles.bbmodel", "skill", fPos, 0.0D, level.random.nextFloat() * 360.0F, 1.12F, 2.0F, 1.0F, -1);
                 emit(level, DUST_THUNDER_ARC, fPos.x, fPos.y + 1.1D, fPos.z, 22, 1.6D, 1.5D, 1.6D, 0.0D);
                 playSound(level, fPos.x, fPos.y, fPos.z, "thunder_strike", 0.78F, 0.75F + k * 0.12F);
             }
@@ -873,7 +945,7 @@ public final class AwakenedMageVfxManager {
             }
         });
 
-        schedule(80, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+        schedule(108, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
     }
 
         // 5. Teleport Strike (Rare): Horizontal blink forward + thunder explosion + EF StunType.LONG (2s).
