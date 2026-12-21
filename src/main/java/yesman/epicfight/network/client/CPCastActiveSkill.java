@@ -70,7 +70,18 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player) || !player.isAlive()) return;
             if (this.action == ACTION_AIM_CANCEL) {
-                yesman.epicfight.world.activeskill.AwakenedMageVfxManager.setAimPose(player, false);
+                boolean wasAiming = yesman.epicfight.world.activeskill.AwakenedMageVfxManager.setAimPose(player, false);
+                if (wasAiming && this.slot >= 0 && this.slot < ActiveSkillCatalog.SLOT_COUNT) {
+                    String cancelSkillId = PlayerActiveSkillData.getSlots(player).get(this.slot);
+                    ActiveSkillCatalog.Entry cancelEntry = ActiveSkillCatalog.get(cancelSkillId);
+                    if (cancelEntry != null) {
+                        double cdr = yesman.epicfight.world.skilltree.PlayerSkillTreeData.getCooldownReduction(player);
+                        int penalty = Math.max(10, Math.round(cancelEntry.cooldownTicks(cdr) * 0.20F));
+                        int[] cdsCancel = PlayerActiveSkillData.getServerCooldowns(player.getUUID());
+                        cdsCancel[this.slot] = Math.max(cdsCancel[this.slot], penalty);
+                        ActiveSkillEvents.sync(player);
+                    }
+                }
                 return;
             }
             if (yesman.epicfight.world.activeskill.MartialArtistVfxManager.isServerLocked(player)) return;
@@ -87,7 +98,7 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
                 if (yesman.epicfight.world.activeskill.AwakenedMageVfxManager.isAimableSkill(entry.id())) {
                     int[] cdsCheck = PlayerActiveSkillData.getServerCooldowns(player.getUUID());
                     if (cdsCheck[this.slot] <= 0 && PlayerActiveSkillData.getMana(player) >= entry.manaCost()) {
-                        yesman.epicfight.world.activeskill.AwakenedMageVfxManager.setAimPose(player, true);
+                        yesman.epicfight.world.activeskill.AwakenedMageVfxManager.setAimPose(player, true, entry.id());
                     }
                 }
                 return;

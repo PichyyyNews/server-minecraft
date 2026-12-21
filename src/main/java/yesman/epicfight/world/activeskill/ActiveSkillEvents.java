@@ -199,17 +199,24 @@ public final class ActiveSkillEvents {
 
     @EventBusSubscriber(modid = EpicFightMod.MODID, value = Dist.CLIENT)
     public static final class Client {
+        private static final long HOLD_AIM_THRESHOLD_MS = 180L;
         private static int aimingSlot = -1;
         private static int aimingKey = -1;
+        private static long aimPressMs = 0L;
+        private static boolean aimActivated = false;
 
         private Client() {}
 
         private static void stopAimVisuals() {
-            yesman.epicfight.api.client.camera.EpicFightCameraAPI cam = yesman.epicfight.api.client.camera.EpicFightCameraAPI.getInstance();
-            cam.setForceSkillZoom(false);
-            cam.setCouplingState(false);
+            if (aimActivated) {
+                yesman.epicfight.api.client.camera.EpicFightCameraAPI cam = yesman.epicfight.api.client.camera.EpicFightCameraAPI.getInstance();
+                cam.setForceSkillZoom(false);
+                cam.setCouplingState(false);
+            }
             aimingSlot = -1;
             aimingKey = -1;
+            aimPressMs = 0L;
+            aimActivated = false;
         }
 
         @SubscribeEvent
@@ -217,10 +224,22 @@ public final class ActiveSkillEvents {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null) {
                 PlayerActiveSkillData.tickClient();
-                if (aimingSlot >= 0 && (mc.screen != null || !mc.player.isAlive())) {
-                    int slot = aimingSlot;
-                    stopAimVisuals();
-                    EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(slot, CPCastActiveSkill.ACTION_AIM_CANCEL, 0.0F, 0.0F));
+                if (aimingSlot >= 0) {
+                    if (mc.screen != null || !mc.player.isAlive()) {
+                        int slot = aimingSlot;
+                        boolean wasActive = aimActivated;
+                        stopAimVisuals();
+                        if (wasActive) {
+                            EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(slot, CPCastActiveSkill.ACTION_AIM_CANCEL, 0.0F, 0.0F));
+                        }
+                    } else if (!aimActivated && (System.currentTimeMillis() - aimPressMs) >= HOLD_AIM_THRESHOLD_MS) {
+                        // Player held past tap threshold -> enter TPS bow-aim camera + looping wave emote + casting aura!
+                        aimActivated = true;
+                        yesman.epicfight.api.client.camera.EpicFightCameraAPI cam = yesman.epicfight.api.client.camera.EpicFightCameraAPI.getInstance();
+                        cam.setForceSkillZoom(true);
+                        cam.setCouplingState(true);
+                        EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(aimingSlot, CPCastActiveSkill.ACTION_AIM_START, 0.0F, 0.0F));
+                    }
                 }
             } else if (aimingSlot >= 0) {
                 stopAimVisuals();
@@ -229,7 +248,7 @@ public final class ActiveSkillEvents {
 
         @SubscribeEvent
         public static void onMovementInput(MovementInputUpdateEvent event) {
-            if (aimingSlot >= 0) {
+            if (aimActivated) {
                 // Stand still while aiming Fireball / Blazing Barrage (camera & rotation remain free).
                 event.getInput().forwardImpulse = 0.0F;
                 event.getInput().leftImpulse = 0.0F;
@@ -244,9 +263,10 @@ public final class ActiveSkillEvents {
 
         @SubscribeEvent
         public static void onMouseButton(InputEvent.MouseButton.Pre event) {
-            if (aimingSlot >= 0 && event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT && event.getAction() == GLFW.GLFW_PRESS) {
+            if (aimActivated && event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT && event.getAction() == GLFW.GLFW_PRESS) {
                 int slot = aimingSlot;
                 stopAimVisuals();
+                // Canceling incurs 20% cooldown penalty on the server (no mana spent).
                 EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(slot, CPCastActiveSkill.ACTION_AIM_CANCEL, 0.0F, 0.0F));
                 event.setCanceled(true);
             }
@@ -257,9 +277,10 @@ public final class ActiveSkillEvents {
             Minecraft mc = Minecraft.getInstance();
             LocalPlayer player = mc.player;
 
-            // Release held aim key -> fire along exact TPS camera direction!
+            // Release held aim key: quick tap fires straight forward normally; hold fires along exact TPS crosshair!
             if (event.getAction() == GLFW.GLFW_RELEASE && aimingSlot >= 0 && event.getKey() == aimingKey) {
                 int slot = aimingSlot;
+                boolean wasAimed = aimActivated;
                 yesman.epicfight.api.client.camera.EpicFightCameraAPI cam = yesman.epicfight.api.client.camera.EpicFightCameraAPI.getInstance();
                 float aimYaw = cam.getForwardYRot();
                 float aimPitch = cam.getForwardXRot();
@@ -274,11 +295,16 @@ public final class ActiveSkillEvents {
                             yesman.epicfight.world.inventory.WeaponSheatheManager.unsheathe(true);
                         }
                         PlayerActiveSkillData.predictClientCast(slot, entry);
-                        EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(slot, CPCastActiveSkill.ACTION_AIM_FIRE, aimYaw, aimPitch));
-                    } else {
+                        if (wasAimed) {
+                            EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(slot, CPCastActiveSkill.ACTION_AIM_FIRE, aimYaw, aimPitch));
+                        } else {
+                            // Quick tap -> normal forward cast straight in front of player (no zoom, no pitch).
+                            EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(slot));
+                        }
+                    } else if (wasAimed) {
                         EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(slot, CPCastActiveSkill.ACTION_AIM_CANCEL, 0.0F, 0.0F));
                     }
-                } else {
+                } else if (wasAimed) {
                     EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(slot, CPCastActiveSkill.ACTION_AIM_CANCEL, 0.0F, 0.0F));
                 }
                 return;
@@ -304,14 +330,12 @@ public final class ActiveSkillEvents {
                         ? (PlayerActiveSkillData.getClientSlotCharges(slot) > 0 && PlayerActiveSkillData.getClientSlotCastDelay(slot) <= 0)
                         : PlayerActiveSkillData.getClientSlotCooldown(slot) <= 0);
                 if (ready && PlayerActiveSkillData.getClientMana() >= entry.manaCost()) {
-                    // Hold-to-aim skills (Fireball / Blazing Barrage): enter TPS bow-aim zoom + loop wave emote.
+                    // Wait HOLD_AIM_THRESHOLD_MS before entering TPS aim zoom so quick taps cast straight ahead cleanly!
                     if (AwakenedMageVfxManager.isAimableSkill(entry.id())) {
                         aimingSlot = slot;
                         aimingKey = event.getKey();
-                        yesman.epicfight.api.client.camera.EpicFightCameraAPI cam = yesman.epicfight.api.client.camera.EpicFightCameraAPI.getInstance();
-                        cam.setForceSkillZoom(true);
-                        cam.setCouplingState(true);
-                        EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(slot, CPCastActiveSkill.ACTION_AIM_START, 0.0F, 0.0F));
+                        aimPressMs = System.currentTimeMillis();
+                        aimActivated = false;
                         return;
                     }
                     // Always draw weapons/shields from back immediately before executing skill!

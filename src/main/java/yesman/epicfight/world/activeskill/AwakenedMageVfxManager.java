@@ -65,6 +65,7 @@ public final class AwakenedMageVfxManager {
     private static final DustColorTransitionOptions DUST_METEOR_RING = dust(0xFFA216, 0xFF0000, 1.15F);
     private static final DustColorTransitionOptions DUST_METEOR_RING_OUTER = dust(0xFFA216, 0xFF0000, 0.90F);
     private static final DustColorTransitionOptions DUST_THUNDER_ARC = dust(0xE8D4FF, 0x8F2BFF, 1.0F);
+    private static final DustColorTransitionOptions DUST_CAST_FIRE = dust(0xFFE066, 0xFF3300, 0.95F);
     private static final BlockParticleOption ICE_CRACK = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ICE.defaultBlockState());
 
     private static final List<ScheduledTask> TASKS = new ArrayList<>();
@@ -76,29 +77,45 @@ public final class AwakenedMageVfxManager {
 
     private static final Map<UUID, Long> MANA_BARRIER_UNTIL = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> AIMING_WAVE_TICK = new ConcurrentHashMap<>();
+    private static final Map<UUID, String> AIMING_SKILL = new ConcurrentHashMap<>();
     private static long NEXT_KEY_ID = 1L;
 
     public static boolean isAimableSkill(String skillId) {
         return "am_fireball".equals(skillId) || "am_blazing_barrage".equals(skillId);
     }
 
-    public static void setAimPose(ServerPlayer player, boolean aiming) {
+    public static boolean setAimPose(ServerPlayer player, boolean aiming) {
+        return setAimPose(player, aiming, "");
+    }
+
+    public static boolean setAimPose(ServerPlayer player, boolean aiming, String skillId) {
         UUID id = player.getUUID();
         if (aiming) {
             AIMING_WAVE_TICK.put(id, 0);
+            AIMING_SKILL.put(id, skillId == null ? "" : skillId);
             SkillPhaseAnimator.clear(id);
             yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch patch =
                     EpicFightCapabilities.getEntityPatch(player, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class);
             if (patch != null && Animations.BIPED_WAVE_HAND_LOOP != null) {
                 patch.playAnimationSynchronized(Animations.BIPED_WAVE_HAND_LOOP, 0.08F);
             }
-        } else if (AIMING_WAVE_TICK.remove(id) != null) {
+            if (player.level() instanceof ServerLevel sl) {
+                sl.playSound(null, player.getX(), player.getY() + 1.0D, player.getZ(),
+                        SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.55F, 1.15F);
+                emit(sl, DUST_CAST_FIRE, player.getX(), player.getY() + 1.0D, player.getZ(), 14, 0.45D, 0.55D, 0.45D, 0.02D);
+            }
+            return true;
+        }
+        AIMING_SKILL.remove(id);
+        if (AIMING_WAVE_TICK.remove(id) != null) {
             yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch patch =
                     EpicFightCapabilities.getEntityPatch(player, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class);
             if (patch != null && Animations.BIPED_IDLE != null) {
                 patch.playAnimationSynchronized(Animations.BIPED_IDLE, 0.12F);
             }
+            return true;
         }
+        return false;
     }
 
     private static Vec3 aimVector(float yawDeg, float pitchDeg) {
@@ -378,6 +395,7 @@ public final class AwakenedMageVfxManager {
     public static void clearPlayer(UUID uuid) {
         MANA_BARRIER_UNTIL.remove(uuid);
         AIMING_WAVE_TICK.remove(uuid);
+        AIMING_SKILL.remove(uuid);
     }
 
     private static boolean hasFreezeCage(UUID targetId) {
@@ -1082,12 +1100,33 @@ public final class AwakenedMageVfxManager {
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
-        // 0. Keep native infinite BIPED_WAVE_HAND_LOOP alive while aiming (clears dead players).
+        // 0. Render swirling fire casting VFX on player while holding to aim Fireball / Blazing Barrage.
         if (!AIMING_WAVE_TICK.isEmpty()) {
+            int tick = event.getServer().getTickCount();
             for (UUID uid : new ArrayList<>(AIMING_WAVE_TICK.keySet())) {
                 ServerPlayer player = event.getServer().getPlayerList().getPlayer(uid);
                 if (player == null || !player.isAlive()) {
                     AIMING_WAVE_TICK.remove(uid);
+                    AIMING_SKILL.remove(uid);
+                    continue;
+                }
+                if (tick % 2 == 0 && player.level() instanceof ServerLevel sl) {
+                    boolean big = "am_blazing_barrage".equals(AIMING_SKILL.get(uid));
+                    double radius = big ? 1.25D : 0.90D;
+                    double baseAngle = tick * 0.35D;
+                    int strands = big ? 3 : 2;
+                    for (int s = 0; s < strands; s++) {
+                        double a = baseAngle + s * (Math.PI * 2.0D / strands);
+                        double yOff = 0.25D + ((tick * 0.12D + s * 0.65D) % 1.85D);
+                        double px = player.getX() + Math.cos(a) * radius;
+                        double pz = player.getZ() + Math.sin(a) * radius;
+                        emit(sl, DUST_CAST_FIRE, px, player.getY() + yOff, pz, 1, 0.04D, 0.04D, 0.04D, 0.0D);
+                        emit(sl, ParticleTypes.SMALL_FLAME, px, player.getY() + yOff, pz, 1, 0.02D, 0.05D, 0.02D, 0.01D);
+                    }
+                    // Subtle ground magic ring underneath feet
+                    if (tick % 4 == 0) {
+                        spawnRing(sl, player.position().add(0.0D, 0.08D, 0.0D), radius, big ? 16 : 12, 1, DUST_CAST_FIRE);
+                    }
                 }
             }
         }
