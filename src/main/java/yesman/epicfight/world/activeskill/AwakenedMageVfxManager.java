@@ -77,6 +77,7 @@ public final class AwakenedMageVfxManager {
     private static final List<GroundBurnZone> BURN_ZONES = new ArrayList<>();
 
     private static final Map<UUID, Long> MANA_BARRIER_UNTIL = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> ROOTED_UNTIL = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> AIMING_WAVE_TICK = new ConcurrentHashMap<>();
     private static final Map<UUID, String> AIMING_SKILL = new ConcurrentHashMap<>();
     private static long NEXT_KEY_ID = 1L;
@@ -407,6 +408,7 @@ public final class AwakenedMageVfxManager {
 
     public static void clearPlayer(UUID uuid) {
         MANA_BARRIER_UNTIL.remove(uuid);
+        ROOTED_UNTIL.remove(uuid);
         AIMING_WAVE_TICK.remove(uuid);
         AIMING_SKILL.remove(uuid);
     }
@@ -934,6 +936,14 @@ public final class AwakenedMageVfxManager {
         long token = SkillPhaseAnimator.begin(player);
         SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_MAP_TWOHAND, 0.08F);
 
+        // Root caster firmly in place until Blazing Barrage finishes (t=67 ticks): blocks WASD + Space cleanly!
+        int rootTicks = 67;
+        ROOTED_UNTIL.put(player.getUUID(), level.getGameTime() + rootTicks);
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, rootTicks, 127, false, false, false));
+        player.addEffect(new MobEffectInstance(MobEffects.JUMP, rootTicks, 128, false, false, false));
+        player.setDeltaMovement(0.0D, Math.min(0.0D, player.getDeltaMovement().y), 0.0D);
+        player.hurtMarked = true;
+
         Vec3 castFwd = flatForward(castYaw);
         Vec3 castLeft = flatLeft(castFwd);
         Vec3 castOrigin = player.position();
@@ -982,10 +992,10 @@ public final class AwakenedMageVfxManager {
             });
         }
 
-        // Giant Fireblast charge at t=25 (big_fireball_charge already extends Z_FWD[+2..+13.6] straight ahead!)
+        // Giant Fireblast charge at t=25 (anchored strictly to castOrigin!)
         schedule(25, () -> {
             if (!player.isAlive()) return;
-            Vec3 floor = SkillGrounding.playerFloor(level, player);
+            Vec3 floor = snapToFloor(level, player, castOrigin.x, castOrigin.y + 1.5D, castOrigin.z, castOrigin.y);
             sendBbVfx(level, "big_fireball_charge.bbmodel", "animation", floor, 0.0D, castYaw, 1.0F, 2.8F, 1.0F, -1);
             playSound(level, floor.x, floor.y, floor.z, "fire_circle", 0.85F, 0.55F);
         });
@@ -994,7 +1004,7 @@ public final class AwakenedMageVfxManager {
         schedule(55, () -> {
             if (!player.isAlive()) return;
             SkillPhaseAnimator.playPhase(player, token, Animations.SPEAR_ONEHAND_AUTO, 0.04F);
-            Vec3 start = new Vec3(player.getX(), player.getY() + 1.35D, player.getZ()).add(aimDir.scale(1.5D));
+            Vec3 start = new Vec3(castOrigin.x, castOrigin.y + 1.35D, castOrigin.z).add(aimDir.scale(1.5D));
             playSound(level, start.x, start.y, start.z, "fire_blast", 0.95F, 0.95F + level.random.nextFloat() * 0.1F);
             shake(level, start, 22.0D, 1.25F, 0.24F);
             launchSmoothProjectile(level, player, start, aimDir.scale(1.25D), 1.0D, castYaw,
@@ -1009,7 +1019,10 @@ public final class AwakenedMageVfxManager {
                             applyBurn(level, player, e, burnDmg, 100);
                         }
                     });
-            schedule(12, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+            schedule(12, () -> {
+                ROOTED_UNTIL.remove(player.getUUID());
+                SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION);
+            });
         });
     }
 
@@ -1144,6 +1157,22 @@ public final class AwakenedMageVfxManager {
                     if (tick % 4 == 0) {
                         spawnRing(sl, player.position().add(0.0D, 0.08D, 0.0D), radius, big ? 16 : 12, 1, dustOpt);
                     }
+                }
+            }
+        }
+
+        // 0b. Keep casters rooted firmly during channeled spells (e.g. Blazing Barrage).
+        if (!ROOTED_UNTIL.isEmpty()) {
+            for (Map.Entry<UUID, Long> entry : ROOTED_UNTIL.entrySet()) {
+                ServerPlayer player = event.getServer().getPlayerList().getPlayer(entry.getKey());
+                if (player == null || !player.isAlive() || player.level().getGameTime() > entry.getValue()) {
+                    ROOTED_UNTIL.remove(entry.getKey());
+                    continue;
+                }
+                Vec3 dm = player.getDeltaMovement();
+                if (Math.abs(dm.x) > 1.0E-4D || Math.abs(dm.z) > 1.0E-4D || dm.y > 0.0D) {
+                    player.setDeltaMovement(0.0D, Math.min(0.0D, dm.y), 0.0D);
+                    player.hurtMarked = true;
                 }
             }
         }
