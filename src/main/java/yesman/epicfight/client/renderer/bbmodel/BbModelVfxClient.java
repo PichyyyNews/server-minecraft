@@ -197,7 +197,8 @@ public final class BbModelVfxClient {
                     // EXCEPT Awakened Warrior player-attached effects (spiritual sword, spin, barrier,
                     // mid-air combo) which must follow the player's true interpolated Y coordinate.
                     boolean isAwPlayerBound = inst.frameLocs.length > 0
-                            && inst.frameLocs[0].getPath().contains("bbmodels/awakened_warrior/");
+                            && (inst.frameLocs[0].getPath().contains("bbmodels/awakened_warrior/")
+                            || inst.frameLocs[0].getPath().contains("bbmodels/awakened_mage/"));
                     if (!isAwPlayerBound && ent instanceof Player && !ent.onGround()) {
                         int groundY = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                                 Mth.floor(ent.getX()), Mth.floor(ent.getZ()));

@@ -113,6 +113,8 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("ac_sacred_combo", "4-stage holy combo: twin mace swings, bash, and healing ground smash.");
         DESCRIPTIONS.put("bv_bloodbending", "Costs 5% HP. Kneel in a crimson siphon aura that drains nearby foes and heals you.");
         DESCRIPTIONS.put("aw_bulwark_instinct", "Brace yourself with a short defensive stance that grants Resistance III.");
+        DESCRIPTIONS.put("am_mana_barrier", "Raise a mana shield (15s) that blocks 1 hit, deflects projectiles, and orbits 9 glowing rings.");
+        DESCRIPTIONS.put("am_sorcery_combo", "4-stage ranged combo: Fireball, Fireball (Burn), 5-way Glacial Spikes (Slow), then Triple Thunder Strike.");
 
         // ---- RARE (18) ----
         DESCRIPTIONS.put("dagger_dual_dash", "Blink forward slicing enemies with twin crossing daggers.");
@@ -136,6 +138,8 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("aw_berserkers_leap", "Sweep a rupture line, leap forward, and crash down with a heavy area slam.");
         DESCRIPTIONS.put("aw_bloodbound_barrier", "Raise a blood barrier that blocks up to five incoming hits and releases a pulse.");
         DESCRIPTIONS.put("aw_vicious_strike", "Charge a red spiritual blade, then send a long destructive rupture straight ahead.");
+        DESCRIPTIONS.put("am_teleport_strike", "Blink forward in lightning, unleashing an electric burst that inflicts Long Stun (2s).");
+        DESCRIPTIONS.put("am_cryo_prison", "Summon an ice prison ahead that freezes foes in crystal cages and shatters for bonus damage.");
 
         // ---- EPIC (16) ----
         DESCRIPTIONS.put("sweeping_edge", "Wide circular cleave hitting all enemies around the front arc.");
@@ -156,6 +160,8 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("bv_scythe", "Costs 12% HP. Spin a blood scythe into a sweeping crimson reap with 40% lifesteal.");
         DESCRIPTIONS.put("aw_brutal_combo", "Unleash a single-press 5-hit weapon barrage ending in a guillotine ground slam.");
         DESCRIPTIONS.put("aw_relentless_whirlwind", "Spin relentlessly for 3 seconds surrounded by roaring rings of fire.");
+        DESCRIPTIONS.put("am_hailpiercer", "Pull enemies forward with frost breath, then erupt 3 piercing ice spikes in a line.");
+        DESCRIPTIONS.put("am_blazing_barrage", "Open 6 fire circles firing accelerating fireballs, then unleash a giant Fireblast.");
 
         // ---- LEGENDARY (9) ----
         DESCRIPTIONS.put("the_guillotine", "Colossal overhead execution cleave with devastating stagger.");
@@ -168,6 +174,7 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("bv_bloodmoon_combo", "Costs 15% HP. 3-stage blood combo: cross slash, spiral thrust, and guillotine rupture (40% lifesteal).");
         DESCRIPTIONS.put("bv_vampiric_surge", "Costs 18% HP. Blood Moon ritual with bats, meteor, spikes, and 50% lifesteal nova.");
         DESCRIPTIONS.put("aw_strike_of_fury", "Charge a spiritual sword, unleash four slashes, and finish with a devastating crater smash.");
+        DESCRIPTIONS.put("am_meteor_of_doom", "Levitate and charge a giant meteor overhead, hurling it down into a burning cross crater.");
     }
 
     static {
@@ -187,6 +194,8 @@ public final class ActiveSkillCatalog {
                 List.of(() -> Animations.SWORD_AUTO1, () -> Animations.SWORD_AUTO2, () -> Animations.SWORD_AUTO3));
         reg("bv_bloodbending", "Bloodbending", Tier.COMMON, 0, 100, () -> Animations.BIPED_KNEEL);
         reg("aw_bulwark_instinct", "Bulwark Instinct", Tier.COMMON, 12, 200, () -> Animations.BIPED_STEP_BACKWARD);
+        reg("am_mana_barrier", "Mana Barrier", Tier.COMMON, 20, 200, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
+        reg("am_sorcery_combo", "Sorcery Combo", Tier.COMMON, 16, 24, () -> Animations.SPEAR_ONEHAND_AUTO);
 
         // ==================== RARE (Tier 2 — 2 pts) ====================
         reg("dagger_dual_dash", "Dual Dagger Dash", Tier.RARE, 18, 72, () -> Animations.DAGGER_DUAL_DASH);
@@ -210,6 +219,8 @@ public final class ActiveSkillCatalog {
         reg("aw_berserkers_leap", "Berserker's Leap", Tier.RARE, 22, 160, () -> Animations.GREATSWORD_DASH);
         reg("aw_bloodbound_barrier", "Bloodbound Barrier", Tier.RARE, 24, 220, () -> Animations.BIPED_HOLD_GREATSWORD);
         reg("aw_vicious_strike", "Vicious Strike", Tier.RARE, 24, 180, () -> Animations.GREATSWORD_AUTO2);
+        reg("am_teleport_strike", "Teleport Strike", Tier.RARE, 24, 130, () -> Animations.BIPED_STEP_FORWARD);
+        reg("am_cryo_prison", "Cryo Prison", Tier.RARE, 28, 180, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
 
         // ==================== EPIC (Tier 3 — 3 pts) ====================
         reg("sweeping_edge", "Sweeping Edge", Tier.EPIC, 28, 140, () -> Animations.SWEEPING_EDGE);
@@ -238,6 +249,8 @@ public final class ActiveSkillCatalog {
                 List.of(() -> Animations.GREATSWORD_AUTO1, () -> Animations.GREATSWORD_AUTO2, () -> Animations.GREATSWORD_DASH,
                         () -> Animations.STEEL_WHIRLWIND, () -> Animations.GREATSWORD_AIR_SLASH));
         reg("aw_relentless_whirlwind", "Relentless Whirlwind", Tier.EPIC, 32, 190, () -> Animations.STEEL_WHIRLWIND);
+        reg("am_hailpiercer", "Hailpiercer", Tier.EPIC, 34, 220, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
+        reg("am_blazing_barrage", "Blazing Barrage", Tier.EPIC, 38, 260, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
 
         // ==================== LEGENDARY (Tier 4 — 4 pts) ====================
         reg("the_guillotine", "The Guillotine", Tier.LEGENDARY, 42, 260, () -> Animations.THE_GUILLOTINE);
@@ -252,6 +265,7 @@ public final class ActiveSkillCatalog {
                 List.of(() -> Animations.BLADE_RUSH_COMBO1, () -> Animations.BLADE_RUSH_COMBO2, () -> Animations.BLADE_RUSH_COMBO3));
         reg("bv_vampiric_surge", "Vampiric Surge", Tier.LEGENDARY, 0, 340, () -> Animations.THE_GUILLOTINE);
         reg("aw_strike_of_fury", "Strike of Fury", Tier.LEGENDARY, 48, 360, () -> Animations.THE_GUILLOTINE);
+        reg("am_meteor_of_doom", "Meteor of Doom", Tier.LEGENDARY, 52, 360, () -> Animations.THE_GUILLOTINE);
     }
 
     private ActiveSkillCatalog() {}

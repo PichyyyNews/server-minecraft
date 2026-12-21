@@ -287,6 +287,41 @@ public record CPCastActiveSkill(int slot) implements ManagedCustomPacketPayload 
                         yesman.epicfight.world.activeskill.AwakenedWarriorVfxManager.castViciousStrike(player, sl);
                     }
                 }
+                case "am_mana_barrier" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedMageVfxManager.castManaBarrier(player, sl);
+                    }
+                }
+                case "am_sorcery_combo" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedMageVfxManager.castSorceryCombo(player, sl);
+                    }
+                }
+                case "am_teleport_strike" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedMageVfxManager.castTeleportStrike(player, sl);
+                    }
+                }
+                case "am_cryo_prison" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedMageVfxManager.castCryoPrison(player, sl);
+                    }
+                }
+                case "am_hailpiercer" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedMageVfxManager.castHailpiercer(player, sl);
+                    }
+                }
+                case "am_blazing_barrage" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedMageVfxManager.castBlazingBarrage(player, sl);
+                    }
+                }
+                case "am_meteor_of_doom" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedMageVfxManager.castMeteorOfDoom(player, sl);
+                    }
+                }
                 default -> {
                     patch.playAnimationSynchronized(anim, 0.0F);
                     if (entry.chain().size() > 1) {
