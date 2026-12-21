@@ -206,8 +206,17 @@ public final class ActiveSkillEvents {
         private static int aimingKey = -1;
         private static long aimPressMs = 0L;
         private static boolean aimActivated = false;
+        private static long rootInputUntilMs = 0L;
 
         private Client() {}
+
+        private static void applyCastRoot(String skillId) {
+            if ("am_thunder_storm".equals(skillId)) {
+                rootInputUntilMs = System.currentTimeMillis() + 5000L; // 100 ticks
+            } else if ("am_blazing_barrage".equals(skillId)) {
+                rootInputUntilMs = System.currentTimeMillis() + 3350L; // 67 ticks
+            }
+        }
 
         private static void stopAimVisuals() {
             if (aimActivated) {
@@ -250,8 +259,8 @@ public final class ActiveSkillEvents {
 
         @SubscribeEvent
         public static void onMovementInput(MovementInputUpdateEvent event) {
-            if (aimActivated) {
-                // Stand still while aiming Fireball / Blazing Barrage (camera & rotation remain free).
+            if (aimActivated || System.currentTimeMillis() < rootInputUntilMs) {
+                // Stand still while aiming OR channeling Thunder Storm / Blazing Barrage (zero FOV zoom!).
                 event.getInput().forwardImpulse = 0.0F;
                 event.getInput().leftImpulse = 0.0F;
                 event.getInput().up = false;
@@ -297,6 +306,7 @@ public final class ActiveSkillEvents {
                             yesman.epicfight.world.inventory.WeaponSheatheManager.unsheathe(true);
                         }
                         PlayerActiveSkillData.predictClientCast(slot, entry);
+                        applyCastRoot(entry.id());
                         if (wasAimed) {
                             EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(slot, CPCastActiveSkill.ACTION_AIM_FIRE, aimYaw, aimPitch));
                         } else {
@@ -346,6 +356,7 @@ public final class ActiveSkillEvents {
                         yesman.epicfight.world.inventory.WeaponSheatheManager.unsheathe(true);
                     }
                     PlayerActiveSkillData.predictClientCast(slot, entry);
+                    applyCastRoot(entry.id());
                     EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(slot));
                 }
             }

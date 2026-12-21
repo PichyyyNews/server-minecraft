@@ -782,7 +782,6 @@ public final class AwakenedMageVfxManager {
         long token = SkillPhaseAnimator.begin(player);
         // Phase 1: Zeus ascension — surge high into the sky (~5.5 blocks), then hover rock-solid mid-air until finale!
         SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_WAVE_HAND_LOOP, 0.08F);
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 102, 127, false, false, false));
         player.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 22, 4, false, false, false));
         player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 165, 0, false, false, false));
 
@@ -1131,10 +1130,9 @@ public final class AwakenedMageVfxManager {
         long token = SkillPhaseAnimator.begin(player);
         SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_MAP_TWOHAND, 0.08F);
 
-        // Root caster firmly in place until Blazing Barrage finishes (t=67 ticks): blocks WASD + Space cleanly!
+        // Root caster firmly in place until Blazing Barrage finishes (t=67 ticks): no MOVEMENT_SLOWDOWN so FOV never zooms!
         int rootTicks = 67;
         ROOTED_UNTIL.put(player.getUUID(), level.getGameTime() + rootTicks);
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, rootTicks, 127, false, false, false));
         player.addEffect(new MobEffectInstance(MobEffects.JUMP, rootTicks, 128, false, false, false));
         player.setDeltaMovement(0.0D, Math.min(0.0D, player.getDeltaMovement().y), 0.0D);
         player.hurtMarked = true;
