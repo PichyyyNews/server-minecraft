@@ -182,7 +182,6 @@ public final class BbModelVfxClient {
         List<Instance> snapshot;
         long now = System.currentTimeMillis();
         synchronized (ACTIVE) {
-            if (ACTIVE.isEmpty()) return;
             Iterator<Instance> it = ACTIVE.iterator();
             while (it.hasNext()) {
                 Instance inst = it.next();
@@ -192,8 +191,14 @@ public final class BbModelVfxClient {
                     it.remove();
                 }
             }
-            if (ACTIVE.isEmpty()) return;
             snapshot = new ArrayList<>(ACTIVE);
+        }
+
+        if (snapshot.isEmpty()) {
+            // Still draw persistent scorch/frost/blood/holy after-glow decals even after models finish!
+            GroundedLightPoolRenderer.renderPersistentDecals(event.getPoseStack(), mc.renderBuffers().bufferSource(), event.getCamera());
+            mc.renderBuffers().bufferSource().endBatch();
+            return;
         }
 
         Vec3 cam = event.getCamera().getPosition();
@@ -355,7 +360,8 @@ public final class BbModelVfxClient {
         }
         buf.endBatch();
 
-        // Pass 3: Grounded light pools, contact shadows & soft air bloom (zero-dependency, shader-safe)
+        // Pass 3: Grounded light pools, contact shadows, mist, rings & persistent decals (all 4 packs, shader-safe)
+        GroundedLightPoolRenderer.renderPersistentDecals(ps, buf, event.getCamera());
         for (int i = 0; i < count; i++) {
             if (baseModels[i] == null) continue;
             Instance inst = snapshot.get(i);
@@ -363,6 +369,7 @@ public final class BbModelVfxClient {
             GroundedLightPoolRenderer.renderForInstance(
                     ps, buf, event.getCamera(),
                     inst.frameLocs[0].getPath(),
+                    System.identityHashCode(inst),
                     pxArr[i], pyArr[i], pzArr[i],
                     elapsedArr[i], brArr[i]
             );

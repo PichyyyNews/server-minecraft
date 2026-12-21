@@ -26,29 +26,81 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import yesman.epicfight.main.EpicFightMod;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Set;
+
 /**
- * Zero-dependency grounded VFX enhancer for .bbmodel spells (100% shader-safe, zero chunk rebuild lag).
+ * Zero-dependency AAA Grounded VFX Enhancer covering ALL 4 imported skill packs:
+ *  - awakened_mage      (Fire / Ice / Lightning)
+ *  - awakened_cleric    (Holy Gold)
+ *  - awakened_warrior   (Crimson Flame / Impact)
+ *  - bloodmoon_vampire  (Bloodmoon Crimson)
  *
- * Adds three real-time AAA cues so VFX feel physically anchored in the world instead of floating:
- *  1. Soft radial colored light pool hugging the exact floor surface directly beneath the spell
- *  2. Subtle dark contact shadow decal underneath stationary/ground spells to anchor their mass
- *  3. Delicate camera-facing air-glow halo (pseudo-bloom) around bright flying projectiles
+ * Vanilla Epic Fight skills are completely untouched.
  *
- * Currently enabled as a test showcase on: Fireball, Fireball Explosion, and Cryo Prison.
+ * Features (100% shader-safe, zero chunk rebuild lag):
+ *  1. Surface-hugging colored light pools (height-attenuated, works indoors & outdoors)
+ *  2. Soft dark contact shadows underneath domes, pillars, slams, spikes, and spins
+ *  3. Expanding soft shockwave rings + breathing low ground mist
+ *  4. Camera-facing air-glow halos (pseudo-bloom) on bright orbs, bells, and meteors
+ *  5. Persistent fading scorch / frost / ozone / blood / holy after-glow ground decals
  */
 public final class GroundedLightPoolRenderer {
+    private static final int MAX_DECALS = 48;
+    private static final List<GroundDecal> DECALS = new ArrayList<>();
+    private static final Set<Integer> SPAWNED_DECAL_IDS = new HashSet<>();
+
     private static ResourceLocation glowTexLoc;
     private static ResourceLocation ringTexLoc;
+    private static ResourceLocation mistTexLoc;
     private static RenderType additiveGlowType;
     private static RenderType additiveRingType;
+    private static RenderType additiveMistType;
 
     private GroundedLightPoolRenderer() {}
+
+    private static final class GroundDecal {
+        final double x, y, z;
+        final float radius;
+        final int sr, sg, sb, sa; // contact stain / scorch color
+        final int gr, gg, gb, ga; // lingering residual glow color
+        final long startMs;
+        final float durationSec;
+
+        GroundDecal(double x, double y, double z, float radius,
+                    int sr, int sg, int sb, int sa,
+                    int gr, int gg, int gb, int ga,
+                    float durationSec) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.radius = radius;
+            this.sr = sr; this.sg = sg; this.sb = sb; this.sa = sa;
+            this.gr = gr; this.gg = gg; this.gb = gb; this.ga = ga;
+            this.startMs = System.currentTimeMillis();
+            this.durationSec = durationSec;
+        }
+    }
+
+    private record Profile(
+            float radius,
+            int r, int g, int b, int glowAlpha,
+            int sr, int sg, int sb, int shadowAlpha,
+            boolean ring, float ringExpandSpeed,
+            boolean mist,
+            boolean airHalo, float haloRadius, int haloAlpha,
+            boolean leaveDecal, float decalSec,
+            boolean heightFade
+    ) {}
 
     private static void ensureResources() {
         if (glowTexLoc != null) return;
         int size = 128;
 
-        // 1. Buttery Gaussian radial glow (used for both colored light pools and soft contact shadows)
+        // 1. Smooth Gaussian radial glow (colored light pools + soft contact shadows + air bloom)
         NativeImage glowImg = new NativeImage(size, size, false);
         for (int y = 0; y < size; y++) {
             for (int x = 0; x < size; x++) {
@@ -59,7 +111,6 @@ public final class GroundedLightPoolRenderer {
                     glowImg.setPixelRGBA(x, y, 0);
                     continue;
                 }
-                // Smooth core + soft exponential tail reaching zero cleanly at the edge
                 float falloff = (float) Math.exp(-3.4D * d * d) * (1.0F - d * d);
                 int a = Mth.clamp((int) (falloff * 255.0F), 0, 255);
                 glowImg.setPixelRGBA(x, y, (a << 24) | 0x00FFFFFF);
@@ -68,7 +119,7 @@ public final class GroundedLightPoolRenderer {
         glowTexLoc = EpicFightMod.identifier("vfx_ground_glow_radial");
         Minecraft.getInstance().getTextureManager().register(glowTexLoc, new DynamicTexture(glowImg));
 
-        // 2. Crisp-yet-soft ground rim ring for magical surface anchoring
+        // 2. Soft expanding shockwave / base rim ring
         NativeImage ringImg = new NativeImage(size, size, false);
         for (int y = 0; y < size; y++) {
             for (int x = 0; x < size; x++) {
@@ -77,16 +128,37 @@ public final class GroundedLightPoolRenderer {
                 float d = (float) Math.sqrt(dx * dx + dy * dy);
                 float distToRim = Math.abs(d - 0.78F);
                 float band = (float) Math.exp(-Math.pow(distToRim / 0.11F, 2.0D));
-                float fade = d < 0.99F ? 1.0F : 0.0F;
-                int a = Mth.clamp((int) (band * fade * 255.0F), 0, 255);
+                int a = d < 0.99F ? Mth.clamp((int) (band * 255.0F), 0, 255) : 0;
                 ringImg.setPixelRGBA(x, y, (a << 24) | 0x00FFFFFF);
             }
         }
         ringTexLoc = EpicFightMod.identifier("vfx_ground_ring_soft");
         Minecraft.getInstance().getTextureManager().register(ringTexLoc, new DynamicTexture(ringImg));
 
+        // 3. Soft wispy mottled ground mist texture (low-altitude fog/frost/blood/holy haze)
+        NativeImage mistImg = new NativeImage(size, size, false);
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                float dx = (x + 0.5F) / size * 2.0F - 1.0F;
+                float dy = (y + 0.5F) / size * 2.0F - 1.0F;
+                float d = (float) Math.sqrt(dx * dx + dy * dy);
+                if (d >= 1.0F) {
+                    mistImg.setPixelRGBA(x, y, 0);
+                    continue;
+                }
+                float ang = (float) Math.atan2(dy, dx);
+                float wave = 0.68F + 0.18F * Mth.sin(ang * 3.0F + d * 4.5F) + 0.14F * Mth.cos(ang * 5.0F - d * 3.2F);
+                float radial = (1.0F - d * d) * (float) Math.exp(-1.5D * d * d);
+                int a = Mth.clamp((int) (radial * wave * 255.0F), 0, 255);
+                mistImg.setPixelRGBA(x, y, (a << 24) | 0x00FFFFFF);
+            }
+        }
+        mistTexLoc = EpicFightMod.identifier("vfx_ground_mist_wisp");
+        Minecraft.getInstance().getTextureManager().register(mistTexLoc, new DynamicTexture(mistImg));
+
         additiveGlowType = createAdditiveType("vfx_ground_pool_additive", glowTexLoc);
         additiveRingType = createAdditiveType("vfx_ground_ring_additive", ringTexLoc);
+        additiveMistType = createAdditiveType("vfx_ground_mist_additive", mistTexLoc);
     }
 
     private static RenderType createAdditiveType(String name, ResourceLocation tex) {
@@ -126,100 +198,275 @@ public final class GroundedLightPoolRenderer {
         );
     }
 
-    /** Finds the exact floor Y beneath (x, y, z) using a short vertical block clip (works indoors & outdoors). */
-    private static double findGroundY(Minecraft mc, double x, double y, double z, double maxDrop) {
-        if (mc.level == null || mc.player == null) return y;
-        Vec3 from = new Vec3(x, y + 1.0D, z);
-        Vec3 to = new Vec3(x, y - maxDrop, z);
-        BlockHitResult hit = mc.level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
-        if (hit.getType() == HitResult.Type.BLOCK) {
-            return hit.getLocation().y;
+    /** Matches every imported pack .bbmodel to its elemental grounding profile (returns null for non-pack / excluded). */
+    private static Profile profileFor(String path) {
+        if (path.contains("bbmodels/awakened_mage/")) {
+            if (path.contains("fireball_explosion")) {
+                return new Profile(4.6F, 255, 130, 38, 170, 18, 10, 6, 95, true, 5.0F, false, false, 0.0F, 0, true, 2.6F, true);
+            }
+            if (path.contains("fireball.bbmodel")) {
+                return new Profile(2.4F, 255, 142, 36, 150, 20, 10, 6, 0, false, 0.0F, false, true, 1.7F, 92, false, 0.0F, true);
+            }
+            if (path.contains("big_fireball_charge")) {
+                return new Profile(3.8F, 255, 150, 40, 140, 20, 10, 6, 85, true, 0.8F, true, true, 2.2F, 72, false, 0.0F, true);
+            }
+            if (path.contains("magic_fire_circle")) {
+                return new Profile(1.9F, 255, 128, 32, 95, 18, 10, 6, 0, false, 0.0F, false, true, 1.35F, 52, false, 0.0F, true);
+            }
+            if (path.contains("meteor_of_doom_cross")) {
+                return new Profile(8.8F, 255, 105, 24, 155, 16, 8, 5, 130, true, 2.4F, true, false, 0.0F, 0, true, 5.0F, false);
+            }
+            if (path.contains("meteor_of_doom.bbmodel")) {
+                return new Profile(4.2F, 255, 120, 28, 145, 18, 8, 5, 65, false, 0.0F, false, true, 2.8F, 88, false, 0.0F, true);
+            }
+            if (path.contains("cryo_prison.bbmodel")) {
+                return new Profile(6.6F, 56, 198, 255, 120, 8, 22, 42, 112, true, 0.5F, true, false, 0.0F, 0, true, 4.0F, false);
+            }
+            if (path.contains("cryo_prison_cage")) {
+                return new Profile(1.45F, 64, 206, 255, 95, 8, 22, 40, 90, false, 0.0F, false, false, 0.0F, 0, false, 0.0F, false);
+            }
+            if (path.contains("glacial_spike")) {
+                return new Profile(3.6F, 72, 212, 255, 105, 10, 26, 46, 75, true, 2.2F, true, false, 0.0F, 0, false, 0.0F, true);
+            }
+            if (path.contains("hailpiercer_inhale")) {
+                return new Profile(4.2F, 88, 220, 255, 100, 8, 20, 38, 60, false, 0.0F, true, false, 0.0F, 0, false, 0.0F, false);
+            }
+            if (path.contains("hailpiercer.bbmodel")) {
+                return new Profile(4.4F, 68, 206, 255, 115, 8, 22, 42, 95, true, 1.6F, true, false, 0.0F, 0, true, 2.8F, false);
+            }
+            if (path.contains("thunder_strike")) {
+                return new Profile(4.6F, 185, 112, 255, 165, 14, 8, 26, 110, true, 3.8F, false, true, 2.0F, 70, true, 2.4F, false);
+            }
+            if (path.contains("thunder_explosion")) {
+                return new Profile(5.0F, 192, 128, 255, 160, 14, 8, 24, 95, true, 4.4F, false, false, 0.0F, 0, true, 2.2F, true);
+            }
+            if (path.contains("thunder_teleport")) {
+                return new Profile(2.9F, 182, 110, 255, 130, 12, 8, 22, 70, true, 2.6F, false, false, 0.0F, 0, false, 0.0F, false);
+            }
+            if (path.contains("vfx_earthquake_rupture") || path.contains("vfx_rubbles")) {
+                return new Profile(3.6F, 155, 100, 235, 55, 12, 10, 16, 105, false, 0.0F, false, false, 0.0F, 0, false, 0.0F, false);
+            }
+            return null;
         }
-        return Double.NaN;
+
+        if (path.contains("bbmodels/awakened_cleric/")) {
+            // Skip player back/body attachments
+            if (path.contains("wings") || path.contains("shield")) return null;
+            if (path.contains("divine_cathedral")) {
+                return new Profile(6.4F, 255, 226, 110, 108, 36, 28, 12, 82, true, 0.4F, true, true, 2.4F, 52, true, 3.2F, false);
+            }
+            if (path.contains("sanctuary_beam")) {
+                return new Profile(5.6F, 255, 236, 142, 125, 38, 30, 12, 75, true, 0.6F, true, false, 0.0F, 0, true, 3.0F, false);
+            }
+            if (path.contains("bell_of_absolution")) {
+                return new Profile(3.4F, 255, 218, 92, 115, 30, 22, 10, 92, true, 1.1F, false, true, 1.8F, 64, false, 0.0F, true);
+            }
+            if (path.contains("cruciform_judgment")) {
+                return new Profile(4.8F, 255, 224, 102, 145, 32, 24, 10, 88, true, 3.2F, false, true, 1.9F, 68, true, 2.6F, true);
+            }
+            if (path.contains("divine_revelation")) {
+                return new Profile(3.2F, 255, 232, 130, 120, 28, 22, 10, 58, false, 0.0F, false, true, 1.5F, 52, false, 0.0F, true);
+            }
+            if (path.contains("orbs_of_benediction")) {
+                return new Profile(1.75F, 255, 228, 120, 105, 26, 20, 10, 48, false, 0.0F, false, true, 1.05F, 72, false, 0.0F, true);
+            }
+            if (path.contains("sacred_combo")) {
+                return new Profile(3.0F, 255, 214, 96, 100, 26, 20, 10, 62, true, 2.0F, false, false, 0.0F, 0, false, 0.0F, true);
+            }
+            return null;
+        }
+
+        if (path.contains("bbmodels/awakened_warrior/")) {
+            if (path.contains("bloodbound_barrier")) {
+                return new Profile(2.4F, 225, 48, 38, 90, 26, 8, 8, 70, true, 0.5F, false, false, 0.0F, 0, false, 0.0F, false);
+            }
+            if (path.contains("strike_of_fury")) {
+                return new Profile(4.6F, 255, 88, 34, 135, 26, 8, 6, 105, true, 2.6F, true, false, 0.0F, 0, true, 3.2F, true);
+            }
+            if (path.contains("berserker_leap")) {
+                return new Profile(4.8F, 255, 92, 30, 135, 24, 10, 6, 115, true, 3.2F, true, false, 0.0F, 0, true, 3.0F, true);
+            }
+            if (path.contains("relentless_whirlwind")) {
+                return new Profile(4.2F, 255, 104, 34, 120, 26, 10, 6, 82, true, 1.4F, true, false, 0.0F, 0, false, 0.0F, false);
+            }
+            if (path.contains("vicious_strike_charge")) {
+                return new Profile(2.6F, 245, 62, 36, 105, 24, 8, 8, 65, true, 0.8F, false, false, 0.0F, 0, false, 0.0F, true);
+            }
+            if (path.contains("vicious_strike")) {
+                return new Profile(4.2F, 255, 76, 32, 130, 24, 8, 6, 98, true, 2.8F, false, false, 0.0F, 0, true, 2.6F, true);
+            }
+            if (path.contains("brutal_combo")) {
+                return new Profile(3.6F, 255, 92, 36, 115, 22, 10, 8, 80, true, 2.2F, false, false, 0.0F, 0, false, 0.0F, true);
+            }
+            if (path.contains("vfx_earthquake_rupture") || path.contains("vfx_rubbles")) {
+                return new Profile(4.2F, 255, 84, 28, 70, 18, 10, 8, 115, false, 0.0F, false, false, 0.0F, 0, false, 0.0F, false);
+            }
+            return null;
+        }
+
+        if (path.contains("bbmodels/bloodmoon_vampire/")) {
+            if (path.contains("vfx_blood_meteor")) {
+                return new Profile(6.2F, 225, 26, 48, 145, 26, 4, 8, 128, true, 2.8F, true, true, 2.6F, 82, true, 4.2F, true);
+            }
+            if (path.contains("vfx_blood_rupture")) {
+                return new Profile(5.2F, 208, 18, 38, 125, 32, 4, 8, 125, true, 1.8F, true, false, 0.0F, 0, true, 3.8F, false);
+            }
+            if (path.contains("vfx_blood_spike_b")) {
+                return new Profile(4.2F, 215, 20, 42, 115, 28, 4, 8, 112, true, 2.2F, true, false, 0.0F, 0, true, 3.2F, false);
+            }
+            if (path.contains("vfx_blood_spike_m") || path.contains("vfx_blood_spike_s")) {
+                return new Profile(2.8F, 210, 22, 44, 100, 26, 4, 8, 92, true, 1.6F, false, false, 0.0F, 0, true, 2.2F, false);
+            }
+            if (path.contains("vfx_blood_impact")) {
+                return new Profile(2.4F, 230, 28, 48, 110, 24, 4, 8, 65, true, 3.0F, false, false, 0.0F, 0, false, 0.0F, true);
+            }
+            if (path.contains("vfx_blood_transform")) {
+                return new Profile(4.0F, 220, 20, 45, 115, 24, 4, 8, 95, true, 1.2F, true, false, 0.0F, 0, false, 0.0F, false);
+            }
+            if (path.contains("vfx_bloodborne_scythe") || path.contains("vfx_bloodmoon_slash")
+                    || path.contains("vfx_bloodmoon_thrust") || path.contains("vfx_bloodmoon_dash")
+                    || path.contains("vfx_bloodborne_dagger")) {
+                return new Profile(3.2F, 215, 22, 42, 95, 22, 4, 8, 72, true, 1.8F, false, false, 0.0F, 0, false, 0.0F, true);
+            }
+            if (path.contains("vfx_bloodborne_grimoire")) {
+                return new Profile(2.6F, 215, 24, 48, 95, 20, 4, 8, 62, false, 0.0F, false, true, 1.3F, 52, false, 0.0F, true);
+            }
+            if (path.contains("vfx_bloodborne_needle") || path.contains("vfx_blood_bat")) {
+                return new Profile(1.6F, 215, 22, 42, 75, 20, 4, 8, 0, false, 0.0F, false, true, 0.85F, 48, false, 0.0F, true);
+            }
+            return null;
+        }
+
+        return null;
     }
 
-    /** Renders grounded contact shadows, floor light pools, and subtle air bloom for supported test skills. */
+    private static double findGroundY(Minecraft mc, double x, double y, double z, double maxDrop) {
+        if (mc.level == null || mc.player == null) return Double.NaN;
+        Vec3 from = new Vec3(x, y + 1.2D, z);
+        Vec3 to = new Vec3(x, y - maxDrop, z);
+        BlockHitResult hit = mc.level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
+        return hit.getType() == HitResult.Type.BLOCK ? hit.getLocation().y : Double.NaN;
+    }
+
+    private static void maybeSpawnDecal(int instanceToken, Profile p, double wx, double gy, double wz) {
+        if (!p.leaveDecal || p.decalSec <= 0.1F) return;
+        if (!SPAWNED_DECAL_IDS.add(instanceToken)) return;
+        synchronized (DECALS) {
+            if (DECALS.size() >= MAX_DECALS) {
+                DECALS.remove(0);
+            }
+            DECALS.add(new GroundDecal(
+                    wx, gy, wz, p.radius * 0.88F,
+                    p.sr, p.sg, p.sb, Math.max(40, (int) (p.shadowAlpha * 0.85F)),
+                    p.r, p.g, p.b, Math.max(30, (int) (p.glowAlpha * 0.55F)),
+                    p.decalSec
+            ));
+        }
+        if (SPAWNED_DECAL_IDS.size() > 512) {
+            SPAWNED_DECAL_IDS.clear();
+        }
+    }
+
+    /** Renders grounded layers for one active imported-pack .bbmodel instance. */
     public static void renderForInstance(PoseStack ps, MultiBufferSource buf, Camera camera,
-                                         String modelPath, double wx, double wy, double wz,
+                                         String modelPath, int instanceToken,
+                                         double wx, double wy, double wz,
                                          float elapsedSec, float brightness) {
         if (brightness <= 0.02F) return;
+        Profile p = profileFor(modelPath);
+        if (p == null) return;
+
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
+        ensureResources();
         Vec3 cam = camera.getPosition();
 
-        if (modelPath.contains("bbmodels/awakened_mage/fireball_explosion")) {
-            ensureResources();
-            double gy = findGroundY(mc, wx, wy, wz, 10.0D);
-            if (!Double.isNaN(gy)) {
-                double h = Math.max(0.0D, wy - gy);
-                float hFade = (float) (1.0D / (1.0D + h * 0.25D));
-                float pulse = Mth.clamp(1.0F - elapsedSec / 0.72F, 0.0F, 1.0F);
-                float alpha = pulse * brightness * hFade;
-                // Dark scorch contact shadow beneath explosion
-                drawGroundQuad(ps, buf, RenderType.entityTranslucent(glowTexLoc),
-                        wx - cam.x, gy + 0.018D - cam.y, wz - cam.z,
-                        3.4F, 18, 10, 6, (int) (alpha * 95));
-                // Bright warm orange ground light flash
-                drawGroundQuad(ps, buf, additiveGlowType,
-                        wx - cam.x, gy + 0.030D - cam.y, wz - cam.z,
-                        4.8F + elapsedSec * 1.8F, 255, 130, 38, (int) (alpha * 175));
-                // Soft expanding shock rim
-                drawGroundQuad(ps, buf, additiveRingType,
-                        wx - cam.x, gy + 0.036D - cam.y, wz - cam.z,
-                        2.0F + elapsedSec * 5.2F, 255, 195, 95, (int) (alpha * 130));
-            }
-            return;
-        }
-
-        if (modelPath.contains("bbmodels/awakened_mage/fireball.bbmodel")) {
-            ensureResources();
-            // 1. Subtle soft air-glow halo (pseudo-bloom) centered right on the flying fireball
-            float flicker = 0.90F + 0.10F * Mth.sin(elapsedSec * 28.0F);
+        // 1. Subtle air-glow halo (pseudo-bloom) centered right on bright orbs / projectiles / bells
+        if (p.airHalo && p.haloAlpha > 0) {
+            float flicker = 0.90F + 0.10F * Mth.sin(elapsedSec * 22.0F);
             drawBillboardHalo(ps, buf, camera.rotation(),
                     wx - cam.x, wy - cam.y, wz - cam.z,
-                    1.75F * flicker, 255, 148, 42, (int) (brightness * 92));
-
-            // 2. Moving colored light pool gliding across the floor directly underneath the fireball
-            double gy = findGroundY(mc, wx, wy, wz, 12.0D);
-            if (!Double.isNaN(gy)) {
-                double h = Math.max(0.0D, wy - gy);
-                float hFade = (float) (1.0D / (1.0D + h * 0.26D));
-                float radius = (float) (2.35D + Math.min(2.2D, h * 0.30D));
-                drawGroundQuad(ps, buf, additiveGlowType,
-                        wx - cam.x, gy + 0.028D - cam.y, wz - cam.z,
-                        radius * flicker, 255, 142, 36, (int) (brightness * hFade * 155));
-                drawGroundQuad(ps, buf, additiveGlowType,
-                        wx - cam.x, gy + 0.034D - cam.y, wz - cam.z,
-                        radius * 0.48F, 255, 224, 140, (int) (brightness * hFade * 120));
-            }
-            return;
+                    p.haloRadius * flicker, p.r, p.g, p.b, (int) (p.haloAlpha * brightness));
         }
 
-        if (modelPath.contains("bbmodels/awakened_mage/cryo_prison.bbmodel")) {
-            ensureResources();
-            double gy = findGroundY(mc, wx, wy, wz, 6.0D);
-            if (Double.isNaN(gy)) gy = wy;
+        // 2. Find exact surface directly below (works both outdoors and inside caves/dungeons!)
+        double gy = findGroundY(mc, wx, wy, wz, p.heightFade ? 12.0D : 6.0D);
+        if (Double.isNaN(gy)) {
+            if (p.heightFade) return;
+            gy = wy;
+        }
+        double h = Math.max(0.0D, wy - gy);
+        float hFade = p.heightFade ? (float) (1.0D / (1.0D + h * 0.25D)) : 1.0F;
+        float fadeIn = Mth.clamp(elapsedSec / 0.14F, 0.0F, 1.0F);
+        float breath = 0.91F + 0.09F * Mth.sin(elapsedSec * 5.2F);
+        float alpha = brightness * hFade * fadeIn;
 
-            // Gentle breathing + bright flare at eruption (~1.2s) and shatter (~4.0s)
-            float breath = 0.88F + 0.12F * Mth.sin(elapsedSec * 4.5F);
-            float eruptFlare = 1.0F + 0.45F * (float) Math.exp(-Math.pow((elapsedSec - 1.25F) / 0.30F, 2.0D));
-            float shatterFlare = 1.0F + 0.55F * (float) Math.exp(-Math.pow((elapsedSec - 4.00F) / 0.25F, 2.0D));
-            float flare = Math.max(eruptFlare, shatterFlare);
-            float fadeIn = Mth.clamp(elapsedSec / 0.35F, 0.0F, 1.0F);
-            float alpha = fadeIn * brightness;
+        maybeSpawnDecal(instanceToken, p, wx, gy, wz);
 
-            // 1. Dark deep-frost contact shadow anchoring the massive ice dome onto the ground
+        // 3. Dark contact shadow anchoring mass to the floor
+        if (p.shadowAlpha > 0) {
             drawGroundQuad(ps, buf, RenderType.entityTranslucent(glowTexLoc),
-                    wx - cam.x, gy + 0.018D - cam.y, wz - cam.z,
-                    6.4F, 8, 22, 42, (int) (alpha * 110));
-            // 2. Broad icy cyan ground reflection pool
-            drawGroundQuad(ps, buf, additiveGlowType,
-                    wx - cam.x, gy + 0.030D - cam.y, wz - cam.z,
-                    6.8F * breath, 56, 198, 255, (int) Math.min(255, alpha * flare * 115));
-            // 3. Soft glowing frost ring sealing the base edge
+                    wx - cam.x, gy + 0.016D - cam.y, wz - cam.z,
+                    p.radius * 0.86F, p.sr, p.sg, p.sb, (int) (p.shadowAlpha * alpha));
+        }
+
+        // 4. Colored surface light pool
+        float poolR = p.radius * (p.heightFade ? (float) (1.0D + Math.min(0.65D, h * 0.08D)) : 1.0F) * breath;
+        drawGroundQuad(ps, buf, additiveGlowType,
+                wx - cam.x, gy + 0.028D - cam.y, wz - cam.z,
+                poolR, p.r, p.g, p.b, (int) (p.glowAlpha * alpha));
+
+        // 5. Low-altitude atmospheric ground mist (frost / heat / holy / blood haze)
+        if (p.mist) {
+            float mistRot = elapsedSec * 12.0F;
+            drawRotatedGroundQuad(ps, buf, additiveMistType,
+                    wx - cam.x, gy + 0.065D - cam.y, wz - cam.z,
+                    p.radius * 0.96F * breath, mistRot,
+                    p.r, p.g, p.b, (int) (p.glowAlpha * 0.50F * alpha));
+        }
+
+        // 6. Soft expanding shockwave / rim ring
+        if (p.ring) {
+            float ringR = p.radius * 0.62F + Math.min(p.radius * 0.85F, elapsedSec * p.ringExpandSpeed);
+            float ringFade = p.ringExpandSpeed >= 2.0F
+                    ? Mth.clamp(1.0F - elapsedSec / 0.85F, 0.0F, 1.0F)
+                    : 0.78F;
             drawGroundQuad(ps, buf, additiveRingType,
-                    wx - cam.x, gy + 0.038D - cam.y, wz - cam.z,
-                    5.8F + (flare - 1.0F) * 1.4F, 140, 232, 255, (int) Math.min(255, alpha * flare * 115));
+                    wx - cam.x, gy + 0.036D - cam.y, wz - cam.z,
+                    ringR, Math.min(255, p.r + 35), Math.min(255, p.g + 35), Math.min(255, p.b + 35),
+                    (int) (p.glowAlpha * 0.78F * ringFade * alpha));
+        }
+    }
+
+    /** Renders persistent fading scorch / frost / ozone / blood / holy after-glow decals on the floor. */
+    public static void renderPersistentDecals(PoseStack ps, MultiBufferSource buf, Camera camera) {
+        if (DECALS.isEmpty()) return;
+        ensureResources();
+        Vec3 cam = camera.getPosition();
+        long now = System.currentTimeMillis();
+
+        synchronized (DECALS) {
+            Iterator<GroundDecal> it = DECALS.iterator();
+            while (it.hasNext()) {
+                GroundDecal d = it.next();
+                float age = (now - d.startMs) / 1000.0F;
+                if (age >= d.durationSec) {
+                    it.remove();
+                    continue;
+                }
+                float fade = Mth.clamp(1.0F - (age / d.durationSec), 0.0F, 1.0F);
+                float ease = fade * fade;
+                // Surface scorch / frost / stain persists slightly longer than residual glow
+                drawGroundQuad(ps, buf, RenderType.entityTranslucent(glowTexLoc),
+                        d.x - cam.x, d.y + 0.012D - cam.y, d.z - cam.z,
+                        d.radius, d.sr, d.sg, d.sb, (int) (d.sa * fade));
+                float glowFade = Mth.clamp(1.0F - (age / (d.durationSec * 0.65F)), 0.0F, 1.0F);
+                if (glowFade > 0.02F) {
+                    drawGroundQuad(ps, buf, additiveGlowType,
+                            d.x - cam.x, d.y + 0.022D - cam.y, d.z - cam.z,
+                            d.radius * 0.78F, d.gr, d.gg, d.gb, (int) (d.ga * glowFade * ease));
+                }
+            }
         }
     }
 
@@ -229,10 +476,25 @@ public final class GroundedLightPoolRenderer {
         if (a <= 2) return;
         ps.pushPose();
         ps.translate(rx, ry, rz);
+        emitGroundVerts(ps, buf.getBuffer(rt), radius, r, g, b, a);
+        ps.popPose();
+    }
+
+    private static void drawRotatedGroundQuad(PoseStack ps, MultiBufferSource buf, RenderType rt,
+                                              double rx, double ry, double rz, float radius, float yawDeg,
+                                              int r, int g, int b, int a) {
+        if (a <= 2) return;
+        ps.pushPose();
+        ps.translate(rx, ry, rz);
+        ps.mulPose(com.mojang.math.Axis.YP.rotationDegrees(yawDeg));
+        emitGroundVerts(ps, buf.getBuffer(rt), radius, r, g, b, a);
+        ps.popPose();
+    }
+
+    private static void emitGroundVerts(PoseStack ps, VertexConsumer vc, float radius, int r, int g, int b, int a) {
         PoseStack.Pose pose = ps.last();
         Matrix4f mat = pose.pose();
         Vector3f n = pose.transformNormal(0.0F, 1.0F, 0.0F, new Vector3f());
-        VertexConsumer vc = buf.getBuffer(rt);
         vc.addVertex(mat, -radius, 0.0F, -radius).setColor(r, g, b, a).setUv(0.0F, 0.0F)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(n.x, n.y, n.z);
         vc.addVertex(mat, radius, 0.0F, -radius).setColor(r, g, b, a).setUv(1.0F, 0.0F)
@@ -241,7 +503,6 @@ public final class GroundedLightPoolRenderer {
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(n.x, n.y, n.z);
         vc.addVertex(mat, -radius, 0.0F, radius).setColor(r, g, b, a).setUv(0.0F, 1.0F)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(n.x, n.y, n.z);
-        ps.popPose();
     }
 
     private static void drawBillboardHalo(PoseStack ps, MultiBufferSource buf, Quaternionf camRot,
