@@ -354,7 +354,8 @@ public final class MartialArtistVfxManager {
             spawnStandVfx(level, hitPos, player.getYRot(), EquipmentSlot.MAINHAND, 0.0F, 0.0F, BASIC_STRIKE, TIMING_FAST_6, 6);
             sendGroundVfx(level, "red_strike", hitPos, player.getYRot(), 0.55F);
             shake(level, hitPos, 10.0D, 0.45F, 0.10F);
-            dealAreaDamage(level, player, hitPos.add(0.0D, 1.0D, 0.0D), 2.1D, 1.5D, 4.5F, 0.25D, 0.08D);
+            dealAreaDamage(level, player, hitPos.add(0.0D, 1.0D, 0.0D), 2.1D, 1.5D,
+                    ActiveSkillDamage.melee(player, 0.58D), 0.25D, 0.08D);
         });
 
         // Hit 2 (delay 5): Blue slash (f=5, y=-0.2, side=-0.7, RightArm Z=180) + Blue hit (f=3) at +3
@@ -370,7 +371,8 @@ public final class MartialArtistVfxManager {
                 spawnStandVfx(level, hitPos, player.getYRot(), EquipmentSlot.MAINHAND, 0.0F, 0.0F, BLUE_BASIC_STRIKE, TIMING_FAST_6, 6);
                 sendGroundVfx(level, "blue_strike", hitPos, player.getYRot(), 0.55F);
                 shake(level, hitPos, 10.0D, 0.60F, 0.12F);
-                dealAreaDamage(level, player, hitPos.add(0.0D, 1.0D, 0.0D), 2.2D, 1.5D, 5.0F, 0.35D, 0.12D);
+                dealAreaDamage(level, player, hitPos.add(0.0D, 1.0D, 0.0D), 2.2D, 1.5D,
+                        ActiveSkillDamage.melee(player, 0.65D), 0.35D, 0.12D);
             });
         });
     }
@@ -392,7 +394,8 @@ public final class MartialArtistVfxManager {
             sendGroundVfx(level, "agile_dash", hitPos, player.getYRot(), 0.65F);
             fracture(level, player, hitPos, 1.8D);
             shake(level, hitPos, 14.0D, 0.95F, 0.18F);
-            dealAreaDamage(level, player, hitPos.add(0.0D, 1.0D, 0.0D), 2.3D, 2.5D, 7.5F, 1.05D, 0.35D);
+            dealAreaDamage(level, player, hitPos.add(0.0D, 1.0D, 0.0D), 2.3D, 2.5D,
+                    ActiveSkillDamage.melee(player, 0.95D), 1.05D, 0.35D);
         });
     }
 
@@ -414,7 +417,8 @@ public final class MartialArtistVfxManager {
             sendGroundVfx(level, "uppercut", forwardPos(player, 1.6D, 0.0D, 0.0D), player.getYRot(), 0.68F);
             fracture(level, player, forwardPos(player, 1.6D, 0.0D, 0.0D), 2.0D);
             shake(level, hitPos, 16.0D, 1.20F, 0.22F);
-            dealAreaDamage(level, player, forwardPos(player, 2.0D, 1.0D, 0.0D), 2.2D, 2.2D, 8.0F, 0.12D, 0.85D);
+            dealAreaDamage(level, player, forwardPos(player, 2.0D, 1.0D, 0.0D), 2.2D, 2.2D,
+                    ActiveSkillDamage.melee(player, 1.05D), 0.12D, 0.85D);
         });
     }
 
@@ -444,7 +448,8 @@ public final class MartialArtistVfxManager {
             sendGroundVfx(level, "dive_slam", impact, yaw, 1.15F);
             fracture(level, player, impact, 3.8D);
             shake(level, impact, 24.0D, 1.85F, 0.32F);
-            dealAreaDamage(level, player, impact, 4.0D, 2.5D, 10.5F, 0.25D, -0.45D);
+            dealAreaDamage(level, player, impact, 4.0D, 2.5D,
+                    ActiveSkillDamage.melee(player, 1.35D), 0.25D, -0.45D);
         });
     }
 
@@ -538,7 +543,8 @@ public final class MartialArtistVfxManager {
                 sendGroundVfx(level, isRed ? "red_strike" : "blue_strike", forwardPos(player, 2.8D, 0.0D, 0.0D), yaw, 0.40F);
                 spawnStandVfx(level, forwardPos(player, 1.2D, 0.0D, 0.0D), yaw, EquipmentSlot.HEAD, 0.0F, 0.0F, isRed ? MULTI_STRIKE_1 : MULTI_STRIKE_2, TIMING_STEP2_4, 8);
                 shake(level, player.position(), 12.0D, 0.35F, 0.08F);
-                dealAreaDamage(level, player, forwardPos(player, 3.0D, 1.0D, 0.0D), 2.2D, 1.8D, 2.5F, 0.10D, 0.0D);
+                dealAreaDamage(level, player, forwardPos(player, 3.0D, 1.0D, 0.0D), 2.2D, 1.8D,
+                        ActiveSkillDamage.melee(player, 0.35D), 0.10D, 0.0D);
             });
         }
 
@@ -577,7 +583,8 @@ public final class MartialArtistVfxManager {
             sendGroundVfx(level, "multi_fin", forwardPos(player, 3.0D, 0.0D, 0.0D), yaw, 1.15F);
             fracture(level, player, forwardPos(player, 3.0D, 0.0D, 0.0D), 3.6D);
             shake(level, player.position(), 26.0D, 2.20F, 0.38F);
-            dealAreaDamage(level, player, forwardPos(player, 3.0D, 1.0D, 0.0D), 3.2D, 2.6D, 12.0F, 1.2D, 0.25D);
+            dealAreaDamage(level, player, forwardPos(player, 3.0D, 1.0D, 0.0D), 3.2D, 2.6D,
+                    ActiveSkillDamage.melee(player, 1.65D), 1.2D, 0.25D);
         });
     }
 
