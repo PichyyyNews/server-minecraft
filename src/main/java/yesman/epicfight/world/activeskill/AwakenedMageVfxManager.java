@@ -746,19 +746,54 @@ public final class AwakenedMageVfxManager {
     /** 4. Thunder Strike (Rare): Triple lightning pillar straight ahead (8 blocks) + crack + rubbles. */
     public static void castThunderStrike(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
-        // Standing mage spellcast — no jumping melee slam!
-        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_MAP_TWOHAND, 0.08F);
-        schedule(16, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+        // Custom snappy one-hand Zeus lightning call -> fierce point strike!
+        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_ZEUS_THUNDER_STRIKE, 0.06F);
+        schedule(19, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
 
         float yaw = player.getYRot();
+        Vec3 casterPos = player.position();
+        Vec3 casterFloor = SkillGrounding.playerFloor(level, player);
         Vec3 target = forwardGroundPoint(level, player, 8.0D);
 
-        sendFlipbook(level, "thunder_strike", 8, "animation2", target, 0.0D, yaw, 1.0F, 1, 0.9F, -1, "");
-        schedule(1, () -> {
-            sendFlipbook(level, "thunder_strike", 8, "animation4", target, 0.0D, yaw, 1.0F, 1, 0.9F, -1, "");
-            playSound(level, target.x, target.y, target.z, "thunder_strike", 0.80F, 0.9F + level.random.nextFloat() * 0.2F);
+        // Caster-side electric VFX: coiling thunder_teleport ring + crackling ground ring + hand spark burst!
+        sendFlipbook(level, "thunder_teleport", 10, "animation", casterPos, 0.0D, yaw, 0.92F, 1, 0.65F, player.getId(), "");
+        spawnRing(level, casterFloor.add(0.0D, 0.14D, 0.0D), 1.85D, 18, 2, DUST_THUNDER_ARC);
+        emit(level, ParticleTypes.ELECTRIC_SPARK, casterPos.x, casterPos.y + 1.5D, casterPos.z, 16, 0.55D, 0.75D, 0.55D, 0.16D);
+        emit(level, ParticleTypes.END_ROD, casterPos.x, casterPos.y + 2.2D, casterPos.z, 6, 0.35D, 0.45D, 0.35D, 0.03D);
+        playSound(level, casterPos.x, casterPos.y, casterPos.z, "thunder_teleport", 0.78F, 1.15F);
+
+        // Sync strike right on the fierce downward-point beat (t = 6 ticks / 0.30s!)
+        schedule(4, () -> {
+            if (!player.isAlive()) return;
+            // Crackling lightning arc connecting caster to impact target!
+            Vec3 from = player.position().add(0.0D, 1.45D, 0.0D);
+            Vec3 to = target.add(0.0D, 0.6D, 0.0D);
+            Vec3 delta = to.subtract(from);
+            int steps = 14;
+            for (int i = 1; i <= steps; i++) {
+                double f = i / (double) steps;
+                double jitX = (level.random.nextDouble() - 0.5D) * 0.45D;
+                double jitY = (level.random.nextDouble() - 0.5D) * 0.45D;
+                double jitZ = (level.random.nextDouble() - 0.5D) * 0.45D;
+                Vec3 pt = from.add(delta.scale(f)).add(jitX, jitY, jitZ);
+                emit(level, DUST_THUNDER_ARC, pt.x, pt.y, pt.z, 2, 0.04D, 0.04D, 0.04D, 0.0D);
+                if (i % 2 == 0) {
+                    emit(level, ParticleTypes.ELECTRIC_SPARK, pt.x, pt.y, pt.z, 2, 0.06D, 0.06D, 0.06D, 0.05D);
+                }
+            }
         });
-        schedule(2, () -> {
+
+        schedule(5, () -> {
+            if (!player.isAlive()) return;
+            sendFlipbook(level, "thunder_strike", 8, "animation2", target, 0.0D, yaw, 1.0F, 1, 0.9F, -1, "");
+        });
+        schedule(6, () -> {
+            if (!player.isAlive()) return;
+            sendFlipbook(level, "thunder_strike", 8, "animation4", target, 0.0D, yaw, 1.0F, 1, 0.9F, -1, "");
+            playSound(level, target.x, target.y, target.z, "thunder_strike", 0.85F, 0.9F + level.random.nextFloat() * 0.2F);
+        });
+        schedule(7, () -> {
+            if (!player.isAlive()) return;
             sendFlipbook(level, "thunder_strike", 8, "animation3", target, 0.0D, yaw, 1.0F, 1, 0.9F, -1, "");
             sendBbVfx(level, "vfx_earthquake_rupture_1.bbmodel", "skill2", target, 0.03D, yaw, 1.0F, 2.2F, 1.0F, -1);
             sendBbVfx(level, "vfx_rubbles.bbmodel", "skill", target, 0.0D, level.random.nextFloat() * 360.0F, 1.0F, 2.1F, 1.0F, -1);
