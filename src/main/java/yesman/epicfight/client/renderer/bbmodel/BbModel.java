@@ -475,6 +475,13 @@ public final class BbModel {
                 defaultUvH = Math.max(1.0F, getFloat(res, "height", 16.0F));
             }
 
+            // Ice models store 70-100% of their crystal body at alpha 181-244; keep those solid in Pass 1
+            // so they render as crisp blue/cyan ice instead of faint translucent glass or blown-out white.
+            boolean isIceModel = location.getPath().contains("cryo_prison")
+                    || location.getPath().contains("glacial_spike")
+                    || location.getPath().contains("hailpiercer");
+            int opaqueThreshold = isIceModel ? 140 : 245;
+
             // 1. Load textures, auto-slice vertical animated sprite-sheets, and split into opaque + additive emissive glow layers
             List<TexEntry> texEntries = new ArrayList<>();
             if (root.has("textures") && root.get("textures").isJsonArray()) {
@@ -519,12 +526,14 @@ public final class BbModel {
                                     int b = (abgr >>> 16) & 0xFF;
                                     int maxC = Math.max(r, Math.max(g, b));
 
-                                    if (a >= 245) {
-                                        opaqueImg.setPixelRGBA(x, y, abgr);
+                                    if (a >= opaqueThreshold) {
+                                        int solidAbgr = isIceModel ? (0xFF000000 | (abgr & 0x00FFFFFF)) : abgr;
+                                        opaqueImg.setPixelRGBA(x, y, solidAbgr);
                                         hasOpaque = true;
                                         // Bright emissive core pixels also emit a clean additive halo
                                         if (maxC >= 185) {
-                                            int boostA = Math.min(125, (maxC - 160) * 2);
+                                            int cap = isIceModel ? 55 : 125;
+                                            int boostA = Math.min(cap, (maxC - 160) * 2);
                                             int glowPx = (boostA << 24) | (abgr & 0x00FFFFFF);
                                             glowImg.setPixelRGBA(x, y, glowPx);
                                             hasGlow = true;
@@ -534,7 +543,7 @@ public final class BbModel {
                                     } else {
                                         // Semi-transparent VFX trail / aura goes to additive glow layer (boost alpha slightly for vividness)
                                         opaqueImg.setPixelRGBA(x, y, 0);
-                                        int boostA = Math.min(255, (int) (a * 1.35F));
+                                        int boostA = Math.min(255, (int) (a * (isIceModel ? 0.65F : 1.35F)));
                                         int glowPx = (boostA << 24) | (abgr & 0x00FFFFFF);
                                         glowImg.setPixelRGBA(x, y, glowPx);
                                         hasGlow = true;

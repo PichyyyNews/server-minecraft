@@ -345,8 +345,8 @@ public final class BbModelVfxClient {
                 } else if (path.contains("bbmodels/awakened_mage/cryo_prison")
                         || path.contains("bbmodels/awakened_mage/glacial_spike")
                         || path.contains("bbmodels/awakened_mage/hailpiercer")) {
-                    // Keep icy textures crisp and readable with a delicate frosty halo.
-                    glowColorScale = 0.28F;
+                    // Solid ice core is now in Pass 1; keep a delicate icy shimmer in Pass 2.
+                    glowColorScale = 0.22F;
                 }
             }
             baseModels[i].renderPass(ps, buf, inst.animation, elapsedArr[i], yawArr[i], pitchArr[i], inst.scale,

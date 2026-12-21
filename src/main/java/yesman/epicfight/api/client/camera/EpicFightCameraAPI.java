@@ -76,6 +76,7 @@ public final class EpicFightCameraAPI {
     // Camera zoom parameters to activate the cemera TPS position in third-person back
     private boolean zoomingIn;
     private boolean forceSkillZoom;
+    private boolean skillZoomActive;
     private int zoomTick = 0;
     private int zoomOutDelay = 0;
 
@@ -145,6 +146,7 @@ public final class EpicFightCameraAPI {
     public void setForceSkillZoom(boolean flag) {
         this.forceSkillZoom = flag;
         if (flag) {
+            this.skillZoomActive = true;
             this.zoomIn();
         } else {
             this.zoomOut(4);
@@ -570,6 +572,12 @@ public final class EpicFightCameraAPI {
             } else {
                 this.zoomTick += this.zoomingIn ? 1 : - 1;
                 this.zoomTick = Math.min(MAX_ZOOM_TICK, this.zoomTick);
+                if (this.zoomTick <= 0) {
+                    this.zoomTick = 0;
+                    if (!this.forceSkillZoom) {
+                        this.skillZoomActive = false;
+                    }
+                }
             }
         }
 
@@ -863,6 +871,13 @@ public final class EpicFightCameraAPI {
             Vec3f relocation = new Vec3f(ClientConfig.cameraHorizontalLocation * 0.2F, ClientConfig.cameraVerticalLocation * 0.2F, 0.0F);
             OpenMatrix4f.transform3v(OpenMatrix4f.createRotatorDeg(-yRot, Vec3f.Y_AXIS), relocation, relocation);
             double cameraZoom = ClientConfig.cameraZoom * 0.5D - (partialZoomTick * 0.1D);
+            if (this.skillZoomActive) {
+                // Respect the player's current scroll-wheel distance (up to 400%) instead of snapping close!
+                double scrollMult = yesman.epicfight.client.camera.CameraZoomClient.getSmoothedMultiplier();
+                double baseDist = 4.0D * scrollMult;
+                float aimFrac = Math.min(1.0F, partialZoomTick / (float)(MAX_ZOOM_TICK - 1));
+                cameraZoom = Mth.lerp(aimFrac, baseDist, baseDist * 0.82D);
+            }
             double hitDistance = 1.0D;
 
             for (int i = 0; i < 8; ++i) {
