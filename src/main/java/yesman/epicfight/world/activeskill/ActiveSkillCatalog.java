@@ -177,6 +177,7 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("bv_vampiric_surge", "Costs 18% HP. Blood Moon ritual with bats, meteor, spikes, and 50% lifesteal nova.");
         DESCRIPTIONS.put("aw_strike_of_fury", "Charge a spiritual sword, unleash four slashes, and finish with a devastating crater smash.");
         DESCRIPTIONS.put("am_meteor_of_doom", "Levitate and charge a giant meteor overhead, hurling it down into a burning cross crater.");
+        DESCRIPTIONS.put("am_thunder_storm", "Unleash a raging storm for 4s, calling down 21 random Thunder Strikes all around you that shock and Stun foes.");
     }
 
     static {
@@ -270,6 +271,7 @@ public final class ActiveSkillCatalog {
         reg("bv_vampiric_surge", "Vampiric Surge", Tier.LEGENDARY, 0, 340, () -> Animations.THE_GUILLOTINE);
         reg("aw_strike_of_fury", "Strike of Fury", Tier.LEGENDARY, 48, 360, () -> Animations.THE_GUILLOTINE);
         reg("am_meteor_of_doom", "Meteor of Doom", Tier.LEGENDARY, 52, 360, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
+        reg("am_thunder_storm", "Thunder Storm", Tier.LEGENDARY, 58, 400, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
     }
 
     private ActiveSkillCatalog() {}

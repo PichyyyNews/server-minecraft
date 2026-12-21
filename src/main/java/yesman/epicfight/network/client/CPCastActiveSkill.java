@@ -398,6 +398,11 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
                         yesman.epicfight.world.activeskill.AwakenedMageVfxManager.castMeteorOfDoom(player, sl);
                     }
                 }
+                case "am_thunder_storm" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedMageVfxManager.castThunderStorm(player, sl);
+                    }
+                }
                 default -> {
                     patch.playAnimationSynchronized(anim, 0.0F);
                     if (entry.chain().size() > 1) {
