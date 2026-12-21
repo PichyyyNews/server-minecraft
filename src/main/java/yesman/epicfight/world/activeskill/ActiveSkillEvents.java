@@ -64,6 +64,7 @@ public final class ActiveSkillEvents {
     @SubscribeEvent
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
+            sp.setNoGravity(false);
             MartialArtistVfxManager.clearPlayerLocks(sp.getUUID());
             AwakenedWarriorVfxManager.clearPlayer(sp.getUUID());
             AwakenedMageVfxManager.clearPlayer(sp.getUUID());
@@ -87,6 +88,7 @@ public final class ActiveSkillEvents {
     @SubscribeEvent
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
+            sp.setNoGravity(false);
             PENDING_CHAINS.remove(sp.getUUID());
             MartialArtistVfxManager.clearPlayerLocks(sp.getUUID());
             AwakenedWarriorVfxManager.clearPlayer(sp.getUUID());

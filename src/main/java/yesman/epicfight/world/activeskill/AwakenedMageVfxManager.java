@@ -78,6 +78,7 @@ public final class AwakenedMageVfxManager {
 
     private static final Map<UUID, Long> MANA_BARRIER_UNTIL = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> ROOTED_UNTIL = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> HOVER_UNTIL = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> AIMING_WAVE_TICK = new ConcurrentHashMap<>();
     private static final Map<UUID, String> AIMING_SKILL = new ConcurrentHashMap<>();
     private static long NEXT_KEY_ID = 1L;
@@ -409,6 +410,7 @@ public final class AwakenedMageVfxManager {
     public static void clearPlayer(UUID uuid) {
         MANA_BARRIER_UNTIL.remove(uuid);
         ROOTED_UNTIL.remove(uuid);
+        HOVER_UNTIL.remove(uuid);
         AIMING_WAVE_TICK.remove(uuid);
         AIMING_SKILL.remove(uuid);
     }
@@ -778,11 +780,21 @@ public final class AwakenedMageVfxManager {
      */
     public static void castThunderStorm(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
-        // Phase 1: Zeus ascension — raise hand to the heavens while charging!
+        // Phase 1: Zeus ascension — surge high into the sky (~5.5 blocks), then hover rock-solid mid-air until finale!
         SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_WAVE_HAND_LOOP, 0.08F);
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 34, 127, false, false, false));
-        player.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 22, 1, false, false, false));
-        player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 118, 0, false, false, false));
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 102, 127, false, false, false));
+        player.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 22, 4, false, false, false));
+        player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 165, 0, false, false, false));
+
+        // Lock mid-air hover from t=22 until storm ends at t=98 (no camera zoom, zero bobbing!)
+        schedule(22, () -> {
+            if (!player.isAlive()) return;
+            player.removeEffect(MobEffects.LEVITATION);
+            player.setNoGravity(true);
+            player.setDeltaMovement(0.0D, 0.0D, 0.0D);
+            player.hurtMarked = true;
+            HOVER_UNTIL.put(player.getUUID(), level.getGameTime() + 78L);
+        });
 
         Vec3 castStart = player.position();
         Vec3 startFloor = snapToFloor(level, player, castStart.x, castStart.y + 1.5D, castStart.z, castStart.y);
@@ -884,7 +896,7 @@ public final class AwakenedMageVfxManager {
                 double dist = 2.6D + level.random.nextDouble() * 8.9D;
                 double tx = player.getX() + Math.cos(ang) * dist;
                 double tz = player.getZ() + Math.sin(ang) * dist;
-                Vec3 target = snapToFloor(level, player, tx, player.getY() + 4.5D, tz, startFloor.y);
+                Vec3 target = snapToFloor(level, player, tx, player.getY() + 2.0D, tz, startFloor.y);
                 float boltYaw = level.random.nextFloat() * 360.0F;
                 float boltScale = 0.94F + level.random.nextFloat() * 0.38F;
                 String anim = boltAnims[idx % boltAnims.length];
@@ -914,7 +926,11 @@ public final class AwakenedMageVfxManager {
         // Phase 3 — Climax Judgment Finale at t=98: 3 massive synchronized storm pillars + rupture + LONG stun (2.5s)!
         schedule(98, () -> {
             if (!player.isAlive()) return;
-            Vec3 finCenter = snapToFloor(level, player, player.getX(), player.getY() + 2.5D, player.getZ(), startFloor.y);
+            // Release mid-air hover -> gentle descent via SLOW_FALLING after the final judgment strikes!
+            HOVER_UNTIL.remove(player.getUUID());
+            player.setNoGravity(false);
+            player.fallDistance = 0.0F;
+            Vec3 finCenter = snapToFloor(level, player, player.getX(), player.getY() + 1.5D, player.getZ(), startFloor.y);
             double baseAng = level.random.nextDouble() * Math.PI * 2.0D;
             level.playSound(null, finCenter.x, finCenter.y, finCenter.z,
                     SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 1.0F, 0.72F);
@@ -1351,6 +1367,28 @@ public final class AwakenedMageVfxManager {
                 Vec3 dm = player.getDeltaMovement();
                 if (Math.abs(dm.x) > 1.0E-4D || Math.abs(dm.z) > 1.0E-4D || dm.y > 0.0D) {
                     player.setDeltaMovement(0.0D, Math.min(0.0D, dm.y), 0.0D);
+                    player.hurtMarked = true;
+                }
+            }
+        }
+
+        // 0c. Keep Zeus-casting Thunder Storm players hovering smoothly mid-air until the storm finishes.
+        if (!HOVER_UNTIL.isEmpty()) {
+            for (Map.Entry<UUID, Long> entry : HOVER_UNTIL.entrySet()) {
+                ServerPlayer player = event.getServer().getPlayerList().getPlayer(entry.getKey());
+                if (player == null || !player.isAlive() || player.level().getGameTime() > entry.getValue()) {
+                    if (player != null) {
+                        player.setNoGravity(false);
+                        player.fallDistance = 0.0F;
+                    }
+                    HOVER_UNTIL.remove(entry.getKey());
+                    continue;
+                }
+                player.setNoGravity(true);
+                player.fallDistance = 0.0F;
+                Vec3 dm = player.getDeltaMovement();
+                if (dm.lengthSqr() > 1.0E-5D) {
+                    player.setDeltaMovement(0.0D, 0.0D, 0.0D);
                     player.hurtMarked = true;
                 }
             }
