@@ -49,6 +49,7 @@ public final class BbModelVfxClient {
         final float hideBoneAfterSec;
         final boolean fadeBrightness;
         final String effectKey;
+        final float vx, vy, vz, accelPerTick;
         final long startMs;
         long stopMs = -1L;
         static final float STOP_FADE_SEC = 0.28F;
@@ -56,7 +57,7 @@ public final class BbModelVfxClient {
         Instance(ResourceLocation[] frameLocs, String animation, double x, double y, double z, double yOffset,
                  float yaw, float scale, float durationSec, float speed, int followEntityId,
                  int ticksPerFrame, String hideBone, float hideBoneAfterSec, boolean fadeBrightness,
-                 String effectKey) {
+                 String effectKey, float vx, float vy, float vz, float accelPerTick) {
             this.frameLocs = frameLocs;
             this.animation = animation;
             this.x = x;
@@ -73,20 +74,65 @@ public final class BbModelVfxClient {
             this.hideBoneAfterSec = hideBoneAfterSec;
             this.fadeBrightness = fadeBrightness;
             this.effectKey = effectKey == null ? "" : effectKey;
+            this.vx = vx;
+            this.vy = vy;
+            this.vz = vz;
+            this.accelPerTick = accelPerTick <= 0.0F ? 1.0F : accelPerTick;
             this.startMs = System.currentTimeMillis();
+        }
+
+        double[] projectileOffset(float realElapsedSec) {
+            if (this.vx == 0.0F && this.vy == 0.0F && this.vz == 0.0F) {
+                return null;
+            }
+            float ticks = Math.max(0.0F, realElapsedSec * 20.0F);
+            if (Math.abs(this.accelPerTick - 1.0F) < 1.0E-4F) {
+                return new double[]{ this.vx * ticks, this.vy * ticks, this.vz * ticks };
+            }
+            // Exact tick-matched acceleration curve with fractional interpolation for 144Hz smoothness
+            int whole = (int) Math.floor(ticks);
+            float frac = ticks - whole;
+            double ox = 0.0D, oy = 0.0D, oz = 0.0D;
+            double cvx = this.vx, cvy = this.vy, cvz = this.vz;
+            for (int i = 0; i < whole; i++) {
+                if (cvx * cvx + cvy * cvy + cvz * cvz < 2.25D) {
+                    cvx *= this.accelPerTick;
+                    cvy *= this.accelPerTick;
+                    cvz *= this.accelPerTick;
+                }
+                ox += cvx;
+                oy += cvy;
+                oz += cvz;
+            }
+            if (cvx * cvx + cvy * cvy + cvz * cvz < 2.25D) {
+                cvx *= this.accelPerTick;
+                cvy *= this.accelPerTick;
+                cvz *= this.accelPerTick;
+            }
+            return new double[]{ ox + cvx * frac, oy + cvy * frac, oz + cvz * frac };
         }
     }
 
     public static void play(String modelPath, String animation, double x, double y, double z, double yOffset,
                             float yaw, float scale, float durationSec, float speed, int followEntityId) {
         play(modelPath, animation, x, y, z, yOffset, yaw, scale, durationSec, speed, followEntityId,
-                0, 1, "", -1.0F, false, "");
+                0, 1, "", -1.0F, false, "", 0.0F, 0.0F, 0.0F, 1.0F);
     }
 
     public static void play(String modelPath, String animation, double x, double y, double z, double yOffset,
                             float yaw, float scale, float durationSec, float speed, int followEntityId,
                             int flipbookFrames, int ticksPerFrame, String hideBone, float hideBoneAfterSec,
                             boolean fadeBrightness, String effectKey) {
+        play(modelPath, animation, x, y, z, yOffset, yaw, scale, durationSec, speed, followEntityId,
+                flipbookFrames, ticksPerFrame, hideBone, hideBoneAfterSec, fadeBrightness, effectKey,
+                0.0F, 0.0F, 0.0F, 1.0F);
+    }
+
+    public static void play(String modelPath, String animation, double x, double y, double z, double yOffset,
+                            float yaw, float scale, float durationSec, float speed, int followEntityId,
+                            int flipbookFrames, int ticksPerFrame, String hideBone, float hideBoneAfterSec,
+                            boolean fadeBrightness, String effectKey,
+                            float vx, float vy, float vz, float accelPerTick) {
         ResourceLocation[] locs;
         if (flipbookFrames > 1) {
             locs = new ResourceLocation[flipbookFrames];
@@ -104,7 +150,8 @@ public final class BbModelVfxClient {
                 ACTIVE.removeIf(instance -> effectKey.equals(instance.effectKey));
             }
             ACTIVE.add(new Instance(locs, animation, x, y, z, yOffset, yaw, scale, durationSec, speed,
-                    followEntityId, ticksPerFrame, hideBone, hideBoneAfterSec, fadeBrightness, effectKey));
+                    followEntityId, ticksPerFrame, hideBone, hideBoneAfterSec, fadeBrightness, effectKey,
+                    vx, vy, vz, accelPerTick));
         }
     }
 
@@ -194,8 +241,7 @@ public final class BbModelVfxClient {
                     px = ent.xo + (ent.getX() - ent.xo) * partial;
                     pz = ent.zo + (ent.getZ() - ent.zo) * partial;
                     // Skill VFX from the imported ground-skill packs snap to the floor while jumping,
-                    // EXCEPT Awakened Warrior player-attached effects (spiritual sword, spin, barrier,
-                    // mid-air combo) which must follow the player's true interpolated Y coordinate.
+                    // EXCEPT Awakened Warrior & Awakened Mage player-attached effects which follow true Y.
                     boolean isAwPlayerBound = inst.frameLocs.length > 0
                             && (inst.frameLocs[0].getPath().contains("bbmodels/awakened_warrior/")
                             || inst.frameLocs[0].getPath().contains("bbmodels/awakened_mage/"));
@@ -216,6 +262,13 @@ public final class BbModelVfxClient {
                         px += Math.sin(rad) * 0.35D;
                         pz += -Math.cos(rad) * 0.35D;
                     }
+                }
+            } else {
+                double[] pOff = inst.projectileOffset(realElapsed);
+                if (pOff != null) {
+                    px += pOff[0];
+                    py += pOff[1];
+                    pz += pOff[2];
                 }
             }
 

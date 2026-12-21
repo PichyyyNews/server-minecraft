@@ -31,20 +31,34 @@ public record SPPlayBbModelVfx(
         String hideBone,
         float hideBoneAfterSec,
         boolean fadeBrightness,
-        String effectKey
+        String effectKey,
+        float vx,
+        float vy,
+        float vz,
+        float accelPerTick
 ) implements ManagedCustomPacketPayload {
 
     /** Convenience constructor for single non-flipbook models. */
     public SPPlayBbModelVfx(String modelPath, String animation, double x, double y, double z, double yOffset,
                             float yaw, float scale, float durationSec, float speed, int followEntityId) {
         this(modelPath, animation, x, y, z, yOffset, yaw, scale, durationSec, speed, followEntityId,
-                0, 1, "", -1.0F, false, "");
+                0, 1, "", -1.0F, false, "", 0.0F, 0.0F, 0.0F, 1.0F);
     }
 
     public SPPlayBbModelVfx(String modelPath, String animation, double x, double y, double z, double yOffset,
                             float yaw, float scale, float durationSec, float speed, int followEntityId,
                             int flipbookFrames, int ticksPerFrame, String hideBone, float hideBoneAfterSec,
                             boolean fadeBrightness, String effectKey) {
+        this(modelPath, animation, x, y, z, yOffset, yaw, scale, durationSec, speed, followEntityId,
+                flipbookFrames, ticksPerFrame, hideBone, hideBoneAfterSec, fadeBrightness, effectKey,
+                0.0F, 0.0F, 0.0F, 1.0F);
+    }
+
+    public SPPlayBbModelVfx(String modelPath, String animation, double x, double y, double z, double yOffset,
+                            float yaw, float scale, float durationSec, float speed, int followEntityId,
+                            int flipbookFrames, int ticksPerFrame, String hideBone, float hideBoneAfterSec,
+                            boolean fadeBrightness, String effectKey,
+                            float vx, float vy, float vz, float accelPerTick) {
         this.modelPath = modelPath;
         this.animation = animation;
         this.x = x;
@@ -62,6 +76,10 @@ public record SPPlayBbModelVfx(
         this.hideBoneAfterSec = hideBoneAfterSec;
         this.fadeBrightness = fadeBrightness;
         this.effectKey = effectKey == null ? "" : effectKey;
+        this.vx = vx;
+        this.vy = vy;
+        this.vz = vz;
+        this.accelPerTick = accelPerTick;
     }
 
     public SPPlayBbModelVfx(String modelPath, String animation, double x, double y, double z, double yOffset,
@@ -69,7 +87,8 @@ public record SPPlayBbModelVfx(
                             int flipbookFrames, int ticksPerFrame, String hideBone, float hideBoneAfterSec,
                             boolean fadeBrightness) {
         this(modelPath, animation, x, y, z, yOffset, yaw, scale, durationSec, speed, followEntityId,
-                flipbookFrames, ticksPerFrame, hideBone, hideBoneAfterSec, fadeBrightness, "");
+                flipbookFrames, ticksPerFrame, hideBone, hideBoneAfterSec, fadeBrightness, "",
+                0.0F, 0.0F, 0.0F, 1.0F);
     }
 
     public static final StreamCodec<ByteBuf, SPPlayBbModelVfx> STREAM_CODEC = new StreamCodec<>() {
@@ -92,7 +111,11 @@ public record SPPlayBbModelVfx(
                     ByteBufCodecs.STRING_UTF8.decode(buf),
                     ByteBufCodecs.FLOAT.decode(buf),
                     ByteBufCodecs.BOOL.decode(buf),
-                    ByteBufCodecs.STRING_UTF8.decode(buf)
+                    ByteBufCodecs.STRING_UTF8.decode(buf),
+                    ByteBufCodecs.FLOAT.decode(buf),
+                    ByteBufCodecs.FLOAT.decode(buf),
+                    ByteBufCodecs.FLOAT.decode(buf),
+                    ByteBufCodecs.FLOAT.decode(buf)
             );
         }
 
@@ -115,6 +138,10 @@ public record SPPlayBbModelVfx(
             ByteBufCodecs.FLOAT.encode(buf, v.hideBoneAfterSec);
             ByteBufCodecs.BOOL.encode(buf, v.fadeBrightness);
             ByteBufCodecs.STRING_UTF8.encode(buf, v.effectKey == null ? "" : v.effectKey);
+            ByteBufCodecs.FLOAT.encode(buf, v.vx);
+            ByteBufCodecs.FLOAT.encode(buf, v.vy);
+            ByteBufCodecs.FLOAT.encode(buf, v.vz);
+            ByteBufCodecs.FLOAT.encode(buf, v.accelPerTick);
         }
     };
 
@@ -142,7 +169,11 @@ public record SPPlayBbModelVfx(
                         this.hideBone,
                         this.hideBoneAfterSec,
                         this.fadeBrightness,
-                        this.effectKey
+                        this.effectKey,
+                        this.vx,
+                        this.vy,
+                        this.vz,
+                        this.accelPerTick
                 )
         );
     }

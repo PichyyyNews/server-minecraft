@@ -114,7 +114,8 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("bv_bloodbending", "Costs 5% HP. Kneel in a crimson siphon aura that drains nearby foes and heals you.");
         DESCRIPTIONS.put("aw_bulwark_instinct", "Brace yourself with a short defensive stance that grants Resistance III.");
         DESCRIPTIONS.put("am_mana_barrier", "Raise a mana shield (15s) that blocks 1 hit, deflects projectiles, and orbits 9 glowing rings.");
-        DESCRIPTIONS.put("am_sorcery_combo", "4-stage ranged combo: Fireball, Fireball (Burn), 5-way Glacial Spikes (Slow), then Triple Thunder Strike.");
+        DESCRIPTIONS.put("am_fireball", "Launch a blazing fireball straight forward that explodes on hit and applies Burn (4s).");
+        DESCRIPTIONS.put("am_glacial_spikes", "Release a 5-way fan of glacial ice spikes straight ahead that pierce and Slow foes.");
 
         // ---- RARE (18) ----
         DESCRIPTIONS.put("dagger_dual_dash", "Blink forward slicing enemies with twin crossing daggers.");
@@ -140,6 +141,7 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("aw_vicious_strike", "Charge a red spiritual blade, then send a long destructive rupture straight ahead.");
         DESCRIPTIONS.put("am_teleport_strike", "Blink forward in lightning, unleashing an electric burst that inflicts Long Stun (2s).");
         DESCRIPTIONS.put("am_cryo_prison", "Summon an ice prison ahead that freezes foes in crystal cages and shatters for bonus damage.");
+        DESCRIPTIONS.put("am_thunder_strike", "Call down a triple-layered lightning pillar 8 blocks ahead with ground crack and rubbles.");
 
         // ---- EPIC (16) ----
         DESCRIPTIONS.put("sweeping_edge", "Wide circular cleave hitting all enemies around the front arc.");
@@ -195,7 +197,8 @@ public final class ActiveSkillCatalog {
         reg("bv_bloodbending", "Bloodbending", Tier.COMMON, 0, 100, () -> Animations.BIPED_KNEEL);
         reg("aw_bulwark_instinct", "Bulwark Instinct", Tier.COMMON, 12, 200, () -> Animations.BIPED_STEP_BACKWARD);
         reg("am_mana_barrier", "Mana Barrier", Tier.COMMON, 20, 200, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
-        reg("am_sorcery_combo", "Sorcery Combo", Tier.COMMON, 16, 24, () -> Animations.SPEAR_ONEHAND_AUTO);
+        reg("am_fireball", "Fireball", Tier.COMMON, 14, 32, () -> Animations.SPEAR_ONEHAND_AUTO);
+        reg("am_glacial_spikes", "Glacial Spikes", Tier.COMMON, 18, 60, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
 
         // ==================== RARE (Tier 2 — 2 pts) ====================
         reg("dagger_dual_dash", "Dual Dagger Dash", Tier.RARE, 18, 72, () -> Animations.DAGGER_DUAL_DASH);
@@ -221,6 +224,7 @@ public final class ActiveSkillCatalog {
         reg("aw_vicious_strike", "Vicious Strike", Tier.RARE, 24, 180, () -> Animations.GREATSWORD_AUTO2);
         reg("am_teleport_strike", "Teleport Strike", Tier.RARE, 24, 130, () -> Animations.BIPED_STEP_FORWARD);
         reg("am_cryo_prison", "Cryo Prison", Tier.RARE, 28, 180, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
+        reg("am_thunder_strike", "Thunder Strike", Tier.RARE, 22, 100, () -> Animations.THE_GUILLOTINE);
 
         // ==================== EPIC (Tier 3 — 3 pts) ====================
         reg("sweeping_edge", "Sweeping Edge", Tier.EPIC, 28, 140, () -> Animations.SWEEPING_EDGE);

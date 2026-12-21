@@ -292,9 +292,19 @@ public record CPCastActiveSkill(int slot) implements ManagedCustomPacketPayload 
                         yesman.epicfight.world.activeskill.AwakenedMageVfxManager.castManaBarrier(player, sl);
                     }
                 }
-                case "am_sorcery_combo" -> {
+                case "am_fireball" -> {
                     if (player.level() instanceof ServerLevel sl) {
-                        yesman.epicfight.world.activeskill.AwakenedMageVfxManager.castSorceryCombo(player, sl);
+                        yesman.epicfight.world.activeskill.AwakenedMageVfxManager.castFireball(player, sl);
+                    }
+                }
+                case "am_glacial_spikes" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedMageVfxManager.castGlacialSpikes(player, sl);
+                    }
+                }
+                case "am_thunder_strike" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedMageVfxManager.castThunderStrike(player, sl);
                     }
                 }
                 case "am_teleport_strike" -> {
