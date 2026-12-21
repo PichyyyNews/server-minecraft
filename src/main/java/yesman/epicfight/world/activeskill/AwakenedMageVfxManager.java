@@ -780,8 +780,8 @@ public final class AwakenedMageVfxManager {
      */
     public static void castThunderStorm(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
-        // Phase 1: Zeus ascension — surge high into the sky (~5.5 blocks), then hover rock-solid mid-air until finale!
-        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_WAVE_HAND_LOOP, 0.08F);
+        // Phase 1: Custom Zeus animation — coil -> skyward ascension with both arms high overhead -> slam -> hover command!
+        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_ZEUS_THUNDER_STORM, 0.08F);
         player.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 22, 4, false, false, false));
         player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 165, 0, false, false, false));
 
@@ -856,8 +856,7 @@ public final class AwakenedMageVfxManager {
         schedule(28, () -> {
             if (!player.isAlive()) return;
             player.removeEffect(MobEffects.LEVITATION);
-            // Keep token active so t=108 stops both BIPED_WAVE_HAND_LOOP and BIPED_HOLD_MAP_TWOHAND cleanly!
-            SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_MAP_TWOHAND, 0.06F);
+            // BIPED_ZEUS_THUNDER_STORM continues seamlessly into its explosive command slam at t=28!
             Vec3 p = player.position();
             Vec3 g = snapToFloor(level, player, p.x, p.y + 1.5D, p.z, startFloor.y);
             sendFlipbook(level, "thunder_explosion", 10, "animation", p.add(0.0D, 0.45D, 0.0D), 0.0D, player.getYRot(), 1.35F, 2, 1.05F, -1, "");
