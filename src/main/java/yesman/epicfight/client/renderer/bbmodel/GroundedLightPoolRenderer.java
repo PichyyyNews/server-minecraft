@@ -365,6 +365,26 @@ public final class GroundedLightPoolRenderer {
             return null;
         }
 
+        if (path.startsWith("ma_vfx/")) {
+            if (path.contains("palm_slam")) {
+                return new Profile(5.6F, 255, 138, 36, 158, 24, 10, 6, 128, true, 3.6F, true, true, 2.2F, 65, true, 3.6F, false);
+            }
+            if (path.contains("dive_slam")) {
+                return new Profile(4.8F, 72, 174, 255, 142, 10, 20, 38, 114, true, 3.2F, true, false, 0.0F, 0, true, 3.0F, false);
+            }
+            if (path.contains("multi_fin")) {
+                return new Profile(4.5F, 185, 112, 255, 148, 18, 10, 28, 108, true, 3.4F, true, true, 2.0F, 62, true, 3.0F, false);
+            }
+            if (path.contains("evasion")) {
+                return new Profile(2.4F, 185, 226, 255, 92, 14, 18, 24, 52, true, 2.2F, true, false, 0.0F, 0, false, 0.0F, true);
+            }
+            if (path.contains("blue_") || path.contains("agile_dash")) {
+                return new Profile(2.9F, 76, 174, 255, 122, 10, 18, 36, 68, true, 2.8F, false, false, 0.0F, 0, false, 0.0F, true);
+            }
+            // red_strike / uppercut
+            return new Profile(2.9F, 255, 78, 44, 124, 26, 8, 8, 68, true, 2.8F, false, false, 0.0F, 0, false, 0.0F, true);
+        }
+
         return null;
     }
 

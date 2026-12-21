@@ -136,7 +136,9 @@ public final class BbModelVfxClient {
                             boolean fadeBrightness, String effectKey,
                             float vx, float vy, float vz, float accelPerTick) {
         ResourceLocation[] locs;
-        if (flipbookFrames > 1) {
+        if (modelPath != null && modelPath.startsWith("ma_vfx/")) {
+            locs = new ResourceLocation[]{EpicFightMod.identifier(modelPath)};
+        } else if (flipbookFrames > 1) {
             locs = new ResourceLocation[flipbookFrames];
             for (int f = 1; f <= flipbookFrames; f++) {
                 locs[f - 1] = EpicFightMod.identifier(modelPath + "_" + f + ".bbmodel");
@@ -210,6 +212,7 @@ public final class BbModelVfxClient {
 
         // Precompute transforms & frame indices once so both passes stay perfectly aligned
         int count = snapshot.size();
+        boolean[] isVfxOnlyArr = new boolean[count];
         BbModel[] baseModels = new BbModel[count];
         BbModel[] texModels = new BbModel[count];
         double[] pxArr = new double[count];
@@ -224,13 +227,15 @@ public final class BbModelVfxClient {
         for (int i = 0; i < count; i++) {
             Instance inst = snapshot.get(i);
             String firstPath = inst.frameLocs.length > 0 ? inst.frameLocs[0].getPath() : "";
-            BbModel base = BbModel.getOrLoad(inst.frameLocs[0]);
-            if (base.isEmpty()) continue;
+            boolean isVfxOnly = firstPath.startsWith("ma_vfx/");
+            isVfxOnlyArr[i] = isVfxOnly;
+            BbModel base = isVfxOnly ? null : BbModel.getOrLoad(inst.frameLocs[0]);
+            if (!isVfxOnly && base.isEmpty()) continue;
 
             float realElapsed = (now - inst.startMs) / 1000.0F;
             float animElapsed = realElapsed * inst.speed;
             BbModel texModel = base;
-            if (inst.frameLocs.length > 1) {
+            if (!isVfxOnly && inst.frameLocs.length > 1) {
                 int rawIdx = (int) (realElapsed * 20.0F / inst.ticksPerFrame);
                 boolean loopTex = base.isLoopingAnimation(inst.animation)
                         || firstPath.contains("bbmodels/awakened_warrior/strike_of_fury/");
@@ -368,10 +373,10 @@ public final class BbModelVfxClient {
         }
         buf.endBatch();
 
-        // Pass 3: Grounded light pools, contact shadows, mist, rings, persistent decals & bouncing sparks
+        // Pass 3: Grounded light pools, contact shadows, mist, rings, persistent decals & bouncing sparks (all 5 packs!)
         GroundedLightPoolRenderer.renderPersistentDecals(ps, buf, event.getCamera());
         for (int i = 0; i < count; i++) {
-            if (baseModels[i] == null) continue;
+            if (!isVfxOnlyArr[i] && baseModels[i] == null) continue;
             Instance inst = snapshot.get(i);
             if (inst.frameLocs.length == 0) continue;
             GroundedLightPoolRenderer.renderForInstance(
