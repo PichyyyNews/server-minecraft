@@ -232,7 +232,7 @@ public final class BbModelVfxClient {
             }
 
             double px = inst.x;
-            double py = inst.y;
+            double py = inst.y + inst.yOffset;
             double pz = inst.z;
             float yaw = inst.yaw;
             if (inst.followEntityId >= 0) {

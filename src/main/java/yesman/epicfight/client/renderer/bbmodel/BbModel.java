@@ -59,12 +59,21 @@ public final class BbModel {
     private final Map<String, Cube> cubes;
     private final List<Node> roots;
     private final Map<String, Animation> animations;
+    private final boolean bedrockAnimRot;
+    private final boolean ignoreGroupVisibility;
 
     private BbModel(List<TexEntry> textures, Map<String, Cube> cubes, List<Node> roots, Map<String, Animation> animations) {
+        this(textures, cubes, roots, animations, false, false);
+    }
+
+    private BbModel(List<TexEntry> textures, Map<String, Cube> cubes, List<Node> roots, Map<String, Animation> animations,
+                    boolean bedrockAnimRot, boolean ignoreGroupVisibility) {
         this.textures = textures;
         this.cubes = cubes;
         this.roots = roots;
         this.animations = animations;
+        this.bedrockAnimRot = bedrockAnimRot;
+        this.ignoreGroupVisibility = ignoreGroupVisibility;
     }
 
     public static BbModel getOrLoad(ResourceLocation location) {
@@ -143,7 +152,7 @@ public final class BbModel {
 
     private void renderNode(PoseStack ps, MultiBufferSource buffer, Node node, Animation anim, float animTimeSec,
                             float rawTimeSec, boolean glowPass, List<TexEntry> texList, String hideBone, int rgb, int alpha) {
-        if (!node.visible) return;
+        if (!node.visible && !this.ignoreGroupVisibility) return;
         if (node.name != null && node.name.equalsIgnoreCase("hitbox")) return;
         String childHideBone = hideBone;
         if (hideBone != null && hideBone.startsWith(SHOW_ONLY_PREFIX)
@@ -180,9 +189,16 @@ public final class BbModel {
                 }
                 if (!track.rotation.isEmpty()) {
                     float[] r = sample(track.rotation, animTimeSec);
-                    rx += r[0];
-                    ry += r[1];
-                    rz += r[2];
+                    if (this.bedrockAnimRot) {
+                        // Blockbench Bedrock/ModelEngine animation keyframes negate X & Y rotations to match negated X pos.
+                        rx -= r[0];
+                        ry -= r[1];
+                        rz += r[2];
+                    } else {
+                        rx += r[0];
+                        ry += r[1];
+                        rz += r[2];
+                    }
                 }
                 if (!track.scale.isEmpty()) {
                     float[] s = sample(track.scale, animTimeSec);
@@ -465,8 +481,8 @@ public final class BbModel {
                         int h = full.getHeight();
                         int frameCount = (h > w && h % w == 0) ? (h / w) : 1;
                         int frameH = h / frameCount;
-                        // Match .mcmeta frametime=2 ticks (10 fps) for smooth readable sprite-sheet animation
-                        int frameTimeTicks = frameCount > 1 ? Math.max(2, (int) getFloat(tobj, "frame_time", 2.0F)) : 1;
+                        // Respect frame_time=1 for crisp 20 FPS animated flame/VFX sprite-sheets (e.g. fireball_long.png)
+                        int frameTimeTicks = frameCount > 1 ? Math.max(1, (int) getFloat(tobj, "frame_time", 2.0F)) : 1;
 
                         ResourceLocation[] opaqueFrames = new ResourceLocation[frameCount];
                         ResourceLocation[] glowFrames = new ResourceLocation[frameCount];
@@ -662,7 +678,8 @@ public final class BbModel {
                 }
             }
 
-            return new BbModel(texEntries, cubes, roots, anims);
+            boolean isMage = location.getPath().contains("bbmodels/awakened_mage/");
+            return new BbModel(texEntries, cubes, roots, anims, isMage, isMage);
         } catch (Exception ex) {
             return EMPTY;
         }

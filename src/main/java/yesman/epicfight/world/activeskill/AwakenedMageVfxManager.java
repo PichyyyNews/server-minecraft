@@ -177,7 +177,9 @@ public final class AwakenedMageVfxManager {
 
             this.pos = next;
             if (this.trailFlame) {
-                emit(this.level, ParticleTypes.SMALL_FLAME, this.pos.x, this.pos.y, this.pos.z, 5, 0.10D, 0.10D, 0.10D, 0.02D);
+                emit(this.level, ParticleTypes.FLAME, this.pos.x, this.pos.y, this.pos.z, 3, 0.14D, 0.14D, 0.14D, 0.02D);
+                emit(this.level, ParticleTypes.SMALL_FLAME, this.pos.x, this.pos.y, this.pos.z, 6, 0.18D, 0.18D, 0.18D, 0.03D);
+                emit(this.level, ParticleTypes.CAMPFIRE_COSY_SMOKE, this.pos.x, this.pos.y, this.pos.z, 1, 0.08D, 0.08D, 0.08D, 0.01D);
             }
             if (this.trailIce) {
                 emit(this.level, ParticleTypes.SNOWFLAKE, this.pos.x, this.pos.y, this.pos.z, 2, 0.06D, 0.06D, 0.06D, 0.01D);
@@ -664,8 +666,9 @@ public final class AwakenedMageVfxManager {
     /** 4. Thunder Strike (Rare): Triple lightning pillar straight ahead (8 blocks) + crack + rubbles. */
     public static void castThunderStrike(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
-        SkillPhaseAnimator.playPhase(player, token, Animations.THE_GUILLOTINE, 0.06F);
-        schedule(18, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+        // Standing mage spellcast — no jumping melee slam!
+        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_MAP_TWOHAND, 0.08F);
+        schedule(16, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
 
         float yaw = player.getYRot();
         Vec3 target = forwardGroundPoint(level, player, 8.0D);
@@ -947,14 +950,15 @@ public final class AwakenedMageVfxManager {
         schedule(40, () -> {
             if (!player.isAlive()) return;
             stopBbVfx(level, chargeKey, player.position());
-            SkillPhaseAnimator.playPhase(player, token, Animations.THE_GUILLOTINE, 0.05F);
-            schedule(18, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+            SkillPhaseAnimator.playPhase(player, token, Animations.SPEAR_ONEHAND_AUTO, 0.05F);
+            schedule(14, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
 
+            // meteor_of_doom.bbmodel under Conv B extends Y[-2.65,+5.28] -> offset launchPos up cleanly!
             float yaw = player.getYRot();
             Vec3 fwd = flatForward(yaw);
             Vec3 targetGround = forwardGroundPoint(level, player, 10.5D);
-            Vec3 launchPos = new Vec3(player.getX(), player.getY() + 6.5D, player.getZ()).add(fwd.scale(1.0D));
-            int flightTicks = 12;
+            Vec3 launchPos = new Vec3(player.getX(), player.getY() + 7.5D, player.getZ()).add(fwd.scale(1.0D));
+            int flightTicks = 14;
             Vec3 vel = targetGround.subtract(launchPos).scale(1.0D / flightTicks);
             playSound(level, launchPos.x, launchPos.y, launchPos.z, "meteor_shoot", 0.85F, 0.95F + level.random.nextFloat() * 0.1F);
 
