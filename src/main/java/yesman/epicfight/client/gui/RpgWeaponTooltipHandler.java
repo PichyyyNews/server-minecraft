@@ -46,8 +46,10 @@ import java.util.List;
 @EventBusSubscriber(modid = EpicFightMod.MODID, value = Dist.CLIENT)
 public final class RpgWeaponTooltipHandler {
     private static final int COL_BG = 0xF50B1418;
+    private static final int COL_BG_HEADER = 0xF5112026;
     private static final int COL_BORDER = 0xFF786239;
     private static final int COL_BORDER_INNER = 0xFF283A40;
+    private static final int COL_DIVIDER = 0xFF2E4046;
 
     private static final int COL_PHYS = 0xFFFF6B6B;   // Red = Physical
     private static final int COL_MAG = 0xFF5CC8FF;    // Blue = Magic
@@ -162,7 +164,7 @@ public final class RpgWeaponTooltipHandler {
             contentW = Math.max(contentW, font.width(el));
         }
         int cardW = contentW + pad * 2;
-        int cardH = pad + 18 + (statLine.getString().isEmpty() ? 0 : 12) + enchLines.size() * 10 + pad - 2;
+        int cardH = pad + 20 + (statLine.getString().isEmpty() ? 0 : 12) + enchLines.size() * 10 + pad - 2;
 
         int x = event.getX() + 12;
         int y = event.getY() - 12;
@@ -177,14 +179,17 @@ public final class RpgWeaponTooltipHandler {
         // Drop shadow + dark-slate/gold frame matching ActiveSkillTooltip
         g.fill(x + 2, y + 2, x + cardW + 2, y + cardH + 2, 0x99000000);
         g.fill(x, y, x + cardW, y + cardH, COL_BG);
+        g.fill(x + 1, y + 1, x + cardW - 1, y + pad + 17, COL_BG_HEADER);
+        g.fill(x + pad, y + pad + 17, x + cardW - pad, y + pad + 18, COL_DIVIDER);
         g.renderOutline(x, y, cardW, cardH, COL_BORDER);
         g.renderOutline(x + 1, y + 1, cardW - 2, cardH - 2, COL_BORDER_INNER);
 
-        // Item Icon + Title
+        // Item Icon + Title (translate Z slightly forward to prevent any z-fighting)
         g.renderItem(stack, x + pad, y + pad - 1);
+        g.pose().translate(0.0F, 0.0F, 200.0F);
         g.drawString(font, title, x + pad + iconSize + 6, y + pad + 3, titleCol, true);
 
-        int cy = y + pad + 19;
+        int cy = y + pad + 21;
         if (!statLine.getString().isEmpty()) {
             g.drawString(font, statLine, x + pad, cy, 0xFFFFFFFF, true);
             cy += 12;
