@@ -365,26 +365,6 @@ public final class GroundedLightPoolRenderer {
             return null;
         }
 
-        if (path.startsWith("ma_sprite/")) {
-            if (path.contains("diving_strike_rupture")) {
-                return new Profile(4.8F, 72, 168, 255, 138, 10, 20, 38, 112, true, 3.0F, true, false, 0.0F, 0, true, 3.0F, false);
-            }
-            if (path.contains("palm_slam")) {
-                return new Profile(5.6F, 255, 138, 36, 158, 24, 10, 6, 125, true, 3.4F, true, false, 0.0F, 0, true, 3.4F, false);
-            }
-            if (path.contains("evasion_pool")) {
-                return new Profile(2.4F, 185, 225, 255, 92, 14, 18, 24, 52, true, 2.2F, true, false, 0.0F, 0, false, 0.0F, true);
-            }
-            if (path.contains("blue_")) {
-                return new Profile(2.9F, 74, 168, 255, 122, 10, 18, 36, 68, true, 2.6F, false, true, 1.15F, 52, false, 0.0F, true);
-            }
-            if (path.contains("agile_strike")) {
-                return new Profile(3.1F, 82, 185, 255, 118, 10, 20, 36, 64, true, 2.8F, false, false, 0.0F, 0, false, 0.0F, true);
-            }
-            // Default red/crimson qi strike & impact
-            return new Profile(2.9F, 255, 76, 48, 124, 26, 8, 8, 68, true, 2.6F, false, true, 1.15F, 52, false, 0.0F, true);
-        }
-
         return null;
     }
 

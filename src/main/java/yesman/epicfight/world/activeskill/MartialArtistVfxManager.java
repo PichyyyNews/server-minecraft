@@ -32,9 +32,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.damagesource.StunType;
 import yesman.epicfight.main.EpicFightMod;
-import yesman.epicfight.network.EpicFightNetworkManager;
 import yesman.epicfight.network.server.SPCameraShake;
-import yesman.epicfight.network.server.SPPlayBbModelVfx;
 import yesman.epicfight.registry.entries.EpicFightItems;
 
 import java.util.ArrayList;
@@ -306,35 +304,16 @@ public final class MartialArtistVfxManager {
         SPCameraShake.broadcast(level, pos, range, intensity, durationSec);
     }
 
-    /** Sends an upscaled 256x256 144Hz Martial Artist sprite flipbook (no ArmorStand lag, full `_e` glow + ground pool + sparks!). */
-    private static void sendSprite(ServerLevel level, String seq, String mode, Vec3 pos,
-                                   float yaw, float halfSize, int frames, int ticksPerFrame,
-                                   float durationSec, String secondarySeq) {
-        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
-                "ma_sprite/" + seq, mode, pos.x, pos.y, pos.z, 0.0D,
-                yaw, halfSize, durationSec, 1.0F, -1, frames, ticksPerFrame,
-                secondarySeq == null ? "" : secondarySeq, 0.0F, true, ""
-        );
-        double rSq = 64.0D * 64.0D;
-        for (ServerPlayer viewer : level.players()) {
-            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= rSq) {
-                EpicFightNetworkManager.sendToPlayer(pkt, viewer);
-            }
-        }
-    }
-
-    // ==================== 7 MARTIAL ARTIST SKILLS (Upscaled 256x256 144Hz VFX + Ground Pools + Sparks) ====================
+    // ==================== 7 MARTIAL ARTIST SKILLS (1:1 from MythicMobs YAML) ====================
 
     public static void castEvasion(ServerPlayer player, ServerLevel level) {
         EVASION_UNTIL.put(player.getUUID(), level.getGameTime() + 18L);
         Vec3 fwd = flatLook(player);
         player.setDeltaMovement(-fwd.x * 0.65D, 0.14D, -fwd.z * 0.65D);
         player.hurtMarked = true;
-        Vec3 floor = SkillGrounding.playerFloor(level, player);
         playSound(level, player.getX(), player.getY(), player.getZ(), "evasion", 1.0F, 1.0F);
         shake(level, player.position(), 8.0D, 0.40F, 0.12F);
-        sendSprite(level, "evasion_pool", "ground_anchor", floor, player.getYRot(), 2.2F, 1, 1, 0.55F, "");
-        spawnStandVfx(level, floor, player.getYRot(), EquipmentSlot.HEAD, 0.0F, 0.0F, EVASION, TIMING_STEP3_4, 12);
+        spawnStandVfx(level, SkillGrounding.playerFloor(level, player), player.getYRot(), EquipmentSlot.HEAD, 0.0F, 0.0F, EVASION, TIMING_STEP3_4, 12);
     }
 
     public static void castDoubleStrike(ServerPlayer player, ServerLevel level) {
@@ -346,32 +325,32 @@ public final class MartialArtistVfxManager {
             return;
         }
 
-        // Hit 1: Red upscaled slash arc + red impact burst
+        // Hit 1: Red slash (f=5, y=0.2, side=0.3) + Red hit (f=3) at delay 3
         float yaw1 = player.getYRot();
         playSound(level, player.getX(), player.getY(), player.getZ(), "small_swing", 1.0F, 1.0F);
-        sendSprite(level, "strike_slash", "forward_slash", forwardPos(player, 2.2D, 1.15D, 0.2D), yaw1, 2.35F, 6, 1, 0.34F, "");
+        spawnStandVfx(level, forwardPos(player, 5.0D, 0.2D, 0.3D), yaw1, EquipmentSlot.MAINHAND, 0.0F, 0.0F, STRIKE_SLASH, TIMING_FAST_6, 6);
         schedule(3, () -> {
             if (!player.isAlive()) return;
-            Vec3 hitPos = forwardPos(player, 2.7D, 1.05D, 0.0D);
+            Vec3 hitPos = forwardPos(player, 3.0D, 0.0D, 0.0D);
             playSound(level, player.getX(), player.getY(), player.getZ(), "small_punch", 1.0F, 1.0F);
-            sendSprite(level, "strike", "impact_burst", hitPos, player.getYRot(), 1.65F, 6, 1, 0.32F, "impact");
+            spawnStandVfx(level, hitPos, player.getYRot(), EquipmentSlot.MAINHAND, 0.0F, 0.0F, BASIC_STRIKE, TIMING_FAST_6, 6);
             shake(level, hitPos, 10.0D, 0.45F, 0.10F);
-            dealAreaDamage(level, player, hitPos, 2.1D, 1.5D, 4.5F, 0.25D, 0.08D);
+            dealAreaDamage(level, player, hitPos.add(0.0D, 1.0D, 0.0D), 2.1D, 1.5D, 4.5F, 0.25D, 0.08D);
         });
 
-        // Hit 2 (delay 5): Blue mirrored slash arc + blue impact burst
+        // Hit 2 (delay 5): Blue slash (f=5, y=-0.2, side=-0.7, RightArm Z=180) + Blue hit (f=3) at +3
         schedule(5, () -> {
             if (!player.isAlive()) return;
             float yaw2 = player.getYRot();
             playSound(level, player.getX(), player.getY(), player.getZ(), "small_swing", 1.0F, 1.0F);
-            sendSprite(level, "blue_strike_slash", "forward_slash_inv", forwardPos(player, 2.2D, 1.05D, -0.2D), yaw2, 2.45F, 6, 1, 0.34F, "");
+            spawnStandVfx(level, forwardPos(player, 5.0D, -0.2D, -0.7D), yaw2, EquipmentSlot.MAINHAND, 180.0F, 0.0F, BLUE_STRIKE_SLASH, TIMING_FAST_6, 6);
             schedule(3, () -> {
                 if (!player.isAlive()) return;
-                Vec3 hitPos = forwardPos(player, 2.8D, 1.05D, 0.0D);
+                Vec3 hitPos = forwardPos(player, 3.0D, 0.0D, 0.0D);
                 playSound(level, player.getX(), player.getY(), player.getZ(), "small_punch", 1.0F, 1.0F);
-                sendSprite(level, "blue_strike", "impact_burst", hitPos, player.getYRot(), 1.75F, 6, 1, 0.32F, "blue_impact");
+                spawnStandVfx(level, hitPos, player.getYRot(), EquipmentSlot.MAINHAND, 0.0F, 0.0F, BLUE_BASIC_STRIKE, TIMING_FAST_6, 6);
                 shake(level, hitPos, 10.0D, 0.60F, 0.12F);
-                dealAreaDamage(level, player, hitPos, 2.2D, 1.5D, 5.0F, 0.35D, 0.12D);
+                dealAreaDamage(level, player, hitPos.add(0.0D, 1.0D, 0.0D), 2.2D, 1.5D, 5.0F, 0.35D, 0.12D);
             });
         });
     }
@@ -383,16 +362,16 @@ public final class MartialArtistVfxManager {
         playSound(level, player.getX(), player.getY(), player.getZ(), "agile_strike_dash", 1.0F, 1.0F);
         schedule(4, () -> {
             if (!player.isAlive()) return;
-            sendSprite(level, "agile_strike", "forward_slash", forwardPos(player, 1.4D, 1.05D, 0.0D), player.getYRot(), 2.85F, 4, 2, 0.42F, "");
+            spawnStandVfx(level, SkillGrounding.playerFloor(level, player), player.getYRot(), EquipmentSlot.MAINHAND, 0.0F, 0.0F, AGILE_STRIKE, TIMING_STEP2_4, 8);
         });
         schedule(5, () -> {
             if (!player.isAlive()) return;
-            Vec3 hitPos = forwardPos(player, 2.5D, 1.05D, 0.0D);
+            Vec3 hitPos = forwardPos(player, 2.5D, 0.0D, 0.0D);
             playSound(level, player.getX(), player.getY(), player.getZ(), "big_punch", 1.0F, 1.0F);
-            sendSprite(level, "blue_strike", "impact_burst", hitPos, player.getYRot(), 2.25F, 6, 1, 0.36F, "blue_impact");
+            spawnStandVfx(level, hitPos, player.getYRot(), EquipmentSlot.MAINHAND, 0.0F, 0.0F, BLUE_STRIKE, TIMING_FAST_6, 6);
             fracture(level, player, hitPos, 1.8D);
             shake(level, hitPos, 14.0D, 0.95F, 0.18F);
-            dealAreaDamage(level, player, hitPos, 2.3D, 2.5D, 7.5F, 1.05D, 0.35D);
+            dealAreaDamage(level, player, hitPos.add(0.0D, 1.0D, 0.0D), 2.3D, 2.5D, 7.5F, 1.05D, 0.35D);
         });
     }
 
@@ -404,13 +383,13 @@ public final class MartialArtistVfxManager {
         player.setDeltaMovement(fwd.x * 0.25D, 0.72D, fwd.z * 0.25D);
         player.hurtMarked = true;
         playSound(level, player.getX(), player.getY(), player.getZ(), "uppercut_swing", 1.0F, 1.0F);
-        sendSprite(level, "strike_slash", "vertical_arc", forwardPos(player, 1.4D, 1.45D, 0.0D), player.getYRot(), 2.6F, 6, 1, 0.36F, "");
+        spawnStandVfx(level, SkillGrounding.playerFloor(level, player), player.getYRot(), EquipmentSlot.MAINHAND, 0.0F, 0.0F, UPPERCUT, TIMING_FAST_6, 6);
         schedule(4, () -> {
             if (!player.isAlive()) return;
             playSound(level, player.getX(), player.getY(), player.getZ(), "small_punch", 1.0F, 1.0F);
             playSound(level, player.getX(), player.getY(), player.getZ(), "uppercut_punch", 1.5F, 1.0F);
-            Vec3 hitPos = forwardPos(player, 1.4D, 2.0D, 0.0D);
-            sendSprite(level, "strike", "impact_burst", hitPos, player.getYRot(), 2.1F, 6, 1, 0.34F, "impact");
+            Vec3 hitPos = forwardPos(player, 1.0D, 2.0D, 0.0D);
+            spawnStandVfx(level, hitPos, player.getYRot(), EquipmentSlot.HEAD, 0.0F, 0.0F, STRIKE, TIMING_FAST_6, 6);
             fracture(level, player, forwardPos(player, 1.6D, 0.0D, 0.0D), 2.0D);
             shake(level, hitPos, 16.0D, 1.20F, 0.22F);
             dealAreaDamage(level, player, forwardPos(player, 2.0D, 1.0D, 0.0D), 2.2D, 2.2D, 8.0F, 0.12D, 0.85D);
@@ -424,21 +403,22 @@ public final class MartialArtistVfxManager {
         player.hurtMarked = true;
         schedule(2, () -> {
             if (!player.isAlive()) return;
+            // Slam nearby enemies downward
             AABB pullBox = player.getBoundingBox().inflate(4.0D);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, pullBox, ent -> ent != player && ent.isAlive())) {
                 e.push(0.0D, -0.55D, 0.0D);
                 e.hurtMarked = true;
             }
             playSound(level, player.getX(), player.getY(), player.getZ(), "diving_strike_swing", 1.0F, 1.0F);
-            sendSprite(level, "blue_strike_slash", "vertical_arc_inv", forwardPos(player, 1.2D, 1.65D, 0.0D), player.getYRot(), 2.8F, 6, 1, 0.36F, "");
+            spawnStandVfx(level, SkillGrounding.playerFloor(level, player), player.getYRot(), EquipmentSlot.MAINHAND, 0.0F, 0.0F, BLUE_UPPERCUT, TIMING_FAST_6, 6);
         });
         schedule(6, () -> {
             if (!player.isAlive()) return;
             Vec3 impact = SkillGrounding.playerFloor(level, player);
             float yaw = player.getYRot();
             playSound(level, impact.x, impact.y, impact.z, "diving_strike_smash", 1.5F, 1.0F);
-            sendSprite(level, "blue_strike", "impact_burst", impact.add(0.0D, 0.95D, 0.0D), yaw, 2.75F, 6, 1, 0.40F, "blue_impact");
-            sendSprite(level, "diving_strike_rupture", "flat_ground", impact.add(0.0D, 0.14D, 0.0D), yaw, 4.15F, 6, 2, 0.85F, "");
+            spawnStandVfx(level, impact, yaw, EquipmentSlot.OFFHAND, 0.0F, 0.0F, BLUE_STRIKE, TIMING_FAST_6, 6);
+            spawnStandVfx(level, impact, yaw, EquipmentSlot.OFFHAND, 0.0F, 0.0F, DIVING_STRIKE_RUPTURE, TIMING_RUPTURE, 22);
             fracture(level, player, impact, 3.8D);
             shake(level, impact, 24.0D, 1.85F, 0.32F);
             dealAreaDamage(level, player, impact, 4.0D, 2.5D, 10.5F, 0.25D, -0.45D);
@@ -452,7 +432,7 @@ public final class MartialArtistVfxManager {
             if (!player.isAlive()) return;
             playSound(level, player.getX(), player.getY(), player.getZ(), "deadly_squash_swing", 1.0F, 1.0F);
         });
-        // Giant 3D palm (now using upscaled 256x256 textures!)
+        // Giant palm: fade-in (4->3->2->1), hover at +5Y, drop fast at tick 13, hold on ground, fade-out (2->3->4)
         ArmorStand palm = spawnStandVfx(
                 level,
                 origin.add(0.0D, 5.0D, 0.0D),
@@ -475,7 +455,7 @@ public final class MartialArtistVfxManager {
         }
         schedule(15, () -> {
             if (!player.isAlive()) return;
-            sendSprite(level, "strike", "impact_burst", origin.add(0.0D, 0.9D, 0.0D), yaw, 3.1F, 6, 1, 0.38F, "impact");
+            spawnStandVfx(level, origin.add(0.0D, -1.0D, 0.0D), yaw, EquipmentSlot.OFFHAND, 0.0F, 0.0F, STRIKE, TIMING_FAST_6, 6);
         });
         schedule(20, () -> {
             if (!player.isAlive()) return;
@@ -484,8 +464,6 @@ public final class MartialArtistVfxManager {
         schedule(22, () -> {
             if (!player.isAlive()) return;
             playSound(level, origin.x, origin.y, origin.z, "deadly_squash_smash", 1.0F, 1.0F);
-            sendSprite(level, "palm_slam", "ground_anchor", origin, yaw, 5.2F, 1, 1, 0.85F, "");
-            sendSprite(level, "diving_strike_rupture", "flat_ground", origin.add(0.0D, 0.14D, 0.0D), yaw, 4.9F, 6, 2, 0.95F, "");
             fracture(level, player, origin, 5.0D);
             shake(level, origin, 30.0D, 2.40F, 0.42F);
             AABB area = new AABB(origin.x - 5.0D, origin.y - 2.0D, origin.z - 5.0D, origin.x + 5.0D, origin.y + 3.5D, origin.z + 5.0D);
@@ -523,18 +501,16 @@ public final class MartialArtistVfxManager {
                 player.hurtMarked = true;
                 float yaw = player.getYRot();
                 if (isRed) {
-                    sendSprite(level, "strike_slash", "vertical_arc", forwardPos(player, 2.2D, 1.2D, 0.3D), yaw, 2.2F, 6, 1, 0.30F, "");
+                    spawnStandVfx(level, forwardPos(player, 4.0D, 0.2D, 0.3D), yaw, EquipmentSlot.OFFHAND, 0.0F, 0.0F, UPPERCUT, TIMING_FAST_6, 6);
                 } else {
-                    sendSprite(level, "blue_strike_slash", "vertical_arc_inv", forwardPos(player, 2.2D, 0.95D, -0.35D), yaw, 2.2F, 6, 1, 0.30F, "");
+                    spawnStandVfx(level, forwardPos(player, 4.0D, -0.2D, -0.7D), yaw, EquipmentSlot.OFFHAND, 0.0F, 180.0F, BLUE_UPPERCUT, TIMING_FAST_6, 6);
                 }
             });
             schedule(tStart + 3, () -> {
                 if (!player.isAlive()) return;
                 float yaw = player.getYRot();
                 playSound(level, player.getX(), player.getY(), player.getZ(), "multi_strike_small", 0.8F, 1.0F);
-                sendSprite(level, isRed ? "strike" : "blue_strike", "impact_burst",
-                        forwardPos(player, 2.8D, 1.05D, isRed ? 0.25D : -0.25D), yaw, 1.75F, 6, 1, 0.30F,
-                        isRed ? "impact" : "blue_impact");
+                spawnStandVfx(level, forwardPos(player, 5.0D, 0.0D, 0.0D), yaw, EquipmentSlot.MAINHAND, 0.0F, 0.0F, isRed ? STRIKE : BLUE_STRIKE, TIMING_FAST_6, 6);
                 spawnStandVfx(level, forwardPos(player, 1.2D, 0.0D, 0.0D), yaw, EquipmentSlot.HEAD, 0.0F, 0.0F, isRed ? MULTI_STRIKE_1 : MULTI_STRIKE_2, TIMING_STEP2_4, 8);
                 shake(level, player.position(), 12.0D, 0.35F, 0.08F);
                 dealAreaDamage(level, player, forwardPos(player, 3.0D, 1.0D, 0.0D), 2.2D, 1.8D, 2.5F, 0.10D, 0.0D);
@@ -563,21 +539,19 @@ public final class MartialArtistVfxManager {
             float yaw = player.getYRot();
             player.setDeltaMovement(fwd.x * 0.85D, 0.05D, fwd.z * 0.85D);
             player.hurtMarked = true;
-            sendSprite(level, "blue_strike_slash", "vertical_arc_inv", forwardPos(player, 2.2D, 1.0D, -0.35D), yaw, 2.8F, 6, 1, 0.36F, "");
-            sendSprite(level, "strike_slash", "vertical_arc", forwardPos(player, 2.2D, 1.25D, 0.35D), yaw, 2.8F, 6, 1, 0.36F, "");
+            spawnStandVfx(level, forwardPos(player, 4.0D, -0.2D, -0.7D), yaw, EquipmentSlot.OFFHAND, 0.0F, 180.0F, BLUE_UPPERCUT, TIMING_FAST_6, 6);
+            spawnStandVfx(level, forwardPos(player, 4.0D, 0.2D, 0.3D), yaw, EquipmentSlot.OFFHAND, 0.0F, 0.0F, UPPERCUT, TIMING_FAST_6, 6);
         });
         schedule(tFin + 3, () -> {
             if (!player.isAlive()) return;
             float yaw = player.getYRot();
-            Vec3 finPos = forwardPos(player, 3.0D, 0.0D, 0.0D);
             playSound(level, player.getX(), player.getY(), player.getZ(), "multi_strike_final_punch", 1.1F, 1.0F);
             spawnStandVfx(level, forwardPos(player, 1.2D, 0.0D, 0.0D), yaw, EquipmentSlot.HEAD, 0.0F, 0.0F, MULTI_STRIKE_4, TIMING_STEP2_4, 8);
-            sendSprite(level, "blue_strike", "impact_burst", finPos.add(0.0D, 1.1D, 0.0D), yaw, 2.9F, 6, 1, 0.42F, "blue_impact");
-            sendSprite(level, "strike", "impact_burst", forwardPos(player, 3.8D, 1.1D, 0.0D), yaw, 2.6F, 6, 1, 0.42F, "impact");
-            sendSprite(level, "diving_strike_rupture", "flat_ground", finPos.add(0.0D, 0.14D, 0.0D), yaw, 4.4F, 6, 2, 0.85F, "");
-            fracture(level, player, finPos, 3.6D);
+            spawnStandVfx(level, forwardPos(player, 5.0D, 0.0D, 0.0D), yaw, EquipmentSlot.MAINHAND, 0.0F, 0.0F, BLUE_STRIKE, TIMING_FAST_6, 6);
+            spawnStandVfx(level, forwardPos(player, 6.0D, 0.0D, 0.0D), yaw, EquipmentSlot.MAINHAND, 0.0F, 0.0F, STRIKE, TIMING_FAST_6, 6);
+            fracture(level, player, forwardPos(player, 3.0D, 0.0D, 0.0D), 3.6D);
             shake(level, player.position(), 26.0D, 2.20F, 0.38F);
-            dealAreaDamage(level, player, finPos.add(0.0D, 1.0D, 0.0D), 3.2D, 2.6D, 12.0F, 1.2D, 0.25D);
+            dealAreaDamage(level, player, forwardPos(player, 3.0D, 1.0D, 0.0D), 3.2D, 2.6D, 12.0F, 1.2D, 0.25D);
         });
     }
 
