@@ -660,8 +660,8 @@ public final class AwakenedMageVfxManager {
     /** 1. Mana Barrier (Common): 1-hit shield + projectile deflection with 9 cyan/violet orbital rings. */
     public static void castManaBarrier(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
-        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_MAP_TWOHAND, 0.08F);
-        schedule(10, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_MAGE_BARRIER, 0.06F);
+        schedule(12, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
 
         MANA_BARRIER_UNTIL.put(player.getUUID(), level.getGameTime() + 300L);
         level.playSound(null, player.getX(), player.getY() + 1.0D, player.getZ(),
@@ -683,8 +683,8 @@ public final class AwakenedMageVfxManager {
 
     private static void castFireballInternal(ServerPlayer player, ServerLevel level, float yaw, Vec3 dir) {
         long token = SkillPhaseAnimator.begin(player);
-        SkillPhaseAnimator.playPhase(player, token, Animations.SPEAR_ONEHAND_AUTO, 0.05F);
-        schedule(10, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_MAGE_FIREBALL, 0.05F);
+        schedule(12, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
 
         Vec3 start = new Vec3(player.getX(), player.getY() + 1.35D, player.getZ()).add(dir.scale(1.0D));
         playSound(level, start.x, start.y, start.z, "fire_ball", 0.78F, 0.9F + level.random.nextFloat() * 0.2F);
@@ -708,8 +708,8 @@ public final class AwakenedMageVfxManager {
     /** 3. Glacial Spikes (Common): Fixed forward fan of 5 ice spikes matched to exact bone timing & angles. */
     public static void castGlacialSpikes(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
-        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_MAP_TWOHAND, 0.05F);
-        schedule(16, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_MAGE_GLACIAL_SPIKES, 0.06F);
+        schedule(18, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
 
         float yaw = player.getYRot();
         Vec3 fwd = flatForward(yaw);
@@ -1000,7 +1000,7 @@ public final class AwakenedMageVfxManager {
         // 5. Teleport Strike (Rare): Horizontal blink forward + thunder explosion + EF StunType.LONG (2s).
     public static void castTeleportStrike(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
-        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_STEP_FORWARD, 0.04F);
+        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_MAGE_BLINK_STRIKE, 0.04F);
         float yaw = player.getYRot();
         Vec3 fwd = flatForward(yaw);
         Vec3 start = player.position();
@@ -1049,8 +1049,8 @@ public final class AwakenedMageVfxManager {
     /** 6. Cryo Prison (Rare): Ground ice prison straight ahead (8.5 blocks) + encasing cages + shatter. */
     public static void castCryoPrison(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
-        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_MAP_TWOHAND, 0.08F);
-        schedule(14, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_MAGE_CRYO_PRISON, 0.06F);
+        schedule(18, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
 
         float yaw = player.getYRot();
         Vec3 target = forwardGroundPoint(level, player, 8.5D);
@@ -1080,7 +1080,7 @@ public final class AwakenedMageVfxManager {
     /** 7. Hailpiercer (Epic): Frost inhale at player floor (already extends 0..7.7m ahead) + 3 ice spike waves. */
     public static void castHailpiercer(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
-        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_MAP_TWOHAND, 0.08F);
+        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_MAGE_HAILPIERCER, 0.08F);
 
         float yaw = player.getYRot();
         Vec3 fwd = flatForward(yaw);
@@ -1114,7 +1114,7 @@ public final class AwakenedMageVfxManager {
         // hailpiercer.bbmodel already extends Z_FWD[-0.3..+9.27], so spawn right at baseFloor!
         schedule(30, () -> {
             if (!player.isAlive()) return;
-            SkillPhaseAnimator.playPhase(player, token, Animations.SPEAR_ONEHAND_AUTO, 0.04F);
+            // BIPED_MAGE_HAILPIERCER already snaps forward with a twin-palm shockwave thrust at t=30!
             playSound(level, baseFloor.x, baseFloor.y, baseFloor.z, "ice_spike_creation", 0.85F, 0.95F);
             sendBbVfx(level, "hailpiercer.bbmodel", "ice_spike_o", baseFloor, 0.05D, yaw, 1.0F, 2.15F, 1.0F, -1);
             shake(level, baseFloor, 20.0D, 0.9F, 0.18F);
@@ -1162,7 +1162,7 @@ public final class AwakenedMageVfxManager {
 
     private static void castBlazingBarrageInternal(ServerPlayer player, ServerLevel level, float castYaw, Vec3 aimDir) {
         long token = SkillPhaseAnimator.begin(player);
-        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_MAP_TWOHAND, 0.08F);
+        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_MAGE_BLAZING_BARRAGE, 0.08F);
 
         // Root caster firmly in place until Blazing Barrage finishes (t=67 ticks): no MOVEMENT_SLOWDOWN so FOV never zooms!
         int rootTicks = 67;
@@ -1227,10 +1227,9 @@ public final class AwakenedMageVfxManager {
             playSound(level, floor.x, floor.y, floor.z, "fire_circle", 0.85F, 0.55F);
         });
 
-        // Fireblast beam damage & flames synced at t=55 along exact aimDir
+        // Fireblast beam damage & flames synced at t=55 right on the double-palm thrust beat!
         schedule(55, () -> {
             if (!player.isAlive()) return;
-            SkillPhaseAnimator.playPhase(player, token, Animations.SPEAR_ONEHAND_AUTO, 0.04F);
             Vec3 start = new Vec3(castOrigin.x, castOrigin.y + 1.35D, castOrigin.z).add(aimDir.scale(1.5D));
             playSound(level, start.x, start.y, start.z, "fire_blast", 0.95F, 0.95F + level.random.nextFloat() * 0.1F);
             shake(level, start, 22.0D, 1.25F, 0.24F);

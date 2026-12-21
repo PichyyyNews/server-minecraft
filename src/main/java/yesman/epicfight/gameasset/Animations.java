@@ -211,6 +211,13 @@ public class Animations {
     public static AnimationAccessor<ActionAnimation> BIPED_ZEUS_THUNDER_STORM;
     public static AnimationAccessor<ActionAnimation> BIPED_ZEUS_THUNDER_STRIKE;
     public static AnimationAccessor<ActionAnimation> BIPED_METEOR_OF_DOOM;
+    public static AnimationAccessor<ActionAnimation> BIPED_MAGE_BARRIER;
+    public static AnimationAccessor<ActionAnimation> BIPED_MAGE_FIREBALL;
+    public static AnimationAccessor<ActionAnimation> BIPED_MAGE_GLACIAL_SPIKES;
+    public static AnimationAccessor<ActionAnimation> BIPED_MAGE_BLINK_STRIKE;
+    public static AnimationAccessor<ActionAnimation> BIPED_MAGE_CRYO_PRISON;
+    public static AnimationAccessor<ActionAnimation> BIPED_MAGE_HAILPIERCER;
+    public static AnimationAccessor<ActionAnimation> BIPED_MAGE_BLAZING_BARRAGE;
     public static AnimationAccessor<RangedAttackAnimation> BIPED_MOB_THROW;
     public static AnimationAccessor<StaticAnimation> CREEPER_IDLE;
     public static AnimationAccessor<MovementAnimation> CREEPER_WALK;
@@ -1214,6 +1221,48 @@ public class Animations {
 
         BIPED_METEOR_OF_DOOM = builder.nextAccessor("biped/skill/meteor_of_doom", (accessor) ->
             new ActionAnimation(0.10F, accessor, Armatures.BIPED)
+                .addProperty(ActionAnimationProperty.MOVE_VERTICAL, false)
+                .addProperty(ActionAnimationProperty.STOP_MOVEMENT, false)
+                .addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true));
+
+        BIPED_MAGE_BARRIER = builder.nextAccessor("biped/skill/mage_barrier", (accessor) ->
+            new ActionAnimation(0.06F, accessor, Armatures.BIPED)
+                .addProperty(ActionAnimationProperty.MOVE_VERTICAL, false)
+                .addProperty(ActionAnimationProperty.STOP_MOVEMENT, false)
+                .addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true));
+
+        BIPED_MAGE_FIREBALL = builder.nextAccessor("biped/skill/mage_fireball", (accessor) ->
+            new ActionAnimation(0.05F, accessor, Armatures.BIPED)
+                .addProperty(ActionAnimationProperty.MOVE_VERTICAL, false)
+                .addProperty(ActionAnimationProperty.STOP_MOVEMENT, false)
+                .addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true));
+
+        BIPED_MAGE_GLACIAL_SPIKES = builder.nextAccessor("biped/skill/mage_glacial_spikes", (accessor) ->
+            new ActionAnimation(0.06F, accessor, Armatures.BIPED)
+                .addProperty(ActionAnimationProperty.MOVE_VERTICAL, false)
+                .addProperty(ActionAnimationProperty.STOP_MOVEMENT, false)
+                .addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true));
+
+        BIPED_MAGE_BLINK_STRIKE = builder.nextAccessor("biped/skill/mage_blink_strike", (accessor) ->
+            new ActionAnimation(0.04F, accessor, Armatures.BIPED)
+                .addProperty(ActionAnimationProperty.MOVE_VERTICAL, false)
+                .addProperty(ActionAnimationProperty.STOP_MOVEMENT, false)
+                .addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true));
+
+        BIPED_MAGE_CRYO_PRISON = builder.nextAccessor("biped/skill/mage_cryo_prison", (accessor) ->
+            new ActionAnimation(0.06F, accessor, Armatures.BIPED)
+                .addProperty(ActionAnimationProperty.MOVE_VERTICAL, false)
+                .addProperty(ActionAnimationProperty.STOP_MOVEMENT, false)
+                .addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true));
+
+        BIPED_MAGE_HAILPIERCER = builder.nextAccessor("biped/skill/mage_hailpiercer", (accessor) ->
+            new ActionAnimation(0.08F, accessor, Armatures.BIPED)
+                .addProperty(ActionAnimationProperty.MOVE_VERTICAL, false)
+                .addProperty(ActionAnimationProperty.STOP_MOVEMENT, false)
+                .addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true));
+
+        BIPED_MAGE_BLAZING_BARRAGE = builder.nextAccessor("biped/skill/mage_blazing_barrage", (accessor) ->
+            new ActionAnimation(0.08F, accessor, Armatures.BIPED)
                 .addProperty(ActionAnimationProperty.MOVE_VERTICAL, false)
                 .addProperty(ActionAnimationProperty.STOP_MOVEMENT, false)
                 .addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true));
