@@ -32,11 +32,32 @@ import java.util.List;
  * Casts an active skill bound to hotbar slot 0..4 (Q, E, R, T, G) immediately,
  * regardless of equipped weapon, deducting Mana, starting the skill's cooldown,
  * and queuing any authentic multi-stage follow-up animations.
+ *
+ * Also supports hold-to-aim TPS casting for aimed mage skills (`am_fireball`, `am_blazing_barrage`):
+ * - action 0: normal instant cast
+ * - action 1: begin aim hold (loops wave-hand casting emote on server, no mana/cooldown spent)
+ * - action 2: cancel aim hold (stops emote -> idle, no mana/cooldown spent)
+ * - action 3: release & fire along exact (aimYaw, aimPitch)
  */
-public record CPCastActiveSkill(int slot) implements ManagedCustomPacketPayload {
+public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPitch) implements ManagedCustomPacketPayload {
+    public static final int ACTION_CAST = 0;
+    public static final int ACTION_AIM_START = 1;
+    public static final int ACTION_AIM_CANCEL = 2;
+    public static final int ACTION_AIM_FIRE = 3;
+
+    public CPCastActiveSkill(int slot) {
+        this(slot, ACTION_CAST, 0.0F, 0.0F);
+    }
+
     public static final StreamCodec<ByteBuf, CPCastActiveSkill> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT,
             CPCastActiveSkill::slot,
+            ByteBufCodecs.VAR_INT,
+            CPCastActiveSkill::action,
+            ByteBufCodecs.FLOAT,
+            CPCastActiveSkill::aimYaw,
+            ByteBufCodecs.FLOAT,
+            CPCastActiveSkill::aimPitch,
             CPCastActiveSkill::new
     );
 
@@ -48,6 +69,10 @@ public record CPCastActiveSkill(int slot) implements ManagedCustomPacketPayload 
     public void handle(IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player) || !player.isAlive()) return;
+            if (this.action == ACTION_AIM_CANCEL) {
+                yesman.epicfight.world.activeskill.AwakenedMageVfxManager.setAimPose(player, false);
+                return;
+            }
             if (yesman.epicfight.world.activeskill.MartialArtistVfxManager.isServerLocked(player)) return;
             if (this.slot < 0 || this.slot >= ActiveSkillCatalog.SLOT_COUNT) return;
 
@@ -57,6 +82,20 @@ public record CPCastActiveSkill(int slot) implements ManagedCustomPacketPayload 
 
             ActiveSkillCatalog.Entry entry = ActiveSkillCatalog.get(skillId);
             if (entry == null || !PlayerActiveSkillData.getUnlocked(player).contains(skillId)) return;
+
+            if (this.action == ACTION_AIM_START) {
+                if (yesman.epicfight.world.activeskill.AwakenedMageVfxManager.isAimableSkill(entry.id())) {
+                    int[] cdsCheck = PlayerActiveSkillData.getServerCooldowns(player.getUUID());
+                    if (cdsCheck[this.slot] <= 0 && PlayerActiveSkillData.getMana(player) >= entry.manaCost()) {
+                        yesman.epicfight.world.activeskill.AwakenedMageVfxManager.setAimPose(player, true);
+                    }
+                }
+                return;
+            }
+
+            if (this.action == ACTION_AIM_FIRE) {
+                yesman.epicfight.world.activeskill.AwakenedMageVfxManager.setAimPose(player, false);
+            }
 
             int[] cds = PlayerActiveSkillData.getServerCooldowns(player.getUUID());
             int[] charges = PlayerActiveSkillData.getServerCharges(player);
@@ -294,7 +333,11 @@ public record CPCastActiveSkill(int slot) implements ManagedCustomPacketPayload 
                 }
                 case "am_fireball" -> {
                     if (player.level() instanceof ServerLevel sl) {
-                        yesman.epicfight.world.activeskill.AwakenedMageVfxManager.castFireball(player, sl);
+                        if (this.action == ACTION_AIM_FIRE) {
+                            yesman.epicfight.world.activeskill.AwakenedMageVfxManager.castFireballAimed(player, sl, this.aimYaw, this.aimPitch);
+                        } else {
+                            yesman.epicfight.world.activeskill.AwakenedMageVfxManager.castFireball(player, sl);
+                        }
                     }
                 }
                 case "am_glacial_spikes" -> {
@@ -324,7 +367,11 @@ public record CPCastActiveSkill(int slot) implements ManagedCustomPacketPayload 
                 }
                 case "am_blazing_barrage" -> {
                     if (player.level() instanceof ServerLevel sl) {
-                        yesman.epicfight.world.activeskill.AwakenedMageVfxManager.castBlazingBarrage(player, sl);
+                        if (this.action == ACTION_AIM_FIRE) {
+                            yesman.epicfight.world.activeskill.AwakenedMageVfxManager.castBlazingBarrageAimed(player, sl, this.aimYaw, this.aimPitch);
+                        } else {
+                            yesman.epicfight.world.activeskill.AwakenedMageVfxManager.castBlazingBarrage(player, sl);
+                        }
                     }
                 }
                 case "am_meteor_of_doom" -> {

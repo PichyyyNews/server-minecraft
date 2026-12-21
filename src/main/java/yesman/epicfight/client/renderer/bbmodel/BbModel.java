@@ -110,6 +110,14 @@ public final class BbModel {
     public void renderPass(PoseStack poseStack, MultiBufferSource buffer, String animName, float timeSec,
                            float yawDeg, float scale, boolean glowPass, BbModel textureOverride,
                            String hideBone, float brightness, float glowColorScale) {
+        renderPass(poseStack, buffer, animName, timeSec, yawDeg, 0.0F, scale, glowPass, textureOverride,
+                hideBone, brightness, glowColorScale);
+    }
+
+    /** Renders with optional pitch tilt (for aimed projectiles flying up/down) and additive glow multiplier. */
+    public void renderPass(PoseStack poseStack, MultiBufferSource buffer, String animName, float timeSec,
+                           float yawDeg, float pitchDeg, float scale, boolean glowPass, BbModel textureOverride,
+                           String hideBone, float brightness, float glowColorScale) {
         if (this.isEmpty()) return;
         Animation anim = (animName != null && !animName.isEmpty()) ? this.animations.get(animName) : null;
         float t = timeSec;
@@ -132,6 +140,9 @@ public final class BbModel {
         poseStack.pushPose();
         // Blockbench models face North (-Z); Minecraft player yaw=0 faces South (+Z)
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - yawDeg));
+        if (Math.abs(pitchDeg) > 0.01F) {
+            poseStack.mulPose(Axis.XP.rotationDegrees(pitchDeg));
+        }
         poseStack.scale(scale, scale, scale);
 
         for (Node root : this.roots) {

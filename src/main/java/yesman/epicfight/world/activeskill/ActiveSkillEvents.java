@@ -9,6 +9,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -198,21 +199,92 @@ public final class ActiveSkillEvents {
 
     @EventBusSubscriber(modid = EpicFightMod.MODID, value = Dist.CLIENT)
     public static final class Client {
+        private static int aimingSlot = -1;
+        private static int aimingKey = -1;
+
         private Client() {}
+
+        private static void stopAimVisuals() {
+            yesman.epicfight.api.client.camera.EpicFightCameraAPI cam = yesman.epicfight.api.client.camera.EpicFightCameraAPI.getInstance();
+            cam.zoomOut(4);
+            cam.setCouplingState(false);
+            aimingSlot = -1;
+            aimingKey = -1;
+        }
 
         @SubscribeEvent
         public static void onClientTick(ClientTickEvent.Post event) {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null) {
                 PlayerActiveSkillData.tickClient();
+                if (aimingSlot >= 0 && (mc.screen != null || !mc.player.isAlive())) {
+                    int slot = aimingSlot;
+                    stopAimVisuals();
+                    EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(slot, CPCastActiveSkill.ACTION_AIM_CANCEL, 0.0F, 0.0F));
+                }
+            } else if (aimingSlot >= 0) {
+                stopAimVisuals();
+            }
+        }
+
+        @SubscribeEvent
+        public static void onMovementInput(MovementInputUpdateEvent event) {
+            if (aimingSlot >= 0) {
+                // Stand still while aiming Fireball / Blazing Barrage (camera & rotation remain free).
+                event.getInput().forwardImpulse = 0.0F;
+                event.getInput().leftImpulse = 0.0F;
+                event.getInput().up = false;
+                event.getInput().down = false;
+                event.getInput().left = false;
+                event.getInput().right = false;
+                event.getInput().jumping = false;
+                event.getInput().shiftKeyDown = false;
+            }
+        }
+
+        @SubscribeEvent
+        public static void onMouseButton(InputEvent.MouseButton.Pre event) {
+            if (aimingSlot >= 0 && event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT && event.getAction() == GLFW.GLFW_PRESS) {
+                int slot = aimingSlot;
+                stopAimVisuals();
+                EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(slot, CPCastActiveSkill.ACTION_AIM_CANCEL, 0.0F, 0.0F));
+                event.setCanceled(true);
             }
         }
 
         @SubscribeEvent
         public static void onKeyInput(InputEvent.Key event) {
-            if (event.getAction() != GLFW.GLFW_PRESS) return;
             Minecraft mc = Minecraft.getInstance();
             LocalPlayer player = mc.player;
+
+            // Release held aim key -> fire along exact TPS camera direction!
+            if (event.getAction() == GLFW.GLFW_RELEASE && aimingSlot >= 0 && event.getKey() == aimingKey) {
+                int slot = aimingSlot;
+                yesman.epicfight.api.client.camera.EpicFightCameraAPI cam = yesman.epicfight.api.client.camera.EpicFightCameraAPI.getInstance();
+                float aimYaw = cam.getForwardYRot();
+                float aimPitch = cam.getForwardXRot();
+                stopAimVisuals();
+                if (player != null && player.isAlive() && mc.screen == null) {
+                    String skillId = PlayerActiveSkillData.getClientSlotSkill(slot);
+                    ActiveSkillCatalog.Entry entry = ActiveSkillCatalog.get(skillId);
+                    if (entry != null && PlayerActiveSkillData.getClientSlotCooldown(slot) <= 0
+                            && PlayerActiveSkillData.getClientMana() >= entry.manaCost()) {
+                        yesman.epicfight.world.inventory.WeaponSheatheManager.markCombatActivity();
+                        if (yesman.epicfight.world.inventory.WeaponSheatheManager.isClientSheathed()) {
+                            yesman.epicfight.world.inventory.WeaponSheatheManager.unsheathe(true);
+                        }
+                        PlayerActiveSkillData.predictClientCast(slot, entry);
+                        EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(slot, CPCastActiveSkill.ACTION_AIM_FIRE, aimYaw, aimPitch));
+                    } else {
+                        EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(slot, CPCastActiveSkill.ACTION_AIM_CANCEL, 0.0F, 0.0F));
+                    }
+                } else {
+                    EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(slot, CPCastActiveSkill.ACTION_AIM_CANCEL, 0.0F, 0.0F));
+                }
+                return;
+            }
+
+            if (event.getAction() != GLFW.GLFW_PRESS) return;
             if (mc.screen != null || player == null || player.isCreative() || player.isSpectator() || player.isInvisible()) {
                 return;
             }
@@ -225,12 +297,23 @@ public final class ActiveSkillEvents {
                 default -> -1;
             };
             if (slot >= 0) {
+                if (aimingSlot >= 0) return;
                 String skillId = PlayerActiveSkillData.getClientSlotSkill(slot);
                 ActiveSkillCatalog.Entry entry = ActiveSkillCatalog.get(skillId);
                 boolean ready = entry != null && (entry.maxCharges() > 1
                         ? (PlayerActiveSkillData.getClientSlotCharges(slot) > 0 && PlayerActiveSkillData.getClientSlotCastDelay(slot) <= 0)
                         : PlayerActiveSkillData.getClientSlotCooldown(slot) <= 0);
                 if (ready && PlayerActiveSkillData.getClientMana() >= entry.manaCost()) {
+                    // Hold-to-aim skills (Fireball / Blazing Barrage): enter TPS bow-aim zoom + loop wave emote.
+                    if (AwakenedMageVfxManager.isAimableSkill(entry.id())) {
+                        aimingSlot = slot;
+                        aimingKey = event.getKey();
+                        yesman.epicfight.api.client.camera.EpicFightCameraAPI cam = yesman.epicfight.api.client.camera.EpicFightCameraAPI.getInstance();
+                        cam.zoomIn();
+                        cam.setCouplingState(true);
+                        EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(slot, CPCastActiveSkill.ACTION_AIM_START, 0.0F, 0.0F));
+                        return;
+                    }
                     // Always draw weapons/shields from back immediately before executing skill!
                     yesman.epicfight.world.inventory.WeaponSheatheManager.markCombatActivity();
                     if (yesman.epicfight.world.inventory.WeaponSheatheManager.isClientSheathed()) {

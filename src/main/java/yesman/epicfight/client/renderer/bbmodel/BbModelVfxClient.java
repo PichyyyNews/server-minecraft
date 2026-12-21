@@ -209,6 +209,7 @@ public final class BbModelVfxClient {
         double[] pyArr = new double[count];
         double[] pzArr = new double[count];
         float[] yawArr = new float[count];
+        float[] pitchArr = new float[count];
         float[] elapsedArr = new float[count];
         float[] brArr = new float[count];
         String[] hideArr = new String[count];
@@ -235,6 +236,7 @@ public final class BbModelVfxClient {
             double py = inst.y + inst.yOffset;
             double pz = inst.z;
             float yaw = inst.yaw;
+            float pitch = 0.0F;
             if (inst.followEntityId >= 0) {
                 Entity ent = mc.level.getEntity(inst.followEntityId);
                 if (ent != null) {
@@ -269,6 +271,13 @@ public final class BbModelVfxClient {
                     px += pOff[0];
                     py += pOff[1];
                     pz += pOff[2];
+                    if (inst.frameLocs.length > 0
+                            && inst.frameLocs[0].getPath().contains("bbmodels/awakened_mage/fireball")) {
+                        double horiz = Math.hypot(inst.vx, inst.vz);
+                        if (horiz > 1.0E-4D || Math.abs(inst.vy) > 1.0E-4D) {
+                            pitch = (float) Math.toDegrees(Math.atan2(inst.vy, horiz));
+                        }
+                    }
                 }
             }
 
@@ -296,6 +305,7 @@ public final class BbModelVfxClient {
             pyArr[i] = py;
             pzArr[i] = pz;
             yawArr[i] = yaw;
+            pitchArr[i] = pitch;
             elapsedArr[i] = animElapsed;
             brArr[i] = brightness;
             hideArr[i] = hideBone;
@@ -315,8 +325,8 @@ public final class BbModelVfxClient {
             }
             ps.pushPose();
             ps.translate(pxArr[i] - cam.x, pyArr[i] - cam.y, pzArr[i] - cam.z);
-            baseModels[i].renderPass(ps, buf, inst.animation, elapsedArr[i], yawArr[i], inst.scale,
-                    false, texModels[i], hideArr[i], brArr[i]);
+            baseModels[i].renderPass(ps, buf, inst.animation, elapsedArr[i], yawArr[i], pitchArr[i], inst.scale,
+                    false, texModels[i], hideArr[i], brArr[i], 1.0F);
             ps.popPose();
         }
         buf.endBatch();
@@ -327,9 +337,19 @@ public final class BbModelVfxClient {
             Instance inst = snapshot.get(i);
             ps.pushPose();
             ps.translate(pxArr[i] - cam.x, pyArr[i] - cam.y, pzArr[i] - cam.z);
-            float glowColorScale = inst.frameLocs.length > 0
-                    && inst.frameLocs[0].getPath().contains("bbmodels/awakened_cleric/") ? 0.62F : 1.0F;
-            baseModels[i].renderPass(ps, buf, inst.animation, elapsedArr[i], yawArr[i], inst.scale,
+            float glowColorScale = 1.0F;
+            if (inst.frameLocs.length > 0) {
+                String path = inst.frameLocs[0].getPath();
+                if (path.contains("bbmodels/awakened_cleric/")) {
+                    glowColorScale = 0.62F;
+                } else if (path.contains("bbmodels/awakened_mage/cryo_prison")
+                        || path.contains("bbmodels/awakened_mage/glacial_spike")
+                        || path.contains("bbmodels/awakened_mage/hailpiercer")) {
+                    // Keep icy textures crisp and readable with a delicate frosty halo.
+                    glowColorScale = 0.28F;
+                }
+            }
+            baseModels[i].renderPass(ps, buf, inst.animation, elapsedArr[i], yawArr[i], pitchArr[i], inst.scale,
                     true, texModels[i], hideArr[i], brArr[i], glowColorScale);
             ps.popPose();
         }

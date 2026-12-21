@@ -75,7 +75,42 @@ public final class AwakenedMageVfxManager {
     private static final List<GroundBurnZone> BURN_ZONES = new ArrayList<>();
 
     private static final Map<UUID, Long> MANA_BARRIER_UNTIL = new ConcurrentHashMap<>();
+    private static final Map<UUID, Integer> AIMING_WAVE_TICK = new ConcurrentHashMap<>();
     private static long NEXT_KEY_ID = 1L;
+
+    public static boolean isAimableSkill(String skillId) {
+        return "am_fireball".equals(skillId) || "am_blazing_barrage".equals(skillId);
+    }
+
+    public static void setAimPose(ServerPlayer player, boolean aiming) {
+        UUID id = player.getUUID();
+        if (aiming) {
+            AIMING_WAVE_TICK.put(id, 0);
+            SkillPhaseAnimator.clear(id);
+            yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch patch =
+                    EpicFightCapabilities.getEntityPatch(player, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class);
+            if (patch != null && Animations.BIPED_WAVE_HAND != null) {
+                patch.playAnimationSynchronized(Animations.BIPED_WAVE_HAND, 0.12F);
+            }
+        } else if (AIMING_WAVE_TICK.remove(id) != null) {
+            yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch patch =
+                    EpicFightCapabilities.getEntityPatch(player, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class);
+            if (patch != null && Animations.BIPED_IDLE != null) {
+                patch.playAnimationSynchronized(Animations.BIPED_IDLE, 0.12F);
+            }
+        }
+    }
+
+    private static Vec3 aimVector(float yawDeg, float pitchDeg) {
+        double yawRad = Math.toRadians(yawDeg);
+        double pitchRad = Math.toRadians(pitchDeg);
+        double cosPitch = Math.cos(pitchRad);
+        return new Vec3(
+                -Math.sin(yawRad) * cosPitch,
+                -Math.sin(pitchRad),
+                Math.cos(yawRad) * cosPitch
+        ).normalize();
+    }
 
     private AwakenedMageVfxManager() {}
 
@@ -342,6 +377,7 @@ public final class AwakenedMageVfxManager {
 
     public static void clearPlayer(UUID uuid) {
         MANA_BARRIER_UNTIL.remove(uuid);
+        AIMING_WAVE_TICK.remove(uuid);
     }
 
     private static boolean hasFreezeCage(UUID targetId) {
@@ -600,17 +636,26 @@ public final class AwakenedMageVfxManager {
 
     /** 2. Fireball (Common): Smooth horizontal fireball straight forward from player chest + Burn explosion. */
     public static void castFireball(ServerPlayer player, ServerLevel level) {
+        castFireballInternal(player, level, player.getYRot(), flatForward(player.getYRot()));
+    }
+
+    /** 2b. Fireball (Aimed TPS): Fires straight along the player's crosshair direction (up/down/left/right). */
+    public static void castFireballAimed(ServerPlayer player, ServerLevel level, float aimYaw, float aimPitch) {
+        player.setYRot(aimYaw);
+        player.setYBodyRot(aimYaw);
+        castFireballInternal(player, level, aimYaw, aimVector(aimYaw, aimPitch));
+    }
+
+    private static void castFireballInternal(ServerPlayer player, ServerLevel level, float yaw, Vec3 dir) {
         long token = SkillPhaseAnimator.begin(player);
         SkillPhaseAnimator.playPhase(player, token, Animations.SPEAR_ONEHAND_AUTO, 0.05F);
         schedule(10, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
 
-        float yaw = player.getYRot();
-        Vec3 fwd = flatForward(yaw);
-        Vec3 start = new Vec3(player.getX(), player.getY() + 1.25D, player.getZ()).add(fwd.scale(1.0D));
+        Vec3 start = new Vec3(player.getX(), player.getY() + 1.35D, player.getZ()).add(dir.scale(1.0D));
         playSound(level, start.x, start.y, start.z, "fire_ball", 0.78F, 0.9F + level.random.nextFloat() * 0.2F);
 
-        launchSmoothProjectile(level, player, start, fwd.scale(1.05D), 1.0D, yaw,
-                28.0D, 1.05D, 40,
+        launchSmoothProjectile(level, player, start, dir.scale(1.05D), 1.0D, yaw,
+                32.0D, 1.05D, 46,
                 "fireball.bbmodel", "animation", 1.0F,
                 true, false, false, true, impact -> {
                     playSound(level, impact.x, impact.y, impact.z, "fire_explode", 0.78F, 0.9F + level.random.nextFloat() * 0.2F);
@@ -844,10 +889,20 @@ public final class AwakenedMageVfxManager {
 
     /** 8. Blazing Barrage (Epic): 6 spinning magic fire circles -> 6 smooth fireballs from exact centers -> Fireblast. */
     public static void castBlazingBarrage(ServerPlayer player, ServerLevel level) {
+        castBlazingBarrageInternal(player, level, player.getYRot(), flatForward(player.getYRot()));
+    }
+
+    /** 8b. Blazing Barrage (Aimed TPS): Fires all 6 fireballs + final Fireblast along exact crosshair direction. */
+    public static void castBlazingBarrageAimed(ServerPlayer player, ServerLevel level, float aimYaw, float aimPitch) {
+        player.setYRot(aimYaw);
+        player.setYBodyRot(aimYaw);
+        castBlazingBarrageInternal(player, level, aimYaw, aimVector(aimYaw, aimPitch));
+    }
+
+    private static void castBlazingBarrageInternal(ServerPlayer player, ServerLevel level, float castYaw, Vec3 aimDir) {
         long token = SkillPhaseAnimator.begin(player);
         SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_MAP_TWOHAND, 0.08F);
 
-        float castYaw = player.getYRot();
         Vec3 castFwd = flatForward(castYaw);
         Vec3 castLeft = flatLeft(castFwd);
         Vec3 castOrigin = player.position();
@@ -871,15 +926,15 @@ public final class AwakenedMageVfxManager {
 
                 schedule(4, () -> {
                     if (!player.isAlive()) return;
-                    // Launch straight from the exact glowing center of its own circle!
+                    // Launch straight from the exact glowing center of its own circle along aimDir!
                     Vec3 start = castOrigin
                             .add(castLeft.scale(cLeft[idx]))
                             .add(0.0D, circleBaseY[idx] + cUp[idx], 0.0D)
                             .add(castFwd.scale(cFwd[idx]));
                     String fbAnim = (idx % 2 == 0) ? "animation3" : "animation4";
                     playSound(level, start.x, start.y, start.z, "fire_ball", 0.65F, 0.95F + level.random.nextFloat() * 0.15F);
-                    launchSmoothProjectile(level, player, start, castFwd.scale(0.32D), 1.22D, castYaw,
-                            28.0D, 1.05D, 45,
+                    launchSmoothProjectile(level, player, start, aimDir.scale(0.32D), 1.22D, castYaw,
+                            32.0D, 1.05D, 50,
                             "fireball.bbmodel", fbAnim, 1.0F,
                             true, false, false, true, impact -> {
                                 playSound(level, impact.x, impact.y, impact.z, "fire_explode", 0.72F, 0.9F + level.random.nextFloat() * 0.2F);
@@ -900,24 +955,22 @@ public final class AwakenedMageVfxManager {
         schedule(25, () -> {
             if (!player.isAlive()) return;
             Vec3 floor = SkillGrounding.playerFloor(level, player);
-            sendBbVfx(level, "big_fireball_charge.bbmodel", "animation", floor, 0.0D, player.getYRot(), 1.0F, 2.8F, 1.0F, -1);
+            sendBbVfx(level, "big_fireball_charge.bbmodel", "animation", floor, 0.0D, castYaw, 1.0F, 2.8F, 1.0F, -1);
             playSound(level, floor.x, floor.y, floor.z, "fire_circle", 0.85F, 0.55F);
         });
 
-        // Fireblast beam damage & flames synced at t=55 along flatForward
+        // Fireblast beam damage & flames synced at t=55 along exact aimDir
         schedule(55, () -> {
             if (!player.isAlive()) return;
             SkillPhaseAnimator.playPhase(player, token, Animations.SPEAR_ONEHAND_AUTO, 0.04F);
-            float yaw = player.getYRot();
-            Vec3 fwd = flatForward(yaw);
-            Vec3 start = new Vec3(player.getX(), player.getY() + 1.25D, player.getZ()).add(fwd.scale(1.5D));
+            Vec3 start = new Vec3(player.getX(), player.getY() + 1.35D, player.getZ()).add(aimDir.scale(1.5D));
             playSound(level, start.x, start.y, start.z, "fire_blast", 0.95F, 0.95F + level.random.nextFloat() * 0.1F);
             shake(level, start, 22.0D, 1.25F, 0.24F);
-            launchSmoothProjectile(level, player, start, fwd.scale(1.25D), 1.0D, yaw,
-                    15.0D, 2.0D, 20,
+            launchSmoothProjectile(level, player, start, aimDir.scale(1.25D), 1.0D, castYaw,
+                    18.0D, 2.0D, 22,
                     "", "", 1.0F,
                     false, false, true, true, impact -> {
-                        spawnFireballExplosion(level, impact.add(0.0D, 0.25D, 0.0D), yaw, 1.25F);
+                        spawnFireballExplosion(level, impact.add(0.0D, 0.25D, 0.0D), castYaw, 1.25F);
                         List<LivingEntity> hit = damageArea(level, player, impact, 4.5D, 3.0D, 7,
                                 ActiveSkillDamage.spell(player, 1.95D), 0.35D, 0.30D);
                         float burnDmg = ActiveSkillDamage.spell(player, 0.28D);
@@ -1029,6 +1082,27 @@ public final class AwakenedMageVfxManager {
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
+        // 0. Loop BIPED_WAVE_HAND casting emote cleanly every 16 ticks while aiming hold-to-cast spells
+        if (!AIMING_WAVE_TICK.isEmpty()) {
+            for (Map.Entry<UUID, Integer> entry : AIMING_WAVE_TICK.entrySet()) {
+                ServerPlayer player = event.getServer().getPlayerList().getPlayer(entry.getKey());
+                if (player == null || !player.isAlive()) {
+                    AIMING_WAVE_TICK.remove(entry.getKey());
+                    continue;
+                }
+                int next = entry.getValue() + 1;
+                if (next >= 16) {
+                    next = 0;
+                    yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch patch =
+                            EpicFightCapabilities.getEntityPatch(player, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class);
+                    if (patch != null && Animations.BIPED_WAVE_HAND != null) {
+                        patch.playAnimationSynchronized(Animations.BIPED_WAVE_HAND, 0.12F);
+                    }
+                }
+                entry.setValue(next);
+            }
+        }
+
         // 1. Mana Barrier orbitals (exact 9 counter-rotating dust streams)
         if (!MANA_BARRIER_UNTIL.isEmpty()) {
             double t = event.getServer().getTickCount() * (Math.PI * 2.0D / 30.0D);
