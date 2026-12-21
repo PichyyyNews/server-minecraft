@@ -849,8 +849,13 @@ public final class AwakenedWarriorVfxManager {
         schedule(2, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
             Vec3 dir = look(player);
-            slashBurstFx(level, floor(player, level).add(0.0D, 1.2D, 0.0D), dir);
-            emit(level, DUST_GOLD_SPARK, floor(player, level).add(0.0D, 1.2D, 0.0D), 14, 1.0D, 0.4D, 1.0D, 0.04D);
+            Vec3 slashPos = floor(player, level).add(0.0D, 1.2D, 0.0D);
+            slashBurstFx(level, slashPos, dir);
+            // Extra Warrior-native fiery arc slash echo synced cleanly to floor level!
+            sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, modelState,
+                    floor(player, level), 0.15D, player.getYRot(), secondPair ? 1.22F : 1.08F, 1, 0.44F, -1, "@show_only:warrior_slash", swordKey + ":arc");
+            emit(level, DUST_GOLD_SPARK, slashPos, 18, 1.15D, 0.45D, 1.15D, 0.05D);
+            emit(level, ParticleTypes.FLAME, slashPos.add(dir.scale(1.6D)), 10, 0.8D, 0.35D, 0.8D, 0.04D);
             impact(level, player, forward(player, level, 1.9D, 1.0D), 4.4D, 2.2D,
                     ActiveSkillDamage.melee(player, 0.56D), 0.16D, 0.08D, 8);
             shake(level, floor(player, level), 15.0D, 0.72F, 0.12F);

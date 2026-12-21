@@ -33,11 +33,12 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Zero-dependency AAA Grounded VFX Enhancer covering ALL 4 imported skill packs:
+ * Zero-dependency AAA Grounded VFX Enhancer covering ALL 5 imported skill packs:
  *  - awakened_mage      (Fire / Ice / Lightning)
  *  - awakened_cleric    (Holy Gold)
  *  - awakened_warrior   (Crimson Flame / Impact)
  *  - bloodmoon_vampire  (Bloodmoon Crimson)
+ *  - martial_artist     (Crimson Qi / Azure Wind / Golden Impact)
  *
  * Vanilla Epic Fight skills are completely untouched.
  *
@@ -47,11 +48,16 @@ import java.util.Set;
  *  3. Expanding soft shockwave rings + breathing low ground mist
  *  4. Camera-facing air-glow halos (pseudo-bloom) on bright orbs, bells, and meteors
  *  5. Persistent fading scorch / frost / ozone / blood / holy after-glow ground decals
+ *  6. Bouncing surface sparks / embers / ice shards / blood droplets / holy motes
  */
 public final class GroundedLightPoolRenderer {
     private static final int MAX_DECALS = 48;
+    private static final int MAX_SPARKS = 180;
     private static final List<GroundDecal> DECALS = new ArrayList<>();
+    private static final List<BouncingSpark> SPARKS = new ArrayList<>();
     private static final Set<Integer> SPAWNED_DECAL_IDS = new HashSet<>();
+    private static final Set<Integer> SPAWNED_SPARK_IDS = new HashSet<>();
+    private static long lastSparkUpdateMs = 0L;
 
     private static ResourceLocation glowTexLoc;
     private static ResourceLocation ringTexLoc;
@@ -82,6 +88,28 @@ public final class GroundedLightPoolRenderer {
             this.gr = gr; this.gg = gg; this.gb = gb; this.ga = ga;
             this.startMs = System.currentTimeMillis();
             this.durationSec = durationSec;
+        }
+    }
+
+    private static final class BouncingSpark {
+        double x, y, z;
+        double vx, vy, vz;
+        final float size;
+        final int r, g, b;
+        final float gravity;
+        final float restitution;
+        float ageSec = 0.0F;
+        final float lifeSec;
+
+        BouncingSpark(double x, double y, double z, double vx, double vy, double vz,
+                      float size, int r, int g, int b, float gravity, float restitution, float lifeSec) {
+            this.x = x; this.y = y; this.z = z;
+            this.vx = vx; this.vy = vy; this.vz = vz;
+            this.size = size;
+            this.r = r; this.g = g; this.b = b;
+            this.gravity = gravity;
+            this.restitution = restitution;
+            this.lifeSec = lifeSec;
         }
     }
 
@@ -337,6 +365,26 @@ public final class GroundedLightPoolRenderer {
             return null;
         }
 
+        if (path.startsWith("ma_sprite/")) {
+            if (path.contains("diving_strike_rupture")) {
+                return new Profile(4.8F, 72, 168, 255, 138, 10, 20, 38, 112, true, 3.0F, true, false, 0.0F, 0, true, 3.0F, false);
+            }
+            if (path.contains("palm_slam")) {
+                return new Profile(5.6F, 255, 138, 36, 158, 24, 10, 6, 125, true, 3.4F, true, false, 0.0F, 0, true, 3.4F, false);
+            }
+            if (path.contains("evasion_pool")) {
+                return new Profile(2.4F, 185, 225, 255, 92, 14, 18, 24, 52, true, 2.2F, true, false, 0.0F, 0, false, 0.0F, true);
+            }
+            if (path.contains("blue_")) {
+                return new Profile(2.9F, 74, 168, 255, 122, 10, 18, 36, 68, true, 2.6F, false, true, 1.15F, 52, false, 0.0F, true);
+            }
+            if (path.contains("agile_strike")) {
+                return new Profile(3.1F, 82, 185, 255, 118, 10, 20, 36, 64, true, 2.8F, false, false, 0.0F, 0, false, 0.0F, true);
+            }
+            // Default red/crimson qi strike & impact
+            return new Profile(2.9F, 255, 76, 48, 124, 26, 8, 8, 68, true, 2.6F, false, true, 1.15F, 52, false, 0.0F, true);
+        }
+
         return null;
     }
 
@@ -364,6 +412,52 @@ public final class GroundedLightPoolRenderer {
         }
         if (SPAWNED_DECAL_IDS.size() > 512) {
             SPAWNED_DECAL_IDS.clear();
+        }
+    }
+
+    private static void maybeSpawnSparks(int instanceToken, String path, Profile p, double wx, double gy, double wz) {
+        if (!SPAWNED_SPARK_IDS.add(instanceToken)) return;
+        // Skip passive loops/shields/wings — burst sparks on impacts, slashes, leaps, ruptures & casts
+        if (path.contains("idle") || path.contains("barrier") || path.contains("orbs_of_benediction")
+                || path.contains("magic_fire_circle") || path.contains("grimoire") || path.contains("evasion_pool")) {
+            return;
+        }
+        int count = p.leaveDecal ? 14 : (p.ring ? 9 : 4);
+        boolean isIce = path.contains("glacial") || path.contains("cryo") || path.contains("hailpiercer") || path.contains("diving_strike_rupture");
+        boolean isHoly = path.contains("awakened_cleric");
+        boolean isThunder = path.contains("thunder");
+        boolean isBlood = path.contains("bloodmoon_vampire");
+
+        int sr = p.r, sg = p.g, sb = p.b;
+        float gravity = isHoly ? 4.2F : (isThunder ? 11.5F : (isIce ? 14.5F : (isBlood ? 15.0F : 12.0F)));
+        float rest = isIce ? 0.54F : (isBlood ? 0.28F : (isHoly ? 0.35F : 0.48F));
+        float baseSize = isThunder ? 0.085F : (isIce ? 0.095F : (isBlood ? 0.082F : 0.09F));
+        float baseLife = isHoly ? 1.15F : (isThunder ? 0.55F : 0.85F);
+
+        synchronized (SPARKS) {
+            for (int i = 0; i < count; i++) {
+                if (SPARKS.size() >= MAX_SPARKS) {
+                    SPARKS.remove(0);
+                }
+                double hash = ((instanceToken * 31 + i * 17) & 0xFFFF) / 65535.0D;
+                double ang = (Math.PI * 2.0D * i / count) + (hash - 0.5D) * 0.55D;
+                double spd = (p.leaveDecal ? 2.4D : 1.7D) + ((i * 37) % 10) * 0.22D;
+                double vy = (isHoly ? 2.4D : (isThunder ? 3.2D : 2.8D)) + ((i * 23) % 7) * 0.45D;
+                double sy = gy + 0.14D + ((i * 13) % 5) * 0.08D;
+                int cr = Math.min(255, sr + ((i & 1) == 0 ? 35 : 0));
+                int cg = Math.min(255, sg + ((i & 1) == 0 ? 35 : 0));
+                int cb = Math.min(255, sb + ((i & 1) == 0 ? 35 : 0));
+                SPARKS.add(new BouncingSpark(
+                        wx + Math.cos(ang) * 0.25D, sy, wz + Math.sin(ang) * 0.25D,
+                        Math.cos(ang) * spd, vy, Math.sin(ang) * spd,
+                        baseSize * (0.8F + (i % 3) * 0.22F),
+                        cr, cg, cb, gravity, rest,
+                        baseLife * (0.72F + (i % 4) * 0.16F)
+                ));
+            }
+        }
+        if (SPAWNED_SPARK_IDS.size() > 512) {
+            SPAWNED_SPARK_IDS.clear();
         }
     }
 
@@ -402,6 +496,7 @@ public final class GroundedLightPoolRenderer {
         float alpha = brightness * hFade * fadeIn;
 
         maybeSpawnDecal(instanceToken, p, wx, gy, wz);
+        maybeSpawnSparks(instanceToken, modelPath, p, wx, gy, wz);
 
         // 3. Dark contact shadow anchoring mass to the floor
         if (p.shadowAlpha > 0) {
@@ -438,33 +533,76 @@ public final class GroundedLightPoolRenderer {
         }
     }
 
-    /** Renders persistent fading scorch / frost / ozone / blood / holy after-glow decals on the floor. */
+    /** Renders persistent fading scorch / frost / ozone / blood / holy after-glow decals AND bouncing surface sparks. */
     public static void renderPersistentDecals(PoseStack ps, MultiBufferSource buf, Camera camera) {
-        if (DECALS.isEmpty()) return;
         ensureResources();
         Vec3 cam = camera.getPosition();
         long now = System.currentTimeMillis();
 
-        synchronized (DECALS) {
-            Iterator<GroundDecal> it = DECALS.iterator();
-            while (it.hasNext()) {
-                GroundDecal d = it.next();
-                float age = (now - d.startMs) / 1000.0F;
-                if (age >= d.durationSec) {
-                    it.remove();
-                    continue;
+        if (!DECALS.isEmpty()) {
+            synchronized (DECALS) {
+                Iterator<GroundDecal> it = DECALS.iterator();
+                while (it.hasNext()) {
+                    GroundDecal d = it.next();
+                    float age = (now - d.startMs) / 1000.0F;
+                    if (age >= d.durationSec) {
+                        it.remove();
+                        continue;
+                    }
+                    float fade = Mth.clamp(1.0F - (age / d.durationSec), 0.0F, 1.0F);
+                    float ease = fade * fade;
+                    // Surface scorch / frost / stain persists slightly longer than residual glow
+                    drawGroundQuad(ps, buf, RenderType.entityTranslucent(glowTexLoc),
+                            d.x - cam.x, d.y + 0.012D - cam.y, d.z - cam.z,
+                            d.radius, d.sr, d.sg, d.sb, (int) (d.sa * fade));
+                    float glowFade = Mth.clamp(1.0F - (age / (d.durationSec * 0.65F)), 0.0F, 1.0F);
+                    if (glowFade > 0.02F) {
+                        drawGroundQuad(ps, buf, additiveGlowType,
+                                d.x - cam.x, d.y + 0.022D - cam.y, d.z - cam.z,
+                                d.radius * 0.78F, d.gr, d.gg, d.gb, (int) (d.ga * glowFade * ease));
+                    }
                 }
-                float fade = Mth.clamp(1.0F - (age / d.durationSec), 0.0F, 1.0F);
-                float ease = fade * fade;
-                // Surface scorch / frost / stain persists slightly longer than residual glow
-                drawGroundQuad(ps, buf, RenderType.entityTranslucent(glowTexLoc),
-                        d.x - cam.x, d.y + 0.012D - cam.y, d.z - cam.z,
-                        d.radius, d.sr, d.sg, d.sb, (int) (d.sa * fade));
-                float glowFade = Mth.clamp(1.0F - (age / (d.durationSec * 0.65F)), 0.0F, 1.0F);
-                if (glowFade > 0.02F) {
-                    drawGroundQuad(ps, buf, additiveGlowType,
-                            d.x - cam.x, d.y + 0.022D - cam.y, d.z - cam.z,
-                            d.radius * 0.78F, d.gr, d.gg, d.gb, (int) (d.ga * glowFade * ease));
+            }
+        }
+
+        // Update & draw bouncing surface sparks / embers / ice shards / blood droplets / holy motes
+        float dt = lastSparkUpdateMs == 0L ? 0.016F : Mth.clamp((now - lastSparkUpdateMs) / 1000.0F, 0.001F, 0.05F);
+        lastSparkUpdateMs = now;
+        if (!SPARKS.isEmpty()) {
+            Minecraft mc = Minecraft.getInstance();
+            Quaternionf camRot = camera.rotation();
+            synchronized (SPARKS) {
+                Iterator<BouncingSpark> it = SPARKS.iterator();
+                while (it.hasNext()) {
+                    BouncingSpark s = it.next();
+                    s.ageSec += dt;
+                    if (s.ageSec >= s.lifeSec) {
+                        it.remove();
+                        continue;
+                    }
+                    s.vy -= s.gravity * dt;
+                    s.vx *= (1.0D - 1.2D * dt);
+                    s.vz *= (1.0D - 1.2D * dt);
+                    s.x += s.vx * dt;
+                    s.y += s.vy * dt;
+                    s.z += s.vz * dt;
+                    double gy = findGroundY(mc, s.x, s.y + 0.35D, s.z, 2.2D);
+                    if (!Double.isNaN(gy) && s.y <= gy + 0.05D) {
+                        s.y = gy + 0.05D;
+                        if (s.vy < -0.25D) {
+                            s.vy = -s.vy * s.restitution;
+                            s.vx *= 0.74D;
+                            s.vz *= 0.74D;
+                        } else {
+                            s.vy = 0.0D;
+                            s.vx *= 0.85D;
+                            s.vz *= 0.85D;
+                        }
+                    }
+                    float lifeFade = Mth.clamp(1.0F - (s.ageSec / s.lifeSec), 0.0F, 1.0F);
+                    float size = s.size * (0.55F + 0.65F * lifeFade);
+                    int alpha = (int) (235.0F * lifeFade * lifeFade);
+                    drawBillboardHalo(ps, buf, camRot, s.x - cam.x, s.y - cam.y, s.z - cam.z, size, s.r, s.g, s.b, alpha);
                 }
             }
         }

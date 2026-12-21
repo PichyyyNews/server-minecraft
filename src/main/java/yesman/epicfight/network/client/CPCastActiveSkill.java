@@ -268,7 +268,11 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
                 case "ac_divine_revelation" -> {
                     patch.playAnimationSynchronized(anim, 0.0F);
                     if (player.level() instanceof ServerLevel sl) {
-                        yesman.epicfight.world.activeskill.AwakenedClericVfxManager.castDivineRevelation(player, sl);
+                        if (this.action == ACTION_AIM_FIRE) {
+                            yesman.epicfight.world.activeskill.AwakenedClericVfxManager.castDivineRevelationAimed(player, sl, this.aimYaw, this.aimPitch);
+                        } else {
+                            yesman.epicfight.world.activeskill.AwakenedClericVfxManager.castDivineRevelation(player, sl);
+                        }
                     }
                 }
                 case "ac_orbs_of_benediction" -> {
@@ -280,7 +284,11 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
                 case "ac_cruciform_judgement" -> {
                     patch.playAnimationSynchronized(anim, 0.0F);
                     if (player.level() instanceof ServerLevel sl) {
-                        yesman.epicfight.world.activeskill.AwakenedClericVfxManager.castCruciformJudgement(player, sl);
+                        if (this.action == ACTION_AIM_FIRE) {
+                            yesman.epicfight.world.activeskill.AwakenedClericVfxManager.castCruciformJudgementAimed(player, sl, this.aimYaw, this.aimPitch);
+                        } else {
+                            yesman.epicfight.world.activeskill.AwakenedClericVfxManager.castCruciformJudgement(player, sl);
+                        }
                     }
                 }
                 case "ac_bell_of_absolution" -> {

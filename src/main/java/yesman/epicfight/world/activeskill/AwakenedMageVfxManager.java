@@ -66,6 +66,7 @@ public final class AwakenedMageVfxManager {
     private static final DustColorTransitionOptions DUST_METEOR_RING_OUTER = dust(0xFFA216, 0xFF0000, 0.90F);
     private static final DustColorTransitionOptions DUST_THUNDER_ARC = dust(0xE8D4FF, 0x8F2BFF, 1.0F);
     private static final DustColorTransitionOptions DUST_CAST_FIRE = dust(0xFFE066, 0xFF3300, 0.95F);
+    private static final DustColorTransitionOptions DUST_CAST_HOLY = dust(0xFFF6C2, 0xFFB81C, 0.95F);
     private static final BlockParticleOption ICE_CRACK = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ICE.defaultBlockState());
 
     private static final List<ScheduledTask> TASKS = new ArrayList<>();
@@ -81,7 +82,10 @@ public final class AwakenedMageVfxManager {
     private static long NEXT_KEY_ID = 1L;
 
     public static boolean isAimableSkill(String skillId) {
-        return "am_fireball".equals(skillId) || "am_blazing_barrage".equals(skillId);
+        return "am_fireball".equals(skillId)
+                || "am_blazing_barrage".equals(skillId)
+                || "ac_divine_revelation".equals(skillId)
+                || "ac_cruciform_judgement".equals(skillId);
     }
 
     public static boolean setAimPose(ServerPlayer player, boolean aiming) {
@@ -91,8 +95,10 @@ public final class AwakenedMageVfxManager {
     public static boolean setAimPose(ServerPlayer player, boolean aiming, String skillId) {
         UUID id = player.getUUID();
         if (aiming) {
+            String sid = skillId == null ? "" : skillId;
+            boolean isHoly = sid.startsWith("ac_");
             AIMING_WAVE_TICK.put(id, 0);
-            AIMING_SKILL.put(id, skillId == null ? "" : skillId);
+            AIMING_SKILL.put(id, sid);
             SkillPhaseAnimator.clear(id);
             yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch patch =
                     EpicFightCapabilities.getEntityPatch(player, yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch.class);
@@ -100,9 +106,16 @@ public final class AwakenedMageVfxManager {
                 patch.playAnimationSynchronized(Animations.BIPED_WAVE_HAND_LOOP, 0.08F);
             }
             if (player.level() instanceof ServerLevel sl) {
-                sl.playSound(null, player.getX(), player.getY() + 1.0D, player.getZ(),
-                        SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.55F, 1.15F);
-                emit(sl, DUST_CAST_FIRE, player.getX(), player.getY() + 1.0D, player.getZ(), 14, 0.45D, 0.55D, 0.45D, 0.02D);
+                if (isHoly) {
+                    sl.playSound(null, player.getX(), player.getY() + 1.0D, player.getZ(),
+                            SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.70F, 1.25F);
+                    emit(sl, DUST_CAST_HOLY, player.getX(), player.getY() + 1.0D, player.getZ(), 14, 0.45D, 0.55D, 0.45D, 0.02D);
+                    emit(sl, ParticleTypes.END_ROD, player.getX(), player.getY() + 1.1D, player.getZ(), 5, 0.35D, 0.45D, 0.35D, 0.02D);
+                } else {
+                    sl.playSound(null, player.getX(), player.getY() + 1.0D, player.getZ(),
+                            SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.55F, 1.15F);
+                    emit(sl, DUST_CAST_FIRE, player.getX(), player.getY() + 1.0D, player.getZ(), 14, 0.45D, 0.55D, 0.45D, 0.02D);
+                }
             }
             return true;
         }
@@ -1111,7 +1124,10 @@ public final class AwakenedMageVfxManager {
                     continue;
                 }
                 if (tick % 2 == 0 && player.level() instanceof ServerLevel sl) {
-                    boolean big = "am_blazing_barrage".equals(AIMING_SKILL.get(uid));
+                    String sid = AIMING_SKILL.getOrDefault(uid, "");
+                    boolean isHoly = sid.startsWith("ac_");
+                    boolean big = "am_blazing_barrage".equals(sid) || "ac_cruciform_judgement".equals(sid);
+                    DustColorTransitionOptions dustOpt = isHoly ? DUST_CAST_HOLY : DUST_CAST_FIRE;
                     double radius = big ? 1.25D : 0.90D;
                     double baseAngle = tick * 0.35D;
                     int strands = big ? 3 : 2;
@@ -1120,12 +1136,13 @@ public final class AwakenedMageVfxManager {
                         double yOff = 0.25D + ((tick * 0.12D + s * 0.65D) % 1.85D);
                         double px = player.getX() + Math.cos(a) * radius;
                         double pz = player.getZ() + Math.sin(a) * radius;
-                        emit(sl, DUST_CAST_FIRE, px, player.getY() + yOff, pz, 1, 0.04D, 0.04D, 0.04D, 0.0D);
-                        emit(sl, ParticleTypes.SMALL_FLAME, px, player.getY() + yOff, pz, 1, 0.02D, 0.05D, 0.02D, 0.01D);
+                        emit(sl, dustOpt, px, player.getY() + yOff, pz, 1, 0.04D, 0.04D, 0.04D, 0.0D);
+                        emit(sl, isHoly ? ParticleTypes.END_ROD : ParticleTypes.SMALL_FLAME,
+                                px, player.getY() + yOff, pz, 1, 0.02D, 0.05D, 0.02D, 0.01D);
                     }
                     // Subtle ground magic ring underneath feet
                     if (tick % 4 == 0) {
-                        spawnRing(sl, player.position().add(0.0D, 0.08D, 0.0D), radius, big ? 16 : 12, 1, DUST_CAST_FIRE);
+                        spawnRing(sl, player.position().add(0.0D, 0.08D, 0.0D), radius, big ? 16 : 12, 1, dustOpt);
                     }
                 }
             }

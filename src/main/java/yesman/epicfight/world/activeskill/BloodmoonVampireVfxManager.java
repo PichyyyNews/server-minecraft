@@ -396,39 +396,42 @@ public final class BloodmoonVampireVfxManager {
         schedule(22, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
     }
 
-    /** 4. Bloodborne Grimoire (Epic): Spellbook hold pose -> S/M/B blood spikes + rupture + 35% lifesteal. */
+    /** 4. Bloodborne Grimoire (Epic): Open hovering spellbook above right shoulder + crisp straight S/M/B blood spikes + 35% lifesteal. */
     public static void castGrimoire(ServerPlayer player, ServerLevel level) {
         PLAYER_STANCE.put(player.getUUID(), Stance.GRIMOIRE);
         long token = SkillPhaseAnimator.begin(player);
-        // Proper spellbook casting pose instead of STEEL_WHIRLWIND!
         SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_MAP_TWOHAND, 0.10F);
 
         Vec3 fwd = flatLook(player);
+        Vec3 right = new Vec3(-fwd.z, 0.0D, fwd.x);
         float yaw = player.getYRot();
         Vec3 origin = SkillGrounding.playerFloor(level, player);
-        sendBbVfx(level, "vfx_bloodborne_grimoire.bbmodel", "skill", origin, 1.65D, yaw, 1.05F, 1.35F, 1.0F, player.getId());
+        // Hover cleanly in front & above right shoulder so pages read crisply (never inside player's head!)
+        Vec3 bookPos = origin.add(fwd.scale(1.15D)).add(right.scale(0.85D));
+        sendBbVfx(level, "vfx_bloodborne_grimoire.bbmodel", "skill", bookPos, 1.85D, yaw, 1.15F, 1.45F, 1.0F, -1, true, "bv_grim:" + player.getUUID());
+        emit(level, BLOOD_DUST, bookPos.x, bookPos.y + 1.85D, bookPos.z, 10, 0.35D, 0.30D, 0.35D, 0.02D);
 
         schedule(4, () -> {
-            Vec3 p = origin.add(fwd.scale(2.5D));
+            Vec3 p = origin.add(fwd.scale(2.6D));
             level.playSound(null, p.x, p.y, p.z, SoundEvents.SILVERFISH_HURT, SoundSource.PLAYERS, 0.8F, 0.5F);
-            sendBbVfx(level, "vfx_blood_spike_s.bbmodel", "skill", p, 0.0D, yaw, 1.0F, 1.0F, 1.0F, -1);
+            sendBbVfx(level, "vfx_blood_spike_s.bbmodel", "skill", p, 0.0D, yaw, 1.05F, 1.05F, 1.0F, -1);
             shake(level, p, 16.0D, 0.80F, 0.18F);
             dealDamage(level, player, p.add(0.0D, 1.0D, 0.0D), 2.4D, 2.5D,
                     ActiveSkillDamage.spell(player, 0.95D), 0.15D, 0.35D, 0.35F, true);
         });
         schedule(10, () -> {
-            Vec3 p = origin.add(fwd.scale(4.6D));
+            Vec3 p = origin.add(fwd.scale(5.0D));
             level.playSound(null, p.x, p.y, p.z, SoundEvents.SILVERFISH_HURT, SoundSource.PLAYERS, 0.8F, 0.5F);
-            sendBbVfx(level, "vfx_blood_spike_m.bbmodel", "skill", p, 0.0D, yaw, 1.0F, 1.1F, 1.0F, -1);
+            sendBbVfx(level, "vfx_blood_spike_m.bbmodel", "skill", p, 0.0D, yaw, 1.05F, 1.15F, 1.0F, -1);
             shake(level, p, 20.0D, 1.25F, 0.22F);
             dealDamage(level, player, p.add(0.0D, 1.0D, 0.0D), 3.0D, 3.0D,
                     ActiveSkillDamage.spell(player, 1.25D), 0.18D, 0.50D, 0.35F, true);
         });
         schedule(16, () -> {
-            Vec3 p = origin.add(fwd.scale(6.8D));
+            Vec3 p = origin.add(fwd.scale(7.6D));
             level.playSound(null, p.x, p.y, p.z, SoundEvents.WARDEN_DIG, SoundSource.PLAYERS, 0.8F, 2.0F);
             level.playSound(null, p.x, p.y, p.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.1F, 0.7F);
-            sendBbVfx(level, "vfx_blood_spike_b.bbmodel", "skill", p, 0.0D, yaw, 1.0F, 1.3F, 1.0F, -1);
+            sendBbVfx(level, "vfx_blood_spike_b.bbmodel", "skill", p, 0.0D, yaw, 1.08F, 1.35F, 1.0F, -1);
             sendFlipbook(level, "vfx_blood_rupture", 5, "skill", p, 0.0D, yaw, 1.0F, 12, 2.96F, -1, "");
             spawnBloodRingExpand(level, p);
             shake(level, p, 26.0D, 1.85F, 0.32F);
@@ -438,7 +441,7 @@ public final class BloodmoonVampireVfxManager {
         schedule(26, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
     }
 
-    /** 5. Bloodborne Scythe (Epic): Clean single centered spinning scythe + bigslash1 (40% lifesteal). */
+    /** 5. Bloodborne Scythe (Epic): True 144Hz centered spinning scythe + clean forward bigslash1 (40% lifesteal). */
     public static void castScythe(ServerPlayer player, ServerLevel level) {
         PLAYER_STANCE.put(player.getUUID(), Stance.SCYTHE);
         long token = SkillPhaseAnimator.begin(player);
@@ -453,13 +456,13 @@ public final class BloodmoonVampireVfxManager {
         level.playSound(null, c.x, c.y, c.z, SoundEvents.ENDER_DRAGON_FLAP, SoundSource.PLAYERS, 0.8F, 0.9F);
         level.playSound(null, c.x, c.y, c.z, SoundEvents.WITHER_AMBIENT, SoundSource.PLAYERS, 0.45F, 1.6F);
         sendBbVfx(level, "vfx_bloodborne_scythe_spin.bbmodel", "skill1",
-                c, 1.15D, yaw, 0.58F, 0.65F, 1.0F, player.getId(), false, spinKey);
+                c, 1.05D, yaw, 0.68F, 0.65F, 1.0F, player.getId(), false, spinKey);
 
         // Single centered sweeping crimson slash at exact SWEEPING_EDGE contact (+4t)!
         schedule(4, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
-            Vec3 slashPos = forwardPos(player, 0.6D, 1.10D);
-            sendFlipbook(level, "vfx_bloodmoon_slash", 8, "bigslash1", slashPos, 0.0D, player.getYRot(), 1.15F, 2, -1);
+            Vec3 slashPos = forwardPos(player, 1.35D, 1.08D);
+            sendFlipbook(level, "vfx_bloodmoon_slash", 8, "bigslash1", slashPos, 0.0D, player.getYRot(), 1.22F, 2, -1);
             spawnRing(level, forwardPos(player, 0.4D, 0.2D), 3.6D, 16, 3, BLOOD_RING);
             level.playSound(null, slashPos.x, slashPos.y, slashPos.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.9F, 0.68F);
             level.playSound(null, slashPos.x, slashPos.y, slashPos.z, SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 0.8F, 1.35F);
@@ -473,7 +476,7 @@ public final class BloodmoonVampireVfxManager {
             stopBbVfx(level, spinKey, player.position());
             if (player.isAlive()) {
                 sendBbVfx(level, "vfx_bloodborne_scythe.bbmodel", "idle",
-                        player.position(), 1.45D, player.getYRot(), 0.45F, 1.5F, 1.0F, player.getId(), true, spinKey);
+                        player.position(), 1.35D, player.getYRot(), 0.48F, 1.5F, 1.0F, player.getId(), true, spinKey);
             }
         });
         schedule(22, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));

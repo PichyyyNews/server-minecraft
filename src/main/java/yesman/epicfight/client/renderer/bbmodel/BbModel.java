@@ -699,7 +699,8 @@ public final class BbModel {
             }
 
             boolean isMage = location.getPath().contains("bbmodels/awakened_mage/");
-            return new BbModel(texEntries, cubes, roots, anims, isMage, isMage);
+            boolean isSof = location.getPath().contains("bbmodels/awakened_warrior/strike_of_fury/");
+            return new BbModel(texEntries, cubes, roots, anims, isMage || isSof, isMage);
         } catch (Exception ex) {
             return EMPTY;
         }

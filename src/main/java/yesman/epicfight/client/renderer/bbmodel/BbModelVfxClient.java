@@ -44,6 +44,7 @@ public final class BbModelVfxClient {
         final float durationSec;
         final float speed;
         final int followEntityId;
+        final int frameCount;
         final int ticksPerFrame;
         final String hideBone;
         final float hideBoneAfterSec;
@@ -56,7 +57,7 @@ public final class BbModelVfxClient {
 
         Instance(ResourceLocation[] frameLocs, String animation, double x, double y, double z, double yOffset,
                  float yaw, float scale, float durationSec, float speed, int followEntityId,
-                 int ticksPerFrame, String hideBone, float hideBoneAfterSec, boolean fadeBrightness,
+                 int frameCount, int ticksPerFrame, String hideBone, float hideBoneAfterSec, boolean fadeBrightness,
                  String effectKey, float vx, float vy, float vz, float accelPerTick) {
             this.frameLocs = frameLocs;
             this.animation = animation;
@@ -69,6 +70,7 @@ public final class BbModelVfxClient {
             this.durationSec = Math.max(0.05F, durationSec);
             this.speed = speed > 0.0F ? speed : 1.0F;
             this.followEntityId = followEntityId;
+            this.frameCount = Math.max(1, frameCount);
             this.ticksPerFrame = Math.max(1, ticksPerFrame);
             this.hideBone = hideBone == null ? "" : hideBone;
             this.hideBoneAfterSec = hideBoneAfterSec;
@@ -134,7 +136,9 @@ public final class BbModelVfxClient {
                             boolean fadeBrightness, String effectKey,
                             float vx, float vy, float vz, float accelPerTick) {
         ResourceLocation[] locs;
-        if (flipbookFrames > 1) {
+        if (MartialArtistSpriteVfxClient.isSpriteModel(modelPath)) {
+            locs = new ResourceLocation[]{EpicFightMod.identifier(modelPath)};
+        } else if (flipbookFrames > 1) {
             locs = new ResourceLocation[flipbookFrames];
             for (int f = 1; f <= flipbookFrames; f++) {
                 locs[f - 1] = EpicFightMod.identifier(modelPath + "_" + f + ".bbmodel");
@@ -150,7 +154,7 @@ public final class BbModelVfxClient {
                 ACTIVE.removeIf(instance -> effectKey.equals(instance.effectKey));
             }
             ACTIVE.add(new Instance(locs, animation, x, y, z, yOffset, yaw, scale, durationSec, speed,
-                    followEntityId, ticksPerFrame, hideBone, hideBoneAfterSec, fadeBrightness, effectKey,
+                    followEntityId, flipbookFrames, ticksPerFrame, hideBone, hideBoneAfterSec, fadeBrightness, effectKey,
                     vx, vy, vz, accelPerTick));
         }
     }
@@ -208,6 +212,7 @@ public final class BbModelVfxClient {
 
         // Precompute transforms & frame indices once so both passes stay perfectly aligned
         int count = snapshot.size();
+        boolean[] isSpriteArr = new boolean[count];
         BbModel[] baseModels = new BbModel[count];
         BbModel[] texModels = new BbModel[count];
         double[] pxArr = new double[count];
@@ -221,16 +226,19 @@ public final class BbModelVfxClient {
 
         for (int i = 0; i < count; i++) {
             Instance inst = snapshot.get(i);
-            BbModel base = BbModel.getOrLoad(inst.frameLocs[0]);
-            if (base.isEmpty()) continue;
+            String firstPath = inst.frameLocs.length > 0 ? inst.frameLocs[0].getPath() : "";
+            boolean isSprite = MartialArtistSpriteVfxClient.isSpriteModel(firstPath);
+            isSpriteArr[i] = isSprite;
+            BbModel base = isSprite ? null : BbModel.getOrLoad(inst.frameLocs[0]);
+            if (!isSprite && base.isEmpty()) continue;
 
             float realElapsed = (now - inst.startMs) / 1000.0F;
             float animElapsed = realElapsed * inst.speed;
             BbModel texModel = base;
-            if (inst.frameLocs.length > 1) {
+            if (!isSprite && inst.frameLocs.length > 1) {
                 int rawIdx = (int) (realElapsed * 20.0F / inst.ticksPerFrame);
                 boolean loopTex = base.isLoopingAnimation(inst.animation)
-                        || inst.frameLocs[0].getPath().contains("bbmodels/awakened_warrior/strike_of_fury/");
+                        || firstPath.contains("bbmodels/awakened_warrior/strike_of_fury/");
                 int fIdx = loopTex
                         ? (rawIdx % inst.frameLocs.length)
                         : Math.min(inst.frameLocs.length - 1, rawIdx);
@@ -264,10 +272,14 @@ public final class BbModelVfxClient {
                     } else {
                         yaw = Mth.rotLerp(partial, ent.yRotO, ent.getYRot());
                     }
-                    if (inst.frameLocs[0].getPath().contains("wings")) {
+                    if (firstPath.contains("wings")) {
                         double rad = Math.toRadians(yaw);
                         px += Math.sin(rad) * 0.35D;
                         pz += -Math.cos(rad) * 0.35D;
+                    }
+                    if (firstPath.contains("vfx_bloodborne_scythe_spin")) {
+                        // Add smooth 144Hz reaping spin (model's native skill1 holds a fixed tilt angle)
+                        yaw += realElapsed * 900.0F;
                     }
                 }
             } else {
@@ -276,8 +288,9 @@ public final class BbModelVfxClient {
                     px += pOff[0];
                     py += pOff[1];
                     pz += pOff[2];
-                    if (inst.frameLocs.length > 0
-                            && inst.frameLocs[0].getPath().contains("bbmodels/awakened_mage/fireball")) {
+                    if (firstPath.contains("bbmodels/awakened_mage/fireball")
+                            || firstPath.contains("bbmodels/awakened_cleric/sacred_combo_vfx_5")
+                            || firstPath.contains("bbmodels/awakened_cleric/cruciform_judgment_vfx")) {
                         double horiz = Math.hypot(inst.vx, inst.vz);
                         if (horiz > 1.0E-4D || Math.abs(inst.vy) > 1.0E-4D) {
                             pitch = (float) Math.toDegrees(Math.atan2(inst.vy, horiz));
@@ -318,10 +331,22 @@ public final class BbModelVfxClient {
 
         RenderSystem.enableDepthTest();
 
-        // Pass 1: ALL opaque cores (depthWrite=true)
+        // Pass 1: ALL opaque cores (depthWrite=true) + MA upscaled sprite base passes
         for (int i = 0; i < count; i++) {
-            if (baseModels[i] == null) continue;
             Instance inst = snapshot.get(i);
+            if (isSpriteArr[i]) {
+                MartialArtistSpriteVfxClient.renderPass(
+                        ps, buf, event.getCamera(),
+                        inst.frameLocs[0].getPath(), inst.animation,
+                        inst.frameCount, inst.ticksPerFrame,
+                        pxArr[i], pyArr[i], pzArr[i],
+                        yawArr[i], inst.scale,
+                        (now - inst.startMs) / 1000.0F, inst.durationSec,
+                        brArr[i], false, inst.hideBone
+                );
+                continue;
+            }
+            if (baseModels[i] == null) continue;
             if (inst.frameLocs.length > 0
                     && inst.frameLocs[0].getPath().contains("bbmodels/awakened_cleric/bell_of_absolution_vfx_shield")) {
                 // The shield's emissive pass is additive and would show through the player from behind.
@@ -336,10 +361,22 @@ public final class BbModelVfxClient {
         }
         buf.endBatch();
 
-        // Pass 2: ALL additive glow halos (SRC_ALPHA, ONE, depthWrite=false)
+        // Pass 2: ALL additive glow halos (SRC_ALPHA, ONE, depthWrite=false) + MA `_e.png` emissive passes
         for (int i = 0; i < count; i++) {
-            if (baseModels[i] == null) continue;
             Instance inst = snapshot.get(i);
+            if (isSpriteArr[i]) {
+                MartialArtistSpriteVfxClient.renderPass(
+                        ps, buf, event.getCamera(),
+                        inst.frameLocs[0].getPath(), inst.animation,
+                        inst.frameCount, inst.ticksPerFrame,
+                        pxArr[i], pyArr[i], pzArr[i],
+                        yawArr[i], inst.scale,
+                        (now - inst.startMs) / 1000.0F, inst.durationSec,
+                        brArr[i], true, inst.hideBone
+                );
+                continue;
+            }
+            if (baseModels[i] == null) continue;
             ps.pushPose();
             ps.translate(pxArr[i] - cam.x, pyArr[i] - cam.y, pzArr[i] - cam.z);
             float glowColorScale = 1.0F;
@@ -360,10 +397,10 @@ public final class BbModelVfxClient {
         }
         buf.endBatch();
 
-        // Pass 3: Grounded light pools, contact shadows, mist, rings & persistent decals (all 4 packs, shader-safe)
+        // Pass 3: Grounded light pools, contact shadows, mist, rings, persistent decals & bouncing sparks (all 5 packs!)
         GroundedLightPoolRenderer.renderPersistentDecals(ps, buf, event.getCamera());
         for (int i = 0; i < count; i++) {
-            if (baseModels[i] == null) continue;
+            if (!isSpriteArr[i] && baseModels[i] == null) continue;
             Instance inst = snapshot.get(i);
             if (inst.frameLocs.length == 0) continue;
             GroundedLightPoolRenderer.renderForInstance(

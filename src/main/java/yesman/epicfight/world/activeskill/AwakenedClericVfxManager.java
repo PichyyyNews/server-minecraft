@@ -216,6 +216,32 @@ public final class AwakenedClericVfxManager {
         }
     }
 
+    private static void sendBbVfxProjectile(ServerLevel level, String modelFile, String anim, Vec3 pos,
+                                            float yaw, float scale, float durationSec, float speed,
+                                            String effectKey, Vec3 velPerTick) {
+        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
+                BASE + modelFile, anim, pos.x, pos.y, pos.z, 0.0D, yaw, scale,
+                durationSec, speed, -1, 0, 1, "", -1.0F, true, effectKey,
+                (float) velPerTick.x, (float) velPerTick.y, (float) velPerTick.z, 1.0F
+        );
+        for (ServerPlayer viewer : level.players()) {
+            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= 80.0D * 80.0D) {
+                EpicFightNetworkManager.sendToPlayer(pkt, viewer);
+            }
+        }
+    }
+
+    private static Vec3 aimVector(float yawDeg, float pitchDeg) {
+        double yawRad = Math.toRadians(yawDeg);
+        double pitchRad = Math.toRadians(pitchDeg);
+        double cosPitch = Math.cos(pitchRad);
+        return new Vec3(
+                -Math.sin(yawRad) * cosPitch,
+                -Math.sin(pitchRad),
+                Math.cos(yawRad) * cosPitch
+        ).normalize();
+    }
+
     private static void stopBbVfx(ServerLevel level, String effectKey, Vec3 pos) {
         if (effectKey == null || effectKey.isEmpty()) return;
         SPStopBbModelVfx pkt = new SPStopBbModelVfx(effectKey);
@@ -522,42 +548,49 @@ public final class AwakenedClericVfxManager {
         });
     }
 
-    /** 2. Divine Revelation: clean, single smooth low holy wave sweeping forward from feet level */
+    /** 2. Divine Revelation: smooth 144Hz client-velocity holy wave — full 21-block range, zero teleporting! */
     public static void castDivineRevelation(ServerPlayer player, ServerLevel level) {
-        Vec3 fwd = flatLook(player);
-        float yaw = player.getYRot();
-        Vec3 start = SkillGrounding.playerFloor(level, player);
-        String coreKey = "divine_revelation_core:" + player.getUUID();
-        String waveKey = "divine_revelation_wave:" + player.getUUID();
-        playSound(level, start.x, start.y, start.z, "holy_impact", 0.85F, 1.0F);
-        playSound(level, start.x, start.y, start.z, "mace_swing", 0.75F, 1.10F);
-        spawnRing(level, start.add(0, 0.12D, 0), 1.3D, 40, DUST_REVELATION);
-        sendBbVfx(level, "divine_revelation_vfx.bbmodel", "on", start, 0.0D, yaw, 1.0F, 1.25F, 1.0F, player.getId(), coreKey);
-        ArmorStand wave = spawnVfxAnchor(level, start.add(fwd.scale(0.8D)).add(0.0D, 0.18D, 0.0D), yaw);
-        if (wave == null) return;
-        // Keep the renderer alive for the full server-side travel, not only the first 30 ticks.
-        sendBbVfx(level, "sacred_combo_vfx_5.bbmodel", "holy_wave", wave.position(), 0.0D, yaw, 1.05F, 2.7F, 0.85F, wave.getId(), waveKey);
-        shake(level, start, 16.0D, 0.90F, 0.20F);
+        Vec3 dir = flatLook(player);
+        launchDivineRevelation(player, level, dir, player.getYRot(), false);
+    }
+
+    public static void castDivineRevelationAimed(ServerPlayer player, ServerLevel level, float aimYaw, float aimPitch) {
+        Vec3 dir = aimVector(aimYaw, aimPitch);
+        launchDivineRevelation(player, level, dir, aimYaw, true);
+    }
+
+    private static void launchDivineRevelation(ServerPlayer player, ServerLevel level, Vec3 dir, float yaw, boolean aimed) {
+        Vec3 floorStart = SkillGrounding.playerFloor(level, player);
+        Vec3 spawnStart = (aimed ? player.getEyePosition().add(0.0D, -0.35D, 0.0D) : floorStart.add(0.0D, 0.22D, 0.0D))
+                .add(dir.scale(0.85D));
+        String coreKey = "divine_revelation_core:" + player.getUUID() + ":" + level.getGameTime();
+        String waveKey = "divine_revelation_wave:" + player.getUUID() + ":" + level.getGameTime();
+        playSound(level, floorStart.x, floorStart.y, floorStart.z, "holy_impact", 0.85F, 1.0F);
+        playSound(level, floorStart.x, floorStart.y, floorStart.z, "mace_swing", 0.75F, 1.10F);
+        spawnRing(level, floorStart.add(0, 0.12D, 0), 1.3D, 32, DUST_REVELATION);
+        sendBbVfx(level, "divine_revelation_vfx.bbmodel", "on", floorStart, 0.0D, yaw, 1.0F, 1.25F, 1.0F, player.getId(), coreKey);
+
+        final int waveSteps = 38;
+        final double stepDist = 0.56D; // 38 * 0.56 = 21.3 blocks full range!
+        Vec3 vel = dir.scale(stepDist);
+        sendBbVfxProjectile(level, "sacred_combo_vfx_5.bbmodel", "holy_wave", spawnStart,
+                yaw, 1.08F, (waveSteps + 6) / 20.0F, 0.55F, waveKey, vel);
+        shake(level, floorStart, 16.0D, 0.90F, 0.20F);
+
         Map<UUID, Long> hitCooldown = new ConcurrentHashMap<>();
-        final int waveSteps = 48;
-        final double waveStepDistance = 0.42D;
         for (int i = 1; i <= waveSteps; i++) {
             final int step = i;
             schedule(i, () -> {
                 if (!player.isAlive()) return;
-                Vec3 p = start.add(0.0D, 0.18D, 0.0D).add(fwd.scale(0.8D + step * waveStepDistance));
-                wave.moveTo(p.x, p.y, p.z, yaw, 0.0F);
-                emit(level, DUST_REVELATION, p.x, p.y, p.z, 6, 0.45D, 0.15D, 0.45D, 0.01D);
-                emit(level, ParticleTypes.END_ROD, p.x, p.y + 0.15D, p.z, 2, 0.35D, 0.12D, 0.35D, 0.02D);
-                damageWaveTargets(level, player, p.add(0, 0.75D, 0), 3.0D, 2.2D,
+                Vec3 p = spawnStart.add(dir.scale(step * stepDist));
+                emit(level, DUST_REVELATION, p.x, p.y, p.z, 4, 0.45D, 0.15D, 0.45D, 0.01D);
+                emit(level, ParticleTypes.END_ROD, p.x, p.y + 0.18D, p.z, 2, 0.35D, 0.12D, 0.35D, 0.02D);
+                damageWaveTargets(level, player, p.add(0, 0.65D, 0), 3.0D, 2.3D,
                         ActiveSkillDamage.spell(player, 0.90D), hitCooldown);
-                healAllies(level, p.add(0, 0.75D, 0), 3.0D, ActiveSkillDamage.heal(player, 0.10D), DUST_HEAL);
+                healAllies(level, p.add(0, 0.65D, 0), 3.0D, ActiveSkillDamage.heal(player, 0.10D), DUST_HEAL);
             });
         }
-        schedule(waveSteps + 2, () -> {
-            wave.discard();
-            stopBbVfx(level, waveKey, wave.position());
-        });
+        schedule(waveSteps + 2, () -> stopBbVfx(level, waveKey, spawnStart.add(dir.scale(waveSteps * stepDist))));
     }
 
     /** 3. Orbs of Benediction: divine_revelation_vfx at self + 5 orbs scattered within r=9 healing allies in r=4 */
@@ -618,53 +651,60 @@ public final class AwakenedClericVfxManager {
         }
     }
 
-    /** 4. Cruciform Judgement: x_shape_wave flying forward -> holy_explosion (r=5) + delay 10 stun & orbital */
+    /** 4. Cruciform Judgement: smooth 144Hz client-velocity x_shape_wave (20-block full range) -> holy_explosion! */
     public static void castCruciformJudgement(ServerPlayer player, ServerLevel level) {
-        Vec3 fwd = flatLook(player);
-        float yaw = player.getYRot();
-        Vec3 origin = SkillGrounding.playerFloor(level, player).add(0.0D, 1.0D, 0.0D)
-                .add(fwd.scale(-0.5D)).add(0.0D, -0.2D, 0.0D);
-        String projectileKey = "cruciform_projectile:" + player.getUUID();
+        Vec3 dir = flatLook(player);
+        launchCruciformJudgement(player, level, dir, player.getYRot(), false);
+    }
+
+    public static void castCruciformJudgementAimed(ServerPlayer player, ServerLevel level, float aimYaw, float aimPitch) {
+        Vec3 dir = aimVector(aimYaw, aimPitch);
+        launchCruciformJudgement(player, level, dir, aimYaw, true);
+    }
+
+    private static void launchCruciformJudgement(ServerPlayer player, ServerLevel level, Vec3 dir, float yaw, boolean aimed) {
+        Vec3 origin = (aimed
+                ? player.getEyePosition().add(0.0D, -0.35D, 0.0D)
+                : SkillGrounding.playerFloor(level, player).add(0.0D, 0.85D, 0.0D))
+                .add(dir.scale(0.65D));
+        String projectileKey = "cruciform_projectile:" + player.getUUID() + ":" + level.getGameTime();
         playSound(level, origin.x, origin.y, origin.z, "holy_wave_x", 0.75F, 1.0F);
-        ArmorStand projectile = spawnVfxAnchor(level, origin.add(fwd.scale(0.5D)), yaw);
-        if (projectile == null) return;
-        sendBbVfx(level, "cruciform_judgment_vfx.bbmodel", "x_shape_wave", projectile.position(), 0.0D, yaw, 1.0F, 1.2F, 1.0F, projectile.getId(), projectileKey);
+
+        final int maxSteps = 26;
+        final double stepDist = 0.78D; // 26 * 0.78 = 20.3 blocks full range!
+        Vec3 vel = dir.scale(stepDist);
+        sendBbVfxProjectile(level, "cruciform_judgment_vfx.bbmodel", "x_shape_wave", origin,
+                yaw, 1.05F, (maxSteps + 5) / 20.0F, 1.15F, projectileKey, vel);
+
         final boolean[] detonated = { false };
-        for (int s = 1; s <= 19; s++) {
+        for (int s = 1; s <= maxSteps; s++) {
             final int step = s;
             schedule(s, () -> {
-                if (!player.isAlive() || detonated[0]) {
-                    if (!player.isAlive()) {
-                        stopBbVfx(level, projectileKey, projectile.position());
-                        projectile.discard();
-                    }
+                if (detonated[0]) return;
+                if (!player.isAlive()) {
+                    detonated[0] = true;
+                    stopBbVfx(level, projectileKey, origin.add(dir.scale(step * stepDist)));
                     return;
                 }
-                Vec3 previous = projectile.position();
-                Vec3 current = origin.add(fwd.scale(0.5D + step * 0.65D));
-                projectile.moveTo(current.x, current.y, current.z, yaw, 0.0F);
+                Vec3 previous = origin.add(dir.scale((step - 1) * stepDist));
+                Vec3 current = origin.add(dir.scale(step * stepDist));
                 Vec3 min = new Vec3(Math.min(previous.x, current.x), Math.min(previous.y, current.y), Math.min(previous.z, current.z));
                 Vec3 max = new Vec3(Math.max(previous.x, current.x), Math.max(previous.y, current.y), Math.max(previous.z, current.z));
-                AABB sweep = new AABB(min, max).inflate(1.15D);
+                AABB sweep = new AABB(min, max).inflate(1.20D);
                 LivingEntity hitTarget = level.getEntitiesOfClass(LivingEntity.class, sweep, e ->
                         e != player && e.isAlive() && !(e instanceof ArmorStand)
                                 && !e.getTags().contains("epicfight_vfx_anchor")
                                 && !e.getTags().contains(BELL_TAG)
                 ).stream().findFirst().orElse(null);
-                emit(level, DUST_REVELATION, current.x, current.y, current.z, 5, 0.25D, 0.15D, 0.25D, 0.01D);
-                if (hitTarget != null || step == 19) {
+                emit(level, DUST_REVELATION, current.x, current.y, current.z, 4, 0.25D, 0.15D, 0.25D, 0.01D);
+                if (hitTarget != null || step == maxSteps) {
                     detonated[0] = true;
                     Vec3 impact = hitTarget == null ? current : hitTarget.position().add(0.0D, 0.1D, 0.0D);
                     stopBbVfx(level, projectileKey, current);
-                    projectile.discard();
                     detonateCruciform(player, level, impact, yaw);
                 }
             });
         }
-        schedule(20, () -> {
-            stopBbVfx(level, projectileKey, projectile.position());
-            projectile.discard();
-        });
     }
 
     private static void detonateCruciform(ServerPlayer player, ServerLevel level, Vec3 impact, float yaw) {
