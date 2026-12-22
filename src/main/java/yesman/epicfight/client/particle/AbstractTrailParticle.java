@@ -114,10 +114,14 @@ public abstract class AbstractTrailParticle<T extends EntityPatch<?>> extends Te
 		this.setupPoseStack(poseStack, camera, partialTick);
 		Matrix4f matrix4f = poseStack.last().pose();
 		int edges = this.trailEdges.size() - 1;
-		boolean startFade = this.trailEdges.get(0).lifetime == 1;
-		boolean endFade = this.trailEdges.get(edges).lifetime == this.trailInfo.trailLifetime();
+		boolean skipEdgeFade = this instanceof ProjectileTrailParticle;
+		boolean startFade = !skipEdgeFade && this.trailEdges.get(0).lifetime == 1;
+		boolean endFade = !skipEdgeFade && this.trailEdges.get(edges).lifetime == this.trailInfo.trailLifetime();
 		float startEdge = (startFade ? this.trailInfo.interpolateCount() * 2 * partialTick : 0.0F) + this.startEdgeCorrection;
 		float endEdge = endFade ? Math.min(edges - (this.trailInfo.interpolateCount() * 2) * (1.0F - partialTick), edges - 1) : edges - 1;
+		if (endEdge <= startEdge) {
+			return;
+		}
 		float interval = 1.0F / (endEdge - startEdge);
 		float fading = 1.0F;
 		

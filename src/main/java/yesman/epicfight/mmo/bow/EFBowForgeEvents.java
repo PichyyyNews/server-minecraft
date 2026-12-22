@@ -25,6 +25,9 @@ public class EFBowForgeEvents {
 
     @SubscribeEvent
     public static void startUsing(LivingEntityUseItemEvent.Start event) {
+        if (event.getItem().getItem() instanceof net.minecraft.world.item.BowItem) {
+            return;
+        }
         LivingEntityPatch<?> livingEntityPatch = EpicFightCapabilities.getEntityPatch(event.getEntity(), LivingEntityPatch.class);
         if (livingEntityPatch != null && livingEntityPatch.isLogicalClient() && livingEntityPatch.getEntityState().inaction()) {
             event.setCanceled(true);

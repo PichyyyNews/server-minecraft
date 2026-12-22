@@ -201,12 +201,12 @@ public class EFBowAnimations {
                 // Holding right-click to aim: follow camera look vector (up/down/left/right)
                 dir = player.getLookAngle().normalize();
             } else {
-                // Quick left-click combo in TPS: shoot horizontally straight ahead of character (never into ground!)
-                float bodyYaw = serverPlayerPatch != null ? serverPlayerPatch.getYRot() : player.yBodyRot;
-                Vec3 flat = Vec3.directionFromRotation(0.0F, bodyYaw);
-                dir = new Vec3(flat.x, 0.04D, flat.z).normalize();
+                // Quick left-click combo in TPS: shoot horizontally straight ahead of the character's visual facing
+                float facingYaw = player.yBodyRot;
+                Vec3 flat = Vec3.directionFromRotation(0.0F, facingYaw);
+                dir = new Vec3(flat.x, 0.03D, flat.z).normalize();
             }
-            abstractArrow.setPos(eyePos.add(dir.scale(0.55D)));
+            abstractArrow.setPos(player.position().add(0.0D, 1.35D, 0.0D).add(dir.scale(0.65D)));
             abstractArrow.shoot(dir.x, dir.y, dir.z, Math.max(2.7F, speed), 0.0F);
         } else {
             Vec3 shotDirection = target.getEyePosition().subtract(spawnPos);
