@@ -753,11 +753,12 @@ public final class AwakenedArcherVfxManager {
             String key = "aa_sod_" + (NEXT_KEY_ID++);
             Vec3 vel = f.scale(2.25D);
             // Note: arrow_destruction already has an internal 1.7x scale keyframe, so 0.80F -> ~1.36x sleek beam
+            // Hide `allef_stone` on the flying arrow so stones don't float attached to it (floor trail uses vfx_sod_rubble)
             broadcast(level, visStart, new SPPlayBbModelVfx(
                     BASE + "vfx_shot_of_destruction.bbmodel", "arrow_destruction",
                     visStart.x, visStart.y, visStart.z, 0.0D,
                     vyaw, 0.80F, 1.65F, 1.0F, -1,
-                    0, 1, "", -1.0F, true, key,
+                    0, 1, "allef_stone", 0.0F, true, key,
                     (float) vel.x, (float) vel.y, (float) vel.z, 1.0F
             ));
 
