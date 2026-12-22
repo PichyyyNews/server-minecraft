@@ -27,6 +27,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 @EventBusSubscriber(modid = EpicFightMod.MODID, value = Dist.CLIENT)
 public class EFBowClientEvents {
     private static boolean bowAimActive = false;
+    private static float lastSentYaw = Float.NaN;
+    private static float lastSentPitch = Float.NaN;
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
@@ -75,18 +77,27 @@ public class EFBowClientEvents {
 
         EpicFightCameraAPI cam = EpicFightCameraAPI.getInstance();
         if (shouldAim) {
-            if (!bowAimActive) {
+            boolean justStarted = !bowAimActive;
+            if (justStarted) {
                 bowAimActive = true;
                 cam.setForceSkillZoom(true);
                 cam.setCouplingState(true);
             }
-            // Continuously sync exact TPS aim (yaw, pitch) to server so arrows ignore auto-target and hit crosshair!
+            // Continuously sync exact TPS aim (yaw, pitch) to server when started or moved > 0.25°
             float yaw = cam.getForwardYRot();
             float pitch = cam.getForwardXRot();
             EFBowAnimations.setBowAim(mc.player.getUUID(), true, yaw, pitch);
-            EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(-1, CPCastActiveSkill.ACTION_BOW_AIM_START, yaw, pitch));
+            if (justStarted || Float.isNaN(lastSentYaw)
+                    || Math.abs(yaw - lastSentYaw) > 0.25F
+                    || Math.abs(pitch - lastSentPitch) > 0.25F) {
+                lastSentYaw = yaw;
+                lastSentPitch = pitch;
+                EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(-1, CPCastActiveSkill.ACTION_BOW_AIM_START, yaw, pitch));
+            }
         } else if (bowAimActive) {
             bowAimActive = false;
+            lastSentYaw = Float.NaN;
+            lastSentPitch = Float.NaN;
             cam.setForceSkillZoom(false);
             cam.setCouplingState(false);
             if (mc.player != null) {

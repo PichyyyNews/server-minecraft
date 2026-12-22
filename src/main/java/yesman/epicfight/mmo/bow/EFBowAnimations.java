@@ -153,11 +153,13 @@ public class EFBowAnimations {
         ItemStack ammoStack = player.getProjectile(itemStack);
         boolean hasInfiniteAmmo = hasInfiniteAmmo(player, itemStack);
         if (ammoStack.isEmpty() && !hasInfiniteAmmo) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("No arrows in inventory!").withStyle(net.minecraft.ChatFormatting.RED), true);
             return;
         }
 
         int charge = EventHooks.onArrowLoose(itemStack, level, player, 20, !ammoStack.isEmpty());
         if (charge < 0) {
+            yesman.epicfight.main.EpicFightMod.LOGGER.warn("Bow shoot canceled by onArrowLoose event for {}", player.getName().getString());
             return;
         }
 
@@ -233,7 +235,8 @@ public class EFBowAnimations {
             abstractArrow.shoot(dir.x, dir.y, dir.z, Math.max(2.7F, speed), 0.0F);
         } else if (target == null) {
             // Quick left-click combo with no enemy in scan range: face & shoot horizontally straight ahead!
-            float facingYaw = player.yBodyRot;
+            // ServerPlayer.yBodyRot lags in TPS; use player.getYRot() for accurate facing.
+            float facingYaw = player.getYRot();
             if (serverPlayerPatch != null) {
                 serverPlayerPatch.setYRot(facingYaw);
             }

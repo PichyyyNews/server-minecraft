@@ -73,8 +73,8 @@ public class ScanAttackAnimation extends AttackAnimation {
             float yaw = (float) MathUtils.getYRotOfVector(targetPosition.subtract(playerPosition));
             entityPatch.setYRot(yaw);
         } else if (target == null) {
-            // Keep character animation aligned straight with the arrow firing direction
-            entityPatch.setYRot(orig.yBodyRot);
+            // Keep character animation aligned straight with the arrow firing direction (server getYRot is synced)
+            entityPatch.setYRot(orig.getYRot());
         }
 
         if (prevState.attacking() || state.attacking() || prevState.getLevel() <= 2 && state.getLevel() > 2) {

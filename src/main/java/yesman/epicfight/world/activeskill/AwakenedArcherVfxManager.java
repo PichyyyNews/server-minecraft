@@ -242,7 +242,7 @@ public final class AwakenedArcherVfxManager {
         Vec3 p = player.position();
         broadcast(level, p, new SPPlayBbModelVfx(
                 BASE + model + ".bbmodel", anim, p.x, p.y, p.z, yOffset,
-                player.yBodyRot, scale, durationSec, speed, player.getId(),
+                player.getYRot(), scale, durationSec, speed, player.getId(),
                 0, 1, "", -1.0F, fadeBrightness, ""
         ));
     }
@@ -274,7 +274,8 @@ public final class AwakenedArcherVfxManager {
 
     private static void alignBodyYaw(ServerPlayer player, Vec3 dir) {
         float yaw = yawFromDir(dir);
-        player.yBodyRot = yaw;
+        player.setYBodyRot(yaw);
+        player.yBodyRotO = yaw;
         ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
         if (patch != null) {
             patch.setYRot(yaw);
@@ -286,7 +287,8 @@ public final class AwakenedArcherVfxManager {
         if (aim != null) {
             return Vec3.directionFromRotation(aim[1], aim[0]).normalize();
         }
-        Vec3 f = Vec3.directionFromRotation(0.0F, player.yBodyRot);
+        // ServerPlayer.yBodyRot lags badly in TPS; player.getYRot() is reliably synced (matches AwakenedMageVfxManager).
+        Vec3 f = Vec3.directionFromRotation(0.0F, player.getYRot());
         return new Vec3(f.x, 0.0D, f.z).normalize();
     }
 
@@ -396,7 +398,7 @@ public final class AwakenedArcherVfxManager {
         AMBUSH_READY_UNTIL.put(player.getUUID(), level.getGameTime() + 140L); // 7s window
         Vec3 pos = player.position();
         playSound(level, pos.x, pos.y, pos.z, "first_hit", 0.80F, 1.15F);
-        vfxAttached(level, "vfx_first_hit_impact", "animation", player, 0.30D, 0.90F, 0.65F, 1.15F, true);
+        vfxAttached(level, "vfx_first_hit_impact", "animation", player, 1.05D, 0.85F, 0.65F, 1.15F, true);
         for (int i = 0; i < 6; i++) {
             int delay = i * 2;
             schedule(delay, () -> {
@@ -414,9 +416,10 @@ public final class AwakenedArcherVfxManager {
         Vec3 start = player.position();
         Vec3 floor = snapFloor(level, player, start.x, start.y, start.z);
 
-        // Stationary at cast origin (NOT stuck to player!)
-        vfxFlipbook(level, "evasive_shot", "back_roll", floor.add(0.0D, 0.45D, 0.0D), yaw, 0.72F, 0.45F, 1.0F, 8, 1);
-        vfx(level, "evasive_shot_arrows", "evasive_shot", start.add(0.0D, 0.15D, 0.0D), yaw, 0.72F, 1.45F, 1.15F, true);
+        // evasive_shot_1 has root offset y=-14u (-0.875 blocks) -> raise +0.90 so smoke sits flush on the floor.
+        // evasive_shot_arrows has h_bone1 angled -30.1° downward -> spawn at chest/jump height (+1.35) detached from player.
+        vfxFlipbook(level, "evasive_shot", "back_roll", floor.add(0.0D, 0.90D, 0.0D), yaw, 0.65F, 0.50F, 1.0F, 8, 1);
+        vfx(level, "evasive_shot_arrows", "evasive_shot", start.add(0.0D, 1.35D, 0.0D), yaw, 0.72F, 1.45F, 1.15F, true);
         playSound(level, start.x, start.y, start.z, "arrow_shoot_whoosh", 0.80F, 1.05F);
 
         player.setDeltaMovement(-dir.x * 0.92D, 0.30D, -dir.z * 0.92D);
@@ -489,7 +492,8 @@ public final class AwakenedArcherVfxManager {
 
             schedule(4, () -> {
                 if (!player.isAlive()) return;
-                vfxAttached(level, "vfx_shot_charging", "charging_and_shoot", player, 1.25D, 0.78F, 0.88F, 1.5F, true);
+                // h_vfx_first_hit_impact is already authored at y=+16u (+1.0 block), z=-24u forward
+                vfxAttached(level, "vfx_shot_charging", "charging_and_shoot", player, 0.15D, 0.85F, 0.88F, 1.5F, true);
             });
             schedule(12, () -> {
                 if (!player.isAlive()) return;
@@ -512,8 +516,8 @@ public final class AwakenedArcherVfxManager {
 
     private static void explodeBlastingFinisher(ServerLevel level, ServerPlayer player, Vec3 hit, Vec3 origin) {
         Vec3 floor = snapFloor(level, player, hit.x, hit.y, hit.z);
-        vfx(level, "vfx_shot_charging", "shoot_impact", floor, player.yBodyRot, 0.90F, 0.88F, 1.0F, true);
-        vfx(level, "vfx_sod_rubble", "rub1", floor, level.random.nextFloat() * 360.0F, 0.78F, 1.5F, 1.0F, true);
+        vfx(level, "vfx_shot_charging", "shoot_impact", floor, player.getYRot(), 0.95F, 0.88F, 1.0F, true);
+        vfx(level, "vfx_sod_rubble", "rub1", floor, level.random.nextFloat() * 360.0F, 0.85F, 1.5F, 1.0F, true);
         playSound(level, floor.x, floor.y, floor.z, "ground", 0.78F, 0.95F);
         shake(level, floor, 0.11F, 0.16F);
         AABB box = new AABB(floor.x - 4.8D, floor.y - 1.5D, floor.z - 4.8D, floor.x + 4.8D, floor.y + 3.0D, floor.z + 4.8D);
@@ -639,7 +643,8 @@ public final class AwakenedArcherVfxManager {
         float yaw = yawFromDir(dir);
         Vec3 start = player.position();
 
-        vfx(level, "piercing_skyfall", "firing_multiple_arrows", start.add(0.0D, 0.65D, 0.0D), yaw, 0.88F, 1.1F, 1.0F, true);
+        // firing_multiple_arrows has root y=-10u (-0.625) & scale 1.8 -> spawn at +1.15 with 0.72 scale
+        vfx(level, "piercing_skyfall", "firing_multiple_arrows", start.add(0.0D, 1.15D, 0.0D), yaw, 0.72F, 1.1F, 1.0F, true);
         playBowShotRecoil(player);
         for (int i = 0; i < 6; i++) {
             schedule(i * 2, () -> playSound(level, player.getX(), player.getY(), player.getZ(), "arrow_shoot", 0.60F, 0.95F + level.random.nextFloat() * 0.2F));
@@ -662,7 +667,7 @@ public final class AwakenedArcherVfxManager {
                     broadcast(level, drop, new SPPlayBbModelVfx(
                             BASE + "piercing_skyfall.bbmodel", rainAnim,
                             drop.x, drop.y, drop.z, 0.0D,
-                            level.random.nextFloat() * 360.0F, 1.38F, 1.45F, 1.0F, -1,
+                            level.random.nextFloat() * 360.0F, 1.15F, 1.45F, 1.0F, -1,
                             0, 1, "trail", 0.25F, true, ""
                     ));
                 }
@@ -685,8 +690,8 @@ public final class AwakenedArcherVfxManager {
         alignBodyYaw(player, dir);
         Vec3 start = player.position();
 
-        // Exact ModelEngine animation name typo "chrage" (2.35s) attached at chest height (yOffset = 1.20)
-        vfxAttached(level, "vfx_shot_of_destruction", "chrage", player, 1.20D, 0.82F, 1.95F, 1.20F, true);
+        // Exact ModelEngine animation name typo "chrage" (2.35s); allef_partical sits at y=+21u (+1.31 blocks) already
+        vfxAttached(level, "vfx_shot_of_destruction", "chrage", player, 0.05D, 0.78F, 1.95F, 1.20F, true);
         playSound(level, start.x, start.y, start.z, "charge", 0.85F, 0.72F);
         long aimToken = playBowAimCharge(player, 32);
 
@@ -709,7 +714,7 @@ public final class AwakenedArcherVfxManager {
             float vyaw = yawFromDir(f);
             playSound(level, eye.x, eye.y, eye.z, "strong_arrow", 0.92F, 0.95F);
             playBowShotRecoil(player);
-            shake(level, eye, 0.16F, 0.22F);
+            shake(level, eye, 0.14F, 0.20F);
 
             player.setDeltaMovement(-f.x * 0.90D, 0.10D, -f.z * 0.90D);
             player.hurtMarked = true;

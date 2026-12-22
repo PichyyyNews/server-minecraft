@@ -230,31 +230,31 @@ public final class GroundedLightPoolRenderer {
     private static Profile profileFor(String path) {
         if (path.contains("bbmodels/awakened_archer/")) {
             if (path.contains("vfx_shot_of_destruction")) {
-                return new Profile(3.2F, 200, 255, 110, 105, 16, 26, 12, 65, true, 2.4F, true, true, 2.0F, 72, true, 2.4F, true);
+                return new Profile(3.5F, 200, 255, 110, 115, 16, 26, 12, 68, true, 2.5F, true, true, 2.0F, 74, true, 2.4F, true);
             }
             if (path.contains("vfx_sod_rubble")) {
-                return new Profile(2.1F, 165, 240, 88, 65, 16, 20, 14, 72, false, 0.0F, true, false, 0.0F, 0, true, 1.8F, true);
+                return new Profile(2.2F, 165, 240, 88, 68, 16, 20, 14, 72, false, 0.0F, true, false, 0.0F, 0, true, 1.8F, true);
             }
             if (path.contains("vfx_shot_charging")) {
-                return new Profile(2.4F, 210, 255, 108, 92, 14, 24, 10, 48, true, 1.2F, true, true, 1.6F, 62, false, 0.0F, true);
+                return new Profile(2.5F, 210, 255, 108, 96, 14, 24, 10, 48, true, 1.3F, true, true, 1.6F, 64, false, 0.0F, true);
             }
             if (path.contains("piercing_skyfall")) {
-                // Keep individual rain-arrow ground glow subtle so 24 arrows never stack into a giant green blob
-                return new Profile(1.15F, 180, 255, 125, 36, 10, 16, 12, 52, false, 0.0F, false, false, 0.0F, 0, false, 0.0F, true);
+                // Sweet-spot emerald impact pool & subtle ring: clearly grounded without stacking into a giant green blob
+                return new Profile(1.85F, 182, 255, 122, 64, 12, 20, 12, 26, true, 1.4F, false, false, 0.0F, 0, false, 0.0F, true);
             }
             if (path.contains("vfx_volley_of_arrow")) {
-                return new Profile(2.6F, 195, 255, 115, 78, 12, 22, 10, 42, true, 1.4F, false, false, 0.0F, 0, false, 0.0F, true);
+                return new Profile(2.8F, 195, 255, 115, 88, 12, 22, 10, 46, true, 1.5F, false, false, 0.0F, 0, false, 0.0F, true);
             }
             if (path.contains("vfx_first_hit_impact")) {
-                return new Profile(1.8F, 228, 255, 132, 95, 14, 24, 10, 36, true, 2.0F, false, true, 1.1F, 62, false, 0.0F, true);
+                return new Profile(1.9F, 228, 255, 132, 98, 14, 24, 10, 36, true, 2.0F, false, true, 1.15F, 64, false, 0.0F, true);
             }
             if (path.contains("vfx_awakened_arrow")) {
-                return new Profile(1.15F, 198, 255, 112, 55, 10, 16, 10, 0, false, 0.0F, false, true, 0.85F, 48, false, 0.0F, true);
+                return new Profile(1.25F, 198, 255, 112, 64, 10, 16, 10, 0, false, 0.0F, false, true, 0.90F, 50, false, 0.0F, true);
             }
             if (path.contains("quick_dash_vfx") || path.contains("evasive_shot")) {
-                return new Profile(1.8F, 170, 245, 120, 60, 12, 18, 14, 38, true, 1.5F, true, false, 0.0F, 0, false, 0.0F, false);
+                return new Profile(2.0F, 170, 245, 120, 68, 12, 18, 14, 44, true, 1.6F, true, false, 0.0F, 0, false, 0.0F, false);
             }
-            return new Profile(1.6F, 190, 255, 115, 62, 12, 18, 10, 32, false, 0.0F, false, false, 0.0F, 0, false, 0.0F, false);
+            return new Profile(1.75F, 190, 255, 115, 68, 12, 18, 10, 34, false, 0.0F, false, false, 0.0F, 0, false, 0.0F, false);
         }
         if (path.contains("bbmodels/awakened_mage/")) {
             if (path.contains("fireball_explosion")) {
