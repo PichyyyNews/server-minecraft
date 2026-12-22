@@ -55,7 +55,7 @@ public class EFBowAnimations {
 
     public static void buildBowAnimations(AnimationManager.AnimationBuilder builder) {
         BOW_RUN = builder.nextAccessor("biped/bow/bow_run", accessor -> new MovementAnimation(true, accessor, Armatures.BIPED)
-                .addProperty(AnimationProperty.StaticAnimationProperty.PLAY_SPEED_MODIFIER, (dynamicAnimation, livingEntityPatch, v, v1, v2) -> BOW_RUN.get().getPlaySpeed(livingEntityPatch, dynamicAnimation) * 2.0F));
+                .addProperty(AnimationProperty.StaticAnimationProperty.PLAY_SPEED_MODIFIER, (dynamicAnimation, livingEntityPatch, speed, prev, el) -> speed * 2.0F));
         BOW_AUTO1 = builder.nextAccessor("biped/bow/bow_auto1", accessor ->
                 new ScanAttackAnimation(0.15F, 0, 0.15F, 65 / 60F, 65 / 60F,
                         InteractionHand.MAIN_HAND, EFBowColliders.BOW_SCAN, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
@@ -72,29 +72,32 @@ public class EFBowAnimations {
                 new ScanAttackAnimation(0.15F, 0, 0.15F, 100 / 60F, 120 / 60F,
                         InteractionHand.MAIN_HAND, EFBowColliders.BOW_SCAN, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
                         .addProperty(AnimationProperty.ActionAnimationProperty.CANCELABLE_MOVE, true)
-                        .addEvents(setFullBowUseTime(20 / 60F), shootIn(30 / 60F),
-                                setFullBowUseTime(50 / 60F), shootIn(60 / 60F),
-                                setFullBowUseTime(80 / 60F), shootIn(90 / 60F)));
+                        .addEvents(setFullBowUseTime(50 / 60F), shootIn(80 / 60F),
+                                setFullBowUseTime(85 / 60F), shootIn(90 / 60F),
+                                setFullBowUseTime(95 / 60F), shootIn(100 / 60F)));
         BOW_DASH_ATTACK = builder.nextAccessor("biped/bow/bow_dash_attack", accessor ->
-                new AttackAnimation(0.15F, 0.15F, 0.35F, 0.55F, 0.85F,
-                        InteractionHand.MAIN_HAND, EFBowColliders.BOW_DASH, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
-                        .addProperty(AnimationProperty.AttackPhaseProperty.STUN_TYPE, StunType.KNOCKDOWN));
+                new AttackAnimation(0.15F, 0, 0, 40 / 60F, 60 / 60F,
+                        EFBowColliders.BOW_DASH, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
+                        .addProperty(AnimationProperty.AttackPhaseProperty.STUN_TYPE, StunType.KNOCKDOWN)
+                        .addProperty(AnimationProperty.AttackPhaseProperty.DAMAGE_MODIFIER, ValueModifier.multiplier(2.0F))
+                        .addProperty(AnimationProperty.AttackAnimationProperty.FIXED_MOVE_DISTANCE, true));
         BOW_JUMP_ATTACK = builder.nextAccessor("biped/bow/bow_jump_attack", accessor ->
-                new ScanAttackAnimation(0.15F, 0, 0.1F, 0.45F, 0.65F,
+                new ScanAttackAnimation(0.15F, 0, 0.15F, 20 / 60F, 80 / 60F,
                         InteractionHand.MAIN_HAND, EFBowColliders.BOW_SCAN, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
-                        .addEvents(setFullBowUseTime(0.15F), shootIn(0.35F)));
+                        .addEvents(setFullBowUseTime(10 / 60F), shootIn(15 / 60F),
+                                setFullBowUseTime(16 / 60F), shootIn(20 / 60F)));
         ELBOW_2 = builder.nextAccessor("biped/bow/elbow_2", accessor ->
-                new AttackAnimation(0.15F, 0.08F, 0.16F, 0.32F, 0.60F,
-                        InteractionHand.MAIN_HAND, EFBowColliders.BOW_ELBOW, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
-                        .addProperty(AnimationProperty.AttackPhaseProperty.DAMAGE_MODIFIER, ValueModifier.multiplier(1.4F))
-                        .addProperty(AnimationProperty.AttackPhaseProperty.IMPACT_MODIFIER, ValueModifier.setter(2.5F))
-                        .addProperty(AnimationProperty.AttackPhaseProperty.STUN_TYPE, StunType.HOLD));
+                new AttackAnimation(0.15F, 20 / 60F, 20 / 60F, 40 / 60F, 50 / 60F,
+                        EFBowColliders.BOW_ELBOW, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
+                        .addProperty(AnimationProperty.AttackPhaseProperty.STUN_TYPE, StunType.FALL)
+                        .addProperty(AnimationProperty.AttackPhaseProperty.DAMAGE_MODIFIER, ValueModifier.multiplier(2.2F))
+                        .addProperty(AnimationProperty.AttackPhaseProperty.IMPACT_MODIFIER, ValueModifier.multiplier(8.0F))
+                        .addProperty(AnimationProperty.AttackAnimationProperty.FIXED_MOVE_DISTANCE, true));
         ELBOW_3 = builder.nextAccessor("biped/bow/elbow_3", accessor ->
-                new AttackAnimation(0.15F, 0.10F, 0.20F, 0.38F, 0.72F,
-                        InteractionHand.MAIN_HAND, EFBowColliders.BOW_ELBOW, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
-                        .addProperty(AnimationProperty.AttackPhaseProperty.DAMAGE_MODIFIER, ValueModifier.multiplier(1.8F))
-                        .addProperty(AnimationProperty.AttackPhaseProperty.IMPACT_MODIFIER, ValueModifier.setter(3.5F))
-                        .addProperty(AnimationProperty.AttackPhaseProperty.STUN_TYPE, StunType.KNOCKDOWN));
+                new AttackAnimation(0.15F, 20 / 60F, 20 / 60F, 40 / 60F, 50 / 60F,
+                        EFBowColliders.BOW_ELBOW, Armatures.BIPED.get().handR, accessor, Armatures.BIPED)
+                        .addProperty(AnimationProperty.AttackPhaseProperty.STUN_TYPE, StunType.KNOCKDOWN)
+                        .addProperty(AnimationProperty.AttackPhaseProperty.DAMAGE_MODIFIER, ValueModifier.multiplier(2.0F)));
     }
 
     private static AnimationEvent.InTimeEvent<AnimationEvent.E0> setFullBowUseTime(float time) {
