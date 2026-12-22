@@ -222,17 +222,18 @@ public class EFBowAnimations {
         abstractArrow.setPos(spawnPos);
         float[] aim = getBowAim(player.getUUID());
         boolean manualAim = aim != null || player.isUsingItem();
+        Vec3 finalDir;
+        Vec3 finalStart;
 
         if (manualAim) {
             // Manual TPS aim: IGNORE auto-target completely and shoot EXACTLY where player aims!
             float aimYaw = aim != null ? aim[0] : player.getYRot();
             float aimPitch = aim != null ? aim[1] : player.getXRot();
-            Vec3 dir = Vec3.directionFromRotation(aimPitch, aimYaw).normalize();
+            finalDir = Vec3.directionFromRotation(aimPitch, aimYaw).normalize();
             if (serverPlayerPatch != null) {
                 serverPlayerPatch.setYRot(aimYaw);
             }
-            abstractArrow.setPos(player.position().add(0.0D, 1.38D, 0.0D).add(dir.scale(0.65D)));
-            abstractArrow.shoot(dir.x, dir.y, dir.z, Math.max(2.7F, speed), 0.0F);
+            finalStart = player.position().add(0.0D, 1.38D, 0.0D);
         } else if (target == null) {
             // Quick left-click combo with no enemy in scan range: face & shoot horizontally straight ahead!
             // ServerPlayer.yBodyRot lags in TPS; use player.getYRot() for accurate facing.
@@ -241,13 +242,22 @@ public class EFBowAnimations {
                 serverPlayerPatch.setYRot(facingYaw);
             }
             Vec3 flat = Vec3.directionFromRotation(0.0F, facingYaw);
-            Vec3 dir = new Vec3(flat.x, 0.03D, flat.z).normalize();
-            abstractArrow.setPos(player.position().add(0.0D, 1.35D, 0.0D).add(dir.scale(0.65D)));
-            abstractArrow.shoot(dir.x, dir.y, dir.z, Math.max(2.7F, speed), 0.0F);
+            finalDir = new Vec3(flat.x, 0.03D, flat.z).normalize();
+            finalStart = player.position().add(0.0D, 1.35D, 0.0D);
         } else {
-            Vec3 shotDirection = target.getEyePosition().subtract(spawnPos);
-            abstractArrow.shoot(shotDirection.x, shotDirection.y, shotDirection.z, Math.max(2.7F, speed), 0.0F);
+            finalDir = target.getEyePosition().subtract(spawnPos).normalize();
+            finalStart = spawnPos;
         }
+
+        // Ambush active buff: transform all bow shots into Awakened Archer model arrows until duration expires!
+        if (yesman.epicfight.world.activeskill.AwakenedArcherVfxManager.isAmbushActive(player)
+                && player.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+            yesman.epicfight.world.activeskill.AwakenedArcherVfxManager.fireAmbushArrow(player, sl, finalStart, finalDir, power);
+            return;
+        }
+
+        abstractArrow.setPos(finalStart.add(finalDir.scale(0.65D)));
+        abstractArrow.shoot(finalDir.x, finalDir.y, finalDir.z, Math.max(2.7F, speed), 0.0F);
         // Disable vanilla white star crit particles on flying arrows
         abstractArrow.setCritArrow(false);
         if (!shouldConsumeAmmo(player, weaponStack, ammoToFireOrEmpty(ammoStack))) {

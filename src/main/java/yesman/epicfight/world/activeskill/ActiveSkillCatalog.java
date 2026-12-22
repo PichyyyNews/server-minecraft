@@ -117,7 +117,7 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("am_mana_barrier", "Raise a mana shield (15s) that blocks 1 hit, deflects projectiles, and orbits 9 glowing rings.");
         DESCRIPTIONS.put("am_fireball", "Launch a blazing fireball straight forward that explodes on hit and applies Burn (4s).");
         DESCRIPTIONS.put("am_glacial_spikes", "Release a 5-way fan of glacial ice spikes straight ahead that pierce and Slow foes.");
-        DESCRIPTIONS.put("aa_ambush", "Empower your stance for 7s. Your next archer hit deals +50% Ambush damage with a gale impact.");
+        DESCRIPTIONS.put("aa_ambush", "Enter Ambush state (8s) with an emerald gale aura. All bow shots fire Awakened Arrow models (+25% dmg, +50% on first hit).");
 
         // ---- RARE (18) ----
         DESCRIPTIONS.put("dagger_dual_dash", "Blink forward slicing enemies with twin crossing daggers.");
@@ -208,7 +208,7 @@ public final class ActiveSkillCatalog {
         reg("am_mana_barrier", "Mana Barrier", Tier.COMMON, 20, 200, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
         reg("am_fireball", "Fireball", Tier.COMMON, 14, 32, () -> Animations.SPEAR_ONEHAND_AUTO);
         reg("am_glacial_spikes", "Glacial Spikes", Tier.COMMON, 18, 60, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
-        reg("aa_ambush", "Ambush", Tier.COMMON, 10, 160, () -> Animations.BIPED_BOW_AIM);
+        reg("aa_ambush", "Ambush", Tier.COMMON, 10, 320, () -> Animations.BIPED_BOW_AIM);
 
         // ==================== RARE (Tier 2 — 2 pts) ====================
         reg("dagger_dual_dash", "Dual Dagger Dash", Tier.RARE, 18, 72, () -> Animations.DAGGER_DUAL_DASH);

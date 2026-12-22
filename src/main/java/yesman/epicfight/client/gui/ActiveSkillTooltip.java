@@ -109,7 +109,7 @@ public final class ActiveSkillTooltip {
         SPECS.put("aw_strike_of_fury", new Spec(Kind.PHYSICAL, 0.56, 0, 4, 0, 0.50, 0, 0, 0, 0, 0, "4 slashes + crater smash ticks"));
 
         // ---- AWAKENED ARCHER (Red = Physical) ----
-        SPECS.put("aa_ambush", new Spec(Kind.UTILITY, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, "Next hit deals +50% Ambush bonus (7s window)"));
+        SPECS.put("aa_ambush", new Spec(Kind.PHYSICAL, 1.15, 0, 1, 0, 0, 0, 0, 0, 0, 0, "8s gale aura • Bow fires Awakened Arrow models (+25% / +50% 1st hit)"));
         SPECS.put("aa_evasive_shot", new Spec(Kind.PHYSICAL, 0.65, 0, 6, 0, 0, 0, 0, 0, 0, 0, "Back-roll smoke • 3 twin-arrow volleys"));
         SPECS.put("aa_blasting_combo", new Spec(Kind.PHYSICAL, 0.95, 0, 3, 0, 1.75, 0, 0, 0, 0, 0, "Stages 1–3 roll shots • Stage 4 explosive slam"));
         SPECS.put("aa_rapid_arrows", new Spec(Kind.PHYSICAL, 0.58, 0, 4, 0, 3.15, 0, 0, 0, 0, 0, "4 rapid shots + 3 piercing arrows (105% each)"));

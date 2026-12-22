@@ -36,9 +36,23 @@ public class EFBowForgeEvents {
 
     @SubscribeEvent
     public static void onArrowJoin(EntityJoinLevelEvent event) {
-        // Remove vanilla white crit-star trail from all player-shot arrows (manual aim & combo)
-        if (event.getEntity() instanceof AbstractArrow arrow && arrow.getOwner() instanceof Player) {
+        if (!(event.getEntity() instanceof AbstractArrow arrow)) return;
+        if (arrow.getOwner() instanceof Player) {
+            // Remove vanilla white crit-star trail from all player-shot arrows (manual aim & combo)
             arrow.setCritArrow(false);
+        }
+        // Vanilla RMB draw-and-release during Ambush state -> replace with Awakened Archer model arrow!
+        if (!event.getLevel().isClientSide()
+                && event.getLevel() instanceof net.minecraft.server.level.ServerLevel sl
+                && arrow.getOwner() instanceof net.minecraft.server.level.ServerPlayer sp
+                && yesman.epicfight.world.activeskill.AwakenedArcherVfxManager.isAmbushActive(sp)) {
+            net.minecraft.world.phys.Vec3 vel = arrow.getDeltaMovement();
+            if (vel.lengthSqr() > 0.01D) {
+                float power = (float) Math.min(1.0D, Math.max(0.45D, vel.length() / 2.8D));
+                yesman.epicfight.world.activeskill.AwakenedArcherVfxManager.fireAmbushArrow(
+                        sp, sl, sp.position().add(0.0D, 1.35D, 0.0D), vel.normalize(), power);
+                event.setCanceled(true);
+            }
         }
     }
 

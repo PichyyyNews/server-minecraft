@@ -59,7 +59,9 @@ public final class AwakenedArcherVfxManager {
     private static final String VFX_TAG = "epicfight_vfx_anchor";
     private static final double SYNC_RADIUS_SQ = 72.0D * 72.0D;
 
+    public static final long AMBUSH_DURATION_TICKS = 160L; // 8 seconds
     private static final DustColorTransitionOptions DUST_AMBUSH = dust(0xE4FF84, 0x49B800, 0.70F);
+    private static final DustColorTransitionOptions DUST_AMBUSH_TRAIL = dust(0xD8FF6B, 0x2FA800, 0.52F);
     private static final DustColorTransitionOptions DUST_CHARGE_FIRE = dust(0xFFBA3B, 0xA80600, 0.72F);
     private static final DustColorTransitionOptions DUST_SOD_CHARGE = dust(0xDEFF6B, 0x2F9E00, 0.85F);
 
@@ -168,6 +170,12 @@ public final class AwakenedArcherVfxManager {
         BLASTING_STAGE.remove(uuid);
         BLASTING_EXPIRE.remove(uuid);
         FIRST_HIT_MARKED.remove(uuid);
+    }
+
+    public static boolean isAmbushActive(ServerPlayer player) {
+        if (player == null || !player.isAlive()) return false;
+        Long until = AMBUSH_READY_UNTIL.get(player.getUUID());
+        return until != null && until > player.level().getGameTime();
     }
 
     private static DustColorTransitionOptions dust(int c1, int c2, float size) {
@@ -310,28 +318,29 @@ public final class AwakenedArcherVfxManager {
                                     double kbHoriz, double kbUp, Vec3 fromPos, boolean stunLong) {
         if (!target.isAlive()) return;
         long now = level.getGameTime();
-        boolean ambushBonus = AMBUSH_READY_UNTIL.getOrDefault(caster.getUUID(), 0L) > now;
-        if (ambushBonus) {
-            AMBUSH_READY_UNTIL.remove(caster.getUUID());
-        }
+        boolean ambushActive = AMBUSH_READY_UNTIL.getOrDefault(caster.getUUID(), 0L) > now;
         Map<UUID, Long> marked = FIRST_HIT_MARKED.computeIfAbsent(caster.getUUID(), k -> new HashMap<>());
         Long exp = marked.get(target.getUUID());
         boolean firstHitFresh = (exp == null || exp <= now);
         if (firstHitFresh) {
             marked.put(target.getUUID(), now + 600L); // 30s mark expiry matching MythicMobs
         }
-        boolean isFirstHit = ambushBonus || firstHitFresh;
+        // Keep Ambush buff running for its full 8s duration (never consumed on hit!):
+        // First hit deals +50%, subsequent hits during Ambush deal +25%.
+        double mult = firstHitFresh ? 1.50D : (ambushActive ? 1.25D : 1.0D);
 
-        float dmg = ActiveSkillDamage.melee(caster, ratio * (isFirstHit ? 1.50D : 1.0D));
+        float dmg = ActiveSkillDamage.melee(caster, ratio * mult);
         target.invulnerableTime = 0;
         target.hurt(caster.damageSources().playerAttack(caster), dmg);
 
-        if (isFirstHit) {
+        if (firstHitFresh) {
             vfx(level, "vfx_first_hit_impact", "animation", target.position().add(0.0D, 0.25D, 0.0D),
                     yawFromDir(target.position().subtract(fromPos)), 0.88F, 0.65F, 1.2F, true);
             playSound(level, target.getX(), target.getY(), target.getZ(), "first_hit", 0.70F,
                     0.95F + level.random.nextFloat() * 0.15F);
             emit(level, DUST_AMBUSH, target.getX(), target.getY() + 1.1D, target.getZ(), 9, 0.32D, 0.40D, 0.32D, 0.02D);
+        } else if (ambushActive) {
+            emit(level, DUST_AMBUSH_TRAIL, target.getX(), target.getY() + 1.1D, target.getZ(), 6, 0.24D, 0.28D, 0.24D, 0.03D);
         } else {
             emit(level, ParticleTypes.CRIT, target.getX(), target.getY() + 1.1D, target.getZ(), 4, 0.22D, 0.26D, 0.22D, 0.05D);
         }
@@ -393,19 +402,41 @@ public final class AwakenedArcherVfxManager {
 
     // ==================== 7 AWAKENED ARCHER SKILLS ====================
 
-    /** 1. Ambush (Common) — empowers next archer hit for +50% Ambush strike with green gale aura. */
+    /** 1. Ambush (Common) — 8s emerald gale stance: all bow shots fire Awakened Arrow models until duration expires. */
     public static void castAmbush(ServerPlayer player, ServerLevel level) {
-        AMBUSH_READY_UNTIL.put(player.getUUID(), level.getGameTime() + 140L); // 7s window
+        AMBUSH_READY_UNTIL.put(player.getUUID(), level.getGameTime() + AMBUSH_DURATION_TICKS);
         Vec3 pos = player.position();
-        playSound(level, pos.x, pos.y, pos.z, "first_hit", 0.80F, 1.15F);
-        vfxAttached(level, "vfx_first_hit_impact", "animation", player, 1.05D, 0.85F, 0.65F, 1.15F, true);
-        for (int i = 0; i < 6; i++) {
-            int delay = i * 2;
-            schedule(delay, () -> {
-                if (!player.isAlive()) return;
-                emit(level, DUST_AMBUSH, player.getX(), player.getY() + 0.95D, player.getZ(), 7, 0.40D, 0.55D, 0.40D, 0.02D);
-            });
+        playSound(level, pos.x, pos.y, pos.z, "first_hit", 0.82F, 1.12F);
+        playSound(level, pos.x, pos.y, pos.z, "arrow_shoot_whoosh", 0.55F, 1.25F);
+        vfxAttached(level, "vfx_first_hit_impact", "animation", player, 1.05D, 0.90F, 0.65F, 1.15F, true);
+        // Opening ground gale ring
+        for (int i = 0; i < 20; i++) {
+            double ang = (Math.PI * 2.0D * i) / 20.0D;
+            emit(level, DUST_AMBUSH, pos.x + Math.cos(ang) * 1.15D, pos.y + 0.15D, pos.z + Math.sin(ang) * 1.15D,
+                    1, 0.0D, 0.08D, 0.0D, 0.02D);
         }
+        emit(level, ParticleTypes.END_ROD, pos.x, pos.y + 1.0D, pos.z, 8, 0.45D, 0.55D, 0.45D, 0.04D);
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal("✦ Ambush Active (8s)").withStyle(net.minecraft.ChatFormatting.GREEN), true);
+    }
+
+    /** Fires an Awakened Archer model arrow when the player shoots any bow while Ambush is active. */
+    public static void fireAmbushArrow(ServerPlayer player, ServerLevel level, Vec3 eye, Vec3 dir, float power) {
+        Vec3 norm = dir.normalize();
+        float yaw = yawFromDir(norm);
+        float p = Math.max(0.45F, Math.min(1.0F, power));
+        playSound(level, eye.x, eye.y, eye.z, "arrow_shoot", 0.78F, 1.05F + level.random.nextFloat() * 0.15F);
+        vfx(level, "vfx_awakened_arrow_impact", "impact", eye.add(norm.scale(1.45D)), yaw, 0.66F, 0.42F, 1.4F, true);
+        final int[] ticks = {0};
+        spawnArrowProjectile(level, player, eye, norm, 1.75D, 2.25D,
+                "shoot", 0.64F, 0.85D, false, 30, true,
+                t -> applyDamage(level, player, t, 1.15D * p, 0.22D, 0.08D, eye, false),
+                pos -> {
+                    ticks[0]++;
+                    if (ticks[0] % 2 == 0) {
+                        emit(level, DUST_AMBUSH_TRAIL, pos.x, pos.y, pos.z, 2, 0.08D, 0.08D, 0.08D, 0.0D);
+                    }
+                },
+                hit -> emit(level, DUST_AMBUSH, hit.x, hit.y, hit.z, 6, 0.15D, 0.15D, 0.15D, 0.02D));
     }
 
     /** 2. Evasive Shot (Rare) — detached back-roll smoke & arrow burst + leap back + 3 crisp twin-arrow volleys. */
@@ -777,6 +808,53 @@ public final class AwakenedArcherVfxManager {
         }
         synchronized (PROJECTILES) {
             PROJECTILES.removeIf(ActiveArrowProj::step);
+        }
+
+        // Maintain live emerald gale helix aura on players in Ambush state & emit clean fade-out on expiry
+        if (!AMBUSH_READY_UNTIL.isEmpty()) {
+            var playerList = event.getServer().getPlayerList();
+            Iterator<Map.Entry<UUID, Long>> ait = AMBUSH_READY_UNTIL.entrySet().iterator();
+            while (ait.hasNext()) {
+                Map.Entry<UUID, Long> entry = ait.next();
+                ServerPlayer sp = playerList.getPlayer(entry.getKey());
+                if (sp == null || !sp.isAlive() || !(sp.level() instanceof ServerLevel sl)) {
+                    ait.remove();
+                    continue;
+                }
+                long now = sl.getGameTime();
+                if (now >= entry.getValue()) {
+                    ait.remove();
+                    playSound(sl, sp.getX(), sp.getY() + 1.0D, sp.getZ(), "arrow_shoot_whoosh", 0.35F, 1.45F);
+                    emit(sl, DUST_AMBUSH_TRAIL, sp.getX(), sp.getY() + 1.0D, sp.getZ(), 10, 0.45D, 0.55D, 0.45D, 0.03D);
+                    sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("Ambush ended").withStyle(net.minecraft.ChatFormatting.GRAY), true);
+                    continue;
+                }
+                // Silky double-helix emerald wind ribbons swirling around the archer
+                double angle = now * 0.38D;
+                for (int strand = 0; strand < 2; strand++) {
+                    double a = angle + strand * Math.PI;
+                    double r = 0.68D;
+                    double hy = 0.35D + ((now * 0.09D + strand * 0.85D) % 1.45D);
+                    emit(sl, DUST_AMBUSH_TRAIL,
+                            sp.getX() + Math.cos(a) * r,
+                            sp.getY() + hy,
+                            sp.getZ() + Math.sin(a) * r,
+                            1, 0.0D, 0.02D, 0.0D, 0.0D);
+                }
+                if (now % 4 == 0) {
+                    emit(sl, ParticleTypes.END_ROD, sp.getX() + (sl.random.nextDouble() - 0.5D) * 0.9D,
+                            sp.getY() + 0.4D + sl.random.nextDouble() * 1.3D,
+                            sp.getZ() + (sl.random.nextDouble() - 0.5D) * 0.9D,
+                            1, 0.0D, 0.03D, 0.0D, 0.01D);
+                }
+                if (now % 16 == 0) {
+                    for (int i = 0; i < 12; i++) {
+                        double ang = (Math.PI * 2.0D * i) / 12.0D;
+                        emit(sl, DUST_AMBUSH_TRAIL, sp.getX() + Math.cos(ang) * 0.95D, sp.getY() + 0.12D,
+                                sp.getZ() + Math.sin(ang) * 0.95D, 1, 0.0D, 0.04D, 0.0D, 0.01D);
+                    }
+                }
+            }
         }
     }
 }
