@@ -24,6 +24,8 @@ import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.main.EpicFightMod;
 import yesman.epicfight.mmo.bow.EFBowAnimations;
 import yesman.epicfight.network.EpicFightNetworkManager;
+import yesman.epicfight.network.common.AbstractAnimatorControl;
+import yesman.epicfight.network.server.SPAnimatorControl;
 import yesman.epicfight.network.server.SPCameraShake;
 import yesman.epicfight.network.server.SPPlayBbModelVfx;
 import yesman.epicfight.network.server.SPStopBbModelVfx;
@@ -33,6 +35,7 @@ import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.StunType;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
@@ -43,13 +46,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 /**
- * Awakened Archer (samus2002) — all 7 skills faithfully ported with:
- * - 144Hz client-side velocity integration (zero ArmorStand teleporting)
- * - Exact .bbmodel animation names & 8-frame flipbooks (quick_dash_vfx, evasive_shot)
- * - First-Hit Ambush bonus (+50% dmg + vfx_first_hit_impact + sound)
- * - Physical ATK scaling (scales cleanly with Starter Bow / Mortis / STR / Crit!)
- * - Proper bow animations (EFBowAnimations + BIPED_BOW_AIM / BIPED_BOW_SHOT)
- * - GroundedLightPoolRenderer emerald-lime gale light pools & bouncing sparks
+ * Awakened Archer (samus2002) — all 7 skills tuned to match the original MythicMobs/ModelEngine pack:
+ * - 144Hz client-side velocity + pitch-tilted projectile integration (zero ArmorStand teleporting)
+ * - Exact .bbmodel animation names, proper yOffset on player-attached effects, and fade-out brightness
+ * - Native Epic Fight bow recoil (SPAnimatorControl Action.SHOT) + SkillPhaseAnimator cleanup so
+ *   normal bow attacks & walking/running are NEVER locked or stuck in BIPED_BOW_AIM
+ * - Crisp, gentle camera shakes measured in SECONDS (never ticks!)
  */
 @EventBusSubscriber(modid = EpicFightMod.MODID)
 public final class AwakenedArcherVfxManager {
@@ -58,8 +60,8 @@ public final class AwakenedArcherVfxManager {
     private static final double SYNC_RADIUS_SQ = 72.0D * 72.0D;
 
     private static final DustColorTransitionOptions DUST_AMBUSH = dust(0xE4FF84, 0x49B800, 0.70F);
-    private static final DustColorTransitionOptions DUST_CHARGE_FIRE = dust(0xFFBA3B, 0xA80600, 0.85F);
-    private static final DustColorTransitionOptions DUST_SOD_CHARGE = dust(0xDEFF6B, 0x2F9E00, 1.05F);
+    private static final DustColorTransitionOptions DUST_CHARGE_FIRE = dust(0xFFBA3B, 0xA80600, 0.72F);
+    private static final DustColorTransitionOptions DUST_SOD_CHARGE = dust(0xDEFF6B, 0x2F9E00, 0.85F);
 
     private static final List<ScheduledTask> TASKS = new ArrayList<>();
     private static final List<ActiveArrowProj> PROJECTILES = new ArrayList<>();
@@ -67,7 +69,7 @@ public final class AwakenedArcherVfxManager {
     private static final Map<UUID, Long> AMBUSH_READY_UNTIL = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> BLASTING_STAGE = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> BLASTING_EXPIRE = new ConcurrentHashMap<>();
-    private static final Map<UUID, Set<UUID>> FIRST_HIT_MARKED = new ConcurrentHashMap<>();
+    private static final Map<UUID, Map<UUID, Long>> FIRST_HIT_MARKED = new ConcurrentHashMap<>();
     private static long NEXT_KEY_ID = 1L;
 
     private static final class ScheduledTask {
@@ -93,7 +95,6 @@ public final class AwakenedArcherVfxManager {
         final Consumer<LivingEntity> onHitEntity;
         final Consumer<Vec3> onTick;
         final Consumer<Vec3> onBlockHit;
-        int tickCount = 0;
 
         ActiveArrowProj(ServerLevel level, ServerPlayer caster, Vec3 start, Vec3 velPerTick,
                         double hitRadius, boolean pierce, int maxTicks, String effectKey,
@@ -116,10 +117,8 @@ public final class AwakenedArcherVfxManager {
                 stopVfx();
                 return true;
             }
-            this.tickCount++;
             Vec3 next = this.pos.add(this.velPerTick);
 
-            // Check block collision
             BlockHitResult bhr = this.level.clip(new ClipContext(
                     this.pos, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this.caster));
             if (bhr.getType() == HitResult.Type.BLOCK) {
@@ -131,7 +130,6 @@ public final class AwakenedArcherVfxManager {
 
             if (this.onTick != null) this.onTick.accept(next);
 
-            // Check living entities along swept segment
             AABB sweep = new AABB(
                     Math.min(this.pos.x, next.x) - this.hitRadius,
                     Math.min(this.pos.y, next.y) - this.hitRadius,
@@ -217,20 +215,35 @@ public final class AwakenedArcherVfxManager {
         }
     }
 
-    private static void shake(ServerLevel level, Vec3 pos, float intensity, int durationTicks) {
-        SPCameraShake pkt = new SPCameraShake(intensity, durationTicks);
+    /** Gentle camera shake in SECONDS (never ticks!). */
+    private static void shake(ServerLevel level, Vec3 pos, float intensity, float durationSec) {
+        float clampedInt = Math.min(0.22F, intensity);
+        float clampedDur = Math.min(0.30F, durationSec);
+        SPCameraShake pkt = new SPCameraShake(clampedInt, clampedDur);
         for (ServerPlayer viewer : level.players()) {
-            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= 24.0D * 24.0D) {
+            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= 22.0D * 22.0D) {
                 EpicFightNetworkManager.sendToPlayer(pkt, viewer);
             }
         }
     }
 
     private static void vfx(ServerLevel level, String model, String anim, Vec3 pos, float yaw,
-                            float scale, float durationSec, float speed, int followEntityId) {
+                            float scale, float durationSec, float speed, boolean fadeBrightness) {
         broadcast(level, pos, new SPPlayBbModelVfx(
                 BASE + model + ".bbmodel", anim, pos.x, pos.y, pos.z, 0.0D,
-                yaw, scale, durationSec, speed, followEntityId
+                yaw, scale, durationSec, speed, -1,
+                0, 1, "", -1.0F, fadeBrightness, ""
+        ));
+    }
+
+    /** Spawns a player-attached VFX using explicit yOffset (BbModelVfxClient uses yOffset when followEntityId >= 0). */
+    private static void vfxAttached(ServerLevel level, String model, String anim, ServerPlayer player, double yOffset,
+                                    float scale, float durationSec, float speed, boolean fadeBrightness) {
+        Vec3 p = player.position();
+        broadcast(level, p, new SPPlayBbModelVfx(
+                BASE + model + ".bbmodel", anim, p.x, p.y, p.z, yOffset,
+                player.yBodyRot, scale, durationSec, speed, player.getId(),
+                0, 1, "", -1.0F, fadeBrightness, ""
         ));
     }
 
@@ -239,21 +252,36 @@ public final class AwakenedArcherVfxManager {
         broadcast(level, pos, new SPPlayBbModelVfx(
                 BASE + prefix, anim, pos.x, pos.y, pos.z, 0.0D,
                 yaw, scale, durationSec, speed, -1,
-                frames, ticksPerFrame, "", -1.0F, false, ""
+                frames, ticksPerFrame, "", -1.0F, true, ""
         ));
     }
 
-    private static void playBowAnim(ServerPlayer player, boolean shot) {
+    /** Triggers Epic Fight's native bow shot recoil (BIPED_BOW_SHOT) without firing stray vanilla arrows or locking state. */
+    private static void playBowShotRecoil(ServerPlayer player) {
+        EpicFightNetworkManager.sendToAllPlayerTrackingThisEntityWithSelf(
+                new SPAnimatorControl(AbstractAnimatorControl.Action.SHOT, Animations.EMPTY_ANIMATION, player.getId(), 0.0F, false),
+                player
+        );
+    }
+
+    /** Starts a brief draw/aim pose via SkillPhaseAnimator so it ALWAYS cleanly returns to idle/walk/bow. */
+    private static long playBowAimCharge(ServerPlayer player, int maxDurationTicks) {
+        long token = SkillPhaseAnimator.begin(player);
+        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_BOW_AIM, 0.08F);
+        schedule(maxDurationTicks, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+        return token;
+    }
+
+    private static void alignBodyYaw(ServerPlayer player, Vec3 dir) {
+        float yaw = yawFromDir(dir);
+        player.yBodyRot = yaw;
         ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
-        if (patch == null) return;
-        if (shot && EFBowAnimations.BOW_AUTO1 != null) {
-            patch.playAnimationSynchronized(EFBowAnimations.BOW_AUTO1, 0.08F);
-        } else if (!shot && Animations.BIPED_BOW_AIM != null) {
-            patch.playAnimationSynchronized(Animations.BIPED_BOW_AIM, 0.08F);
+        if (patch != null) {
+            patch.setYRot(yaw);
         }
     }
 
-    private static Vec3 flatDir(ServerPlayer player) {
+    private static Vec3 aimOrBodyDir(ServerPlayer player) {
         float[] aim = EFBowAnimations.getBowAim(player.getUUID());
         if (aim != null) {
             return Vec3.directionFromRotation(aim[1], aim[0]).normalize();
@@ -284,23 +312,28 @@ public final class AwakenedArcherVfxManager {
         if (ambushBonus) {
             AMBUSH_READY_UNTIL.remove(caster.getUUID());
         }
-        Set<UUID> marked = FIRST_HIT_MARKED.computeIfAbsent(caster.getUUID(), k -> new HashSet<>());
-        boolean isFirstHit = ambushBonus || marked.add(target.getUUID());
+        Map<UUID, Long> marked = FIRST_HIT_MARKED.computeIfAbsent(caster.getUUID(), k -> new HashMap<>());
+        Long exp = marked.get(target.getUUID());
+        boolean firstHitFresh = (exp == null || exp <= now);
+        if (firstHitFresh) {
+            marked.put(target.getUUID(), now + 600L); // 30s mark expiry matching MythicMobs
+        }
+        boolean isFirstHit = ambushBonus || firstHitFresh;
 
         float dmg = ActiveSkillDamage.melee(caster, ratio * (isFirstHit ? 1.50D : 1.0D));
         target.invulnerableTime = 0;
         target.hurt(caster.damageSources().playerAttack(caster), dmg);
 
         if (isFirstHit) {
-            vfx(level, "vfx_first_hit_impact", "animation", target.position().add(0.0D, 0.1D, 0.0D),
-                    yawFromDir(target.position().subtract(fromPos)), 1.0F, 0.65F, 1.2F, -1);
-            playSound(level, target.getX(), target.getY(), target.getZ(), "first_hit", 0.75F,
+            vfx(level, "vfx_first_hit_impact", "animation", target.position().add(0.0D, 0.25D, 0.0D),
+                    yawFromDir(target.position().subtract(fromPos)), 0.88F, 0.65F, 1.2F, true);
+            playSound(level, target.getX(), target.getY(), target.getZ(), "first_hit", 0.70F,
                     0.95F + level.random.nextFloat() * 0.15F);
-            emit(level, DUST_AMBUSH, target.getX(), target.getY() + 1.1D, target.getZ(), 10, 0.35D, 0.45D, 0.35D, 0.02D);
+            emit(level, DUST_AMBUSH, target.getX(), target.getY() + 1.1D, target.getZ(), 9, 0.32D, 0.40D, 0.32D, 0.02D);
         } else {
-            emit(level, ParticleTypes.CRIT, target.getX(), target.getY() + 1.1D, target.getZ(), 5, 0.25D, 0.3D, 0.25D, 0.05D);
+            emit(level, ParticleTypes.CRIT, target.getX(), target.getY() + 1.1D, target.getZ(), 4, 0.22D, 0.26D, 0.22D, 0.05D);
         }
-        level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.ARROW_HIT, SoundSource.PLAYERS, 0.65F, 1.1F);
+        level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.ARROW_HIT, SoundSource.PLAYERS, 0.60F, 1.1F);
 
         if (kbHoriz != 0.0D || kbUp != 0.0D) {
             Vec3 push = target.position().subtract(fromPos);
@@ -319,23 +352,29 @@ public final class AwakenedArcherVfxManager {
         }
     }
 
-    private static void spawnArrowProjectile(ServerLevel level, ServerPlayer caster, Vec3 start, Vec3 dir,
-                                             double speedPerTick, String animState, float scale,
-                                             double hitRadius, boolean pierce, int maxTicks,
+    /** Spawns a sleek arrow VFX pushed forward along `dir` so its 4.7-block tail never clips behind the player camera. */
+    private static void spawnArrowProjectile(ServerLevel level, ServerPlayer caster, Vec3 eye, Vec3 dir,
+                                             double visualOffset, double speedPerTick, String animState, float scale,
+                                             double hitRadius, boolean pierce, int maxTicks, boolean visible,
                                              Consumer<LivingEntity> onHit, Consumer<Vec3> onTick, Consumer<Vec3> onBlock) {
         Vec3 norm = dir.normalize();
         Vec3 vel = norm.scale(speedPerTick);
-        float yaw = yawFromDir(norm);
-        String key = "aa_proj_" + (NEXT_KEY_ID++);
-        broadcast(level, start, new SPPlayBbModelVfx(
-                BASE + "vfx_awakened_arrow.bbmodel", animState,
-                start.x, start.y, start.z, 0.0D,
-                yaw, scale, maxTicks / 20.0F, 1.0F, -1,
-                0, 1, "", -1.0F, false, key,
-                (float) vel.x, (float) vel.y, (float) vel.z, 1.0F
-        ));
+        Vec3 hitStart = eye.add(norm.scale(0.65D));
+        String key = "";
+        if (visible) {
+            Vec3 visStart = eye.add(norm.scale(visualOffset));
+            float yaw = yawFromDir(norm);
+            key = "aa_proj_" + (NEXT_KEY_ID++);
+            broadcast(level, visStart, new SPPlayBbModelVfx(
+                    BASE + "vfx_awakened_arrow.bbmodel", animState,
+                    visStart.x, visStart.y, visStart.z, 0.0D,
+                    yaw, scale, maxTicks / 20.0F, 1.0F, -1,
+                    0, 1, "", -1.0F, true, key,
+                    (float) vel.x, (float) vel.y, (float) vel.z, 1.0F
+            ));
+        }
         synchronized (PROJECTILES) {
-            PROJECTILES.add(new ActiveArrowProj(level, caster, start, vel, hitRadius, pierce, maxTicks, key, onHit, onTick, onBlock));
+            PROJECTILES.add(new ActiveArrowProj(level, caster, hitStart, vel, hitRadius, pierce, maxTicks, key, onHit, onTick, onBlock));
         }
     }
 
@@ -356,47 +395,50 @@ public final class AwakenedArcherVfxManager {
     public static void castAmbush(ServerPlayer player, ServerLevel level) {
         AMBUSH_READY_UNTIL.put(player.getUUID(), level.getGameTime() + 140L); // 7s window
         Vec3 pos = player.position();
-        playSound(level, pos.x, pos.y, pos.z, "first_hit", 0.85F, 1.15F);
-        vfx(level, "vfx_first_hit_impact", "animation", pos.add(0.0D, 0.1D, 0.0D), player.yBodyRot, 1.15F, 0.65F, 1.1F, player.getId());
+        playSound(level, pos.x, pos.y, pos.z, "first_hit", 0.80F, 1.15F);
+        vfxAttached(level, "vfx_first_hit_impact", "animation", player, 0.30D, 0.90F, 0.65F, 1.15F, true);
         for (int i = 0; i < 6; i++) {
             int delay = i * 2;
             schedule(delay, () -> {
                 if (!player.isAlive()) return;
-                emit(level, DUST_AMBUSH, player.getX(), player.getY() + 0.9D, player.getZ(), 8, 0.45D, 0.65D, 0.45D, 0.02D);
+                emit(level, DUST_AMBUSH, player.getX(), player.getY() + 0.95D, player.getZ(), 7, 0.40D, 0.55D, 0.40D, 0.02D);
             });
         }
     }
 
-    /** 2. Evasive Shot (Rare) — back-roll smoke flipbook + leap back + 3 rapid twin-arrow volleys (6 arrows). */
+    /** 2. Evasive Shot (Rare) — detached back-roll smoke & arrow burst + leap back + 3 crisp twin-arrow volleys. */
     public static void castEvasiveShot(ServerPlayer player, ServerLevel level) {
-        Vec3 dir = flatDir(player);
+        Vec3 dir = aimOrBodyDir(player);
+        alignBodyYaw(player, dir);
         float yaw = yawFromDir(dir);
         Vec3 start = player.position();
+        Vec3 floor = snapFloor(level, player, start.x, start.y, start.z);
 
-        vfxFlipbook(level, "evasive_shot", "back_roll", snapFloor(level, player, start.x, start.y, start.z),
-                yaw, 1.0F, 0.45F, 1.0F, 8, 1);
-        vfx(level, "evasive_shot_arrows", "evasive_shot", start.add(0.0D, 0.85D, 0.0D), yaw, 1.0F, 1.2F, 1.1F, player.getId());
-        playSound(level, start.x, start.y, start.z, "arrow_shoot_whoosh", 0.85F, 1.05F);
+        // Stationary at cast origin (NOT stuck to player!)
+        vfxFlipbook(level, "evasive_shot", "back_roll", floor.add(0.0D, 0.45D, 0.0D), yaw, 0.72F, 0.45F, 1.0F, 8, 1);
+        vfx(level, "evasive_shot_arrows", "evasive_shot", start.add(0.0D, 0.15D, 0.0D), yaw, 0.72F, 1.45F, 1.15F, true);
+        playSound(level, start.x, start.y, start.z, "arrow_shoot_whoosh", 0.80F, 1.05F);
 
-        player.setDeltaMovement(-dir.x * 0.95D, 0.34D, -dir.z * 0.95D);
+        player.setDeltaMovement(-dir.x * 0.92D, 0.30D, -dir.z * 0.92D);
         player.hurtMarked = true;
-        playBowAnim(player, true);
 
         for (int volley = 0; volley < 3; volley++) {
             int delay = 4 + volley * 4;
             schedule(delay, () -> {
                 if (!player.isAlive()) return;
-                Vec3 f = flatDir(player);
-                Vec3 eye = player.position().add(0.0D, 1.35D, 0.0D);
+                Vec3 f = aimOrBodyDir(player);
+                alignBodyYaw(player, f);
+                Vec3 eye = player.position().add(0.0D, 1.32D, 0.0D);
                 float vyaw = yawFromDir(f);
-                vfx(level, "vfx_awakened_arrow_impact", "impact", eye.add(f.scale(1.2D)), vyaw, 0.72F, 0.45F, 1.4F, -1);
-                playSound(level, eye.x, eye.y, eye.z, "arrow_shoot", 0.75F, 0.95F + level.random.nextFloat() * 0.2F);
+                playBowShotRecoil(player);
+                vfx(level, "vfx_awakened_arrow_impact", "impact", eye.add(f.scale(1.45D)), vyaw, 0.65F, 0.42F, 1.4F, true);
+                playSound(level, eye.x, eye.y, eye.z, "arrow_shoot", 0.70F, 0.95F + level.random.nextFloat() * 0.2F);
 
                 for (int side : new int[]{-1, 1}) {
-                    double deg = side * (2.0D + level.random.nextDouble() * 2.5D);
+                    double deg = side * (2.5D + level.random.nextDouble() * 1.5D);
                     Vec3 sDir = f.yRot((float) Math.toRadians(deg));
-                    spawnArrowProjectile(level, player, eye.add(sDir.scale(0.5D)), sDir, 1.95D,
-                            "shoot", 1.0F, 0.75D, false, 30,
+                    spawnArrowProjectile(level, player, eye, sDir, 1.75D, 2.05D,
+                            "shoot", 0.56F, 0.75D, false, 28, true,
                             t -> applyDamage(level, player, t, 0.65D, 0.12D, 0.08D, eye, false),
                             null, null);
                 }
@@ -404,61 +446,63 @@ public final class AwakenedArcherVfxManager {
         }
     }
 
-    /** 3. Blasting Combo (Rare) — 4-stage combo: stages 1-3 roll-dash & shoot; stage 4 leap, charge, explosive slam! */
+    /** 3. Blasting Combo (Rare) — 4-stage combo: stages 1-3 roll-dash & shot; stage 4 leap, mid-air charge, explosive slam! */
     public static void castBlastingCombo(ServerPlayer player, ServerLevel level) {
         long now = level.getGameTime();
         UUID id = player.getUUID();
         int stage = BLASTING_EXPIRE.getOrDefault(id, 0L) > now ? BLASTING_STAGE.getOrDefault(id, 0) : 0;
         BLASTING_EXPIRE.put(id, now + 200L);
 
-        Vec3 dir = flatDir(player);
+        Vec3 dir = aimOrBodyDir(player);
+        alignBodyYaw(player, dir);
         float yaw = yawFromDir(dir);
         Vec3 pos = player.position();
 
         if (stage < 3) {
             BLASTING_STAGE.put(id, stage + 1);
             vfxFlipbook(level, "quick_dash_vfx", stage == 1 ? "side_roll" : "back_roll",
-                    snapFloor(level, player, pos.x, pos.y, pos.z), yaw, 1.0F, 0.45F, 1.0F, 8, 1);
-            playSound(level, pos.x, pos.y, pos.z, "arrow_shoot_whoosh", 0.7F, 1.0F + stage * 0.08F);
-            playBowAnim(player, true);
+                    snapFloor(level, player, pos.x, pos.y, pos.z), yaw, 0.85F, 0.45F, 1.0F, 8, 1);
+            playSound(level, pos.x, pos.y, pos.z, "arrow_shoot_whoosh", 0.70F, 1.0F + stage * 0.08F);
 
             schedule(4, () -> {
                 if (!player.isAlive()) return;
-                Vec3 f = flatDir(player);
-                Vec3 eye = player.position().add(0.0D, 1.35D, 0.0D);
+                Vec3 f = aimOrBodyDir(player);
+                alignBodyYaw(player, f);
+                Vec3 eye = player.position().add(0.0D, 1.32D, 0.0D);
                 float vyaw = yawFromDir(f);
-                vfx(level, "vfx_awakened_arrow_impact", "impact", eye.add(f.scale(1.3D)), vyaw, 0.75F, 0.45F, 1.4F, -1);
-                playSound(level, eye.x, eye.y, eye.z, "arrow_shoot", 0.8F, 0.92F + level.random.nextFloat() * 0.18F);
-                spawnArrowProjectile(level, player, eye.add(f.scale(0.5D)), f, 2.05D,
-                        "shoot", 1.05F, 0.85D, false, 32,
+                playBowShotRecoil(player);
+                vfx(level, "vfx_awakened_arrow_impact", "impact", eye.add(f.scale(1.45D)), vyaw, 0.68F, 0.42F, 1.4F, true);
+                playSound(level, eye.x, eye.y, eye.z, "arrow_shoot", 0.75F, 0.92F + level.random.nextFloat() * 0.18F);
+                spawnArrowProjectile(level, player, eye, f, 1.75D, 2.15D,
+                        "shoot", 0.64F, 0.85D, false, 30, true,
                         t -> applyDamage(level, player, t, 0.95D, 0.18D, 0.10D, eye, false),
                         null, null);
             });
         } else {
-            // Stage 4 Finisher: Jump back + hover charge + explosive arrow + rubble impact
+            // Stage 4 Finisher: Jump back + mid-air bow charge + explosive arrow + rubble impact
             BLASTING_STAGE.put(id, 0);
-            vfxFlipbook(level, "quick_dash_vfx", "jump", snapFloor(level, player, pos.x, pos.y, pos.z), yaw, 1.05F, 0.5F, 1.0F, 8, 1);
-            player.setDeltaMovement(-dir.x * 0.45D, 0.42D, -dir.z * 0.45D);
+            vfxFlipbook(level, "quick_dash_vfx", "jump", snapFloor(level, player, pos.x, pos.y, pos.z), yaw, 0.90F, 0.50F, 1.0F, 8, 1);
+            player.setDeltaMovement(-dir.x * 0.42D, 0.38D, -dir.z * 0.42D);
             player.hurtMarked = true;
-            playSound(level, pos.x, pos.y, pos.z, "charge", 0.85F, 1.0F);
-            playBowAnim(player, false);
+            playSound(level, pos.x, pos.y, pos.z, "charge", 0.80F, 1.0F);
+            long aimToken = playBowAimCharge(player, 14);
 
-            schedule(5, () -> {
+            schedule(4, () -> {
                 if (!player.isAlive()) return;
-                Vec3 f = flatDir(player);
-                Vec3 chargePos = player.position().add(0.0D, 1.45D, 0.0D).add(f.scale(1.1D));
-                vfx(level, "vfx_shot_charging", "charging_and_shoot", chargePos, yawFromDir(f), 1.0F, 0.9F, 1.5F, player.getId());
+                vfxAttached(level, "vfx_shot_charging", "charging_and_shoot", player, 1.25D, 0.78F, 0.88F, 1.5F, true);
             });
             schedule(12, () -> {
                 if (!player.isAlive()) return;
-                Vec3 f = flatDir(player);
-                Vec3 eye = player.position().add(0.0D, 1.40D, 0.0D);
-                playSound(level, eye.x, eye.y, eye.z, "charge_shot", 0.95F, 1.0F);
-                playBowAnim(player, true);
-                player.setDeltaMovement(-f.x * 0.55D, 0.08D, -f.z * 0.55D);
+                SkillPhaseAnimator.stopToIdle(player, aimToken, 0.08F);
+                Vec3 f = aimOrBodyDir(player);
+                alignBodyYaw(player, f);
+                Vec3 eye = player.position().add(0.0D, 1.38D, 0.0D);
+                playSound(level, eye.x, eye.y, eye.z, "charge_shot", 0.88F, 1.0F);
+                playBowShotRecoil(player);
+                player.setDeltaMovement(-f.x * 0.45D, 0.08D, -f.z * 0.45D);
                 player.hurtMarked = true;
-                spawnArrowProjectile(level, player, eye.add(f.scale(0.6D)), f, 2.2D,
-                        "shoot_shaking", 1.25F, 1.1D, false, 35,
+                spawnArrowProjectile(level, player, eye, f, 1.95D, 2.25D,
+                        "shoot_shaking", 0.82F, 1.1D, false, 32, true,
                         t -> explodeBlastingFinisher(level, player, t.position(), eye),
                         null,
                         hit -> explodeBlastingFinisher(level, player, hit, eye));
@@ -468,44 +512,46 @@ public final class AwakenedArcherVfxManager {
 
     private static void explodeBlastingFinisher(ServerLevel level, ServerPlayer player, Vec3 hit, Vec3 origin) {
         Vec3 floor = snapFloor(level, player, hit.x, hit.y, hit.z);
-        vfx(level, "vfx_shot_charging", "shoot_impact", floor, player.yBodyRot, 1.1F, 0.9F, 1.0F, -1);
-        vfx(level, "vfx_sod_rubble", "rub1", floor, level.random.nextFloat() * 360.0F, 0.9F, 1.5F, 1.0F, -1);
-        playSound(level, floor.x, floor.y, floor.z, "ground", 0.85F, 0.95F);
-        shake(level, floor, 0.35F, 7);
+        vfx(level, "vfx_shot_charging", "shoot_impact", floor, player.yBodyRot, 0.90F, 0.88F, 1.0F, true);
+        vfx(level, "vfx_sod_rubble", "rub1", floor, level.random.nextFloat() * 360.0F, 0.78F, 1.5F, 1.0F, true);
+        playSound(level, floor.x, floor.y, floor.z, "ground", 0.78F, 0.95F);
+        shake(level, floor, 0.11F, 0.16F);
         AABB box = new AABB(floor.x - 4.8D, floor.y - 1.5D, floor.z - 4.8D, floor.x + 4.8D, floor.y + 3.0D, floor.z + 4.8D);
         for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class, box,
                 e -> e != player && e.isAlive() && !(e instanceof ArmorStand) && !e.getTags().contains(VFX_TAG))) {
-            applyDamage(level, player, t, 1.75D, 0.25D, 0.36D, origin, false);
+            applyDamage(level, player, t, 1.75D, 0.25D, 0.34D, origin, false);
         }
     }
 
-    /** 4. Rapid Arrows (Epic) — 4 rapid shots -> fiery charge sphere -> 3 piercing orange arrows! */
+    /** 4. Rapid Arrows (Epic) — 4 crisp rapid shots -> fiery charge sphere -> 3 piercing orange arrows! */
     public static void castRapidArrows(ServerPlayer player, ServerLevel level) {
-        playBowAnim(player, true);
         for (int i = 0; i < 4; i++) {
             schedule(i * 3, () -> {
                 if (!player.isAlive()) return;
-                Vec3 f = flatDir(player);
-                Vec3 eye = player.position().add(0.0D, 1.35D, 0.0D);
+                Vec3 f = aimOrBodyDir(player);
+                alignBodyYaw(player, f);
+                Vec3 eye = player.position().add(0.0D, 1.32D, 0.0D);
                 float yaw = yawFromDir(f);
-                vfx(level, "vfx_awakened_arrow_impact", "impact", eye.add(f.scale(1.3D)), yaw, 0.72F, 0.45F, 1.4F, -1);
-                playSound(level, eye.x, eye.y, eye.z, "arrow_shoot", 0.75F, 1.2F + level.random.nextFloat() * 0.12F);
-                spawnArrowProjectile(level, player, eye.add(f.scale(0.5D)), f, 2.05D,
-                        "shoot", 1.0F, 0.85D, false, 32,
+                playBowShotRecoil(player);
+                vfx(level, "vfx_awakened_arrow_impact", "impact", eye.add(f.scale(1.45D)), yaw, 0.65F, 0.42F, 1.4F, true);
+                playSound(level, eye.x, eye.y, eye.z, "arrow_shoot", 0.70F, 1.2F + level.random.nextFloat() * 0.12F);
+                spawnArrowProjectile(level, player, eye, f, 1.75D, 2.10D,
+                        "shoot", 0.58F, 0.85D, false, 30, true,
                         t -> applyDamage(level, player, t, 0.58D, 0.10D, 0.04D, eye, false),
                         null, null);
             });
         }
 
-        // Compressing golden-crimson sphere charge (ticks 12..19)
+        // Compressing golden-crimson sphere charge (ticks 12..18)
         schedule(12, () -> {
             if (!player.isAlive()) return;
-            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.75F, 0.85F);
+            playBowAimCharge(player, 10);
+            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.65F, 0.85F);
             for (int r = 0; r < 6; r++) {
-                double rad = 3.2D - r * 0.45D;
+                double rad = 2.4D - r * 0.34D;
                 schedule(r, () -> {
                     if (!player.isAlive()) return;
-                    spawnDustSphere(level, player.position().add(0.0D, 1.1D, 0.0D), rad, 22, DUST_CHARGE_FIRE);
+                    spawnDustSphere(level, player.position().add(0.0D, 1.1D, 0.0D), rad, 18, DUST_CHARGE_FIRE);
                 });
             }
         });
@@ -514,38 +560,44 @@ public final class AwakenedArcherVfxManager {
         for (int p = 0; p < 3; p++) {
             schedule(19 + p * 5, () -> {
                 if (!player.isAlive()) return;
-                Vec3 f = flatDir(player);
-                Vec3 eye = player.position().add(0.0D, 1.38D, 0.0D);
+                Vec3 f = aimOrBodyDir(player);
+                alignBodyYaw(player, f);
+                Vec3 eye = player.position().add(0.0D, 1.35D, 0.0D);
                 float yaw = yawFromDir(f);
-                vfx(level, "vfx_awakened_arrow_impact", "impact", eye.add(f.scale(1.35D)), yaw, 1.0F, 0.5F, 1.4F, -1);
-                playSound(level, eye.x, eye.y, eye.z, "rapid_fire", 0.9F, 0.95F + level.random.nextFloat() * 0.15F);
-                playBowAnim(player, true);
-                shake(level, eye, 0.22F, 4);
-                spawnArrowProjectile(level, player, eye.add(f.scale(0.55D)), f, 2.35D,
-                        "shoot2", 1.2F, 1.05D, true, 32,
-                        t -> applyDamage(level, player, t, 1.05D, 0.42D, 0.12D, eye, false),
+                playBowShotRecoil(player);
+                vfx(level, "vfx_awakened_arrow_impact", "impact", eye.add(f.scale(1.50D)), yaw, 0.88F, 0.45F, 1.4F, true);
+                playSound(level, eye.x, eye.y, eye.z, "rapid_fire", 0.82F, 0.95F + level.random.nextFloat() * 0.15F);
+                shake(level, eye, 0.06F, 0.10F);
+                spawnArrowProjectile(level, player, eye, f, 1.90D, 2.35D,
+                        "shoot2", 0.78F, 1.05D, true, 30, true,
+                        t -> applyDamage(level, player, t, 1.05D, 0.40D, 0.10D, eye, false),
                         null, null);
             });
         }
     }
 
-    /** 5. Volley of Arrows (Epic) — bow draw + rapid burst + wide 5-arrow fan with Long Stun (2.0s)! */
+    /** 5. Volley of Arrows (Epic) — bow draw + rapid burst + exact straight-aligned 5-arrow fan (NO duplicate arrow models!). */
     public static void castVolleyOfArrows(ServerPlayer player, ServerLevel level) {
-        Vec3 dir = flatDir(player);
-        float yaw = yawFromDir(dir);
+        Vec3 dir = aimOrBodyDir(player);
+        // Flatten horizontally so animation2 & hitboxes stay locked straight ahead
+        Vec3 flat = new Vec3(dir.x, 0.0D, dir.z);
+        if (flat.lengthSqr() < 1.0E-4D) flat = new Vec3(0.0D, 0.0D, 1.0D);
+        final Vec3 castDir = flat.normalize();
+        alignBodyYaw(player, castDir);
+        float yaw = yawFromDir(castDir);
         Vec3 pos = player.position();
 
-        vfx(level, "vfx_volley_of_arrow", "animation3", pos.add(0.0D, 0.95D, 0.0D), yaw, 1.05F, 1.25F, 1.0F, player.getId());
-        playBowAnim(player, false);
+        // Stationary charge VFX aligned cleanly at chest height (arrow_volley bones sit at +17u = +1.06 blocks)
+        vfx(level, "vfx_volley_of_arrow", "animation3", pos.add(0.0D, 0.30D, 0.0D), yaw, 0.85F, 1.25F, 1.0F, true);
+        long aimToken = playBowAimCharge(player, 26);
         for (int i = 0; i < 3; i++) {
-            schedule(2 + i * 2, () -> playSound(level, player.getX(), player.getY(), player.getZ(), "rapid_fire", 0.7F, 0.95F + level.random.nextFloat() * 0.15F));
+            schedule(2 + i * 2, () -> playSound(level, player.getX(), player.getY(), player.getZ(), "rapid_fire", 0.65F, 0.95F + level.random.nextFloat() * 0.15F));
         }
 
         // Short close burst (tick 7)
         schedule(7, () -> {
             if (!player.isAlive()) return;
-            Vec3 f = flatDir(player);
-            Vec3 center = player.position().add(f.scale(3.6D)).add(0.0D, 1.0D, 0.0D);
+            Vec3 center = player.position().add(castDir.scale(3.6D)).add(0.0D, 1.0D, 0.0D);
             AABB box = new AABB(center.x - 4.0D, center.y - 1.5D, center.z - 4.0D, center.x + 4.0D, center.y + 2.5D, center.z + 4.0D);
             for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class, box,
                     e -> e != player && e.isAlive() && !(e instanceof ArmorStand) && !e.getTags().contains(VFX_TAG))) {
@@ -553,39 +605,44 @@ public final class AwakenedArcherVfxManager {
             }
         });
 
-        schedule(13, () -> playSound(level, player.getX(), player.getY(), player.getZ(), "charge", 0.75F, 1.05F));
+        schedule(13, () -> playSound(level, player.getX(), player.getY(), player.getZ(), "charge", 0.72F, 1.05F));
 
-        // 5-arrow fan blast (tick 25)
+        // 5-arrow fan blast (tick 25) — animation2 already renders ALL fanned arrows cleanly along castDir!
         schedule(25, () -> {
             if (!player.isAlive()) return;
-            Vec3 f = flatDir(player);
-            Vec3 eye = player.position().add(0.0D, 1.35D, 0.0D);
-            float vyaw = yawFromDir(f);
-            vfx(level, "vfx_volley_of_arrow", "animation2", player.position().add(0.0D, 0.95D, 0.0D).subtract(f.scale(0.8D)), vyaw, 1.15F, 0.65F, 1.0F, -1);
-            playSound(level, eye.x, eye.y, eye.z, "arrow_fan", 1.0F, 0.95F + level.random.nextFloat() * 0.1F);
-            playBowAnim(player, true);
-            shake(level, eye, 0.32F, 6);
+            SkillPhaseAnimator.stopToIdle(player, aimToken, 0.08F);
+            alignBodyYaw(player, castDir);
+            Vec3 eye = player.position().add(0.0D, 1.32D, 0.0D);
+            Vec3 fanOrigin = player.position().add(0.0D, 0.28D, 0.0D).subtract(castDir.scale(0.8D));
+            vfx(level, "vfx_volley_of_arrow", "animation2", fanOrigin, yaw, 0.95F, 0.60F, 1.0F, true);
+            playSound(level, eye.x, eye.y, eye.z, "arrow_fan", 0.92F, 0.95F + level.random.nextFloat() * 0.1F);
+            playBowShotRecoil(player);
+            shake(level, eye, 0.10F, 0.14F);
 
             for (int deg : new int[]{0, -20, 20, -40, 40}) {
-                Vec3 sDir = f.yRot((float) Math.toRadians(deg));
-                spawnArrowProjectile(level, player, eye.add(sDir.scale(0.5D)), sDir, 2.15D,
-                        "shoot", 1.1F, 1.05D, true, 12,
-                        t -> applyDamage(level, player, t, 1.35D, 0.95D, 0.18D, eye, true),
+                Vec3 sDir = castDir.yRot((float) Math.toRadians(deg));
+                // Invisible swept hitboxes aligned 1:1 with animation2's built-in arrows (zero visual clutter!)
+                spawnArrowProjectile(level, player, eye, sDir, 0.0D, 2.20D,
+                        "shoot", 1.0F, 1.05D, true, 12, false,
+                        t -> applyDamage(level, player, t, 1.35D, 0.85D, 0.15D, eye, true),
                         null, null);
             }
         });
     }
 
-    /** 6. Piercing Skyfall (Legendary) — fire skyward volley, then rain down 24 arrows along a 36-block path! */
+    /** 6. Piercing Skyfall (Legendary) — fire skyward volley, then crisp falling arrows with subtle grounded pools! */
     public static void castPiercingSkyfall(ServerPlayer player, ServerLevel level) {
-        Vec3 dir = flatDir(player);
+        Vec3 rawDir = aimOrBodyDir(player);
+        Vec3 flat = new Vec3(rawDir.x, 0.0D, rawDir.z);
+        final Vec3 dir = flat.lengthSqr() > 1.0E-4D ? flat.normalize() : new Vec3(0.0D, 0.0D, 1.0D);
+        alignBodyYaw(player, dir);
         float yaw = yawFromDir(dir);
         Vec3 start = player.position();
 
-        vfx(level, "piercing_skyfall", "firing_multiple_arrows", start, yaw, 1.1F, 1.1F, 1.0F, player.getId());
-        playBowAnim(player, true);
+        vfx(level, "piercing_skyfall", "firing_multiple_arrows", start.add(0.0D, 0.65D, 0.0D), yaw, 0.88F, 1.1F, 1.0F, true);
+        playBowShotRecoil(player);
         for (int i = 0; i < 6; i++) {
-            schedule(i * 2, () -> playSound(level, player.getX(), player.getY(), player.getZ(), "arrow_shoot", 0.65F, 0.95F + level.random.nextFloat() * 0.2F));
+            schedule(i * 2, () -> playSound(level, player.getX(), player.getY(), player.getZ(), "arrow_shoot", 0.60F, 0.95F + level.random.nextFloat() * 0.2F));
         }
 
         // Travelling skyfall bombardment (starts tick 20)
@@ -595,23 +652,23 @@ public final class AwakenedArcherVfxManager {
                 if (!player.isAlive()) return;
                 Vec3 center = start.add(dir.scale(4.5D + s * 2.8D));
                 Vec3 floor = snapFloor(level, player, center.x, center.y, center.z);
-                playSound(level, floor.x, floor.y, floor.z, "arrow_shoot_whoosh", 0.72F, 0.9F + level.random.nextFloat() * 0.2F);
+                playSound(level, floor.x, floor.y, floor.z, "arrow_shoot_whoosh", 0.62F, 0.9F + level.random.nextFloat() * 0.2F);
 
                 for (int r = 0; r < 2; r++) {
-                    double ox = (level.random.nextDouble() - 0.5D) * 6.5D;
-                    double oz = (level.random.nextDouble() - 0.5D) * 6.5D;
+                    double ox = (level.random.nextDouble() - 0.5D) * 6.8D;
+                    double oz = (level.random.nextDouble() - 0.5D) * 6.8D;
                     Vec3 drop = snapFloor(level, player, floor.x + ox, floor.y, floor.z + oz);
                     String rainAnim = "arrow_rain_" + (1 + level.random.nextInt(10));
                     broadcast(level, drop, new SPPlayBbModelVfx(
                             BASE + "piercing_skyfall.bbmodel", rainAnim,
                             drop.x, drop.y, drop.z, 0.0D,
-                            level.random.nextFloat() * 360.0F, 1.0F, 1.4F, 1.0F, -1,
-                            0, 1, "trail", 0.28F, false, ""
+                            level.random.nextFloat() * 360.0F, 1.38F, 1.45F, 1.0F, -1,
+                            0, 1, "trail", 0.25F, true, ""
                     ));
                 }
 
                 schedule(4, () -> {
-                    playSound(level, floor.x, floor.y, floor.z, "ground", 0.45F, 0.85F + level.random.nextFloat() * 0.25F);
+                    playSound(level, floor.x, floor.y, floor.z, "ground", 0.40F, 0.85F + level.random.nextFloat() * 0.25F);
                     AABB box = new AABB(floor.x - 4.8D, floor.y - 1.5D, floor.z - 4.8D, floor.x + 4.8D, floor.y + 3.0D, floor.z + 4.8D);
                     for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class, box,
                             e -> e != player && e.isAlive() && !(e instanceof ArmorStand) && !e.getTags().contains(VFX_TAG))) {
@@ -622,67 +679,71 @@ public final class AwakenedArcherVfxManager {
         }
     }
 
-    /** 7. Shot of Destruction (Legendary) — colossal charge + piercing beam arrow carving erupting rubble trail! */
+    /** 7. Shot of Destruction (Legendary) — clean draw charge + piercing beam arrow carving rubble trail + gentle shake! */
     public static void castShotOfDestruction(ServerPlayer player, ServerLevel level) {
-        Vec3 dir = flatDir(player);
-        float yaw = yawFromDir(dir);
+        Vec3 dir = aimOrBodyDir(player);
+        alignBodyYaw(player, dir);
         Vec3 start = player.position();
 
-        // Exact modelEngine animation name typo "chrage" (2.35s)
-        vfx(level, "vfx_shot_of_destruction", "chrage", start.add(0.0D, 1.3D, 0.0D), yaw, 1.25F, 2.05F, 1.15F, player.getId());
-        playSound(level, start.x, start.y, start.z, "charge", 0.95F, 0.70F);
-        playBowAnim(player, false);
+        // Exact ModelEngine animation name typo "chrage" (2.35s) attached at chest height (yOffset = 1.20)
+        vfxAttached(level, "vfx_shot_of_destruction", "chrage", player, 1.20D, 0.82F, 1.95F, 1.20F, true);
+        playSound(level, start.x, start.y, start.z, "charge", 0.85F, 0.72F);
+        long aimToken = playBowAimCharge(player, 32);
 
         for (int i = 0; i < 6; i++) {
-            double rad = 3.6D - i * 0.5D;
+            double rad = 3.0D - i * 0.40D;
             schedule(i * 4, () -> {
                 if (!player.isAlive()) return;
-                spawnDustSphere(level, player.position().add(0.0D, 1.2D, 0.0D), rad, 24, DUST_SOD_CHARGE);
+                spawnDustSphere(level, player.position().add(0.0D, 1.2D, 0.0D), rad, 18, DUST_SOD_CHARGE);
             });
         }
 
-        // Fire massive destruction beam arrow at tick 30
+        // Fire destruction beam arrow at tick 30
         schedule(30, () -> {
             if (!player.isAlive()) return;
-            Vec3 f = flatDir(player);
-            Vec3 eye = player.position().add(0.0D, 1.38D, 0.0D);
+            SkillPhaseAnimator.stopToIdle(player, aimToken, 0.08F);
+            Vec3 f = aimOrBodyDir(player);
+            alignBodyYaw(player, f);
+            Vec3 eye = player.position().add(0.0D, 1.35D, 0.0D);
+            Vec3 visStart = eye.add(f.scale(1.95D));
             float vyaw = yawFromDir(f);
-            playSound(level, eye.x, eye.y, eye.z, "strong_arrow", 1.0F, 0.95F);
-            playBowAnim(player, true);
-            shake(level, eye, 0.65F, 12);
+            playSound(level, eye.x, eye.y, eye.z, "strong_arrow", 0.92F, 0.95F);
+            playBowShotRecoil(player);
+            shake(level, eye, 0.16F, 0.22F);
 
-            player.setDeltaMovement(-f.x * 1.15D, 0.12D, -f.z * 1.15D);
+            player.setDeltaMovement(-f.x * 0.90D, 0.10D, -f.z * 0.90D);
             player.hurtMarked = true;
 
             String key = "aa_sod_" + (NEXT_KEY_ID++);
             Vec3 vel = f.scale(2.25D);
-            broadcast(level, eye, new SPPlayBbModelVfx(
+            // Note: arrow_destruction already has an internal 1.7x scale keyframe, so 0.80F -> ~1.36x sleek beam
+            broadcast(level, visStart, new SPPlayBbModelVfx(
                     BASE + "vfx_shot_of_destruction.bbmodel", "arrow_destruction",
-                    eye.x, eye.y, eye.z, 0.0D,
-                    vyaw, 1.45F, 1.8F, 1.0F, -1,
-                    0, 1, "", -1.0F, false, key,
+                    visStart.x, visStart.y, visStart.z, 0.0D,
+                    vyaw, 0.80F, 1.65F, 1.0F, -1,
+                    0, 1, "", -1.0F, true, key,
                     (float) vel.x, (float) vel.y, (float) vel.z, 1.0F
             ));
 
             final int[] tickCounter = {0};
             synchronized (PROJECTILES) {
-                PROJECTILES.add(new ActiveArrowProj(level, player, eye, vel, 2.2D, true, 24, key,
-                        t -> applyDamage(level, player, t, 2.65D, 1.15D, 0.35D, eye, true),
+                PROJECTILES.add(new ActiveArrowProj(level, player, eye.add(f.scale(0.8D)), vel, 2.2D, true, 24, key,
+                        t -> applyDamage(level, player, t, 2.65D, 1.05D, 0.30D, eye, true),
                         pos -> {
                             tickCounter[0]++;
                             if (tickCounter[0] % 2 == 0) {
                                 Vec3 floor = snapFloor(level, player, pos.x, pos.y, pos.z);
                                 String rub = "rub" + (1 + level.random.nextInt(4));
-                                vfx(level, "vfx_sod_rubble", rub, floor, level.random.nextFloat() * 360.0F, 1.1F, 2.2F, 1.0F, -1);
-                                schedule(32, () -> vfx(level, "vfx_sod_rubble", "remove", floor, 0.0F, 1.1F, 0.7F, 1.0F, -1));
-                                emit(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, floor.x, floor.y + 0.3D, floor.z, 4, 0.6D, 0.2D, 0.6D, 0.03D);
-                                playSound(level, floor.x, floor.y, floor.z, "rubble_path", 0.55F, 0.65F + level.random.nextFloat() * 0.25F);
+                                vfx(level, "vfx_sod_rubble", rub, floor, level.random.nextFloat() * 360.0F, 0.88F, 2.0F, 1.0F, true);
+                                schedule(32, () -> vfx(level, "vfx_sod_rubble", "remove", floor, 0.0F, 0.88F, 0.7F, 1.0F, true));
+                                emit(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, floor.x, floor.y + 0.3D, floor.z, 3, 0.5D, 0.2D, 0.5D, 0.03D);
+                                playSound(level, floor.x, floor.y, floor.z, "rubble_path", 0.48F, 0.65F + level.random.nextFloat() * 0.25F);
                             }
                         },
                         hit -> {
                             Vec3 floor = snapFloor(level, player, hit.x, hit.y, hit.z);
-                            vfx(level, "vfx_sod_rubble", "rub1", floor, level.random.nextFloat() * 360.0F, 1.35F, 2.5F, 1.0F, -1);
-                            shake(level, floor, 0.5F, 10);
+                            vfx(level, "vfx_sod_rubble", "rub1", floor, level.random.nextFloat() * 360.0F, 1.05F, 2.2F, 1.0F, true);
+                            shake(level, floor, 0.14F, 0.20F);
                         }));
             }
         });

@@ -259,7 +259,8 @@ public final class BbModelVfxClient {
                     // EXCEPT Awakened Warrior & Awakened Mage player-attached effects which follow true Y.
                     boolean isAwPlayerBound = inst.frameLocs.length > 0
                             && (inst.frameLocs[0].getPath().contains("bbmodels/awakened_warrior/")
-                            || inst.frameLocs[0].getPath().contains("bbmodels/awakened_mage/"));
+                            || inst.frameLocs[0].getPath().contains("bbmodels/awakened_mage/")
+                            || inst.frameLocs[0].getPath().contains("bbmodels/awakened_archer/"));
                     if (!isAwPlayerBound && ent instanceof Player && !ent.onGround()) {
                         int groundY = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                                 Mth.floor(ent.getX()), Mth.floor(ent.getZ()));
@@ -290,7 +291,9 @@ public final class BbModelVfxClient {
                     pz += pOff[2];
                     if (firstPath.contains("bbmodels/awakened_mage/fireball")
                             || firstPath.contains("bbmodels/awakened_cleric/sacred_combo_vfx_5")
-                            || firstPath.contains("bbmodels/awakened_cleric/cruciform_judgment_vfx")) {
+                            || firstPath.contains("bbmodels/awakened_cleric/cruciform_judgment_vfx")
+                            || firstPath.contains("bbmodels/awakened_archer/vfx_awakened_arrow")
+                            || firstPath.contains("bbmodels/awakened_archer/vfx_shot_of_destruction")) {
                         double horiz = Math.hypot(inst.vx, inst.vz);
                         if (horiz > 1.0E-4D || Math.abs(inst.vy) > 1.0E-4D) {
                             pitch = (float) Math.toDegrees(Math.atan2(inst.vy, horiz));

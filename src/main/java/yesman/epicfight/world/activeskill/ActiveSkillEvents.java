@@ -69,6 +69,7 @@ public final class ActiveSkillEvents {
             AwakenedWarriorVfxManager.clearPlayer(sp.getUUID());
             AwakenedMageVfxManager.clearPlayer(sp.getUUID());
             AwakenedArcherVfxManager.clearPlayer(sp.getUUID());
+            yesman.epicfight.mmo.bow.EFBowAnimations.setBowAim(sp.getUUID(), false, 0.0F, 0.0F);
             SkillPhaseAnimator.clear(sp.getUUID());
             PENDING_CHAINS.remove(sp.getUUID());
             sync(sp);
@@ -83,6 +84,7 @@ public final class ActiveSkillEvents {
         AwakenedWarriorVfxManager.clearPlayer(uuid);
         AwakenedMageVfxManager.clearPlayer(uuid);
         AwakenedArcherVfxManager.clearPlayer(uuid);
+        yesman.epicfight.mmo.bow.EFBowAnimations.setBowAim(uuid, false, 0.0F, 0.0F);
         SkillPhaseAnimator.clear(uuid);
         PENDING_CHAINS.remove(uuid);
     }
@@ -96,6 +98,7 @@ public final class ActiveSkillEvents {
             AwakenedWarriorVfxManager.clearPlayer(sp.getUUID());
             AwakenedMageVfxManager.clearPlayer(sp.getUUID());
             AwakenedArcherVfxManager.clearPlayer(sp.getUUID());
+            yesman.epicfight.mmo.bow.EFBowAnimations.setBowAim(sp.getUUID(), false, 0.0F, 0.0F);
             SkillPhaseAnimator.clear(sp.getUUID());
             PlayerActiveSkillData.setMana(sp, PlayerActiveSkillData.getMaxMana(sp));
             sync(sp);
