@@ -77,6 +77,9 @@ public class ProjectileTrailParticle extends AbstractTrailParticle<ProjectilePat
 		TrailInfo trailInfo = this.trailInfo;
 		Vec3 posOld = this.owner.getOriginal().getPosition(0.0F);
 		Vec3 posCur = this.owner.getOriginal().getPosition(1.0F);
+		if (isFirstTrail && this.owner.getOriginal().tickCount <= 1) {
+			posOld = posCur;
+		}
 		Vec3 posMid = MathUtils.lerpVector(posOld, posCur, 0.5F);
 		
 		float xRotO = this.lastXRot;
@@ -155,10 +158,10 @@ public class ProjectileTrailParticle extends AbstractTrailParticle<ProjectilePat
 			= TrailInfo
 				.builder()
 				.type(EpicFightParticles.PROJECTILE_TRAIL.get())
-				.startPos(new Vec3(-0.1D, 0.0D, 0.7D))
-				.endPos(new Vec3(0.1D, 0.0D, 0.7D))
-				.interpolations(4)
-				.lifetime(9)
+				.startPos(new Vec3(-0.08D, 0.0D, 0.0D))
+				.endPos(new Vec3(0.08D, 0.0D, 0.0D))
+				.interpolations(6)
+				.lifetime(6)
 				.updateInterval(1)
 				.texture(EpicFightMod.identifier("textures/particle/projectile_trail.png"))
 				.create();
@@ -167,10 +170,10 @@ public class ProjectileTrailParticle extends AbstractTrailParticle<ProjectilePat
 			= TrailInfo
 				.builder()
 				.type(EpicFightParticles.PROJECTILE_TRAIL.get())
-				.startPos(new Vec3(-0.1D, 0.0D, 0.7D))
-				.endPos(new Vec3(0.1D, 0.0D, 0.7D))
-				.interpolations(4)
-				.lifetime(9)
+				.startPos(new Vec3(-0.08D, 0.0D, 0.0D))
+				.endPos(new Vec3(0.08D, 0.0D, 0.0D))
+				.interpolations(6)
+				.lifetime(6)
 				.updateInterval(1)
 				.r(252.0F / 255.0F)
 				.g(252.0F / 255.0F)

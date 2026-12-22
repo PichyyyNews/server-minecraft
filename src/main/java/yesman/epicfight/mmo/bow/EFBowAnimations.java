@@ -60,21 +60,21 @@ public class EFBowAnimations {
                 new ScanAttackAnimation(0.15F, 0, 0.15F, 65 / 60F, 65 / 60F,
                         InteractionHand.MAIN_HAND, EFBowColliders.BOW_SCAN, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
                         .addProperty(AnimationProperty.ActionAnimationProperty.CANCELABLE_MOVE, true)
-                        .addEvents(setFullBowUseTime(20 / 60F), shootIn(30 / 60F),
-                                setFullBowUseTime(50 / 60F), shootIn(60 / 60F)));
+                        .addProperty(AnimationProperty.StaticAnimationProperty.PLAY_SPEED_MODIFIER, (d, ep, speed, prev, el) -> speed * 0.70F)
+                        .addEvents(setFullBowUseTime(15 / 60F), shootIn(30 / 60F)));
         BOW_AUTO2 = builder.nextAccessor("biped/bow/bow_auto2", accessor ->
                 new ScanAttackAnimation(0.15F, 0, 0.15F, 65 / 60F, 65 / 60F,
                         InteractionHand.MAIN_HAND, EFBowColliders.BOW_SCAN, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
                         .addProperty(AnimationProperty.ActionAnimationProperty.CANCELABLE_MOVE, true)
-                        .addEvents(setFullBowUseTime(20 / 60F), shootIn(30 / 60F),
-                                setFullBowUseTime(50 / 60F), shootIn(60 / 60F)));
+                        .addProperty(AnimationProperty.StaticAnimationProperty.PLAY_SPEED_MODIFIER, (d, ep, speed, prev, el) -> speed * 0.70F)
+                        .addEvents(setFullBowUseTime(15 / 60F), shootIn(30 / 60F)));
         BOW_AUTO3 = builder.nextAccessor("biped/bow/bow_auto3", accessor ->
                 new ScanAttackAnimation(0.15F, 0, 0.15F, 100 / 60F, 120 / 60F,
                         InteractionHand.MAIN_HAND, EFBowColliders.BOW_SCAN, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
                         .addProperty(AnimationProperty.ActionAnimationProperty.CANCELABLE_MOVE, true)
-                        .addEvents(setFullBowUseTime(50 / 60F), shootIn(80 / 60F),
-                                setFullBowUseTime(85 / 60F), shootIn(90 / 60F),
-                                setFullBowUseTime(95 / 60F), shootIn(100 / 60F)));
+                        .addProperty(AnimationProperty.StaticAnimationProperty.PLAY_SPEED_MODIFIER, (d, ep, speed, prev, el) -> speed * 0.75F)
+                        .addEvents(setFullBowUseTime(45 / 60F), shootIn(60 / 60F),
+                                setFullBowUseTime(75 / 60F), shootIn(90 / 60F)));
         BOW_DASH_ATTACK = builder.nextAccessor("biped/bow/bow_dash_attack", accessor ->
                 new AttackAnimation(0.15F, 0, 0, 40 / 60F, 60 / 60F,
                         EFBowColliders.BOW_DASH, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
@@ -84,8 +84,7 @@ public class EFBowAnimations {
         BOW_JUMP_ATTACK = builder.nextAccessor("biped/bow/bow_jump_attack", accessor ->
                 new ScanAttackAnimation(0.15F, 0, 0.15F, 20 / 60F, 80 / 60F,
                         InteractionHand.MAIN_HAND, EFBowColliders.BOW_SCAN, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
-                        .addEvents(setFullBowUseTime(10 / 60F), shootIn(15 / 60F),
-                                setFullBowUseTime(16 / 60F), shootIn(20 / 60F)));
+                        .addEvents(setFullBowUseTime(8 / 60F), shootIn(16 / 60F)));
         ELBOW_2 = builder.nextAccessor("biped/bow/elbow_2", accessor ->
                 new AttackAnimation(0.15F, 20 / 60F, 20 / 60F, 40 / 60F, 50 / 60F,
                         EFBowColliders.BOW_ELBOW, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
@@ -197,18 +196,21 @@ public class EFBowAnimations {
         }
         abstractArrow.setPos(spawnPos);
         if (target == null) {
-            Vec3 look = player.getLookAngle();
-            if (look.lengthSqr() < 1.0E-4D) {
-                look = Vec3.directionFromRotation(0.0F, player.getYRot());
+            Vec3 dir;
+            if (player.isUsingItem()) {
+                // Holding right-click to aim: follow camera look vector (up/down/left/right)
+                dir = player.getLookAngle().normalize();
             } else {
-                look = look.normalize();
+                // Quick left-click combo in TPS: shoot horizontally straight ahead of character (never into ground!)
+                float bodyYaw = serverPlayerPatch != null ? serverPlayerPatch.getYRot() : player.yBodyRot;
+                Vec3 flat = Vec3.directionFromRotation(0.0F, bodyYaw);
+                dir = new Vec3(flat.x, 0.04D, flat.z).normalize();
             }
-            // Spawn slightly ahead along look vector to avoid clipping caster/shoulders
-            abstractArrow.setPos(eyePos.add(look.scale(0.65D)));
-            abstractArrow.shoot(look.x, look.y, look.z, Math.max(2.6F, speed), 0.0F);
+            abstractArrow.setPos(eyePos.add(dir.scale(0.55D)));
+            abstractArrow.shoot(dir.x, dir.y, dir.z, Math.max(2.7F, speed), 0.0F);
         } else {
             Vec3 shotDirection = target.getEyePosition().subtract(spawnPos);
-            abstractArrow.shoot(shotDirection.x, shotDirection.y, shotDirection.z, Math.max(2.6F, speed), 0.0F);
+            abstractArrow.shoot(shotDirection.x, shotDirection.y, shotDirection.z, Math.max(2.7F, speed), 0.0F);
         }
         // Disable vanilla white star crit particles on flying arrows
         abstractArrow.setCritArrow(false);
