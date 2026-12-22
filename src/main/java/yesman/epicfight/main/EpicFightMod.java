@@ -219,6 +219,7 @@ public class EpicFightMod {
             WidgetTheme.ENUM_MANAGER.registerEnumCls(EpicFightMod.prefix("anchored_button_built_in_theme"), AnchoredButton.BuiltInTheme.class);
         }
     	EpicFightRegistries.DEFERRED_REGISTRIES.forEach(deferredRegistry -> deferredRegistry.register(modEventBus));
+    	yesman.epicfight.api.event.EpicFightEventHooks.Registry.WEAPON_CAPABILITY_PRESET.registerEvent(yesman.epicfight.mmo.bow.EFBowWeaponPresets::register, EpicFightMod.MODID);
 
         if (EpicFightSharedConstants.isPhysicalClient()) {
             modEventBus.addListener(ComputeShaderProvider::epicfight$registerComputeShaders);

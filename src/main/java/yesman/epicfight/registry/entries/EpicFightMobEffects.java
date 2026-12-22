@@ -9,6 +9,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import yesman.epicfight.main.EpicFightMod;
+import yesman.epicfight.mmo.bow.DoubleArrowEffect;
 import yesman.epicfight.world.effect.VisibleMobEffect;
 
 public final class EpicFightMobEffects {
@@ -39,6 +40,10 @@ public final class EpicFightMobEffects {
         )
 	);
 	
+	public static final DeferredHolder<MobEffect, DoubleArrowEffect> DOUBLE_ARROW = REGISTRY.register("double_arrow", () ->
+		new DoubleArrowEffect(0x6C6A5C)
+	);
+
 	public static void addOffhandModifier() {
 		MobEffects.DIG_SPEED.value().addAttributeModifier(EpicFightAttributes.OFFHAND_ATTACK_SPEED, EpicFightMod.identifier("offhand_dig_modifier"), 0.1D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 		MobEffects.DIG_SLOWDOWN.value().addAttributeModifier(EpicFightAttributes.OFFHAND_ATTACK_SPEED, EpicFightMod.identifier("offhand_dig_modifier"), -0.1D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);

@@ -1,0 +1,225 @@
+/*
+ * Ported from P1nero's Epic Fight Bow (https://github.com/P1neapplell0/Epic-Bow)
+ * Licensed under GNU Lesser General Public License v2.1 (LGPL-2.1)
+ * Original authors: P1nero, Merlin204, yzlgdxw
+ */
+package yesman.epicfight.mmo.bow;
+
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.item.ArrowItem;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.EventHooks;
+import yesman.epicfight.api.animation.AnimationManager;
+import yesman.epicfight.api.animation.Joint;
+import yesman.epicfight.api.animation.property.AnimationEvent;
+import yesman.epicfight.api.animation.property.AnimationProperty;
+import yesman.epicfight.api.animation.types.AttackAnimation;
+import yesman.epicfight.api.animation.types.MovementAnimation;
+import yesman.epicfight.api.utils.math.OpenMatrix4f;
+import yesman.epicfight.api.utils.math.ValueModifier;
+import yesman.epicfight.api.utils.math.Vec3f;
+import yesman.epicfight.gameasset.Armatures;
+import yesman.epicfight.main.EpicFightMod;
+import yesman.epicfight.registry.entries.EpicFightMobEffects;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
+import yesman.epicfight.world.damagesource.StunType;
+
+@EventBusSubscriber(modid = EpicFightMod.MODID)
+public class EFBowAnimations {
+    public static AnimationManager.AnimationAccessor<MovementAnimation> BOW_RUN;
+    public static AnimationManager.AnimationAccessor<ScanAttackAnimation> BOW_AUTO1;
+    public static AnimationManager.AnimationAccessor<ScanAttackAnimation> BOW_AUTO2;
+    public static AnimationManager.AnimationAccessor<ScanAttackAnimation> BOW_AUTO3;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> BOW_DASH_ATTACK;
+    public static AnimationManager.AnimationAccessor<ScanAttackAnimation> BOW_JUMP_ATTACK;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> ELBOW_2;
+    public static AnimationManager.AnimationAccessor<AttackAnimation> ELBOW_3;
+
+    @SubscribeEvent
+    public static void efb$registerAnimations(AnimationManager.AnimationRegistryEvent event) {
+        event.newBuilder(EpicFightMod.MODID, EFBowAnimations::buildBowAnimations);
+    }
+
+    private static void buildBowAnimations(AnimationManager.AnimationBuilder builder) {
+        BOW_RUN = builder.nextAccessor("biped/bow/bow_run", accessor -> new MovementAnimation(true, accessor, Armatures.BIPED)
+                .addProperty(AnimationProperty.StaticAnimationProperty.PLAY_SPEED_MODIFIER, (dynamicAnimation, livingEntityPatch, v, v1, v2) -> BOW_RUN.get().getPlaySpeed(livingEntityPatch, dynamicAnimation) * 2.0F));
+        BOW_AUTO1 = builder.nextAccessor("biped/bow/bow_auto1", accessor ->
+                new ScanAttackAnimation(0.15F, 0, 0.15F, 65 / 60F, 65 / 60F,
+                        InteractionHand.MAIN_HAND, EFBowColliders.BOW_SCAN, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
+                        .addProperty(AnimationProperty.ActionAnimationProperty.CANCELABLE_MOVE, true)
+                        .addEvents(setFullBowUseTime(20 / 60F), shootIn(30 / 60F),
+                                setFullBowUseTime(50 / 60F), shootIn(60 / 60F)));
+        BOW_AUTO2 = builder.nextAccessor("biped/bow/bow_auto2", accessor ->
+                new ScanAttackAnimation(0.15F, 0, 0.15F, 65 / 60F, 65 / 60F,
+                        InteractionHand.MAIN_HAND, EFBowColliders.BOW_SCAN, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
+                        .addProperty(AnimationProperty.ActionAnimationProperty.CANCELABLE_MOVE, true)
+                        .addEvents(setFullBowUseTime(20 / 60F), shootIn(30 / 60F),
+                                setFullBowUseTime(50 / 60F), shootIn(60 / 60F)));
+        BOW_AUTO3 = builder.nextAccessor("biped/bow/bow_auto3", accessor ->
+                new ScanAttackAnimation(0.15F, 0, 0.15F, 100 / 60F, 120 / 60F,
+                        InteractionHand.MAIN_HAND, EFBowColliders.BOW_SCAN, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
+                        .addProperty(AnimationProperty.ActionAnimationProperty.CANCELABLE_MOVE, true)
+                        .addEvents(setFullBowUseTime(20 / 60F), shootIn(30 / 60F),
+                                setFullBowUseTime(50 / 60F), shootIn(60 / 60F),
+                                setFullBowUseTime(80 / 60F), shootIn(90 / 60F)));
+        BOW_DASH_ATTACK = builder.nextAccessor("biped/bow/bow_dash_attack", accessor ->
+                new AttackAnimation(0.15F, 0.15F, 0.35F, 0.55F, 0.85F,
+                        InteractionHand.MAIN_HAND, EFBowColliders.BOW_DASH, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
+                        .addProperty(AnimationProperty.AttackPhaseProperty.STUN_TYPE, StunType.KNOCKDOWN));
+        BOW_JUMP_ATTACK = builder.nextAccessor("biped/bow/bow_jump_attack", accessor ->
+                new ScanAttackAnimation(0.15F, 0, 0.1F, 0.45F, 0.65F,
+                        InteractionHand.MAIN_HAND, EFBowColliders.BOW_SCAN, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
+                        .addEvents(setFullBowUseTime(0.15F), shootIn(0.35F)));
+        ELBOW_2 = builder.nextAccessor("biped/bow/elbow_2", accessor ->
+                new AttackAnimation(0.15F, 0.08F, 0.16F, 0.32F, 0.60F,
+                        InteractionHand.MAIN_HAND, EFBowColliders.BOW_ELBOW, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
+                        .addProperty(AnimationProperty.AttackPhaseProperty.DAMAGE_MODIFIER, ValueModifier.multiplier(1.4F))
+                        .addProperty(AnimationProperty.AttackPhaseProperty.IMPACT_MODIFIER, ValueModifier.setter(2.5F))
+                        .addProperty(AnimationProperty.AttackPhaseProperty.STUN_TYPE, StunType.HOLD));
+        ELBOW_3 = builder.nextAccessor("biped/bow/elbow_3", accessor ->
+                new AttackAnimation(0.15F, 0.10F, 0.20F, 0.38F, 0.72F,
+                        InteractionHand.MAIN_HAND, EFBowColliders.BOW_ELBOW, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
+                        .addProperty(AnimationProperty.AttackPhaseProperty.DAMAGE_MODIFIER, ValueModifier.multiplier(1.8F))
+                        .addProperty(AnimationProperty.AttackPhaseProperty.IMPACT_MODIFIER, ValueModifier.setter(3.5F))
+                        .addProperty(AnimationProperty.AttackPhaseProperty.STUN_TYPE, StunType.KNOCKDOWN));
+    }
+
+    private static AnimationEvent.InTimeEvent<AnimationEvent.E0> setFullBowUseTime(float time) {
+        return AnimationEvent.InTimeEvent.create(time, (livingEntityPatch, self, params) -> {
+            ItemStack itemStack = livingEntityPatch.getOriginal().getMainHandItem();
+            if (itemStack.getItem() instanceof BowItem) {
+                EFBowItemState.setFull(itemStack, true);
+            }
+        }, AnimationEvent.Side.BOTH);
+    }
+
+    private static AnimationEvent.InTimeEvent<AnimationEvent.E0> shootIn(float time) {
+        return AnimationEvent.InTimeEvent.create(time, (livingEntityPatch, self, params) -> {
+            ItemStack itemStack = livingEntityPatch.getOriginal().getMainHandItem();
+            if (itemStack.getItem() instanceof BowItem bowItem) {
+                EFBowItemState.setFull(itemStack, false);
+                if (livingEntityPatch.getOriginal() instanceof ServerPlayer serverPlayer) {
+                    boolean doubleArrow = serverPlayer.hasEffect(EpicFightMobEffects.DOUBLE_ARROW);
+                    releaseArrow(serverPlayer, livingEntityPatch, bowItem, itemStack, 3.0F);
+                    if (doubleArrow) {
+                        releaseArrow(serverPlayer, livingEntityPatch, bowItem, itemStack, 2.75F);
+                    }
+                }
+            }
+        }, AnimationEvent.Side.SERVER);
+    }
+
+    private static void releaseArrow(ServerPlayer player, LivingEntityPatch<?> livingEntityPatch,
+                                     BowItem bowItem, ItemStack itemStack, float speed) {
+        Level level = player.level();
+        ItemStack ammoStack = player.getProjectile(itemStack);
+        boolean hasInfiniteAmmo = hasInfiniteAmmo(player, itemStack);
+        if (ammoStack.isEmpty() && !hasInfiniteAmmo) {
+            return;
+        }
+
+        int charge = EventHooks.onArrowLoose(itemStack, level, player, 20, !ammoStack.isEmpty());
+        if (charge < 0) {
+            return;
+        }
+
+        float power = BowItem.getPowerForTime(charge);
+        if (power < 0.1F) {
+            return;
+        }
+
+        LivingEntity target = ScanAttackAnimation.getTarget(livingEntityPatch);
+        ItemStack ammoToFire = ammoStack.isEmpty() ? new ItemStack(Items.ARROW) : ammoStack;
+        if (!level.isClientSide()) {
+            shootArrow(player, bowItem, itemStack, ammoToFire, target, speed * power, power);
+        }
+
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS,
+                1.0F, 1.0F / (level.getRandom().nextFloat() * 0.4F + 1.2F) + power * 0.5F);
+        itemStack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(InteractionHand.MAIN_HAND));
+        if (shouldConsumeAmmo(player, itemStack, ammoToFire)) {
+            ammoToFire.shrink(1);
+            if (ammoToFire.isEmpty()) {
+                player.getInventory().removeItem(ammoToFire);
+            }
+        }
+        player.awardStat(Stats.ITEM_USED.get(bowItem));
+    }
+
+    private static boolean hasInfiniteAmmo(ServerPlayer player, ItemStack weaponStack) {
+        if (player.hasInfiniteMaterials()) {
+            return true;
+        }
+        HolderLookup.RegistryLookup<Enchantment> enchantments = player.serverLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        return EnchantmentHelper.getItemEnchantmentLevel(enchantments.getOrThrow(Enchantments.INFINITY), weaponStack) > 0;
+    }
+
+    private static boolean shouldConsumeAmmo(ServerPlayer player, ItemStack weaponStack, ItemStack ammoStack) {
+        if (player.hasInfiniteMaterials()) {
+            return false;
+        }
+        return !(ammoStack.is(Items.ARROW) && hasInfiniteAmmo(player, weaponStack));
+    }
+
+    private static void shootArrow(ServerPlayer player, BowItem bowItem, ItemStack weaponStack, ItemStack ammoStack,
+                                   LivingEntity target, float speed, float power) {
+        ArrowItem arrowItem = ammoStack.getItem() instanceof ArrowItem arrow ? arrow : (ArrowItem) Items.ARROW;
+        AbstractArrow abstractArrow = arrowItem.createArrow(player.level(), ammoStack, player, weaponStack);
+        abstractArrow = bowItem.customArrow(abstractArrow, ammoStack, weaponStack);
+        // Scale arrow base damage with player's Physical Attack Damage (STR tree + bow/gear ATK)
+        double bonusAtk = Math.max(0.0D, player.getAttributeValue(Attributes.ATTACK_DAMAGE) - 1.0D);
+        abstractArrow.setBaseDamage(abstractArrow.getBaseDamage() + bonusAtk * 0.35D * power);
+
+        ServerPlayerPatch serverPlayerPatch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+        Vec3 spawnPos = serverPlayerPatch != null
+                ? getJointWorldPos(serverPlayerPatch, Armatures.BIPED.get().toolL)
+                : player.getEyePosition();
+        abstractArrow.setPos(spawnPos);
+        if (target == null) {
+            float yRot = serverPlayerPatch != null ? serverPlayerPatch.getYRot() : player.getYRot();
+            abstractArrow.shootFromRotation(player, player.getXRot(), yRot, 0.0F, speed, 1.0F);
+        } else {
+            Vec3 shotDirection = target.getEyePosition().subtract(spawnPos);
+            abstractArrow.shoot(shotDirection.x, shotDirection.y, shotDirection.z, speed, 0.0F);
+        }
+        if (power == 1.0F) {
+            abstractArrow.setCritArrow(true);
+        }
+        if (!shouldConsumeAmmo(player, weaponStack, ammoToFireOrEmpty(ammoStack))) {
+            abstractArrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
+        }
+        player.level().addFreshEntity(abstractArrow);
+    }
+
+    private static ItemStack ammoToFireOrEmpty(ItemStack s) {
+        return s == null ? ItemStack.EMPTY : s;
+    }
+
+    public static Vec3 getJointWorldPos(LivingEntityPatch<?> entityPatch, Joint joint) {
+        LivingEntity entity = entityPatch.getOriginal();
+        OpenMatrix4f transformMatrix = entityPatch.getArmature().getBoundTransformFor(entityPatch.getAnimator().getPose(0.1f), joint);
+        OpenMatrix4f rotation = new OpenMatrix4f().rotate(-(float) Math.toRadians(entity.yBodyRotO + 180.0F), new Vec3f(0.0F, 1.0F, 0.0F));
+        OpenMatrix4f.mul(rotation, transformMatrix, transformMatrix);
+        return new Vec3(transformMatrix.m30 + (float) entity.getX(), transformMatrix.m31 + (float) entity.getY(), transformMatrix.m32 + (float) entity.getZ());
+    }
+}

@@ -39,7 +39,9 @@ public final class EpicFightCreativeTabs {
 							|| item == EpicFightItems.STARTER_DAGGER
 							|| item == EpicFightItems.STARTER_GLOVE
 							|| item == EpicFightItems.STARTER_STAFF
-							|| item == EpicFightItems.STARTER_GRIMOIRE) {
+							|| item == EpicFightItems.STARTER_GRIMOIRE
+							|| item == EpicFightItems.STARTER_BOW
+							|| item == EpicFightItems.MORTIS_BOW) {
 						return;
 					}
 					
@@ -107,6 +109,8 @@ public final class EpicFightCreativeTabs {
 				output.accept(EpicFightItems.STARTER_GLOVE.get());
 				output.accept(EpicFightItems.STARTER_STAFF.get());
 				output.accept(EpicFightItems.STARTER_GRIMOIRE.get());
+				output.accept(EpicFightItems.STARTER_BOW.get());
+				output.accept(EpicFightItems.MORTIS_BOW.get());
 			})
 			.build()
 		);

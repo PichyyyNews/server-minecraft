@@ -1,0 +1,6 @@
+{
+  "parent": "epicfight:item/mortis",
+  "textures": {
+    "layer0": "epicfight:item/mortis_1"
+  }
+}

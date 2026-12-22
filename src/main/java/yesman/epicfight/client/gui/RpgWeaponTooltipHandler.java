@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TieredItem;
@@ -105,7 +106,7 @@ public final class RpgWeaponTooltipHandler {
         ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(item);
         boolean isStarter = itemId.getNamespace().equals(EpicFightMod.MODID) && itemId.getPath().startsWith("starter_");
         boolean isWeapon = isStarter || cap instanceof WeaponCapability || item instanceof TieredItem || item instanceof WeaponItem
-                || hasMag[0] || hasSpell[0];
+                || item instanceof BowItem || hasMag[0] || hasSpell[0];
         if (!isWeapon) return;
 
         // Cancel Simply Tooltips / Epic Fight / vanilla tooltip so our exact colors always render

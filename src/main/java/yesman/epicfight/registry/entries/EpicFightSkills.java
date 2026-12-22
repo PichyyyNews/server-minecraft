@@ -7,6 +7,7 @@ import yesman.epicfight.api.animation.property.AnimationProperty.AttackPhaseProp
 import yesman.epicfight.api.utils.math.ValueModifier;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.main.EpicFightMod;
+import yesman.epicfight.mmo.bow.MortisBowInnateSkill;
 import yesman.epicfight.registry.EpicFightRegistries;
 import yesman.epicfight.skill.Skill;
 import yesman.epicfight.skill.Skill.ActivateType;
@@ -376,6 +377,13 @@ public final class EpicFightSkills {
             .setCategory(SkillCategories.WEAPON_PASSIVE)
             .setActivateType(ActivateType.ONE_SHOT)
             .setResource(Resource.COOLDOWN)
+            .build(key)
+    );
+
+    public static final DeferredHolder<Skill, MortisBowInnateSkill> MORTIS_INNATE = REGISTRY.register("mortis_innate", key ->
+        WeaponInnateSkill.createWeaponInnateBuilder(MortisBowInnateSkill::new)
+            .setResource(Resource.NONE)
+            .setActivateType(ActivateType.TOGGLE)
             .build(key)
     );
 }

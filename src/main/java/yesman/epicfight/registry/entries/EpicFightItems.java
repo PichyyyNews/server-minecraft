@@ -6,6 +6,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SwordItem;
@@ -14,6 +15,7 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import yesman.epicfight.main.EpicFightMod;
+import yesman.epicfight.mmo.bow.MortisBowItem;
 import yesman.epicfight.world.item.AppearanceTicketItem;
 import yesman.epicfight.world.item.DaggerItem;
 import yesman.epicfight.world.item.GloveItem;
@@ -227,6 +229,22 @@ public final class EpicFightItems {
 				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -1.8D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.add(EpicFightAttributes.MAGIC_DAMAGE, new AttributeModifier(EpicFightMod.identifier("starter_grimoire_magic_damage"), 9.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.add(EpicFightAttributes.SPELL_POWER, new AttributeModifier(EpicFightMod.identifier("starter_grimoire_spell_power"), 0.15D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.build()
+		))
+	);
+	public static final DeferredHolder<Item, BowItem> STARTER_BOW = REGISTRY.register("starter_bow", () ->
+		new BowItem(new Item.Properties().durability(Tiers.WOOD.getUses()).attributes(
+			ItemAttributeModifiers.builder()
+				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 2.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.2D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.build()
+		))
+	);
+	public static final DeferredHolder<Item, MortisBowItem> MORTIS_BOW = REGISTRY.register("mortis", () ->
+		new MortisBowItem(new Item.Properties().rarity(Rarity.EPIC).durability(2025).fireResistant().attributes(
+			ItemAttributeModifiers.builder()
+				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 5.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.build()
 		))
 	);
