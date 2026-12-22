@@ -44,6 +44,8 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
     public static final int ACTION_AIM_START = 1;
     public static final int ACTION_AIM_CANCEL = 2;
     public static final int ACTION_AIM_FIRE = 3;
+    public static final int ACTION_BOW_AIM_START = 10;
+    public static final int ACTION_BOW_AIM_STOP = 11;
 
     public CPCastActiveSkill(int slot) {
         this(slot, ACTION_CAST, 0.0F, 0.0F);
@@ -69,6 +71,14 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
     public void handle(IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player) || !player.isAlive()) return;
+            if (this.action == ACTION_BOW_AIM_START) {
+                yesman.epicfight.mmo.bow.EFBowAnimations.setBowAim(player.getUUID(), true, this.aimYaw, this.aimPitch);
+                return;
+            }
+            if (this.action == ACTION_BOW_AIM_STOP) {
+                yesman.epicfight.mmo.bow.EFBowAnimations.setBowAim(player.getUUID(), false, 0.0F, 0.0F);
+                return;
+            }
             if (this.action == ACTION_AIM_CANCEL) {
                 boolean wasAiming = yesman.epicfight.world.activeskill.AwakenedMageVfxManager.setAimPose(player, false);
                 if (wasAiming && this.slot >= 0 && this.slot < ActiveSkillCatalog.SLOT_COUNT) {

@@ -118,11 +118,16 @@ public abstract class AbstractTrailParticle<T extends EntityPatch<?>> extends Te
 		boolean startFade = !skipEdgeFade && this.trailEdges.get(0).lifetime == 1;
 		boolean endFade = !skipEdgeFade && this.trailEdges.get(edges).lifetime == this.trailInfo.trailLifetime();
 		float startEdge = (startFade ? this.trailInfo.interpolateCount() * 2 * partialTick : 0.0F) + this.startEdgeCorrection;
-		float endEdge = endFade ? Math.min(edges - (this.trailInfo.interpolateCount() * 2) * (1.0F - partialTick), edges - 1) : edges - 1;
-		if (endEdge <= startEdge) {
+		float endEdge = skipEdgeFade
+				? edges - 1
+				: (endFade ? Math.min(edges - (this.trailInfo.interpolateCount() * 2) * (1.0F - partialTick), edges - 1) : edges - 1);
+		if (skipEdgeFade && edges >= 1 && endEdge < startEdge) {
+			endEdge = edges;
+		}
+		if (endEdge < startEdge || (int) endEdge + 1 >= this.trailEdges.size()) {
 			return;
 		}
-		float interval = 1.0F / (endEdge - startEdge);
+		float interval = 1.0F / Math.max(1.0F, endEdge - startEdge);
 		float fading = 1.0F;
 		
 		if (this.shouldRemove) {

@@ -36,6 +36,25 @@ public class ProjectileTrailParticle extends AbstractTrailParticle<ProjectilePat
 		this.rCol = trailInfo.rCol();
 		this.gCol = trailInfo.gCol();
 		this.bCol = trailInfo.bCol();
+		// Seed initial segment immediately so point-blank arrows that hit on tick 1 still draw a full trail!
+		this.createNextCurve();
+	}
+
+	@Override
+	public void tick() {
+		boolean wasRemoving = this.shouldRemove;
+		super.tick();
+		if (!wasRemoving && this.shouldRemove) {
+			// Generate final segment reaching all the way to the impact point on close-range hits
+			this.createNextCurveForce();
+		}
+	}
+
+	private void createNextCurveForce() {
+		boolean prev = this.shouldRemove;
+		this.shouldRemove = false;
+		this.createNextCurve();
+		this.shouldRemove = prev;
 	}
 	
 	@Override
@@ -125,7 +144,8 @@ public class ProjectileTrailParticle extends AbstractTrailParticle<ProjectilePat
 			edge1 = new TrailEdge(prevStartPos, prevEndPos, -1);
 			edge2 = new TrailEdge(middleStartPos, middleEndPos, -1);
 		} else {
-			edge1 = this.trailEdges.get(this.trailEdges.size() - (this.trailInfo.interpolateCount() / 2 + 1));
+			int idx = Math.max(0, this.trailEdges.size() - (this.trailInfo.interpolateCount() / 2 + 1));
+			edge1 = this.trailEdges.get(idx);
 			edge2 = this.trailEdges.get(this.trailEdges.size() - 1);
 			edge2.lifetime++;
 		}

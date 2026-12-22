@@ -43,7 +43,30 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.StunType;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
 public class EFBowAnimations {
+    /** Server-side exact TPS aim state for players holding Right-Click with a Bow: {aimYaw, aimPitch}. */
+    private static final Map<UUID, float[]> BOW_AIM_STATE = new ConcurrentHashMap<>();
+
+    public static void setBowAim(UUID uuid, boolean aiming, float yaw, float pitch) {
+        if (aiming) {
+            BOW_AIM_STATE.put(uuid, new float[]{yaw, pitch});
+        } else {
+            BOW_AIM_STATE.remove(uuid);
+        }
+    }
+
+    public static boolean isBowAiming(UUID uuid) {
+        return BOW_AIM_STATE.containsKey(uuid);
+    }
+
+    public static float[] getBowAim(UUID uuid) {
+        return BOW_AIM_STATE.get(uuid);
+    }
+
     public static AnimationManager.AnimationAccessor<MovementAnimation> BOW_RUN;
     public static AnimationManager.AnimationAccessor<ScanAttackAnimation> BOW_AUTO1;
     public static AnimationManager.AnimationAccessor<ScanAttackAnimation> BOW_AUTO2;
@@ -195,17 +218,27 @@ public class EFBowAnimations {
             spawnPos = new Vec3(jointPos.x, safeY, jointPos.z);
         }
         abstractArrow.setPos(spawnPos);
-        if (target == null) {
-            Vec3 dir;
-            if (player.isUsingItem()) {
-                // Holding right-click to aim: follow camera look vector (up/down/left/right)
-                dir = player.getLookAngle().normalize();
-            } else {
-                // Quick left-click combo in TPS: shoot horizontally straight ahead of the character's visual facing
-                float facingYaw = player.yBodyRot;
-                Vec3 flat = Vec3.directionFromRotation(0.0F, facingYaw);
-                dir = new Vec3(flat.x, 0.03D, flat.z).normalize();
+        float[] aim = getBowAim(player.getUUID());
+        boolean manualAim = aim != null || player.isUsingItem();
+
+        if (manualAim) {
+            // Manual TPS aim: IGNORE auto-target completely and shoot EXACTLY where player aims!
+            float aimYaw = aim != null ? aim[0] : player.getYRot();
+            float aimPitch = aim != null ? aim[1] : player.getXRot();
+            Vec3 dir = Vec3.directionFromRotation(aimPitch, aimYaw).normalize();
+            if (serverPlayerPatch != null) {
+                serverPlayerPatch.setYRot(aimYaw);
             }
+            abstractArrow.setPos(player.position().add(0.0D, 1.38D, 0.0D).add(dir.scale(0.65D)));
+            abstractArrow.shoot(dir.x, dir.y, dir.z, Math.max(2.7F, speed), 0.0F);
+        } else if (target == null) {
+            // Quick left-click combo with no enemy in scan range: face & shoot horizontally straight ahead!
+            float facingYaw = player.yBodyRot;
+            if (serverPlayerPatch != null) {
+                serverPlayerPatch.setYRot(facingYaw);
+            }
+            Vec3 flat = Vec3.directionFromRotation(0.0F, facingYaw);
+            Vec3 dir = new Vec3(flat.x, 0.03D, flat.z).normalize();
             abstractArrow.setPos(player.position().add(0.0D, 1.35D, 0.0D).add(dir.scale(0.65D)));
             abstractArrow.shoot(dir.x, dir.y, dir.z, Math.max(2.7F, speed), 0.0F);
         } else {

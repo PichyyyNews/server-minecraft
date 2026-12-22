@@ -53,15 +53,28 @@ public class ScanAttackAnimation extends AttackAnimation {
         EntityState state = animation.get().getState(entityPatch, elapsedTime);
         Phase phase = this.getPhaseByTime(animation.get().isLinkAnimation() ? 0.0F : elapsedTime);
 
+        // When manually aiming (holding Right-Click), disable auto-target & auto-snap completely!
+        LivingEntity orig = entityPatch.getOriginal();
+        boolean manualAim = EFBowAnimations.isBowAiming(orig.getUUID()) || orig.isUsingItem();
+        if (manualAim) {
+            entityPatch.removeHurtEntities();
+            float[] aim = EFBowAnimations.getBowAim(orig.getUUID());
+            entityPatch.setYRot(aim != null ? aim[0] : orig.getYRot());
+            return;
+        }
+
         LivingEntity target = entityPatch.getTarget();
         if (target == null) {
             target = getNearestScannedTarget(entityPatch);
         }
         if (target != null && elapsedTime < phase.contact) {
-            Vec3 playerPosition = entityPatch.getOriginal().position();
+            Vec3 playerPosition = orig.position();
             Vec3 targetPosition = target.position();
             float yaw = (float) MathUtils.getYRotOfVector(targetPosition.subtract(playerPosition));
             entityPatch.setYRot(yaw);
+        } else if (target == null) {
+            // Keep character animation aligned straight with the arrow firing direction
+            entityPatch.setYRot(orig.yBodyRot);
         }
 
         if (prevState.attacking() || state.attacking() || prevState.getLevel() <= 2 && state.getLevel() > 2) {

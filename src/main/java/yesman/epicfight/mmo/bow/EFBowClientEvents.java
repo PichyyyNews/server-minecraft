@@ -18,6 +18,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.lwjgl.glfw.GLFW;
 import yesman.epicfight.api.client.camera.EpicFightCameraAPI;
 import yesman.epicfight.main.EpicFightMod;
+import yesman.epicfight.network.EpicFightNetworkManager;
+import yesman.epicfight.network.client.CPCastActiveSkill;
 import yesman.epicfight.registry.entries.EpicFightItems;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
@@ -71,16 +73,26 @@ public class EFBowClientEvents {
                 && mc.player.getMainHandItem().getItem() instanceof BowItem
                 && GLFW.glfwGetMouseButton(mc.getWindow().getWindow(), GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
 
-        if (shouldAim && !bowAimActive) {
-            bowAimActive = true;
-            EpicFightCameraAPI cam = EpicFightCameraAPI.getInstance();
-            cam.setForceSkillZoom(true);
-            cam.setCouplingState(true);
-        } else if (!shouldAim && bowAimActive) {
+        EpicFightCameraAPI cam = EpicFightCameraAPI.getInstance();
+        if (shouldAim) {
+            if (!bowAimActive) {
+                bowAimActive = true;
+                cam.setForceSkillZoom(true);
+                cam.setCouplingState(true);
+            }
+            // Continuously sync exact TPS aim (yaw, pitch) to server so arrows ignore auto-target and hit crosshair!
+            float yaw = cam.getForwardYRot();
+            float pitch = cam.getForwardXRot();
+            EFBowAnimations.setBowAim(mc.player.getUUID(), true, yaw, pitch);
+            EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(-1, CPCastActiveSkill.ACTION_BOW_AIM_START, yaw, pitch));
+        } else if (bowAimActive) {
             bowAimActive = false;
-            EpicFightCameraAPI cam = EpicFightCameraAPI.getInstance();
             cam.setForceSkillZoom(false);
             cam.setCouplingState(false);
+            if (mc.player != null) {
+                EFBowAnimations.setBowAim(mc.player.getUUID(), false, 0.0F, 0.0F);
+            }
+            EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(-1, CPCastActiveSkill.ACTION_BOW_AIM_STOP, 0.0F, 0.0F));
         }
     }
 }
