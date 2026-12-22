@@ -7,7 +7,11 @@ package yesman.epicfight.mmo.bow;
 
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
+import org.jetbrains.annotations.Nullable;
+import yesman.epicfight.registry.entries.EpicFightSkills;
+import yesman.epicfight.skill.Skill;
 import yesman.epicfight.api.animation.AnimationManager;
 import yesman.epicfight.api.animation.LivingMotion;
 import yesman.epicfight.api.animation.LivingMotions;
@@ -31,6 +35,12 @@ public class BowCapability extends RangedWeaponCapability {
         super(builder);
         this.attackMotion = List.of(EFBowAnimations.BOW_AUTO1, EFBowAnimations.BOW_AUTO2, EFBowAnimations.BOW_DASH_ATTACK, EFBowAnimations.BOW_JUMP_ATTACK);
         this.mountAttackMotion = List.of(Animations.SWORD_MOUNT_ATTACK);
+    }
+
+    /** Regular bows share Mortis' Double Arrow gauge: deal damage -> gauge fills -> next shots fire 2 arrows. */
+    @Override
+    public @Nullable Skill getInnateSkill(PlayerPatch<?> playerpatch, ItemStack itemstack) {
+        return EpicFightSkills.MORTIS_INNATE.get();
     }
 
     @Override

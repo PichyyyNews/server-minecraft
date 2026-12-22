@@ -138,9 +138,10 @@ public class EFBowAnimations {
                 EFBowItemState.setFull(itemStack, false);
                 if (livingEntityPatch.getOriginal() instanceof ServerPlayer serverPlayer) {
                     boolean doubleArrow = serverPlayer.hasEffect(EpicFightMobEffects.DOUBLE_ARROW);
-                    releaseArrow(serverPlayer, livingEntityPatch, bowItem, itemStack, 3.0F);
+                    // DOUBLE_ARROW: fire 2 arrows fanned ±2.5° so they are visibly separate shots
+                    releaseArrow(serverPlayer, livingEntityPatch, bowItem, itemStack, 3.0F, doubleArrow ? -2.5F : 0.0F);
                     if (doubleArrow) {
-                        releaseArrow(serverPlayer, livingEntityPatch, bowItem, itemStack, 2.75F);
+                        releaseArrow(serverPlayer, livingEntityPatch, bowItem, itemStack, 2.75F, 2.5F);
                     }
                 }
             }
@@ -148,7 +149,7 @@ public class EFBowAnimations {
     }
 
     private static void releaseArrow(ServerPlayer player, LivingEntityPatch<?> livingEntityPatch,
-                                     BowItem bowItem, ItemStack itemStack, float speed) {
+                                     BowItem bowItem, ItemStack itemStack, float speed, float spreadYawDeg) {
         Level level = player.level();
         ItemStack ammoStack = player.getProjectile(itemStack);
         boolean hasInfiniteAmmo = hasInfiniteAmmo(player, itemStack);
@@ -171,7 +172,7 @@ public class EFBowAnimations {
         LivingEntity target = ScanAttackAnimation.getTarget(livingEntityPatch);
         ItemStack ammoToFire = ammoStack.isEmpty() ? new ItemStack(Items.ARROW) : ammoStack;
         if (!level.isClientSide()) {
-            shootArrow(player, bowItem, itemStack, ammoToFire, target, speed * power, power);
+            shootArrow(player, bowItem, itemStack, ammoToFire, target, speed * power, power, spreadYawDeg);
         }
 
         level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS,
@@ -202,7 +203,7 @@ public class EFBowAnimations {
     }
 
     private static void shootArrow(ServerPlayer player, BowItem bowItem, ItemStack weaponStack, ItemStack ammoStack,
-                                   LivingEntity target, float speed, float power) {
+                                   LivingEntity target, float speed, float power, float spreadYawDeg) {
         ArrowItem arrowItem = ammoStack.getItem() instanceof ArrowItem arrow ? arrow : (ArrowItem) Items.ARROW;
         AbstractArrow abstractArrow = arrowItem.createArrow(player.level(), ammoStack, player, weaponStack);
         abstractArrow = bowItem.customArrow(abstractArrow, ammoStack, weaponStack);
@@ -247,6 +248,10 @@ public class EFBowAnimations {
         } else {
             finalDir = target.getEyePosition().subtract(spawnPos).normalize();
             finalStart = spawnPos;
+        }
+
+        if (Math.abs(spreadYawDeg) > 0.01F) {
+            finalDir = finalDir.yRot((float) Math.toRadians(-spreadYawDeg));
         }
 
         // Ambush active buff: transform all bow shots into Awakened Archer model arrows until duration expires!
