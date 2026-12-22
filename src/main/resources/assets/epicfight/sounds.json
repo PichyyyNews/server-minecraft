@@ -1054,5 +1054,65 @@
         "stream": false
       }
     ]
+  },
+  "awakened_archer.arrow_fan": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_archer/awakened_archer_arrow_fan", "stream": false }
+    ]
+  },
+  "awakened_archer.arrow_shoot": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_archer/awakened_archer_arrow_shoot", "stream": false }
+    ]
+  },
+  "awakened_archer.arrow_shoot_whoosh": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_archer/awakened_archer_arrow_shoot_whoosh", "stream": false }
+    ]
+  },
+  "awakened_archer.charge": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_archer/awakened_archer_charge", "stream": false }
+    ]
+  },
+  "awakened_archer.charge_shot": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_archer/awakened_archer_charge_shot", "stream": false }
+    ]
+  },
+  "awakened_archer.first_hit": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_archer/awakened_archer_first_hit", "stream": false }
+    ]
+  },
+  "awakened_archer.ground": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_archer/awakened_archer_ground", "stream": false }
+    ]
+  },
+  "awakened_archer.rapid_fire": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_archer/awakened_archer_rapid_fire", "stream": false }
+    ]
+  },
+  "awakened_archer.rubble_path": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_archer/awakened_archer_rubble_path", "stream": false }
+    ]
+  },
+  "awakened_archer.strong_arrow": {
+    "category": "player",
+    "sounds": [
+      { "name": "epicfight:awakened_archer/awakened_archer_strong_arrow", "stream": false }
+    ]
   }
 }

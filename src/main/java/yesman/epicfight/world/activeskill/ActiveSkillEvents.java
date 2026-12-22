@@ -68,6 +68,7 @@ public final class ActiveSkillEvents {
             MartialArtistVfxManager.clearPlayerLocks(sp.getUUID());
             AwakenedWarriorVfxManager.clearPlayer(sp.getUUID());
             AwakenedMageVfxManager.clearPlayer(sp.getUUID());
+            AwakenedArcherVfxManager.clearPlayer(sp.getUUID());
             SkillPhaseAnimator.clear(sp.getUUID());
             PENDING_CHAINS.remove(sp.getUUID());
             sync(sp);
@@ -81,6 +82,7 @@ public final class ActiveSkillEvents {
         MartialArtistVfxManager.clearPlayerLocks(uuid);
         AwakenedWarriorVfxManager.clearPlayer(uuid);
         AwakenedMageVfxManager.clearPlayer(uuid);
+        AwakenedArcherVfxManager.clearPlayer(uuid);
         SkillPhaseAnimator.clear(uuid);
         PENDING_CHAINS.remove(uuid);
     }
@@ -93,6 +95,7 @@ public final class ActiveSkillEvents {
             MartialArtistVfxManager.clearPlayerLocks(sp.getUUID());
             AwakenedWarriorVfxManager.clearPlayer(sp.getUUID());
             AwakenedMageVfxManager.clearPlayer(sp.getUUID());
+            AwakenedArcherVfxManager.clearPlayer(sp.getUUID());
             SkillPhaseAnimator.clear(sp.getUUID());
             PlayerActiveSkillData.setMana(sp, PlayerActiveSkillData.getMaxMana(sp));
             sync(sp);

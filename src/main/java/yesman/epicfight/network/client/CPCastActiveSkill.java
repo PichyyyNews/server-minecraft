@@ -413,6 +413,41 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
                         yesman.epicfight.world.activeskill.AwakenedMageVfxManager.castThunderStorm(player, sl);
                     }
                 }
+                case "aa_ambush" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedArcherVfxManager.castAmbush(player, sl);
+                    }
+                }
+                case "aa_evasive_shot" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedArcherVfxManager.castEvasiveShot(player, sl);
+                    }
+                }
+                case "aa_blasting_combo" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedArcherVfxManager.castBlastingCombo(player, sl);
+                    }
+                }
+                case "aa_rapid_arrows" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedArcherVfxManager.castRapidArrows(player, sl);
+                    }
+                }
+                case "aa_volley_of_arrows" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedArcherVfxManager.castVolleyOfArrows(player, sl);
+                    }
+                }
+                case "aa_piercing_skyfall" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedArcherVfxManager.castPiercingSkyfall(player, sl);
+                    }
+                }
+                case "aa_shot_of_destruction" -> {
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.AwakenedArcherVfxManager.castShotOfDestruction(player, sl);
+                    }
+                }
                 default -> {
                     patch.playAnimationSynchronized(anim, 0.0F);
                     if (entry.chain().size() > 1) {

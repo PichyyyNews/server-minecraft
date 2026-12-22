@@ -228,6 +228,33 @@ public final class GroundedLightPoolRenderer {
 
     /** Matches every imported pack .bbmodel to its elemental grounding profile (returns null for non-pack / excluded). */
     private static Profile profileFor(String path) {
+        if (path.contains("bbmodels/awakened_archer/")) {
+            if (path.contains("vfx_shot_of_destruction")) {
+                return new Profile(4.8F, 210, 255, 110, 155, 18, 28, 12, 95, true, 3.6F, true, true, 2.8F, 92, true, 3.4F, true);
+            }
+            if (path.contains("vfx_sod_rubble")) {
+                return new Profile(3.0F, 165, 240, 88, 95, 18, 22, 14, 92, false, 0.0F, true, false, 0.0F, 0, true, 2.2F, true);
+            }
+            if (path.contains("vfx_shot_charging")) {
+                return new Profile(3.6F, 210, 255, 108, 138, 16, 26, 10, 72, true, 1.4F, true, true, 2.1F, 76, false, 0.0F, true);
+            }
+            if (path.contains("piercing_skyfall")) {
+                return new Profile(3.2F, 180, 255, 125, 118, 14, 24, 12, 68, true, 2.4F, false, false, 0.0F, 0, false, 0.0F, true);
+            }
+            if (path.contains("vfx_volley_of_arrow")) {
+                return new Profile(3.4F, 195, 255, 115, 122, 14, 24, 10, 58, true, 1.8F, true, false, 0.0F, 0, false, 0.0F, true);
+            }
+            if (path.contains("vfx_first_hit_impact")) {
+                return new Profile(2.6F, 228, 255, 132, 148, 16, 28, 10, 48, true, 3.0F, false, true, 1.5F, 78, false, 0.0F, true);
+            }
+            if (path.contains("vfx_awakened_arrow")) {
+                return new Profile(1.7F, 198, 255, 112, 115, 14, 22, 10, 0, false, 0.0F, false, true, 1.1F, 64, false, 0.0F, true);
+            }
+            if (path.contains("quick_dash_vfx") || path.contains("evasive_shot")) {
+                return new Profile(2.4F, 170, 245, 120, 88, 14, 22, 14, 48, true, 2.0F, true, false, 0.0F, 0, false, 0.0F, false);
+            }
+            return new Profile(2.2F, 190, 255, 115, 95, 14, 22, 10, 40, false, 0.0F, false, false, 0.0F, 0, false, 0.0F, false);
+        }
         if (path.contains("bbmodels/awakened_mage/")) {
             if (path.contains("fireball_explosion")) {
                 return new Profile(4.6F, 255, 130, 38, 170, 18, 10, 6, 95, true, 5.0F, false, false, 0.0F, 0, true, 2.6F, true);

@@ -5,6 +5,7 @@ import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.main.EpicFightMod;
+import yesman.epicfight.mmo.bow.EFBowAnimations;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -116,6 +117,7 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("am_mana_barrier", "Raise a mana shield (15s) that blocks 1 hit, deflects projectiles, and orbits 9 glowing rings.");
         DESCRIPTIONS.put("am_fireball", "Launch a blazing fireball straight forward that explodes on hit and applies Burn (4s).");
         DESCRIPTIONS.put("am_glacial_spikes", "Release a 5-way fan of glacial ice spikes straight ahead that pierce and Slow foes.");
+        DESCRIPTIONS.put("aa_ambush", "Empower your stance for 7s. Your next archer hit deals +50% Ambush damage with a gale impact.");
 
         // ---- RARE (18) ----
         DESCRIPTIONS.put("dagger_dual_dash", "Blink forward slicing enemies with twin crossing daggers.");
@@ -142,6 +144,8 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("am_teleport_strike", "Blink forward in lightning, unleashing an electric burst that inflicts Long Stun (2s).");
         DESCRIPTIONS.put("am_cryo_prison", "Summon an ice prison ahead that freezes foes in crystal cages and shatters for bonus damage.");
         DESCRIPTIONS.put("am_thunder_strike", "Call down a triple-layered lightning pillar 8 blocks ahead with ground crack and rubbles.");
+        DESCRIPTIONS.put("aa_evasive_shot", "Back-roll with smoke flipbook while firing 3 rapid twin-arrow volleys ahead.");
+        DESCRIPTIONS.put("aa_blasting_combo", "4-stage bow combo: 3 roll-dash shots, ending with a leaping explosive arrow slam.");
 
         // ---- EPIC (16) ----
         DESCRIPTIONS.put("sweeping_edge", "Wide circular cleave hitting all enemies around the front arc.");
@@ -164,6 +168,8 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("aw_relentless_whirlwind", "Spin relentlessly for 3 seconds surrounded by roaring rings of fire.");
         DESCRIPTIONS.put("am_hailpiercer", "Pull enemies forward with frost breath, then erupt 3 piercing ice spikes in a line.");
         DESCRIPTIONS.put("am_blazing_barrage", "Open 6 fire circles firing accelerating fireballs, then unleash a giant Fireblast.");
+        DESCRIPTIONS.put("aa_rapid_arrows", "Fire 4 rapid arrows, compress a fiery sphere, then launch 3 piercing orange arrows.");
+        DESCRIPTIONS.put("aa_volley_of_arrows", "Close rapid burst followed by a wide 5-arrow piercing fan that inflicts Long Stun (2s).");
 
         // ---- LEGENDARY (9) ----
         DESCRIPTIONS.put("the_guillotine", "Colossal overhead execution cleave with devastating stagger.");
@@ -178,6 +184,8 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("aw_strike_of_fury", "Charge a spiritual sword, unleash four slashes, and finish with a devastating crater smash.");
         DESCRIPTIONS.put("am_meteor_of_doom", "Levitate and charge a giant meteor overhead, hurling it down into a burning cross crater.");
         DESCRIPTIONS.put("am_thunder_storm", "Levitate and charge a raging storm (1.4s), then unleash 21 random Thunder Strikes all around you that shock and Stun foes.");
+        DESCRIPTIONS.put("aa_piercing_skyfall", "Fire skyward arrows that rain down 24 piercing shafts along a 36-block path ahead.");
+        DESCRIPTIONS.put("aa_shot_of_destruction", "Charge a colossal green gale arrow that blasts a piercing beam and carves erupting rubble.");
     }
 
     static {
@@ -200,6 +208,7 @@ public final class ActiveSkillCatalog {
         reg("am_mana_barrier", "Mana Barrier", Tier.COMMON, 20, 200, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
         reg("am_fireball", "Fireball", Tier.COMMON, 14, 32, () -> Animations.SPEAR_ONEHAND_AUTO);
         reg("am_glacial_spikes", "Glacial Spikes", Tier.COMMON, 18, 60, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
+        reg("aa_ambush", "Ambush", Tier.COMMON, 10, 160, () -> Animations.BIPED_BOW_AIM);
 
         // ==================== RARE (Tier 2 — 2 pts) ====================
         reg("dagger_dual_dash", "Dual Dagger Dash", Tier.RARE, 18, 72, () -> Animations.DAGGER_DUAL_DASH);
@@ -226,6 +235,8 @@ public final class ActiveSkillCatalog {
         reg("am_teleport_strike", "Teleport Strike", Tier.RARE, 24, 130, () -> Animations.BIPED_STEP_FORWARD);
         reg("am_cryo_prison", "Cryo Prison", Tier.RARE, 28, 180, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
         reg("am_thunder_strike", "Thunder Strike", Tier.RARE, 22, 100, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
+        reg("aa_evasive_shot", "Evasive Shot", Tier.RARE, 18, 120, () -> EFBowAnimations.BOW_AUTO1);
+        reg("aa_blasting_combo", "Blasting Combo", Tier.RARE, 20, 100, () -> EFBowAnimations.BOW_AUTO1);
 
         // ==================== EPIC (Tier 3 — 3 pts) ====================
         reg("sweeping_edge", "Sweeping Edge", Tier.EPIC, 28, 140, () -> Animations.SWEEPING_EDGE);
@@ -256,6 +267,8 @@ public final class ActiveSkillCatalog {
         reg("aw_relentless_whirlwind", "Relentless Whirlwind", Tier.EPIC, 32, 190, () -> Animations.STEEL_WHIRLWIND);
         reg("am_hailpiercer", "Hailpiercer", Tier.EPIC, 34, 220, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
         reg("am_blazing_barrage", "Blazing Barrage", Tier.EPIC, 38, 260, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
+        reg("aa_rapid_arrows", "Rapid Arrows", Tier.EPIC, 26, 180, () -> EFBowAnimations.BOW_AUTO1);
+        reg("aa_volley_of_arrows", "Volley of Arrows", Tier.EPIC, 28, 200, () -> EFBowAnimations.BOW_AUTO1);
 
         // ==================== LEGENDARY (Tier 4 — 4 pts) ====================
         reg("the_guillotine", "The Guillotine", Tier.LEGENDARY, 42, 260, () -> Animations.THE_GUILLOTINE);
@@ -272,6 +285,8 @@ public final class ActiveSkillCatalog {
         reg("aw_strike_of_fury", "Strike of Fury", Tier.LEGENDARY, 48, 360, () -> Animations.THE_GUILLOTINE);
         reg("am_meteor_of_doom", "Meteor of Doom", Tier.LEGENDARY, 52, 360, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
         reg("am_thunder_storm", "Thunder Storm", Tier.LEGENDARY, 58, 400, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
+        reg("aa_piercing_skyfall", "Piercing Skyfall", Tier.LEGENDARY, 36, 260, () -> EFBowAnimations.BOW_AUTO1);
+        reg("aa_shot_of_destruction", "Shot of Destruction", Tier.LEGENDARY, 45, 320, () -> Animations.BIPED_BOW_AIM);
     }
 
     private ActiveSkillCatalog() {}
