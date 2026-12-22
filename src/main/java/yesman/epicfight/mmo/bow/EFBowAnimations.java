@@ -55,7 +55,7 @@ public class EFBowAnimations {
 
     public static void buildBowAnimations(AnimationManager.AnimationBuilder builder) {
         BOW_RUN = builder.nextAccessor("biped/bow/bow_run", accessor -> new MovementAnimation(true, accessor, Armatures.BIPED)
-                .addProperty(AnimationProperty.StaticAnimationProperty.PLAY_SPEED_MODIFIER, (dynamicAnimation, livingEntityPatch, speed, prev, el) -> speed * 2.0F));
+                .addProperty(AnimationProperty.StaticAnimationProperty.PLAY_SPEED_MODIFIER, (dynamicAnimation, livingEntityPatch, speed, prev, el) -> speed * 1.25F));
         BOW_AUTO1 = builder.nextAccessor("biped/bow/bow_auto1", accessor ->
                 new ScanAttackAnimation(0.15F, 0, 0.15F, 65 / 60F, 65 / 60F,
                         InteractionHand.MAIN_HAND, EFBowColliders.BOW_SCAN, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
@@ -184,23 +184,34 @@ public class EFBowAnimations {
         abstractArrow = bowItem.customArrow(abstractArrow, ammoStack, weaponStack);
         // Scale arrow base damage with player's Physical Attack Damage (STR tree + bow/gear ATK)
         double bonusAtk = Math.max(0.0D, player.getAttributeValue(Attributes.ATTACK_DAMAGE) - 1.0D);
-        abstractArrow.setBaseDamage(abstractArrow.getBaseDamage() + bonusAtk * 0.35D * power);
+        abstractArrow.setBaseDamage(abstractArrow.getBaseDamage() + bonusAtk * 0.40D * power);
 
         ServerPlayerPatch serverPlayerPatch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
-        Vec3 spawnPos = serverPlayerPatch != null
-                ? getJointWorldPos(serverPlayerPatch, Armatures.BIPED.get().toolL)
-                : player.getEyePosition();
+        Vec3 eyePos = player.getEyePosition();
+        Vec3 spawnPos = eyePos;
+        if (serverPlayerPatch != null) {
+            Vec3 jointPos = getJointWorldPos(serverPlayerPatch, Armatures.BIPED.get().toolL);
+            // Keep arrow safely above floor/waist so it never clips into ground right in front of the player
+            double safeY = Math.max(jointPos.y, player.getY() + 1.25D);
+            spawnPos = new Vec3(jointPos.x, safeY, jointPos.z);
+        }
         abstractArrow.setPos(spawnPos);
         if (target == null) {
-            float yRot = serverPlayerPatch != null ? serverPlayerPatch.getYRot() : player.getYRot();
-            abstractArrow.shootFromRotation(player, player.getXRot(), yRot, 0.0F, speed, 1.0F);
+            Vec3 look = player.getLookAngle();
+            if (look.lengthSqr() < 1.0E-4D) {
+                look = Vec3.directionFromRotation(0.0F, player.getYRot());
+            } else {
+                look = look.normalize();
+            }
+            // Spawn slightly ahead along look vector to avoid clipping caster/shoulders
+            abstractArrow.setPos(eyePos.add(look.scale(0.65D)));
+            abstractArrow.shoot(look.x, look.y, look.z, Math.max(2.6F, speed), 0.0F);
         } else {
             Vec3 shotDirection = target.getEyePosition().subtract(spawnPos);
-            abstractArrow.shoot(shotDirection.x, shotDirection.y, shotDirection.z, speed, 0.0F);
+            abstractArrow.shoot(shotDirection.x, shotDirection.y, shotDirection.z, Math.max(2.6F, speed), 0.0F);
         }
-        if (power == 1.0F) {
-            abstractArrow.setCritArrow(true);
-        }
+        // Disable vanilla white star crit particles on flying arrows
+        abstractArrow.setCritArrow(false);
         if (!shouldConsumeAmmo(player, weaponStack, ammoToFireOrEmpty(ammoStack))) {
             abstractArrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
         }
