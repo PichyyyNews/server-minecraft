@@ -37,14 +37,12 @@ import yesman.epicfight.api.utils.math.OpenMatrix4f;
 import yesman.epicfight.api.utils.math.ValueModifier;
 import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.gameasset.Armatures;
-import yesman.epicfight.main.EpicFightMod;
 import yesman.epicfight.registry.entries.EpicFightMobEffects;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.StunType;
 
-@EventBusSubscriber(modid = EpicFightMod.MODID)
 public class EFBowAnimations {
     public static AnimationManager.AnimationAccessor<MovementAnimation> BOW_RUN;
     public static AnimationManager.AnimationAccessor<ScanAttackAnimation> BOW_AUTO1;
@@ -55,12 +53,7 @@ public class EFBowAnimations {
     public static AnimationManager.AnimationAccessor<AttackAnimation> ELBOW_2;
     public static AnimationManager.AnimationAccessor<AttackAnimation> ELBOW_3;
 
-    @SubscribeEvent
-    public static void efb$registerAnimations(AnimationManager.AnimationRegistryEvent event) {
-        event.newBuilder(EpicFightMod.MODID, EFBowAnimations::buildBowAnimations);
-    }
-
-    private static void buildBowAnimations(AnimationManager.AnimationBuilder builder) {
+    public static void buildBowAnimations(AnimationManager.AnimationBuilder builder) {
         BOW_RUN = builder.nextAccessor("biped/bow/bow_run", accessor -> new MovementAnimation(true, accessor, Armatures.BIPED)
                 .addProperty(AnimationProperty.StaticAnimationProperty.PLAY_SPEED_MODIFIER, (dynamicAnimation, livingEntityPatch, v, v1, v2) -> BOW_RUN.get().getPlaySpeed(livingEntityPatch, dynamicAnimation) * 2.0F));
         BOW_AUTO1 = builder.nextAccessor("biped/bow/bow_auto1", accessor ->

@@ -1267,6 +1267,8 @@ public class Animations {
                 .addProperty(ActionAnimationProperty.STOP_MOVEMENT, false)
                 .addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true));
 
+        yesman.epicfight.mmo.bow.EFBowAnimations.buildBowAnimations(builder);
+
         BIPED_MOB_THROW = builder.nextAccessor("biped/combat/mob_throw", (accessor) -> new RangedAttackAnimation(0.11F, 0.1F, 0.45F, 0.49F, 0.95F, null, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED));
 
         SWORD_GUARD_HIT = builder.nextAccessor("biped/skill/guard_sword_hit", (accessor) -> new GuardAnimation(0.05F, accessor, Armatures.BIPED));
