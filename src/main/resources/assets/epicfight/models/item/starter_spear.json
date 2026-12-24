@@ -1,18 +1,18 @@
 {
-  "parent": "minecraft:item/handheld",
+  "parent": "epicfight:item/spear",
   "textures": {
     "layer0": "epicfight:item/starter_spear"
   },
   "display": {
     "thirdperson_righthand": {
-      "rotation": [0, -90, 45],
-      "translation": [0, 4.0, 0.5],
-      "scale": [1.5, 1.5, 0.85]
+      "rotation": [0, -90, 38],
+      "translation": [0, 5.0, 1.5],
+      "scale": [2.4, 2.4, 1.0]
     },
     "thirdperson_lefthand": {
-      "rotation": [0, 90, -45],
-      "translation": [0, 4.0, 0.5],
-      "scale": [1.5, 1.5, 0.85]
+      "rotation": [0, 90, -38],
+      "translation": [0, 5.0, 1.5],
+      "scale": [1.6, 1.6, 1.0]
     }
   }
 }
