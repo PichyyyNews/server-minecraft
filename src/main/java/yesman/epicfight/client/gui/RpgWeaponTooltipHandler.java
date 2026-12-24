@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -11,17 +12,19 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
-import net.minecraft.core.component.DataComponents;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderTooltipEvent;
+import org.lwjgl.glfw.GLFW;
 import yesman.epicfight.api.client.input.InputManager;
 import yesman.epicfight.api.client.input.action.EpicFightInputAction;
 import yesman.epicfight.main.EpicFightMod;
@@ -29,20 +32,15 @@ import yesman.epicfight.registry.entries.EpicFightAttributes;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.item.CapabilityItem;
 import yesman.epicfight.world.capabilities.item.WeaponCapability;
+import yesman.epicfight.world.item.MmoShieldItem;
 import yesman.epicfight.world.item.WeaponItem;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Directly renders an ultra-compact dark-slate/gold RPG weapon tooltip card via
- * RenderTooltipEvent.Pre so Simply Tooltips and Epic Fight / epicfightx never overwrite
- * colors or inject verbose stat bars / Impact / Moveset clutter.
- *
- * Format:
- * - Physical: "12 ATK / 1.2 ASP" (Red = Physical, Gold = ASP)
- * - Magic:    "+8 MAG / +10% SP / 1.2 ASP" (Blue = Magic, Gold = ASP)
+ * Renders an ultra-compact dark-slate/gold RPG tooltip card for weapons, shields, and armor
+ * via RenderTooltipEvent.Pre with consistent color-coded stats.
  */
 @EventBusSubscriber(modid = EpicFightMod.MODID, value = Dist.CLIENT)
 public final class RpgWeaponTooltipHandler {
@@ -55,6 +53,10 @@ public final class RpgWeaponTooltipHandler {
     private static final int COL_PHYS = 0xFFFF6B6B;   // Red = Physical
     private static final int COL_MAG = 0xFF5CC8FF;    // Blue = Magic
     private static final int COL_ASP = 0xFFFFD43B;    // Gold = Attack Speed
+    private static final int COL_ARMOR = 0xFF9AC5FF;  // Ice Blue = Armor
+    private static final int COL_HP = 0xFF8BE28B;     // Emerald = Max Health
+    private static final int COL_SPD = 0xFFA7F3D0;    // Mint = Speed
+    private static final int COL_KB = 0xFFCBD5E1;     // Silver = Knockback Resist
     private static final int COL_ENCH = 0xFFA5B4FC;   // Soft indigo = Enchantments
     private static final int COL_SEP = 0xFF64748B;
 
@@ -74,23 +76,48 @@ public final class RpgWeaponTooltipHandler {
             return;
         }
 
-        double[] atkAdd = {0.0D};
-        double[] aspdAdd = {0.0D};
-        double[] magAdd = {0.0D};
-        double[] spellAdd = {0.0D};
-        boolean[] hasAtk = {false};
-        boolean[] hasAspd = {false};
-        boolean[] hasMag = {false};
-        boolean[] hasSpell = {false};
+        Item item = stack.getItem();
+        CapabilityItem cap = EpicFightCapabilities.getItemCapability(stack).orElse(null);
+        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(item);
+        boolean isStarter = itemId.getNamespace().equals(EpicFightMod.MODID) && itemId.getPath().startsWith("starter_");
+        boolean isArmor = item instanceof ArmorItem;
+        boolean isShield = item instanceof ShieldItem;
+        boolean isWeapon = !isArmor && !isShield && (isStarter || cap instanceof WeaponCapability || item instanceof TieredItem
+                || item instanceof WeaponItem || item instanceof BowItem);
 
-        stack.forEachModifier(EquipmentSlotGroup.MAINHAND, (attr, mod) -> {
+        EquipmentSlotGroup slotGroup = EquipmentSlotGroup.MAINHAND;
+        if (isShield) {
+            slotGroup = EquipmentSlotGroup.OFFHAND;
+        } else if (item instanceof ArmorItem armorItem) {
+            slotGroup = switch (armorItem.getType()) {
+                case HELMET -> EquipmentSlotGroup.HEAD;
+                case CHESTPLATE -> EquipmentSlotGroup.CHEST;
+                case LEGGINGS -> EquipmentSlotGroup.LEGS;
+                case BOOTS -> EquipmentSlotGroup.FEET;
+                default -> EquipmentSlotGroup.ARMOR;
+            };
+        }
+
+        double[] atkAdd = {0.0D}, aspdAdd = {0.0D}, aspdPct = {0.0D};
+        double[] magAdd = {0.0D}, spellAdd = {0.0D};
+        double[] armorAdd = {0.0D}, hpAdd = {0.0D}, spdPct = {0.0D}, kbAdd = {0.0D};
+        boolean[] hasAtk = {false}, hasAspd = {false}, hasAspdPct = {false};
+        boolean[] hasMag = {false}, hasSpell = {false};
+        boolean[] hasArmor = {false}, hasHp = {false}, hasSpd = {false}, hasKb = {false};
+
+        stack.forEachModifier(slotGroup, (attr, mod) -> {
             if (Math.abs(mod.amount()) < 1.0E-6) return;
             if (attr.equals(Attributes.ATTACK_DAMAGE) && mod.operation() == AttributeModifier.Operation.ADD_VALUE) {
                 atkAdd[0] += mod.amount();
                 hasAtk[0] = true;
-            } else if (attr.equals(Attributes.ATTACK_SPEED) && mod.operation() == AttributeModifier.Operation.ADD_VALUE) {
-                aspdAdd[0] += mod.amount();
-                hasAspd[0] = true;
+            } else if (attr.equals(Attributes.ATTACK_SPEED)) {
+                if (mod.operation() == AttributeModifier.Operation.ADD_VALUE) {
+                    aspdAdd[0] += mod.amount();
+                    hasAspd[0] = true;
+                } else {
+                    aspdPct[0] += mod.amount();
+                    hasAspdPct[0] = true;
+                }
             } else if (EpicFightAttributes.MAGIC_DAMAGE != null && attr.equals(EpicFightAttributes.MAGIC_DAMAGE)
                     && mod.operation() == AttributeModifier.Operation.ADD_VALUE) {
                 magAdd[0] += mod.amount();
@@ -98,18 +125,29 @@ public final class RpgWeaponTooltipHandler {
             } else if (EpicFightAttributes.SPELL_POWER != null && attr.equals(EpicFightAttributes.SPELL_POWER)) {
                 spellAdd[0] += mod.amount();
                 hasSpell[0] = true;
+            } else if (attr.equals(Attributes.ARMOR) && mod.operation() == AttributeModifier.Operation.ADD_VALUE) {
+                armorAdd[0] += mod.amount();
+                hasArmor[0] = true;
+            } else if (attr.equals(Attributes.MAX_HEALTH) && mod.operation() == AttributeModifier.Operation.ADD_VALUE) {
+                hpAdd[0] += mod.amount();
+                hasHp[0] = true;
+            } else if (attr.equals(Attributes.MOVEMENT_SPEED) && mod.operation() != AttributeModifier.Operation.ADD_VALUE) {
+                spdPct[0] += mod.amount();
+                hasSpd[0] = true;
+            } else if (attr.equals(Attributes.KNOCKBACK_RESISTANCE)) {
+                kbAdd[0] += mod.amount();
+                hasKb[0] = true;
             }
         });
 
-        CapabilityItem cap = EpicFightCapabilities.getItemCapability(stack).orElse(null);
-        Item item = stack.getItem();
-        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(item);
-        boolean isStarter = itemId.getNamespace().equals(EpicFightMod.MODID) && itemId.getPath().startsWith("starter_");
-        boolean isWeapon = isStarter || cap instanceof WeaponCapability || item instanceof TieredItem || item instanceof WeaponItem
-                || item instanceof BowItem || hasMag[0] || hasSpell[0];
-        if (!isWeapon) return;
+        // For non-EpicFight armor that only uses ArmorMaterial default defense (not explicit AttributeModifier)
+        if (item instanceof ArmorItem armorItem && !hasArmor[0] && armorItem.getDefense() > 0) {
+            armorAdd[0] = armorItem.getDefense();
+            hasArmor[0] = true;
+        }
 
-        // Cancel Simply Tooltips / Epic Fight / vanilla tooltip so our exact colors always render
+        if (!isWeapon && !isArmor && !isShield && !hasMag[0] && !hasSpell[0]) return;
+
         event.setCanceled(true);
 
         GuiGraphics g = event.getGraphics();
@@ -122,31 +160,76 @@ public final class RpgWeaponTooltipHandler {
                 ? (0xFF000000 | stack.getRarity().color().getColor())
                 : (hasMag[0] ? COL_MAG : 0xFFF0F4F8);
 
-        // Build ONE ultra-compact slash line: "12 ATK / 1.2 ASP" or "+8 MAG / +10% SP / 1.2 ASP"
         MutableComponent statLine = Component.empty();
         boolean first = true;
-        if (hasMag[0]) {
-            statLine.append(Component.literal("+" + fmt(magAdd[0]) + " MAG").withColor(COL_MAG));
-            first = false;
-            if (hasSpell[0]) {
-                statLine.append(Component.literal(" / ").withColor(COL_SEP));
-                statLine.append(Component.literal("+" + fmt(spellAdd[0] * 100.0D) + "% SP").withColor(COL_MAG));
+
+        if (isArmor || isShield) {
+            if (hasArmor[0]) {
+                statLine.append(Component.literal("+" + fmt(armorAdd[0]) + " ARM").withColor(COL_ARMOR));
+                first = false;
             }
-        } else if (hasAtk[0]) {
-            double totalAtk = player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) + atkAdd[0];
-            statLine.append(Component.literal(fmt(totalAtk) + " ATK").withColor(COL_PHYS));
-            first = false;
-        }
-        if (hasAspd[0]) {
-            double effAspd = Math.max(0.1D, player.getAttributeBaseValue(Attributes.ATTACK_SPEED) + aspdAdd[0]);
-            if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
-            statLine.append(Component.literal(fmt(effAspd) + " ASP").withColor(COL_ASP));
-            first = false;
-        }
-        if (hasMag[0] && hasAtk[0] && atkAdd[0] > 1.5D) {
-            double totalAtk = player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) + atkAdd[0];
-            if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
-            statLine.append(Component.literal(fmt(totalAtk) + " ATK").withColor(COL_PHYS));
+            if (hasHp[0]) {
+                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
+                statLine.append(Component.literal("+" + fmt(hpAdd[0]) + " HP").withColor(COL_HP));
+                first = false;
+            }
+            if (hasAtk[0]) {
+                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
+                statLine.append(Component.literal("+" + fmt(atkAdd[0]) + " ATK").withColor(COL_PHYS));
+                first = false;
+            }
+            if (hasAspdPct[0]) {
+                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
+                statLine.append(Component.literal("+" + fmt(aspdPct[0] * 100.0D) + "% ASP").withColor(COL_ASP));
+                first = false;
+            }
+            if (hasMag[0]) {
+                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
+                statLine.append(Component.literal("+" + fmt(magAdd[0]) + " MAG").withColor(COL_MAG));
+                first = false;
+            }
+            if (hasSpell[0]) {
+                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
+                statLine.append(Component.literal("+" + fmt(spellAdd[0] * 100.0D) + "% SP").withColor(COL_MAG));
+                first = false;
+            }
+            if (hasSpd[0]) {
+                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
+                statLine.append(Component.literal("+" + fmt(spdPct[0] * 100.0D) + "% SPD").withColor(COL_SPD));
+                first = false;
+            }
+            if (hasKb[0]) {
+                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
+                statLine.append(Component.literal("+" + fmt(kbAdd[0] * 100.0D) + "% KB").withColor(COL_KB));
+                first = false;
+            }
+            if (item instanceof MmoShieldItem shield && first) {
+                statLine.append(Component.literal("+" + Math.round(shield.getVariant().armor) + " ARM").withColor(COL_ARMOR));
+            }
+        } else {
+            if (hasMag[0]) {
+                statLine.append(Component.literal("+" + fmt(magAdd[0]) + " MAG").withColor(COL_MAG));
+                first = false;
+                if (hasSpell[0]) {
+                    statLine.append(Component.literal(" / ").withColor(COL_SEP));
+                    statLine.append(Component.literal("+" + fmt(spellAdd[0] * 100.0D) + "% SP").withColor(COL_MAG));
+                }
+            } else if (hasAtk[0]) {
+                double totalAtk = player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) + atkAdd[0];
+                statLine.append(Component.literal(fmt(totalAtk) + " ATK").withColor(COL_PHYS));
+                first = false;
+            }
+            if (hasAspd[0]) {
+                double effAspd = Math.max(0.1D, player.getAttributeBaseValue(Attributes.ATTACK_SPEED) + aspdAdd[0]);
+                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
+                statLine.append(Component.literal(fmt(effAspd) + " ASP").withColor(COL_ASP));
+                first = false;
+            }
+            if (hasMag[0] && hasAtk[0] && atkAdd[0] > 1.5D) {
+                double totalAtk = player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) + atkAdd[0];
+                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
+                statLine.append(Component.literal(fmt(totalAtk) + " ATK").withColor(COL_PHYS));
+            }
         }
 
         // Enchantments (if any)
@@ -177,7 +260,6 @@ public final class RpgWeaponTooltipHandler {
         g.pose().pushPose();
         g.pose().translate(0.0F, 0.0F, 450.0F);
 
-        // Drop shadow + dark-slate/gold frame matching ActiveSkillTooltip
         g.fill(x + 2, y + 2, x + cardW + 2, y + cardH + 2, 0x99000000);
         g.fill(x, y, x + cardW, y + cardH, COL_BG);
         g.fill(x + 1, y + 1, x + cardW - 1, y + pad + 17, COL_BG_HEADER);
@@ -185,7 +267,6 @@ public final class RpgWeaponTooltipHandler {
         g.renderOutline(x, y, cardW, cardH, COL_BORDER);
         g.renderOutline(x + 1, y + 1, cardW - 2, cardH - 2, COL_BORDER_INNER);
 
-        // Item Icon + Title (translate Z slightly forward to prevent any z-fighting)
         g.renderItem(stack, x + pad, y + pad - 1);
         g.pose().translate(0.0F, 0.0F, 200.0F);
         g.drawString(font, title, x + pad + iconSize + 6, y + pad + 3, titleCol, true);

@@ -32,7 +32,8 @@ public record SPSkinToneSync(
         String shirtColorId,
         String pantsColorId,
         String shoesColorId,
-        boolean customized
+        boolean customized,
+        boolean hideHelmet
 ) implements ManagedCustomPacketPayload {
     public static final StreamCodec<ByteBuf, SPSkinToneSync> STREAM_CODEC = new StreamCodec<>() {
         @Override
@@ -49,6 +50,7 @@ public record SPSkinToneSync(
                     ByteBufCodecs.STRING_UTF8.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf),
                     ByteBufCodecs.STRING_UTF8.decode(buf),
+                    ByteBufCodecs.BOOL.decode(buf),
                     ByteBufCodecs.BOOL.decode(buf)
             );
         }
@@ -67,6 +69,7 @@ public record SPSkinToneSync(
             ByteBufCodecs.STRING_UTF8.encode(buf, value.pantsColorId);
             ByteBufCodecs.STRING_UTF8.encode(buf, value.shoesColorId);
             ByteBufCodecs.BOOL.encode(buf, value.customized);
+            ByteBufCodecs.BOOL.encode(buf, value.hideHelmet);
         }
     };
 
@@ -91,6 +94,7 @@ public record SPSkinToneSync(
                 OutfitColor.byId(this.pantsColorId, OutfitColor.CHARCOAL),
                 OutfitColor.byId(this.shoesColorId, OutfitColor.WARM_BROWN),
                 this.customized,
+                this.hideHelmet,
                 isLocal
         );
         if (isLocal && !this.customized && mc.screen == null) {

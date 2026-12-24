@@ -22,9 +22,11 @@ import yesman.epicfight.client.input.EpicFightKeyMappings;
 import yesman.epicfight.main.EpicFightMod;
 import yesman.epicfight.network.EpicFightNetworkManager;
 import yesman.epicfight.network.client.CPDropCarriedItem;
+import yesman.epicfight.network.client.CPToggleHideHelmet;
 import yesman.epicfight.network.client.CPUseQuickSlot;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
+import yesman.epicfight.world.character.PlayerCharacterData;
 import yesman.epicfight.world.inventory.MmoInventoryMenu;
 import yesman.epicfight.world.inventory.WeaponSheatheManager;
 import yesman.epicfight.world.item.AppearanceTicketItem;
@@ -58,6 +60,9 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
 
     private int closeBtnX;
     private int closeBtnY;
+    private int helmToggleX;
+    private int helmToggleY;
+    private static final int HELM_TOGGLE_SIZE = 14;
     private float previewYaw = 180.0F;
     private boolean draggingPortrait = false;
 
@@ -115,6 +120,25 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
             renderPlayerPortrait(g, px + 2, py + 2, pw - 4, ph - 4, this.previewYaw, player);
         }
         drawScaledCentered(g, "Drag", px + pw / 2, py + ph - 8, 0x88D9C7B4, 0.56F);
+
+        // Helmet Show/Hide Toggle Button inside top-right corner of Portrait
+        this.helmToggleX = px + pw - HELM_TOGGLE_SIZE - 3;
+        this.helmToggleY = py + 3;
+        boolean helmHidden = player != null && PlayerCharacterData.isClientHideHelmet(player.getUUID());
+        boolean helmHover = inside(mouseX, mouseY, this.helmToggleX, this.helmToggleY, HELM_TOGGLE_SIZE, HELM_TOGGLE_SIZE);
+        RpgGuiTheme.drawSlot(g, this.helmToggleX, this.helmToggleY, HELM_TOGGLE_SIZE, HELM_TOGGLE_SIZE);
+        g.renderOutline(this.helmToggleX, this.helmToggleY, HELM_TOGGLE_SIZE, HELM_TOGGLE_SIZE,
+                helmHover ? 0xFFF2C94C : (helmHidden ? 0xAAFF7777 : 0xAA8BE28B));
+        drawTintedIcon(g, ICON_HELMET, this.helmToggleX + 1, this.helmToggleY + 1, 12, 12,
+                helmHidden ? 0.55F : 0.95F,
+                helmHidden ? 0.50F : 0.92F,
+                helmHidden ? 0.50F : 0.85F,
+                helmHidden ? 0.55F : 0.95F);
+        if (helmHidden) {
+            for (int d = 2; d < HELM_TOGGLE_SIZE - 2; d++) {
+                g.fill(this.helmToggleX + d, this.helmToggleY + d, this.helmToggleX + d + 1, this.helmToggleY + d + 1, 0xFFFF5555);
+            }
+        }
 
         // --- INNER LEFT: Main Weapon Showcase Slot (locked hand slot 0) ---
         int wepFrameX = x0 + MmoInventoryMenu.WEAPON_X - 8;
@@ -245,9 +269,13 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
     }
 
     private static void drawTintedIcon(GuiGraphics g, ResourceLocation icon, int x, int y, float r, float gr, float b, float alpha) {
+        drawTintedIcon(g, icon, x, y, 16, 16, r, gr, b, alpha);
+    }
+
+    private static void drawTintedIcon(GuiGraphics g, ResourceLocation icon, int x, int y, int w, int h, float r, float gr, float b, float alpha) {
         RenderSystem.enableBlend();
         RenderSystem.setShaderColor(r, gr, b, alpha);
-        g.blit(icon, x, y, 0.0F, 0.0F, 16, 16, 16, 16);
+        g.blit(icon, x, y, 0.0F, 0.0F, w, h, w, h);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.disableBlend();
     }
@@ -311,7 +339,13 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
         // Tooltip for placeholder accessory slots & compact Sheathe/Drop icon slots
         int x0 = this.leftPos;
         int y0 = this.topPos;
-        if (inside(mouseX, mouseY, x0 + MmoInventoryMenu.RING1_X, y0 + MmoInventoryMenu.RING1_Y, 18, 18)) {
+        if (inside(mouseX, mouseY, this.helmToggleX, this.helmToggleY, HELM_TOGGLE_SIZE, HELM_TOGGLE_SIZE)) {
+            boolean hidden = this.minecraft != null && this.minecraft.player != null
+                    && PlayerCharacterData.isClientHideHelmet(this.minecraft.player.getUUID());
+            g.renderTooltip(this.font,
+                    Component.literal(hidden ? "Helmet: Hidden (Click to Show)" : "Helmet: Visible (Click to Hide & Show Hair)"),
+                    mouseX, mouseY);
+        } else if (inside(mouseX, mouseY, x0 + MmoInventoryMenu.RING1_X, y0 + MmoInventoryMenu.RING1_Y, 18, 18)) {
             g.renderTooltip(this.font, Component.literal("Ring Slot (Coming Soon)"), mouseX, mouseY);
         } else if (inside(mouseX, mouseY, x0 + MmoInventoryMenu.RING2_X, y0 + MmoInventoryMenu.RING2_Y, 18, 18)) {
             g.renderTooltip(this.font, Component.literal("Ring Slot (Coming Soon)"), mouseX, mouseY);
@@ -365,6 +399,11 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
             if (inside(mouseX, mouseY, this.closeBtnX, this.closeBtnY, CLOSE_SIZE, CLOSE_SIZE)) {
                 Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F, 0.6F));
                 this.onClose();
+                return true;
+            }
+            if (inside(mouseX, mouseY, this.helmToggleX, this.helmToggleY, HELM_TOGGLE_SIZE, HELM_TOGGLE_SIZE)) {
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.05F, 0.55F));
+                EpicFightNetworkManager.sendToServer(CPToggleHideHelmet.INSTANCE);
                 return true;
             }
             if (inside(mouseX, mouseY, this.leftPos + MmoInventoryMenu.PORTRAIT_X, this.topPos + MmoInventoryMenu.PORTRAIT_Y, MmoInventoryMenu.PORTRAIT_W, MmoInventoryMenu.PORTRAIT_H)) {

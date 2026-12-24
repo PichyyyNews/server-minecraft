@@ -120,7 +120,7 @@ public class WearableItemLayer<E extends LivingEntity, T extends LivingEntityPat
 				}
 			}
 			
-			if (slot == EquipmentSlot.HEAD && this.firstPersonModel) {
+			if (slot == EquipmentSlot.HEAD && (this.firstPersonModel || yesman.epicfight.world.character.PlayerCharacterData.isClientHideHelmet(livingentity.getUUID()))) {
 				continue;
 			}
 			

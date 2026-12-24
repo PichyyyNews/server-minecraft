@@ -29,8 +29,10 @@ public class PatchedHeadLayer<E extends LivingEntity, T extends LivingEntityPatc
 	@Override
 	protected void renderLayer(T entitypatch, E entityliving, CustomHeadLayer<E, M> vanillaLayer, PoseStack postStack, MultiBufferSource buffer, int packedLightIn, OpenMatrix4f[] poses, float bob, float yRot, float xRot, float partialTicks) {
 		ItemStack itemstack = entityliving.getItemBySlot(EquipmentSlot.HEAD);
+		boolean hideHelmet = (entityliving instanceof AbstractClientPlayer p)
+				&& PlayerCharacterData.isClientHideHelmet(p.getUUID());
 		
-		if (!itemstack.isEmpty()) {
+		if (!hideHelmet && !itemstack.isEmpty()) {
 			ModelPart model = vanillaLayer.getParentModel().getHead();
 			E entity = entitypatch.getOriginal();
 			OpenMatrix4f modelMatrix = new OpenMatrix4f();
@@ -76,7 +78,7 @@ public class PatchedHeadLayer<E extends LivingEntity, T extends LivingEntityPatc
 					if (race.getHornsModel() != null) {
 						GltfHairModel.getOrLoad(race.getHornsModel()).render(postStack, buffer, packedLightIn);
 					}
-					if (itemstack.isEmpty() && hair.getModelLocation() != null) {
+					if ((itemstack.isEmpty() || hideHelmet) && hair.getModelLocation() != null) {
 						GltfHairModel.getOrLoad(hair.getModelLocation()).render(postStack, buffer, packedLightIn, hairColor);
 					}
 					if (facialHair.getModelLocation() != null) {

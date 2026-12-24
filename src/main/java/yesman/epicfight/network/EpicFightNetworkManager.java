@@ -268,6 +268,11 @@ public class EpicFightNetworkManager {
 	    		, yesman.epicfight.network.client.CPSetSkinTone.STREAM_CODEC
 	    		, yesman.epicfight.network.client.CPSetSkinTone::handle
 	    	)
+	    	.playToServer(
+	    		  ManagedCustomPacketPayload.SERVER_BOUND_TOGGLE_HIDE_HELMET
+	    		, yesman.epicfight.network.client.CPToggleHideHelmet.STREAM_CODEC
+	    		, yesman.epicfight.network.client.CPToggleHideHelmet::handle
+	    	)
 	    	.playToClient(
 	    		  ManagedCustomPacketPayload.CLIENT_BOUND_SKIN_TONE_SYNC
 	    		, yesman.epicfight.network.server.SPSkinToneSync.STREAM_CODEC

@@ -26,6 +26,7 @@ public final class PlayerCharacterData {
     private static final String TAG_PANTS_COLOR = "pants_color";
     private static final String TAG_SHOES_COLOR = "shoes_color";
     private static final String TAG_CUSTOMIZED = "customized";
+    private static final String TAG_HIDE_HELMET = "hide_helmet";
     private static final ResourceLocation MOD_SCALE = EpicFightMod.identifier("character_height_scale");
 
     private static final Map<UUID, SkinTone> CLIENT_SKIN_TONES = new ConcurrentHashMap<>();
@@ -38,6 +39,7 @@ public final class PlayerCharacterData {
     private static final Map<UUID, OutfitColor> CLIENT_SHIRT_COLORS = new ConcurrentHashMap<>();
     private static final Map<UUID, OutfitColor> CLIENT_PANTS_COLORS = new ConcurrentHashMap<>();
     private static final Map<UUID, OutfitColor> CLIENT_SHOES_COLORS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Boolean> CLIENT_HIDE_HELMET = new ConcurrentHashMap<>();
     private static boolean clientCustomized = true;
 
     private PlayerCharacterData() {
@@ -58,6 +60,7 @@ public final class PlayerCharacterData {
             tag.putString(TAG_PANTS_COLOR, OutfitColor.CHARCOAL.getId());
             tag.putString(TAG_SHOES_COLOR, OutfitColor.WARM_BROWN.getId());
             tag.putBoolean(TAG_CUSTOMIZED, false);
+            tag.putBoolean(TAG_HIDE_HELMET, false);
             persistent.put(TAG_ROOT, tag);
         }
         return persistent.getCompound(TAG_ROOT);
@@ -126,6 +129,14 @@ public final class PlayerCharacterData {
         return getOrCreateTag(player).getBoolean(TAG_CUSTOMIZED);
     }
 
+    public static boolean isHideHelmet(Player player) {
+        return getOrCreateTag(player).getBoolean(TAG_HIDE_HELMET);
+    }
+
+    public static void setHideHelmet(Player player, boolean hide) {
+        getOrCreateTag(player).putBoolean(TAG_HIDE_HELMET, hide);
+    }
+
     public static void setAppearance(Player player, SkinTone tone, FaceStyle face, EyeColor eyeColor, HairStyle hair, HairColor hairColor, FacialHairStyle facialHair, CharacterHeight height, OutfitColor shirtColor, OutfitColor pantsColor, OutfitColor shoesColor) {
         CharacterHeight resolvedHeight = CharacterRace.fromSkinTone(tone).resolveHeight(height);
         CompoundTag tag = getOrCreateTag(player);
@@ -144,6 +155,10 @@ public final class PlayerCharacterData {
     }
 
     public static void updateClient(UUID uuid, SkinTone tone, FaceStyle face, EyeColor eyeColor, HairStyle hair, HairColor hairColor, FacialHairStyle facialHair, CharacterHeight height, OutfitColor shirtColor, OutfitColor pantsColor, OutfitColor shoesColor, boolean customized, boolean isLocalPlayer) {
+        updateClient(uuid, tone, face, eyeColor, hair, hairColor, facialHair, height, shirtColor, pantsColor, shoesColor, customized, isClientHideHelmet(uuid), isLocalPlayer);
+    }
+
+    public static void updateClient(UUID uuid, SkinTone tone, FaceStyle face, EyeColor eyeColor, HairStyle hair, HairColor hairColor, FacialHairStyle facialHair, CharacterHeight height, OutfitColor shirtColor, OutfitColor pantsColor, OutfitColor shoesColor, boolean customized, boolean hideHelmet, boolean isLocalPlayer) {
         CLIENT_SKIN_TONES.put(uuid, tone);
         CLIENT_FACE_STYLES.put(uuid, face);
         CLIENT_EYE_COLORS.put(uuid, eyeColor);
@@ -154,6 +169,7 @@ public final class PlayerCharacterData {
         CLIENT_SHIRT_COLORS.put(uuid, shirtColor);
         CLIENT_PANTS_COLORS.put(uuid, pantsColor);
         CLIENT_SHOES_COLORS.put(uuid, shoesColor);
+        CLIENT_HIDE_HELMET.put(uuid, hideHelmet);
         if (isLocalPlayer) {
             clientCustomized = customized;
         }
@@ -201,5 +217,9 @@ public final class PlayerCharacterData {
 
     public static boolean isClientCustomized() {
         return clientCustomized;
+    }
+
+    public static boolean isClientHideHelmet(UUID uuid) {
+        return Boolean.TRUE.equals(CLIENT_HIDE_HELMET.get(uuid));
     }
 }

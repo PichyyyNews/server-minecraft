@@ -118,7 +118,7 @@ public record CPSetSkinTone(
             OutfitColor shoesColor = OutfitColor.byId(this.shoesColorId, OutfitColor.WARM_BROWN);
             PlayerCharacterData.setAppearance(serverPlayer, tone, face, eyeColor, hair, hairColor, facialHair, height, shirtColor, pantsColor, shoesColor);
             EpicFightNetworkManager.sendToAllPlayerTrackingThisEntityWithSelf(
-                    new SPSkinToneSync(serverPlayer.getUUID(), tone.getId(), face.getId(), eyeColor.getId(), hair.getId(), hairColor.getId(), facialHair.getId(), height.getId(), shirtColor.getId(), pantsColor.getId(), shoesColor.getId(), true),
+                    new SPSkinToneSync(serverPlayer.getUUID(), tone.getId(), face.getId(), eyeColor.getId(), hair.getId(), hairColor.getId(), facialHair.getId(), height.getId(), shirtColor.getId(), pantsColor.getId(), shoesColor.getId(), true, PlayerCharacterData.isHideHelmet(serverPlayer)),
                     serverPlayer
             );
         });
@@ -165,7 +165,8 @@ public record CPSetSkinTone(
                         PlayerCharacterData.getShirtColor(p).getId(),
                         PlayerCharacterData.getPantsColor(p).getId(),
                         PlayerCharacterData.getShoesColor(p).getId(),
-                        PlayerCharacterData.isCustomized(p)
+                        PlayerCharacterData.isCustomized(p),
+                        PlayerCharacterData.isHideHelmet(p)
                 ),
                 p
         );

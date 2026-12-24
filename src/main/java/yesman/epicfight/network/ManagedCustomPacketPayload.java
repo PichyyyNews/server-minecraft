@@ -65,6 +65,7 @@ public interface ManagedCustomPacketPayload extends CustomPacketPayload {
 	CustomPacketPayload.Type<SPCameraShake> CLIENT_BOUND_CAMERA_SHAKE = registerPayloadType(SPCameraShake.class, EpicFightMod.MODID, "client_bound_camera_shake");
 	CustomPacketPayload.Type<SPSkillTreeSync> CLIENT_BOUND_SKILL_TREE_SYNC = registerPayloadType(SPSkillTreeSync.class, EpicFightMod.MODID, "client_bound_skill_tree_sync");
 	CustomPacketPayload.Type<CPSetSkinTone> SERVER_BOUND_SET_SKIN_TONE = registerPayloadType(CPSetSkinTone.class, EpicFightMod.MODID, "server_bound_set_skin_tone");
+	CustomPacketPayload.Type<CPToggleHideHelmet> SERVER_BOUND_TOGGLE_HIDE_HELMET = registerPayloadType(CPToggleHideHelmet.class, EpicFightMod.MODID, "server_bound_toggle_hide_helmet");
 	CustomPacketPayload.Type<SPSkinToneSync> CLIENT_BOUND_SKIN_TONE_SYNC = registerPayloadType(SPSkinToneSync.class, EpicFightMod.MODID, "client_bound_skin_tone_sync");
 	CustomPacketPayload.Type<SPDamageIndicator> CLIENT_BOUND_DAMAGE_INDICATOR = registerPayloadType(SPDamageIndicator.class, EpicFightMod.MODID, "client_bound_damage_indicator");
 	CustomPacketPayload.Type<CPChangeSkill> SERVER_BOUND_CHANGE_SKILL = registerPayloadType(CPChangeSkill.class, EpicFightMod.MODID, "server_bound_change_skill");
