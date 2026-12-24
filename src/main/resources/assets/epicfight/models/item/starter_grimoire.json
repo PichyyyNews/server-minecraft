@@ -22,6 +22,19 @@
       "textures": {
         "layer0": "epicfight:item/starter_grimoire"
       }
+    },
+    "head": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "epicfight:item/starter_grimoire_open"
+      },
+      "display": {
+        "head": {
+          "rotation": [0, 0, 0],
+          "translation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        }
+      }
     }
   }
 }
