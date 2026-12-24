@@ -10,7 +10,6 @@ import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
-import yesman.epicfight.registry.entries.EpicFightMobEffects;
 
 public class MortisBowItem extends BowItem {
     public MortisBowItem(Properties properties) {
@@ -23,9 +22,10 @@ public class MortisBowItem extends BowItem {
 
     @Override
     public void releaseUsing(@NotNull ItemStack itemStack, @NotNull Level level, @NotNull LivingEntity livingEntity, int remainTime) {
-        if (livingEntity.hasEffect(EpicFightMobEffects.DOUBLE_ARROW)) {
-            super.releaseUsing(itemStack, level, livingEntity, remainTime);
-        }
+        // Epic Fight's BOW_AUTO animations own their release events. Calling
+        // vanilla release twice here creates a second arrow beside the real
+        // shot. Vanilla use must remain one normal arrow; AUTO3 emits its two
+        // sequential shots through EFBowAnimations instead.
         super.releaseUsing(itemStack, level, livingEntity, remainTime);
     }
 }

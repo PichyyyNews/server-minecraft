@@ -61,6 +61,7 @@ public interface ManagedCustomPacketPayload extends CustomPacketPayload {
 	CustomPacketPayload.Type<SPActiveSkillSync> CLIENT_BOUND_ACTIVE_SKILL_SYNC = registerPayloadType(SPActiveSkillSync.class, EpicFightMod.MODID, "client_bound_active_skill_sync");
 	CustomPacketPayload.Type<SPPlayBbModelVfx> CLIENT_BOUND_PLAY_BBMODEL_VFX = registerPayloadType(SPPlayBbModelVfx.class, EpicFightMod.MODID, "client_bound_play_bbmodel_vfx");
 	CustomPacketPayload.Type<SPStopBbModelVfx> CLIENT_BOUND_STOP_BBMODEL_VFX = registerPayloadType(SPStopBbModelVfx.class, EpicFightMod.MODID, "client_bound_stop_bbmodel_vfx");
+	CustomPacketPayload.Type<SPUpdateBbModelVfx> CLIENT_BOUND_UPDATE_BBMODEL_VFX = registerPayloadType(SPUpdateBbModelVfx.class, EpicFightMod.MODID, "client_bound_update_bbmodel_vfx");
 	CustomPacketPayload.Type<SPCameraShake> CLIENT_BOUND_CAMERA_SHAKE = registerPayloadType(SPCameraShake.class, EpicFightMod.MODID, "client_bound_camera_shake");
 	CustomPacketPayload.Type<SPSkillTreeSync> CLIENT_BOUND_SKILL_TREE_SYNC = registerPayloadType(SPSkillTreeSync.class, EpicFightMod.MODID, "client_bound_skill_tree_sync");
 	CustomPacketPayload.Type<CPSetSkinTone> SERVER_BOUND_SET_SKIN_TONE = registerPayloadType(CPSetSkinTone.class, EpicFightMod.MODID, "server_bound_set_skin_tone");

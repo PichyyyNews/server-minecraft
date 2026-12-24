@@ -37,7 +37,6 @@ import yesman.epicfight.api.utils.math.OpenMatrix4f;
 import yesman.epicfight.api.utils.math.ValueModifier;
 import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.gameasset.Armatures;
-import yesman.epicfight.registry.entries.EpicFightMobEffects;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -137,12 +136,11 @@ public class EFBowAnimations {
             if (itemStack.getItem() instanceof BowItem bowItem) {
                 EFBowItemState.setFull(itemStack, false);
                 if (livingEntityPatch.getOriginal() instanceof ServerPlayer serverPlayer) {
-                    boolean doubleArrow = serverPlayer.hasEffect(EpicFightMobEffects.DOUBLE_ARROW);
-                    // DOUBLE_ARROW: fire 2 arrows fanned ±2.5° so they are visibly separate shots
-                    releaseArrow(serverPlayer, livingEntityPatch, bowItem, itemStack, 3.0F, doubleArrow ? -2.5F : 0.0F);
-                    if (doubleArrow) {
-                        releaseArrow(serverPlayer, livingEntityPatch, bowItem, itemStack, 2.75F, 2.5F);
-                    }
+                    // Do not fan or duplicate an individual release event.
+                    // Mortis BOW_AUTO3 already contains two release events in
+                    // its animation timeline, so it produces two arrows in
+                    // sequence and consumes one arrow at each event.
+                    releaseArrow(serverPlayer, livingEntityPatch, bowItem, itemStack, 3.0F, 0.0F);
                 }
             }
         }, AnimationEvent.Side.SERVER);

@@ -39,7 +39,7 @@ public final class BbModelVfxClient {
         final String animation;
         double x, y, z;
         final double yOffset;
-        final float yaw;
+        float yaw;
         final float scale;
         final float durationSec;
         final float speed;
@@ -166,6 +166,21 @@ public final class BbModelVfxClient {
             for (Instance instance : ACTIVE) {
                 if (effectKey.equals(instance.effectKey) && instance.stopMs < 0L) {
                     instance.stopMs = now;
+                }
+            }
+        }
+    }
+
+    /** Move a live projectile VFX without recreating its model/animation. */
+    public static void update(String effectKey, double x, double y, double z, float yaw) {
+        if (effectKey == null || effectKey.isEmpty()) return;
+        synchronized (ACTIVE) {
+            for (Instance instance : ACTIVE) {
+                if (effectKey.equals(instance.effectKey)) {
+                    instance.x = x;
+                    instance.y = y;
+                    instance.z = z;
+                    instance.yaw = yaw;
                 }
             }
         }

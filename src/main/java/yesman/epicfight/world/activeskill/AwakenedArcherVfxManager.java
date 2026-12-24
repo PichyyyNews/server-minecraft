@@ -29,6 +29,7 @@ import yesman.epicfight.network.server.SPAnimatorControl;
 import yesman.epicfight.network.server.SPCameraShake;
 import yesman.epicfight.network.server.SPPlayBbModelVfx;
 import yesman.epicfight.network.server.SPStopBbModelVfx;
+import yesman.epicfight.network.server.SPUpdateBbModelVfx;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
@@ -131,6 +132,9 @@ public final class AwakenedArcherVfxManager {
             }
 
             if (this.onTick != null) this.onTick.accept(next);
+            if (this.effectKey != null && !this.effectKey.isEmpty()) {
+                broadcastUpdate(this.level, next, this.effectKey, yawFromDir(this.velPerTick));
+            }
 
             AABB sweep = new AABB(
                     Math.min(this.pos.x, next.x) - this.hitRadius,
@@ -216,6 +220,16 @@ public final class AwakenedArcherVfxManager {
 
     private static void broadcastStop(ServerLevel level, Vec3 pos, String effectKey) {
         SPStopBbModelVfx pkt = new SPStopBbModelVfx(effectKey);
+        for (ServerPlayer viewer : level.players()) {
+            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= SYNC_RADIUS_SQ) {
+                EpicFightNetworkManager.sendToPlayer(pkt, viewer);
+            }
+        }
+    }
+
+    private static void broadcastUpdate(ServerLevel level, Vec3 pos, String effectKey, float yaw) {
+        if (effectKey == null || effectKey.isEmpty()) return;
+        SPUpdateBbModelVfx pkt = new SPUpdateBbModelVfx(effectKey, pos.x, pos.y, pos.z, yaw);
         for (ServerPlayer viewer : level.players()) {
             if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= SYNC_RADIUS_SQ) {
                 EpicFightNetworkManager.sendToPlayer(pkt, viewer);
@@ -380,8 +394,7 @@ public final class AwakenedArcherVfxManager {
                     BASE + "vfx_awakened_arrow.bbmodel", animState,
                     visStart.x, visStart.y, visStart.z, 0.0D,
                     yaw, scale, maxTicks / 20.0F, 1.0F, -1,
-                    0, 1, "", -1.0F, true, key,
-                    (float) vel.x, (float) vel.y, (float) vel.z, 1.0F
+                    0, 1, "", -1.0F, true, key
             ));
         }
         synchronized (PROJECTILES) {

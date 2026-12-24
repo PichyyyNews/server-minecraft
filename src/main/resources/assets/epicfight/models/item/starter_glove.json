@@ -1,3 +1,6 @@
 {
-  "parent": "epicfight:item/glove"
+  "parent": "epicfight:item/glove",
+  "textures": {
+    "layer0": "epicfight:item/starter_glove"
+  }
 }

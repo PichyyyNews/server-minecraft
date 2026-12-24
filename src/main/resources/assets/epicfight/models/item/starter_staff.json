@@ -4,26 +4,26 @@
   "base": {
     "parent": "epicfight:item/spear",
     "textures": {
-      "layer0": "minecraft:item/blaze_rod"
+      "layer0": "epicfight:item/starter_staff"
     }
   },
   "perspectives": {
     "gui": {
       "parent": "minecraft:item/handheld",
       "textures": {
-        "layer0": "minecraft:item/blaze_rod"
+        "layer0": "epicfight:item/starter_staff"
       }
     },
     "fixed": {
       "parent": "minecraft:item/handheld",
       "textures": {
-        "layer0": "minecraft:item/blaze_rod"
+        "layer0": "epicfight:item/starter_staff"
       }
     },
     "ground": {
       "parent": "minecraft:item/handheld",
       "textures": {
-        "layer0": "minecraft:item/blaze_rod"
+        "layer0": "epicfight:item/starter_staff"
       }
     }
   }

@@ -4,33 +4,26 @@
   "base": {
     "parent": "epicfight:item/greatsword",
     "textures": {
-      "layer0": "epicfight:item/wooden_greatsword"
+      "layer0": "epicfight:item/starter_greatsword"
     }
   },
   "perspectives": {
     "gui": {
-      "parent": "epicfight:item/greatsword",
+      "parent": "minecraft:item/handheld",
       "textures": {
-        "layer0": "epicfight:item/wooden_greatsword_gui"
-      },
-      "display": {
-        "gui": {
-          "rotation": [0, 0, 0],
-          "translation": [0, 0, 0],
-          "scale": [1.0, 1.0, 1.0]
-        }
+        "layer0": "epicfight:item/starter_greatsword"
       }
     },
     "fixed": {
-      "parent": "epicfight:item/greatsword",
+      "parent": "minecraft:item/handheld",
       "textures": {
-        "layer0": "epicfight:item/wooden_greatsword_gui"
+        "layer0": "epicfight:item/starter_greatsword"
       }
     },
     "ground": {
-      "parent": "epicfight:item/greatsword",
+      "parent": "minecraft:item/handheld",
       "textures": {
-        "layer0": "epicfight:item/wooden_greatsword_gui"
+        "layer0": "epicfight:item/starter_greatsword"
       }
     }
   }

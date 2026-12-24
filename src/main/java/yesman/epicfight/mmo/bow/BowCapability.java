@@ -10,7 +10,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import org.jetbrains.annotations.Nullable;
-import yesman.epicfight.registry.entries.EpicFightSkills;
 import yesman.epicfight.skill.Skill;
 import yesman.epicfight.api.animation.AnimationManager;
 import yesman.epicfight.api.animation.LivingMotion;
@@ -37,10 +36,13 @@ public class BowCapability extends RangedWeaponCapability {
         this.mountAttackMotion = List.of(Animations.SWORD_MOUNT_ATTACK);
     }
 
-    /** Regular bows share Mortis' Double Arrow gauge: deal damage -> gauge fills -> next shots fire 2 arrows. */
+    /**
+     * The Mortis gauge belongs to Mortis only.  A normal bow must not inherit
+     * the Mortis innate skill or it will also gain DOUBLE_ARROW.
+     */
     @Override
     public @Nullable Skill getInnateSkill(PlayerPatch<?> playerpatch, ItemStack itemstack) {
-        return EpicFightSkills.MORTIS_INNATE.get();
+        return null;
     }
 
     @Override
