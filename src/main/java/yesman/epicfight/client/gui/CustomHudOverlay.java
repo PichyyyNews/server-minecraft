@@ -162,7 +162,9 @@ public final class CustomHudOverlay {
         int slotSize = 23;
         int gap = 3;
         int divW = 6;
-        int barW = 264;
+        int padX = 13;
+        int contentW = wepSize + (4 + divW + 4) + (3 * slotSize + 2 * gap) + (4 + divW + 4) + (5 * slotSize + 4 * gap);
+        int barW = contentW + padX * 2;
         int barH = 40;
         int bx = (g.guiWidth() - barW) / 2;
         int by = g.guiHeight() - barH - 5;
@@ -171,7 +173,7 @@ public final class CustomHudOverlay {
         g.blit(TEX_ACTION_BAR, bx, by, 0, 0, barW, barH, barW, barH);
 
         // Main Weapon slot (locked slot 0, Z to sheathe/draw)
-        int wx = bx + 11;
+        int wx = bx + padX;
         int wy = by + (barH - wepSize) / 2;
         boolean sheathed = yesman.epicfight.world.inventory.WeaponSheatheManager.isClientSheathed();
         g.blit(TEX_SLOT_GOLD, wx, wy, 0, 0, wepSize, wepSize, wepSize, wepSize);
