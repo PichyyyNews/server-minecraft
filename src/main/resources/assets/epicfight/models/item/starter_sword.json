@@ -5,14 +5,38 @@
   },
   "display": {
     "thirdperson_righthand": {
-      "rotation": [0, -90, 52],
-      "translation": [0, 4.0, 0.5],
-      "scale": [0.95, 0.95, 0.95]
+      "rotation": [
+        0,
+        -90,
+        58
+      ],
+      "translation": [
+        0,
+        3.0,
+        1.5
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
     },
     "thirdperson_lefthand": {
-      "rotation": [0, 90, -52],
-      "translation": [0, 4.0, 0.5],
-      "scale": [0.95, 0.95, 0.95]
+      "rotation": [
+        0,
+        90,
+        -58
+      ],
+      "translation": [
+        0,
+        3.0,
+        1.5
+      ],
+      "scale": [
+        0.95,
+        0.95,
+        0.95
+      ]
     }
   }
 }
