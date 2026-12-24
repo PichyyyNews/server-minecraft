@@ -43,6 +43,18 @@ public final class EpicFightCreativeTabs {
 							|| item == EpicFightItems.STARTER_BOW
 							|| item == EpicFightItems.STARTER_ROUND_SHIELD
 							|| item == EpicFightItems.STARTER_TOWER_SHIELD
+							|| item == EpicFightItems.RAIDER_HELMET
+							|| item == EpicFightItems.RAIDER_CHESTPLATE
+							|| item == EpicFightItems.RAIDER_LEGGINGS
+							|| item == EpicFightItems.RAIDER_BOOTS
+							|| item == EpicFightItems.BULWARK_HELMET
+							|| item == EpicFightItems.BULWARK_CHESTPLATE
+							|| item == EpicFightItems.BULWARK_LEGGINGS
+							|| item == EpicFightItems.BULWARK_BOOTS
+							|| item == EpicFightItems.ARCANE_HELMET
+							|| item == EpicFightItems.ARCANE_CHESTPLATE
+							|| item == EpicFightItems.ARCANE_LEGGINGS
+							|| item == EpicFightItems.ARCANE_BOOTS
 							|| item == EpicFightItems.MORTIS_BOW) {
 						return;
 					}
@@ -115,6 +127,28 @@ public final class EpicFightCreativeTabs {
 				output.accept(EpicFightItems.STARTER_ROUND_SHIELD.get());
 				output.accept(EpicFightItems.STARTER_TOWER_SHIELD.get());
 				output.accept(EpicFightItems.MORTIS_BOW.get());
+			})
+			.build()
+		);
+
+	public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MMO_ARMOR = REGISTRY.register("mmo_armor", () ->
+		CreativeModeTab.builder()
+			.title(Component.translatable("itemGroup.epicfight.mmo_armor"))
+			.icon(() -> new ItemStack(EpicFightItems.BULWARK_CHESTPLATE.get()))
+			.withTabsBefore(CreativeModeTabs.SPAWN_EGGS)
+			.displayItems((params, output) -> {
+				output.accept(EpicFightItems.RAIDER_HELMET.get());
+				output.accept(EpicFightItems.RAIDER_CHESTPLATE.get());
+				output.accept(EpicFightItems.RAIDER_LEGGINGS.get());
+				output.accept(EpicFightItems.RAIDER_BOOTS.get());
+				output.accept(EpicFightItems.BULWARK_HELMET.get());
+				output.accept(EpicFightItems.BULWARK_CHESTPLATE.get());
+				output.accept(EpicFightItems.BULWARK_LEGGINGS.get());
+				output.accept(EpicFightItems.BULWARK_BOOTS.get());
+				output.accept(EpicFightItems.ARCANE_HELMET.get());
+				output.accept(EpicFightItems.ARCANE_CHESTPLATE.get());
+				output.accept(EpicFightItems.ARCANE_LEGGINGS.get());
+				output.accept(EpicFightItems.ARCANE_BOOTS.get());
 			})
 			.build()
 		);
