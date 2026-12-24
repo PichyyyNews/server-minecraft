@@ -70,31 +70,41 @@ public class AnimationClip {
 	public final Pose getPoseInTime(float time) {
 		Pose pose = new Pose();
 
+        if (!Float.isFinite(time)) {
+            time = 0.0F;
+        }
         if (time < 0.0F) {
             time = this.clipTime + time;
         }
+        if (!Float.isFinite(time) || time < 0.0F) {
+            time = 0.0F;
+        }
 
 		if (this.bakedTimes != null && this.bakedTimes.length > 0) {
-			// Binary search
-			int begin = 0, end = this.bakedTimes.length - 1;
-			
-			while (end - begin > 1) {
-				int i = begin + (end - begin) / 2;
-				
-				if (this.bakedTimes[i] <= time && this.bakedTimes[i+1] > time) {
-					begin = i;
-					end = i+1;
-					break;
-				} else {
-					if (this.bakedTimes[i] > time) {
-						end = i;
-					} else if (this.bakedTimes[i+1] <= time) {
+			int last = this.bakedTimes.length - 1;
+			int begin = 0, end = last;
+			float delta = 0.0F;
+
+			if (last == 0 || time <= this.bakedTimes[0]) {
+				begin = 0;
+				end = 0;
+			} else if (time >= this.bakedTimes[last]) {
+				begin = last;
+				end = last;
+			} else {
+				// Binary search (guaranteed to shrink [begin, end] every iteration)
+				while (end - begin > 1) {
+					int i = begin + (end - begin) / 2;
+					if (this.bakedTimes[i] <= time) {
 						begin = i;
+					} else {
+						end = i;
 					}
 				}
+				float span = this.bakedTimes[end] - this.bakedTimes[begin];
+				delta = span > 0.0F ? Mth.clamp((time - this.bakedTimes[begin]) / span, 0.0F, 1.0F) : 0.0F;
 			}
-			
-			float delta = Mth.clamp((time - this.bakedTimes[begin]) / (this.bakedTimes[end] - this.bakedTimes[begin]), 0.0F, 1.0F);
+
 			TransformSheet.InterpolationInfo iInfo = new TransformSheet.InterpolationInfo(begin, end, delta);
 			
 			for (String jointName : this.jointTransforms.keySet()) {

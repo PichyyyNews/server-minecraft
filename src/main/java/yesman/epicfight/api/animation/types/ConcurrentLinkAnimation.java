@@ -64,11 +64,14 @@ public class ConcurrentLinkAnimation extends DynamicAnimation implements Animati
 	@Override
 	public Pose getPoseByTime(LivingEntityPatch<?> entitypatch, float time, float partialTicks) {
 		float elapsed = time + this.startsAt;
-		float currentElapsed = elapsed % this.currentAnimation.get().getTotalTime();
-		float nextElapsed = elapsed % this.nextAnimation.get().getTotalTime();
+		float currentTotal = this.currentAnimation.get().getTotalTime();
+		float nextTotal = this.nextAnimation.get().getTotalTime();
+		float currentElapsed = currentTotal > 0.0F ? (elapsed % currentTotal) : 0.0F;
+		float nextElapsed = nextTotal > 0.0F ? (elapsed % nextTotal) : 0.0F;
 		Pose currentAnimPose = this.currentAnimation.get().getPoseByTime(entitypatch, currentElapsed, 1.0F);
 		Pose nextAnimPose = this.nextAnimation.get().getPoseByTime(entitypatch, nextElapsed, 1.0F);
-		float interpolate = time / this.getTotalTime();
+		float totalTime = this.getTotalTime();
+		float interpolate = totalTime > 0.0F ? (time / totalTime) : 1.0F;
 		
 		Pose interpolatedPose = Pose.interpolatePose(currentAnimPose, nextAnimPose, interpolate);
 		JointMaskEntry maskEntry = this.nextAnimation.get().getJointMaskEntry(entitypatch, true).orElse(null);
