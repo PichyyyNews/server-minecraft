@@ -131,13 +131,22 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
         // --- INNER RIGHT: Off-Hand / Shield Showcase Slot (slot 40) ---
         int offFrameX = x0 + MmoInventoryMenu.OFFHAND_X - 8;
         int offFrameY = y0 + MmoInventoryMenu.OFFHAND_Y - 12;
+        ItemStack mainWep = this.menu.slots.get(MmoInventoryMenu.IDX_WEAPON).getItem();
+        boolean offLocked2H = MmoInventoryMenu.isTwoHandedWeapon(mainWep);
         RpgGuiTheme.drawSlot(g, offFrameX, offFrameY, 32, 46);
+        if (offLocked2H) {
+            g.renderOutline(offFrameX, offFrameY, 32, 46, 0x88CC4444);
+        }
         RpgGuiTheme.drawSlot(g, x0 + MmoInventoryMenu.OFFHAND_X - 1, y0 + MmoInventoryMenu.OFFHAND_Y - 1, 18, 18);
-        if (!this.menu.slots.get(MmoInventoryMenu.IDX_OFFHAND).hasItem()) {
+        if (offLocked2H) {
+            g.fill(x0 + MmoInventoryMenu.OFFHAND_X, y0 + MmoInventoryMenu.OFFHAND_Y,
+                    x0 + MmoInventoryMenu.OFFHAND_X + 16, y0 + MmoInventoryMenu.OFFHAND_Y + 16, 0x66401515);
+            drawScaledCentered(g, "2H", x0 + MmoInventoryMenu.OFFHAND_X + 8, y0 + MmoInventoryMenu.OFFHAND_Y + 5, 0xCCFF7777, 0.65F);
+        } else if (!this.menu.slots.get(MmoInventoryMenu.IDX_OFFHAND).hasItem()) {
             drawGhostIcon(g, ICON_SHIELD, x0 + MmoInventoryMenu.OFFHAND_X, y0 + MmoInventoryMenu.OFFHAND_Y, 0.48F);
         }
-        drawScaledCentered(g, "OFF-HAND", offFrameX + 16, offFrameY + 3, COLOR_LABEL, 0.52F);
-        drawScaledCentered(g, "SHIELD", offFrameX + 16, offFrameY + 36, COLOR_MUTED, 0.52F);
+        drawScaledCentered(g, "OFF-HAND", offFrameX + 16, offFrameY + 3, offLocked2H ? 0xCCFF8888 : COLOR_LABEL, 0.52F);
+        drawScaledCentered(g, offLocked2H ? "LOCKED" : "SHIELD", offFrameX + 16, offFrameY + 36, offLocked2H ? 0xAAFF7777 : COLOR_MUTED, 0.52F);
 
         // --- SPLIT LEFT ARMOR (Helmet, Leggings) & RIGHT ARMOR (Chestplate, Boots) ---
         drawEquipSlotBg(g, x0 + MmoInventoryMenu.HELMET_X - 1, y0 + MmoInventoryMenu.HELMET_Y - 1, MmoInventoryMenu.IDX_HELMET, ICON_HELMET);

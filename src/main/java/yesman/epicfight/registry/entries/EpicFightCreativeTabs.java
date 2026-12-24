@@ -41,6 +41,8 @@ public final class EpicFightCreativeTabs {
 							|| item == EpicFightItems.STARTER_STAFF
 							|| item == EpicFightItems.STARTER_GRIMOIRE
 							|| item == EpicFightItems.STARTER_BOW
+							|| item == EpicFightItems.STARTER_ROUND_SHIELD
+							|| item == EpicFightItems.STARTER_TOWER_SHIELD
 							|| item == EpicFightItems.MORTIS_BOW) {
 						return;
 					}
@@ -110,6 +112,8 @@ public final class EpicFightCreativeTabs {
 				output.accept(EpicFightItems.STARTER_STAFF.get());
 				output.accept(EpicFightItems.STARTER_GRIMOIRE.get());
 				output.accept(EpicFightItems.STARTER_BOW.get());
+				output.accept(EpicFightItems.STARTER_ROUND_SHIELD.get());
+				output.accept(EpicFightItems.STARTER_TOWER_SHIELD.get());
 				output.accept(EpicFightItems.MORTIS_BOW.get());
 			})
 			.build()

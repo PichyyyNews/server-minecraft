@@ -9,21 +9,38 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Equipable;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.ShieldItem;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.TridentItem;
+import yesman.epicfight.registry.entries.EpicFightItems;
 import yesman.epicfight.registry.entries.EpicFightMenuTypes;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.item.CapabilityItem;
+import yesman.epicfight.world.capabilities.item.WeaponCapability;
 import yesman.epicfight.world.item.AppearanceTicketItem;
+import yesman.epicfight.world.item.DaggerItem;
+import yesman.epicfight.world.item.GloveItem;
+import yesman.epicfight.world.item.GreatswordItem;
+import yesman.epicfight.world.item.LongswordItem;
 import yesman.epicfight.world.item.MmoPotionItem;
 import yesman.epicfight.world.item.PassiveResetScrollItem;
+import yesman.epicfight.world.item.SpearItem;
+import yesman.epicfight.world.item.TachiItem;
+import yesman.epicfight.world.item.TieredWeaponItem;
+import yesman.epicfight.world.item.WeaponItem;
 
 /**
  * PoE2-style MMORPG Equipment & Inventory container backed by the player's real Inventory.
  * Layout (220x222) flanks a central 3D Player Display Entity with:
- * - Left: Helmet, Leggings, Main Weapon (locked hand slot 0) + placeholder Ring 1 & Amulet
- * - Right: Chestplate, Boots, Off-Hand/Shield (slot 40) + placeholder Ring 2 & Bracelet
- * - Bottom: Quick Flask slots (1, 2, 3 -> inv slots 1..3) and 27-slot Backpack (inv slots 9..35)
+ * - Left: Helmet, Leggings, Main Weapon (locked hand slot 0 — weapons only)
+ * - Right: Chestplate, Boots, Off-Hand/Shield (slot 40 — Epic Fight weapon-type rules)
+ * - Bottom: Quick Flask slots (1, 2, 3 -> inv slots 1..3 — consumables only) and 27-slot Backpack (inv slots 9..35)
  */
 public class MmoInventoryMenu extends AbstractContainerMenu {
     public static final int IDX_WEAPON = 0;
@@ -82,14 +99,37 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
     public static final int DROP_W = 18;
     public static final int DROP_H = 18;
 
+    private final Inventory playerInventory;
+
     public MmoInventoryMenu(int containerId, Inventory playerInventory) {
         super(EpicFightMenuTypes.MMO_INVENTORY.get(), containerId);
+        this.playerInventory = playerInventory;
 
-        // 0: Main Weapon (real inventory slot 0 — locked hand!)
-        this.addSlot(new Slot(playerInventory, 0, WEAPON_X, WEAPON_Y));
+        // 0: Main Weapon (real inventory slot 0 — locked hand, weapons ONLY!)
+        this.addSlot(new Slot(playerInventory, 0, WEAPON_X, WEAPON_Y) {
+            @Override
+            public int getMaxStackSize() {
+                return 1;
+            }
 
-        // 1: Off-Hand / Shield (real inventory slot 40)
-        this.addSlot(new Slot(playerInventory, 40, OFFHAND_X, OFFHAND_Y));
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return isWeaponItem(stack);
+            }
+        });
+
+        // 1: Off-Hand / Shield (real inventory slot 40 — follows Epic Fight offhand rules!)
+        this.addSlot(new Slot(playerInventory, 40, OFFHAND_X, OFFHAND_Y) {
+            @Override
+            public int getMaxStackSize() {
+                return 1;
+            }
+
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return isAllowedInOffhand(playerInventory.getItem(0), stack);
+            }
+        });
 
         // 2: Helmet (39) — Left top
         this.addSlot(makeArmorSlot(playerInventory, 39, HELMET_X, HELMET_Y, EquipmentSlot.HEAD));
@@ -100,7 +140,7 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
         // 5: Boots (36) — Right second
         this.addSlot(makeArmorSlot(playerInventory, 36, BOOTS_X, BOOTS_Y, EquipmentSlot.FEET));
 
-        // 6..8: Quick Flask / Consumable slots (real inventory slots 1, 2, 3 — NO weapons/armor allowed!)
+        // 6..8: Quick Flask / Consumable slots (real inventory slots 1, 2, 3 — NO weapons/armor/shields allowed!)
         for (int i = 0; i < 3; i++) {
             this.addSlot(new Slot(playerInventory, 1 + i, QUICK_X + i * 20, QUICK_Y) {
                 @Override
@@ -134,6 +174,73 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
     }
 
     /**
+     * Main Weapon slot (0) strictly accepts weapons (melee, ranged, catalysts, tools registered as weapons).
+     * Potions, food, armor, shields, scrolls, and blocks are rejected.
+     */
+    public static boolean isWeaponItem(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        if (stack.getItem() instanceof ShieldItem) return false;
+        if (isAllowedInQuickSlot(stack)) return false;
+        Item item = stack.getItem();
+        if (item instanceof SwordItem || item instanceof TieredWeaponItem || item instanceof WeaponItem
+                || item instanceof GloveItem || item instanceof BowItem || item instanceof CrossbowItem
+                || item instanceof TridentItem) {
+            return true;
+        }
+        if (stack.is(ItemTags.SWORDS) || stack.is(ItemTags.AXES)) {
+            return true;
+        }
+        CapabilityItem cap = EpicFightCapabilities.getItemCapability(stack).orElse(null);
+        return cap instanceof WeaponCapability;
+    }
+
+    /**
+     * Epic Fight two-handed weapons that completely disable the off-hand slot.
+     */
+    public static boolean isTwoHandedWeapon(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        Item item = stack.getItem();
+        if (item instanceof GreatswordItem || item instanceof TachiItem || item instanceof LongswordItem
+                || item instanceof BowItem || item instanceof CrossbowItem
+                || stack.is(EpicFightItems.STARTER_STAFF.get())) {
+            return true;
+        }
+        CapabilityItem cap = EpicFightCapabilities.getItemCapability(stack).orElse(null);
+        if (cap instanceof WeaponCapability wc) {
+            CapabilityItem.WeaponCategories cat = wc.getWeaponCategory() instanceof CapabilityItem.WeaponCategories c ? c : null;
+            if (cat == CapabilityItem.WeaponCategories.GREATSWORD
+                    || cat == CapabilityItem.WeaponCategories.TACHI
+                    || cat == CapabilityItem.WeaponCategories.LONGSWORD
+                    || cat == CapabilityItem.WeaponCategories.UCHIGATANA
+                    || cat == CapabilityItem.WeaponCategories.RANGED) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Authentic Epic Fight off-hand rules:
+     * - Two-handed main weapons (Greatsword, Tachi, Longsword, Bow, Crossbow, Staff): off-hand DISABLED.
+     * - Dagger / Glove main weapon: Shield OR matching dual-wield weapon (Dagger+Dagger, Glove+Glove).
+     * - One-handed weapons (Sword, Spear, Grimoire, Axe, bare hand): Shield ONLY.
+     */
+    public static boolean isAllowedInOffhand(ItemStack mainHand, ItemStack candidate) {
+        if (candidate.isEmpty()) return true;
+        if (isTwoHandedWeapon(mainHand)) return false;
+        if (candidate.getItem() instanceof ShieldItem) return true;
+        if (!mainHand.isEmpty()) {
+            if (mainHand.getItem() instanceof DaggerItem && candidate.getItem() instanceof DaggerItem) {
+                return true;
+            }
+            if (mainHand.getItem() instanceof GloveItem && candidate.getItem() instanceof GloveItem) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Quick Slots (1-3) strictly accept consumables (food, potions) and custom utility scrolls.
      * Weapons, tools, armor, shields, and blocks are explicitly forbidden.
      */
@@ -144,6 +251,35 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
         if (stack.getItem() instanceof MmoPotionItem) return true;
         if (stack.getItem() instanceof AppearanceTicketItem) return true;
         if (stack.getItem() instanceof PassiveResetScrollItem) return true;
+        return false;
+    }
+
+    /**
+     * Ensures the off-hand slot complies with the current main-hand weapon rule.
+     * Safely moves any incompatible off-hand item into Backpack slots (9..35).
+     * Returns false if backpack is completely full and could not move the item.
+     */
+    public static boolean enforceOffhandCompatibility(Inventory inv, boolean allowDropOnFull) {
+        ItemStack main = inv.getItem(0);
+        ItemStack off = inv.getItem(40);
+        if (off.isEmpty() || isAllowedInOffhand(main, off)) {
+            return true;
+        }
+        // Try to place into empty backpack slot (9..35)
+        for (int i = 9; i < 36; i++) {
+            if (inv.getItem(i).isEmpty()) {
+                inv.setItem(i, off.copy());
+                inv.setItem(40, ItemStack.EMPTY);
+                inv.setChanged();
+                return true;
+            }
+        }
+        if (allowDropOnFull && inv.player != null) {
+            inv.player.drop(off.copy(), false);
+            inv.setItem(40, ItemStack.EMPTY);
+            inv.setChanged();
+            return true;
+        }
         return false;
     }
 
@@ -164,7 +300,37 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
                 return;
             }
         }
+
+        // Prevent hotbar SWAP (keys 1-9) from putting forbidden items into Weapon/Offhand/Quick Slots
+        if (clickType == ClickType.SWAP) {
+            return;
+        }
+
+        // If placing an incompatible main-hand weapon while holding an off-hand item, safely eject offhand to bag first
+        if (slotId == IDX_WEAPON && clickType == ClickType.PICKUP && !this.getCarried().isEmpty() && isWeaponItem(this.getCarried())) {
+            ItemStack futureMain = this.getCarried();
+            ItemStack currentOff = this.playerInventory.getItem(40);
+            if (!currentOff.isEmpty() && !isAllowedInOffhand(futureMain, currentOff)) {
+                boolean moved = false;
+                for (int i = 9; i < 36; i++) {
+                    if (this.playerInventory.getItem(i).isEmpty()) {
+                        this.playerInventory.setItem(i, currentOff.copy());
+                        this.playerInventory.setItem(40, ItemStack.EMPTY);
+                        moved = true;
+                        break;
+                    }
+                }
+                if (!moved) {
+                    // Backpack full — block equipping 2H weapon rather than losing offhand item
+                    return;
+                }
+                this.playerInventory.setChanged();
+            }
+        }
+
         super.clicked(slotId, button, clickType, player);
+        this.playerInventory.setChanged();
+        this.broadcastChanges();
     }
 
     @Override
@@ -194,11 +360,37 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
                     return ItemStack.EMPTY;
                 }
             } else if (stack.getItem() instanceof ShieldItem) {
-                if (!this.moveItemStackTo(stack, IDX_OFFHAND, IDX_OFFHAND + 1, false)) {
+                if (!isAllowedInOffhand(this.playerInventory.getItem(0), stack)
+                        || !this.moveItemStackTo(stack, IDX_OFFHAND, IDX_OFFHAND + 1, false)) {
                     return ItemStack.EMPTY;
                 }
-            } else if (stack.is(ItemTags.SWORDS) || stack.is(ItemTags.AXES) || stack.is(ItemTags.PICKAXES)) {
-                if (!this.moveItemStackTo(stack, IDX_WEAPON, IDX_WEAPON + 1, false)) {
+            } else if (isWeaponItem(stack)) {
+                // If main weapon slot is empty -> equip there (eject incompatible offhand if needed)
+                if (!this.slots.get(IDX_WEAPON).hasItem()) {
+                    ItemStack currentOff = this.playerInventory.getItem(40);
+                    if (!currentOff.isEmpty() && !isAllowedInOffhand(stack, currentOff)) {
+                        boolean moved = false;
+                        for (int i = 9; i < 36; i++) {
+                            if (this.playerInventory.getItem(i).isEmpty()) {
+                                this.playerInventory.setItem(i, currentOff.copy());
+                                this.playerInventory.setItem(40, ItemStack.EMPTY);
+                                moved = true;
+                                break;
+                            }
+                        }
+                        if (!moved) {
+                            return ItemStack.EMPTY;
+                        }
+                    }
+                    if (!this.moveItemStackTo(stack, IDX_WEAPON, IDX_WEAPON + 1, false)) {
+                        return ItemStack.EMPTY;
+                    }
+                } else if (!this.slots.get(IDX_OFFHAND).hasItem()
+                        && isAllowedInOffhand(this.playerInventory.getItem(0), stack)) {
+                    if (!this.moveItemStackTo(stack, IDX_OFFHAND, IDX_OFFHAND + 1, false)) {
+                        return ItemStack.EMPTY;
+                    }
+                } else {
                     return ItemStack.EMPTY;
                 }
             } else if (isAllowedInQuickSlot(stack)) {
@@ -219,6 +411,16 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
             return ItemStack.EMPTY;
         }
         slot.onTake(player, stack);
+        this.playerInventory.setChanged();
+        this.broadcastChanges();
         return copy;
+    }
+
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        enforceOffhandCompatibility(player.getInventory(), true);
+        player.getInventory().setChanged();
+        player.inventoryMenu.broadcastChanges();
     }
 }

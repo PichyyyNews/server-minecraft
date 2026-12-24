@@ -72,14 +72,9 @@ public class MmoPotionItem extends Item {
         ItemStack empty = new ItemStack(this.emptyBottle.get());
         if (entity instanceof Player player && !player.getAbilities().instabuild) {
             stack.shrink(1);
-            if (stack.isEmpty()) {
-                return empty;
-            }
-            if (!player.getInventory().add(empty)) {
-                player.drop(empty, false);
-            }
+            yesman.epicfight.world.inventory.QuickSlotUseManager.routeEmptyBottleToBackpack(player, empty);
         }
-        return stack;
+        return stack.isEmpty() ? ItemStack.EMPTY : stack;
     }
 
     @Override

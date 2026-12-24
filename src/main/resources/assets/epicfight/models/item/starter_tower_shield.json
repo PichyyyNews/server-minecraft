@@ -1,0 +1,33 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "epicfight:item/starter_tower_shield"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [0, 90, 0],
+      "translation": [0.0, 2.0, 1.8],
+      "scale": [1.18, 1.24, 1.35]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [0, -90, 0],
+      "translation": [0.0, 2.0, 1.8],
+      "scale": [1.18, 1.24, 1.35]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, -10, 0],
+      "translation": [0.5, 2.2, 0.0],
+      "scale": [1.0, 1.05, 1.2]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 10, 0],
+      "translation": [-0.5, 2.2, 0.0],
+      "scale": [1.0, 1.05, 1.2]
+    },
+    "gui": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 0, 0],
+      "scale": [1.05, 1.05, 1.05]
+    }
+  }
+}

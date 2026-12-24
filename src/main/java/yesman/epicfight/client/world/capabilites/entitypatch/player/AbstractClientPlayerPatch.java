@@ -231,17 +231,22 @@ public class AbstractClientPlayerPatch<T extends AbstractClientPlayer> extends P
         } else if (isMainHandChanged || isOffHandChanged) {
             this.updateHeldItem(this.getHoldingItemCapability(InteractionHand.MAIN_HAND), this.getHoldingItemCapability(InteractionHand.OFF_HAND));
 
-            if (isMainHandChanged) {
+            boolean consumingQuickSlot = yesman.epicfight.world.inventory.QuickSlotUseManager.isClientEntityConsuming(this.original);
+            if (!consumingQuickSlot && isMainHandChanged) {
                 AssetAccessor<? extends StaticAnimation> mainAnim =
                     currentMain == Items.AIR ? Animations.BIPED_UNEQUIP_ITEM : Animations.BIPED_EQUIP_ITEM;
                 this.playAnimationInClientSide(mainAnim, 0.0F);
                 this.prevHeldItem = currentMain;
+            } else if (isMainHandChanged) {
+                this.prevHeldItem = currentMain;
             }
 
-            if (isOffHandChanged) {
+            if (!consumingQuickSlot && isOffHandChanged) {
                 AssetAccessor<? extends StaticAnimation> offAnim =
                     currentOff == Items.AIR ? Animations.BIPED_UNEQUIP_ITEM_OFFHAND : Animations.BIPED_EQUIP_ITEM_OFFHAND;
                 this.playAnimationInClientSide(offAnim, 0.0F);
+                this.prevHeldItemOffHand = currentOff;
+            } else if (isOffHandChanged) {
                 this.prevHeldItemOffHand = currentOff;
             }
         }

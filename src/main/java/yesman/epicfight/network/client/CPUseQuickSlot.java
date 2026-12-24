@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.PotionItem;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import yesman.epicfight.network.ManagedCustomPacketPayload;
@@ -61,6 +62,10 @@ public record CPUseQuickSlot(int containerSlot, byte action) implements ManagedC
             }
             if (QuickSlotUseManager.canHoldConsume(player, stack)) {
                 ItemStack result = stack.finishUsingItem(player.level(), player);
+                if (result.is(Items.GLASS_BOTTLE)) {
+                    QuickSlotUseManager.routeEmptyBottleToBackpack(player, result);
+                    result = ItemStack.EMPTY;
+                }
                 player.getInventory().setItem(slot, result);
                 player.level().playSound(
                         null,

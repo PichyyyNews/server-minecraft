@@ -11,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.ThrowablePotionItem;
 import yesman.epicfight.world.item.MmoPotionItem;
@@ -135,6 +136,11 @@ public final class QuickSlotUseManager {
         if (use.elapsed >= use.totalDuration) {
             ACTIVE.remove(player.getUUID());
             ItemStack result = current.finishUsingItem(player.level(), player);
+            // Never place empty bottles back into Quick Slots 1-3 — always route to Backpack (9..35)!
+            if (result.is(Items.GLASS_BOTTLE)) {
+                routeEmptyBottleToBackpack(player, result);
+                result = ItemStack.EMPTY;
+            }
             player.getInventory().setItem(use.slot, result);
             if (!isPotion) {
                 player.level().playSound(
@@ -151,6 +157,36 @@ public final class QuickSlotUseManager {
                 player.containerMenu.broadcastChanges();
             }
         }
+    }
+
+    /**
+     * Inserts an empty bottle strictly into Backpack slots (9..35), merging matching stacks first.
+     * Drops on the ground only if the backpack is completely full.
+     */
+    public static void routeEmptyBottleToBackpack(Player player, ItemStack empty) {
+        if (empty.isEmpty()) return;
+        var inv = player.getInventory();
+        for (int i = 9; i < 36 && !empty.isEmpty(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (!s.isEmpty() && ItemStack.isSameItemSameComponents(s, empty)) {
+                int space = s.getMaxStackSize() - s.getCount();
+                if (space > 0) {
+                    int move = Math.min(space, empty.getCount());
+                    s.grow(move);
+                    empty.shrink(move);
+                }
+            }
+        }
+        for (int i = 9; i < 36 && !empty.isEmpty(); i++) {
+            if (inv.getItem(i).isEmpty()) {
+                inv.setItem(i, empty.copy());
+                empty.setCount(0);
+            }
+        }
+        if (!empty.isEmpty()) {
+            player.drop(empty, false);
+        }
+        inv.setChanged();
     }
 
     // --- Client HUD mirror & animation/render helpers (strictly isolated from server ACTIVE map) ---

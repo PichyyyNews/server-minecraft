@@ -3,6 +3,9 @@ package yesman.epicfight.world.inventory;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket;
+import net.minecraft.network.protocol.game.ClientboundSetExperiencePacket;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -16,8 +19,12 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.lwjgl.glfw.GLFW;
 import yesman.epicfight.client.gui.screen.CharacterCreationScreen;
 import yesman.epicfight.client.gui.screen.PassiveResetConfirmScreen;
@@ -26,6 +33,7 @@ import yesman.epicfight.network.EpicFightNetworkManager;
 import yesman.epicfight.network.client.CPPickupNearestItem;
 import yesman.epicfight.network.client.CPUseQuickSlot;
 import yesman.epicfight.world.item.AppearanceTicketItem;
+import yesman.epicfight.world.item.MmoShieldItem;
 import yesman.epicfight.world.item.PassiveResetScrollItem;
 
 import java.util.Comparator;
@@ -70,6 +78,64 @@ public final class MmoInventoryEvents {
         }
         // Disable automatic vacuum/walk-over pickup in Survival — must press F manually!
         event.setCanPickup(TriState.FALSE);
+    }
+
+    @SubscribeEvent
+    public static void onPlayerDrops(LivingDropsEvent event) {
+        if (event.getEntity() instanceof Player) {
+            // Keep ALL items & equipment 100% on death
+            event.getDrops().clear();
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerClone(PlayerEvent.Clone event) {
+        if (event.isWasDeath()) {
+            Player oldP = event.getOriginal();
+            Player newP = event.getEntity();
+            // Full Keep Inventory + Keep EXP across death regardless of keepInventory gamerule
+            newP.getInventory().replaceWith(oldP.getInventory());
+            newP.experienceLevel = oldP.experienceLevel;
+            newP.experienceProgress = oldP.experienceProgress;
+            newP.totalExperience = oldP.totalExperience;
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            enforceServerSlotSync(sp);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) {
+            enforceServerSlotSync(sp);
+            sp.connection.send(new ClientboundSetExperiencePacket(sp.experienceProgress, sp.totalExperience, sp.experienceLevel));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerPlayerTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer sp)) return;
+        if (sp.isCreative() || sp.isSpectator()) return;
+        if (sp.getInventory().selected != 0) {
+            sp.getInventory().selected = 0;
+            sp.connection.send(new ClientboundSetCarriedItemPacket(0));
+        }
+    }
+
+    private static void enforceServerSlotSync(ServerPlayer sp) {
+        if (!sp.isCreative() && !sp.isSpectator()) {
+            if (sp.getInventory().selected != 0) {
+                sp.getInventory().selected = 0;
+            }
+            MmoInventoryMenu.enforceOffhandCompatibility(sp.getInventory(), true);
+            sp.connection.send(new ClientboundSetCarriedItemPacket(0));
+        }
+        sp.inventoryMenu.sendAllDataToRemote();
     }
 
     /**
@@ -148,7 +214,14 @@ public final class MmoInventoryEvents {
 
             LocalPlayer player = mc.player;
             if (player != null && !player.isCreative() && !player.isSpectator()) {
-                // MUST run in Pre tick BEFORE Minecraft.handleKeybinds() processes Q/F/E!
+                // MUST run in Pre tick BEFORE Minecraft.handleKeybinds() processes Q/F/E and 1-9 hotbar keys!
+                if (player.getInventory().selected != 0) {
+                    player.getInventory().selected = 0;
+                }
+                for (int i = 0; i < mc.options.keyHotbarSlots.length; i++) {
+                    mc.options.keyHotbarSlots[i].setDown(false);
+                    while (mc.options.keyHotbarSlots[i].consumeClick()) {}
+                }
                 mc.options.keyDrop.setDown(false);
                 while (mc.options.keyDrop.consumeClick()) {}
                 mc.options.keySwapOffhand.setDown(false);
@@ -175,6 +248,9 @@ public final class MmoInventoryEvents {
                     player.getInventory().selected = 0;
                 }
                 // Keep draining in Post as well so nothing leaks between ticks
+                for (int i = 0; i < mc.options.keyHotbarSlots.length; i++) {
+                    while (mc.options.keyHotbarSlots[i].consumeClick()) {}
+                }
                 while (mc.options.keyDrop.consumeClick()) {}
                 while (mc.options.keySwapOffhand.consumeClick()) {}
                 while (mc.options.keyInventory.consumeClick()) {}
@@ -240,6 +316,12 @@ public final class MmoInventoryEvents {
             int key = event.getKey();
             int scan = event.getScanCode();
             if (mc.screen == null) {
+                for (int i = 0; i < mc.options.keyHotbarSlots.length; i++) {
+                    if (mc.options.keyHotbarSlots[i].matches(key, scan)) {
+                        mc.options.keyHotbarSlots[i].setDown(false);
+                        while (mc.options.keyHotbarSlots[i].consumeClick()) {}
+                    }
+                }
                 if (mc.options.keyDrop.matches(key, scan)) {
                     mc.options.keyDrop.setDown(false);
                     while (mc.options.keyDrop.consumeClick()) {}
@@ -291,6 +373,16 @@ public final class MmoInventoryEvents {
                 player.getInventory().selected = 0;
             } else if (action == GLFW.GLFW_PRESS && mc.screen == null && key >= GLFW.GLFW_KEY_4 && key <= GLFW.GLFW_KEY_9) {
                 player.getInventory().selected = 0;
+            }
+        }
+
+        @SubscribeEvent
+        public static void onMovementInput(MovementInputUpdateEvent event) {
+            Player player = event.getEntity();
+            if (player != null && player.isUsingItem() && player.getUseItem().getItem() instanceof MmoShieldItem shield && shield.isHeavy()) {
+                // Tower Shield slows player slightly more while actively blocking
+                event.getInput().forwardImpulse *= 0.65F;
+                event.getInput().leftImpulse *= 0.65F;
             }
         }
     }
