@@ -143,7 +143,7 @@ public final class CustomSkinManager {
             // 1. Upscale base skin 64x64 -> 128x128 with soft edge-preserving 16-bit shading
             NativeImage image = upscaleTo128Soft16Bit(rawImage);
 
-            // 2. Grayscale-first recoloring of base skin at full 128x128 resolution
+            // 2. Grayscale-first recoloring of base skin with preserved soft shading contrast
             for (int y = 0; y < image.getHeight(); y++) {
                 for (int x = 0; x < image.getWidth(); x++) {
                     int abgr = image.getPixelRGBA(x, y);
@@ -153,7 +153,8 @@ public final class CustomSkinManager {
                         int srcG = FastColor.ABGR32.green(abgr);
                         int srcB = FastColor.ABGR32.blue(abgr);
                         float lum = (0.299F * srcR + 0.587F * srcG + 0.114F * srcB) / 255.0F;
-                        float shade = Mth.clamp(lum * 1.25F, 0.0F, 1.0F);
+                        // Expand narrow skin luminance band (~0.68..0.78) around midtone so body shading stays visible
+                        float shade = Mth.clamp(0.95F + (lum - 0.75F) * 2.6F, 0.45F, 1.08F);
                         int r = Mth.clamp(Math.round(tone.getTargetR() * shade), 0, 255);
                         int g = Mth.clamp(Math.round(tone.getTargetG() * shade), 0, 255);
                         int b = Mth.clamp(Math.round(tone.getTargetB() * shade), 0, 255);
@@ -162,17 +163,21 @@ public final class CustomSkinManager {
                 }
             }
 
-            // 3. Composite 128x128 HD face overlay directly on top
+            // 3. Composite HD face overlay using full UV-normalized scaling
             if (face.getTexture() != null) {
                 Optional<Resource> faceRes = Minecraft.getInstance().getResourceManager().getResource(face.getTexture());
                 if (faceRes.isPresent()) {
                     try (InputStream fis = faceRes.get().open()) {
                         NativeImage faceImg = NativeImage.read(fis);
-                        int w = Math.min(image.getWidth(), faceImg.getWidth());
-                        int h = Math.min(image.getHeight(), faceImg.getHeight());
-                        for (int y = 0; y < h; y++) {
-                            for (int x = 0; x < w; x++) {
-                                int srcAbgr = faceImg.getPixelRGBA(x, y);
+                        int dw = image.getWidth();
+                        int dh = image.getHeight();
+                        int fw = faceImg.getWidth();
+                        int fh = faceImg.getHeight();
+                        for (int y = 0; y < dh; y++) {
+                            int fy = (y * fh) / dh;
+                            for (int x = 0; x < dw; x++) {
+                                int fx = (x * fw) / dw;
+                                int srcAbgr = faceImg.getPixelRGBA(fx, fy);
                                 int srcA = FastColor.ABGR32.alpha(srcAbgr);
                                 if (srcA > 0) {
                                     int srcR = FastColor.ABGR32.red(srcAbgr);
@@ -214,11 +219,15 @@ public final class CustomSkinManager {
         if (layerRes.isEmpty()) return;
         try (InputStream is = layerRes.get().open()) {
             NativeImage layer = NativeImage.read(is);
-            int w = Math.min(dst.getWidth(), layer.getWidth());
-            int h = Math.min(dst.getHeight(), layer.getHeight());
-            for (int y = 0; y < h; y++) {
-                for (int x = 0; x < w; x++) {
-                    int srcAbgr = layer.getPixelRGBA(x, y);
+            int dw = dst.getWidth();
+            int dh = dst.getHeight();
+            int lw = layer.getWidth();
+            int lh = layer.getHeight();
+            for (int y = 0; y < dh; y++) {
+                int ly = (y * lh) / dh;
+                for (int x = 0; x < dw; x++) {
+                    int lx = (x * lw) / dw;
+                    int srcAbgr = layer.getPixelRGBA(lx, ly);
                     int srcA = FastColor.ABGR32.alpha(srcAbgr);
                     if (srcA > 0) {
                         int srcR = FastColor.ABGR32.red(srcAbgr);
