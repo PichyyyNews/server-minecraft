@@ -2,5 +2,17 @@
   "parent": "minecraft:item/handheld",
   "textures": {
     "layer0": "epicfight:item/starter_sword"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [0, -90, 52],
+      "translation": [0, 6.2, 1.5],
+      "scale": [0.95, 0.95, 0.95]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [0, 90, -52],
+      "translation": [0, 6.2, 1.5],
+      "scale": [0.95, 0.95, 0.95]
+    }
   }
 }

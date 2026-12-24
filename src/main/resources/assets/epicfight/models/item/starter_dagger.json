@@ -2,5 +2,17 @@
   "parent": "epicfight:item/dagger",
   "textures": {
     "layer0": "epicfight:item/starter_dagger"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [0, -90, 48],
+      "translation": [0, 5.0, 1.0],
+      "scale": [1.0, 1.0, 1.0]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [0, 90, -48],
+      "translation": [0, 5.0, 1.0],
+      "scale": [1.0, 1.0, 1.0]
+    }
   }
 }
