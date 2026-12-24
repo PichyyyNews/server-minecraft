@@ -145,6 +145,10 @@ public class AbstractClientPlayerPatch<T extends AbstractClientPlayer> extends P
                         ? LivingMotions.DRINK
                         : LivingMotions.EAT;
                 this.currentCompositeMotion = currentCompositeMotion;
+            } else if (this.original.isUsingItem() && this.original.getUseItem().getUseAnimation() == UseAnim.BLOCK) {
+                // Raising a shield ALWAYS shows the blocking stance even while holding a 1H weapon
+                currentCompositeMotion = LivingMotions.BLOCK_SHIELD;
+                this.currentCompositeMotion = currentCompositeMotion;
             } else {
                 // When item capabilities has custom living motion
                 if (customLivingMotion != null)
