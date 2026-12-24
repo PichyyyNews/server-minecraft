@@ -3,7 +3,7 @@
     "transforms": {
         "mainhand": {
             "Tool_R": {
-                "translation": [0.16, 0.02, -0.05],
+                "translation": [0.085, 0.02, -0.09],
                 "rotation": [-90.0, 0.0, 0.0],
                 "scale": [1.0, 1.0, 1.0]
             },
@@ -15,7 +15,7 @@
         },
         "offhand": {
             "Tool_L": {
-                "translation": [-0.16, 0.02, -0.05],
+                "translation": [-0.085, 0.02, -0.09],
                 "rotation": [-90.0, 0.0, 0.0],
                 "scale": [1.0, 1.0, 1.0]
             },
