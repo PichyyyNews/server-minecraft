@@ -153,8 +153,8 @@ public final class CustomSkinManager {
                         int srcG = FastColor.ABGR32.green(abgr);
                         int srcB = FastColor.ABGR32.blue(abgr);
                         float lum = (0.299F * srcR + 0.587F * srcG + 0.114F * srcB) / 255.0F;
-                        // Expand narrow skin luminance band (~0.68..0.78) around midtone so body shading stays visible
-                        float shade = Mth.clamp(0.95F + (lum - 0.75F) * 2.6F, 0.45F, 1.08F);
+                        // Grayscale skin lum spans ~0.41..0.83 (median ~0.674); keep midtone true while preserving shading
+                        float shade = Mth.clamp(0.95F + (lum - 0.674F) * 1.45F, 0.48F, 1.08F);
                         int r = Mth.clamp(Math.round(tone.getTargetR() * shade), 0, 255);
                         int g = Mth.clamp(Math.round(tone.getTargetG() * shade), 0, 255);
                         int b = Mth.clamp(Math.round(tone.getTargetB() * shade), 0, 255);
@@ -198,9 +198,9 @@ public final class CustomSkinManager {
                 }
             }
 
-            // 4. Composite tinted grayscale outfit layers (shirt + sleeves, pants, shoes)
-            compositeGrayscaleLayer(image, OUTFIT_SHIRT, shirt);
+            // 4. Composite tinted grayscale outfit layers (pants under shirt hem so ragged hem overlaps waist cleanly)
             compositeGrayscaleLayer(image, OUTFIT_PANTS, pants);
+            compositeGrayscaleLayer(image, OUTFIT_SHIRT, shirt);
             compositeGrayscaleLayer(image, OUTFIT_SHOES, shoes);
 
             DynamicTexture texture = new DynamicTexture(image);
