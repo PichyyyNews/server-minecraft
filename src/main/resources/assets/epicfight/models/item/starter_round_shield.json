@@ -1,33 +1,52 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "epicfight:item/starter_round_shield"
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "epicfight:item/starter_round_shield_model"
+    },
+    "display": {
+      "thirdperson_righthand": {
+        "rotation": [0, 90, 0],
+        "translation": [0.0, 0.0, 0.0],
+        "scale": [0.85, 0.85, 1.15]
+      },
+      "thirdperson_lefthand": {
+        "rotation": [0, -90, 0],
+        "translation": [0.0, 0.0, 0.0],
+        "scale": [0.85, 0.85, 1.15]
+      },
+      "firstperson_righthand": {
+        "rotation": [0, -10, 0],
+        "translation": [0.5, 2.5, 0.0],
+        "scale": [0.85, 0.85, 1.0]
+      },
+      "firstperson_lefthand": {
+        "rotation": [0, 10, 0],
+        "translation": [-0.5, 2.5, 0.0],
+        "scale": [0.85, 0.85, 1.0]
+      }
+    }
   },
-  "display": {
-    "thirdperson_righthand": {
-      "rotation": [0, 90, 0],
-      "translation": [1.2, 0.0, 0.0],
-      "scale": [0.95, 0.95, 1.2]
-    },
-    "thirdperson_lefthand": {
-      "rotation": [0, -90, 0],
-      "translation": [-1.2, 0.0, 0.0],
-      "scale": [0.95, 0.95, 1.2]
-    },
-    "firstperson_righthand": {
-      "rotation": [0, -10, 0],
-      "translation": [0.5, 2.5, 0.0],
-      "scale": [0.85, 0.85, 1.0]
-    },
-    "firstperson_lefthand": {
-      "rotation": [0, 10, 0],
-      "translation": [-0.5, 2.5, 0.0],
-      "scale": [0.85, 0.85, 1.0]
-    },
+  "perspectives": {
     "gui": {
-      "rotation": [0, 0, 0],
-      "translation": [0, 0, 0],
-      "scale": [1.0, 1.0, 1.0]
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "epicfight:item/starter_round_shield"
+      }
+    },
+    "fixed": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "epicfight:item/starter_round_shield"
+      }
+    },
+    "ground": {
+      "parent": "minecraft:item/generated",
+      "textures": {
+        "layer0": "epicfight:item/starter_round_shield"
+      }
     }
   }
 }
