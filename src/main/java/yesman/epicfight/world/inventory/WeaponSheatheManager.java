@@ -3,8 +3,12 @@ package yesman.epicfight.world.inventory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.neoforged.api.distmarker.Dist;
@@ -30,6 +34,7 @@ import yesman.epicfight.world.capabilities.item.CapabilityItem;
 @EventBusSubscriber(modid = EpicFightMod.MODID, value = Dist.CLIENT)
 public final class WeaponSheatheManager {
     private static final long AUTO_SHEATHE_DELAY_MS = 6000L;
+    private static final ResourceLocation SHEATHE_SPEED_RESTORE_ID = EpicFightMod.identifier("sheathe_speed_restore");
 
     private static boolean sheathed = false;
     private static long lastCombatMs = System.currentTimeMillis();
@@ -110,17 +115,48 @@ public final class WeaponSheatheManager {
             lastAppliedSheathed = sheathed;
             ClientAnimator animator = patch.getClientAnimator();
             animator.resetLivingAnimations();
-            if (!sheathed) {
+            if (sheathed) {
+                // Turn off any lingering upper-body weapon hold pose (Greatsword/Spear/Bow) so arms swing freely
+                animator.iterAllLayers(layer -> {
+                    if (layer != animator.baseLayer) {
+                        layer.off(patch);
+                    }
+                });
+            } else {
                 CapabilityItem mainCap = patch.getHoldingItemCapability(InteractionHand.MAIN_HAND);
                 CapabilityItem offCap = patch.getHoldingItemCapability(InteractionHand.OFF_HAND);
                 mainCap.getLivingMotionModifier(patch, InteractionHand.MAIN_HAND).forEach(animator::addLivingAnimation);
                 offCap.getLivingMotionModifier(patch, InteractionHand.OFF_HAND).forEach(animator::addLivingAnimation);
             }
+            updateSheathedSpeedModifier(player, sheathed);
             // Immediately blend into the updated base motion (e.g., bare-handed RUN/WALK/IDLE)
             var nextBase = animator.getLivingMotion(patch.currentLivingMotion);
             if (nextBase != null) {
                 animator.playAnimation(nextBase, 0.15F);
             }
+        }
+    }
+
+    private static void updateSheathedSpeedModifier(LocalPlayer player, boolean isSheathed) {
+        var speedAttr = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speedAttr == null) return;
+        speedAttr.removeModifier(SHEATHE_SPEED_RESTORE_ID);
+        if (!isSheathed) return;
+        // Offset any negative movement speed penalty from heavy main-hand weapons (e.g. Greatsword -0.02)
+        double[] penalty = { 0.0D };
+        player.getMainHandItem().forEachModifier(EquipmentSlotGroup.MAINHAND, (attr, mod) -> {
+            if (attr.equals(Attributes.MOVEMENT_SPEED)
+                    && mod.operation() == AttributeModifier.Operation.ADD_VALUE
+                    && mod.amount() < 0.0D) {
+                penalty[0] += -mod.amount();
+            }
+        });
+        if (penalty[0] > 0.0D) {
+            speedAttr.addTransientModifier(new AttributeModifier(
+                    SHEATHE_SPEED_RESTORE_ID,
+                    penalty[0],
+                    AttributeModifier.Operation.ADD_VALUE
+            ));
         }
     }
 
@@ -146,6 +182,7 @@ public final class WeaponSheatheManager {
                     patch.setParentJointOfHand(InteractionHand.MAIN_HAND, toolArmature.rightToolJoint());
                     patch.setParentJointOfHand(InteractionHand.OFF_HAND, toolArmature.leftToolJoint());
                 }
+                updateSheathedSpeedModifier(player, false);
                 if (currentMain == Items.AIR && currentOff == Items.AIR) {
                     // Explicitly revert to bare-handed pose when both hands are empty
                     patch.getClientAnimator().resetLivingAnimations();

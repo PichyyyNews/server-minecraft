@@ -125,18 +125,21 @@ public class AbstractClientPlayerPatch<T extends AbstractClientPlayer> extends P
             this.currentLivingMotion = LivingMotions.KNEEL;
         }
 
-        ModifyPlayerLivingMotionEvent.BaseLayer baseLayerEvent = new ModifyPlayerLivingMotionEvent.BaseLayer(this, this.currentLivingMotion, !this.state.updateLivingMotion() && considerInaction);
-        EpicFightClientEventHooks.Entity.MODIFY_PLAYER_LIVING_MOTION_BASE.postWithListener(baseLayerEvent, this.getEventListener());
+        boolean isSheathed = this.original == Minecraft.getInstance().player
+                && yesman.epicfight.world.inventory.WeaponSheatheManager.isClientSheathed();
 
-        this.currentLivingMotion = baseLayerEvent.getMotion();
+        if (!isSheathed) {
+            ModifyPlayerLivingMotionEvent.BaseLayer baseLayerEvent = new ModifyPlayerLivingMotionEvent.BaseLayer(this, this.currentLivingMotion, !this.state.updateLivingMotion() && considerInaction);
+            EpicFightClientEventHooks.Entity.MODIFY_PLAYER_LIVING_MOTION_BASE.postWithListener(baseLayerEvent, this.getEventListener());
+
+            this.currentLivingMotion = baseLayerEvent.getMotion();
+        }
 
         if (!this.state.updateLivingMotion() && considerInaction) {
             this.currentCompositeMotion = LivingMotions.NONE;
         } else {
             CapabilityItem mainhandItemCap = this.getHoldingItemCapability(InteractionHand.MAIN_HAND);
             CapabilityItem offhandItemCap = this.getHoldingItemCapability(InteractionHand.OFF_HAND);
-            boolean isSheathed = this.original == Minecraft.getInstance().player
-                    && yesman.epicfight.world.inventory.WeaponSheatheManager.isClientSheathed();
             LivingMotion customLivingMotion = isSheathed ? null : mainhandItemCap.getLivingMotion(this, InteractionHand.MAIN_HAND);
 
             if (!isSheathed && customLivingMotion == null) customLivingMotion = offhandItemCap.getLivingMotion(this, InteractionHand.OFF_HAND);
