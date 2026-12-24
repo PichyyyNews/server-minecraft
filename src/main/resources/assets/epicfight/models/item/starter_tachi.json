@@ -5,12 +5,12 @@
   },
   "display": {
     "thirdperson_righthand": {
-      "rotation": [0, 90, -50],
+      "rotation": [0, -90, 50],
       "translation": [0, 10.5, 1.5],
       "scale": [1.85, 1.85, 0.85]
     },
     "thirdperson_lefthand": {
-      "rotation": [0, -90, 50],
+      "rotation": [0, 90, -50],
       "translation": [0, 10.5, 1.5],
       "scale": [1.85, 1.85, 0.85]
     }
