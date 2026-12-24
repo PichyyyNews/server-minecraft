@@ -135,9 +135,11 @@ public class AbstractClientPlayerPatch<T extends AbstractClientPlayer> extends P
         } else {
             CapabilityItem mainhandItemCap = this.getHoldingItemCapability(InteractionHand.MAIN_HAND);
             CapabilityItem offhandItemCap = this.getHoldingItemCapability(InteractionHand.OFF_HAND);
-            LivingMotion customLivingMotion = mainhandItemCap.getLivingMotion(this, InteractionHand.MAIN_HAND);
+            boolean isSheathed = this.original == Minecraft.getInstance().player
+                    && yesman.epicfight.world.inventory.WeaponSheatheManager.isClientSheathed();
+            LivingMotion customLivingMotion = isSheathed ? null : mainhandItemCap.getLivingMotion(this, InteractionHand.MAIN_HAND);
 
-            if (customLivingMotion == null) customLivingMotion = offhandItemCap.getLivingMotion(this, InteractionHand.OFF_HAND);
+            if (!isSheathed && customLivingMotion == null) customLivingMotion = offhandItemCap.getLivingMotion(this, InteractionHand.OFF_HAND);
 
             // When eating/drinking via Quick Slots 1-3, play authentic Epic Fight eat/drink animation on composite layer
             if (yesman.epicfight.world.inventory.QuickSlotUseManager.isClientEntityConsuming(this.original)) {
@@ -176,9 +178,7 @@ public class AbstractClientPlayerPatch<T extends AbstractClientPlayer> extends P
                         currentCompositeMotion = currentLivingMotion;
                 }
 
-                if (this.original == Minecraft.getInstance().player && yesman.epicfight.world.inventory.WeaponSheatheManager.isClientSheathed()) {
-                    currentCompositeMotion = LivingMotions.NONE;
-                } else {
+                if (!isSheathed) {
                     ModifyPlayerLivingMotionEvent.CompositeLayer compositeLayerEvent = new ModifyPlayerLivingMotionEvent.CompositeLayer(this, this.currentCompositeMotion);
                     EpicFightClientEventHooks.Entity.MODIFY_PLAYER_LIVING_MOTION_COMPOSITE.postWithListener(compositeLayerEvent, this.getEventListener());
 
