@@ -76,7 +76,7 @@ public class PatchedHeadLayer<E extends LivingEntity, T extends LivingEntityPatc
 					if (race.getHornsModel() != null) {
 						GltfHairModel.getOrLoad(race.getHornsModel()).render(postStack, buffer, packedLightIn);
 					}
-					if (hair.getModelLocation() != null) {
+					if (itemstack.isEmpty() && hair.getModelLocation() != null) {
 						GltfHairModel.getOrLoad(hair.getModelLocation()).render(postStack, buffer, packedLightIn, hairColor);
 					}
 					if (facialHair.getModelLocation() != null) {
