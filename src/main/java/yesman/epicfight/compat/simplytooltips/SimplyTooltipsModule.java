@@ -23,4 +23,8 @@ public class SimplyTooltipsModule implements ICompatModule {
     public void onGameEventBusClient(IEventBus eventBus) {
 
     }
+
+    public static void registerTooltipProvider() {
+        net.sweenus.simplytooltips.api.TooltipProviderRegistry.register(new EpicFightTooltipProvider(), 2);
+    }
 }
