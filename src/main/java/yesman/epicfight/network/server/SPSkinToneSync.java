@@ -1,7 +1,6 @@
 package yesman.epicfight.network.server;
 
 import io.netty.buffer.ByteBuf;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -79,26 +78,8 @@ public record SPSkinToneSync(
     }
 
     public void handle(IPayloadContext context) {
-        Minecraft mc = Minecraft.getInstance();
-        boolean isLocal = context.player() != null && context.player().getUUID().equals(this.playerUuid);
-        PlayerCharacterData.updateClient(
-                this.playerUuid,
-                SkinTone.byId(this.skinToneId),
-                FaceStyle.byId(this.faceStyleId),
-                EyeColor.byId(this.eyeColorId),
-                HairStyle.byId(this.hairStyleId),
-                HairColor.byId(this.hairColorId),
-                FacialHairStyle.byId(this.facialHairId),
-                CharacterHeight.byId(this.heightId),
-                OutfitColor.byId(this.shirtColorId, OutfitColor.LINEN),
-                OutfitColor.byId(this.pantsColorId, OutfitColor.CHARCOAL),
-                OutfitColor.byId(this.shoesColorId, OutfitColor.WARM_BROWN),
-                this.customized,
-                this.hideHelmet,
-                isLocal
-        );
-        if (isLocal && !this.customized && mc.screen == null) {
-            mc.setScreen(new yesman.epicfight.client.gui.screen.CharacterCreationScreen());
+        if (yesman.epicfight.main.EpicFightSharedConstants.isPhysicalClient()) {
+            yesman.epicfight.client.gui.CharacterAppearanceClientHandler.handleSkinToneSync(this, context);
         }
     }
 }
