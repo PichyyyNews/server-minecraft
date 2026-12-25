@@ -113,7 +113,42 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
         int py = y0 + MmoInventoryMenu.PORTRAIT_Y;
         int pw = MmoInventoryMenu.PORTRAIT_W;
         int ph = MmoInventoryMenu.PORTRAIT_H;
-        RpgGuiTheme.drawSlot(g, px, py, pw, ph);
+
+        int wepFrameX = x0 + MmoInventoryMenu.WEAPON_X - 8;
+        int wepFrameY = y0 + MmoInventoryMenu.WEAPON_Y - 12;
+        int offFrameX = x0 + MmoInventoryMenu.OFFHAND_X - 8;
+        int offFrameY = y0 + MmoInventoryMenu.OFFHAND_Y - 12;
+        int sx = x0 + MmoInventoryMenu.SHEATHE_X;
+        int sy = y0 + MmoInventoryMenu.SHEATHE_Y;
+        int ss = MmoInventoryMenu.SHEATHE_SIZE;
+        int dx = x0 + MmoInventoryMenu.DROP_X;
+        int dy = y0 + MmoInventoryMenu.DROP_Y;
+        int dw = MmoInventoryMenu.DROP_W;
+        int dh = MmoInventoryMenu.DROP_H;
+        this.helmToggleX = px + pw - HELM_TOGGLE_SIZE - 3;
+        this.helmToggleY = py + 3;
+
+        // Batch ALL static slot frames & grids into minimal GPU draw calls!
+        java.util.List<int[]> slotBatch = new java.util.ArrayList<>(16);
+        slotBatch.add(new int[]{ px, py, pw, ph });
+        slotBatch.add(new int[]{ wepFrameX, wepFrameY, 32, 46 });
+        slotBatch.add(new int[]{ x0 + MmoInventoryMenu.WEAPON_X - 1, y0 + MmoInventoryMenu.WEAPON_Y - 1, 18, 18 });
+        slotBatch.add(new int[]{ offFrameX, offFrameY, 32, 46 });
+        slotBatch.add(new int[]{ x0 + MmoInventoryMenu.OFFHAND_X - 1, y0 + MmoInventoryMenu.OFFHAND_Y - 1, 18, 18 });
+        slotBatch.add(new int[]{ x0 + MmoInventoryMenu.HELMET_X - 1, y0 + MmoInventoryMenu.HELMET_Y - 1, 18, 18 });
+        slotBatch.add(new int[]{ x0 + MmoInventoryMenu.LEGS_X - 1, y0 + MmoInventoryMenu.LEGS_Y - 1, 18, 18 });
+        slotBatch.add(new int[]{ x0 + MmoInventoryMenu.CHEST_X - 1, y0 + MmoInventoryMenu.CHEST_Y - 1, 18, 18 });
+        slotBatch.add(new int[]{ x0 + MmoInventoryMenu.BOOTS_X - 1, y0 + MmoInventoryMenu.BOOTS_Y - 1, 18, 18 });
+        slotBatch.add(new int[]{ x0 + MmoInventoryMenu.RING1_X, y0 + MmoInventoryMenu.RING1_Y, 18, 18 });
+        slotBatch.add(new int[]{ x0 + MmoInventoryMenu.AMULET_X, y0 + MmoInventoryMenu.AMULET_Y, 18, 18 });
+        slotBatch.add(new int[]{ x0 + MmoInventoryMenu.RING2_X, y0 + MmoInventoryMenu.RING2_Y, 18, 18 });
+        slotBatch.add(new int[]{ x0 + MmoInventoryMenu.BRACELET_X, y0 + MmoInventoryMenu.BRACELET_Y, 18, 18 });
+        slotBatch.add(new int[]{ sx, sy, ss, ss });
+        slotBatch.add(new int[]{ dx, dy, dw, dh });
+        RpgGuiTheme.drawSlotsBatch(g, slotBatch);
+        RpgGuiTheme.drawSlotGrid(g, x0 + MmoInventoryMenu.QUICK_X - 1, y0 + MmoInventoryMenu.QUICK_Y - 1, 3, 1, 20, 0, 18, 18);
+        RpgGuiTheme.drawSlotGrid(g, x0 + MmoInventoryMenu.BAG_X - 1, y0 + MmoInventoryMenu.BAG_Y - 1, 9, 3, 18, 18, 18, 18);
+
         g.fill(px + 2, py + 2, px + pw - 2, py + ph - 2, 0x33000000);
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null) {
@@ -121,9 +156,7 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
         }
         drawScaledCentered(g, "Drag", px + pw / 2, py + ph - 8, 0x88D9C7B4, 0.56F);
 
-        // Helmet Show/Hide Toggle Button inside top-right corner of Portrait
-        this.helmToggleX = px + pw - HELM_TOGGLE_SIZE - 3;
-        this.helmToggleY = py + 3;
+        // Helmet Show/Hide Toggle Button inside top-right corner of Portrait (drawn on top of portrait)
         boolean helmHidden = player != null && PlayerCharacterData.isClientHideHelmet(player.getUUID());
         boolean helmHover = inside(mouseX, mouseY, this.helmToggleX, this.helmToggleY, HELM_TOGGLE_SIZE, HELM_TOGGLE_SIZE);
         RpgGuiTheme.drawSlot(g, this.helmToggleX, this.helmToggleY, HELM_TOGGLE_SIZE, HELM_TOGGLE_SIZE);
@@ -141,11 +174,7 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
         }
 
         // --- INNER LEFT: Main Weapon Showcase Slot (locked hand slot 0) ---
-        int wepFrameX = x0 + MmoInventoryMenu.WEAPON_X - 8;
-        int wepFrameY = y0 + MmoInventoryMenu.WEAPON_Y - 12;
-        RpgGuiTheme.drawSlot(g, wepFrameX, wepFrameY, 32, 46);
         g.renderOutline(wepFrameX, wepFrameY, 32, 46, 0x99F2C94C);
-        RpgGuiTheme.drawSlot(g, x0 + MmoInventoryMenu.WEAPON_X - 1, y0 + MmoInventoryMenu.WEAPON_Y - 1, 18, 18);
         if (!this.menu.slots.get(MmoInventoryMenu.IDX_WEAPON).hasItem()) {
             drawGhostIcon(g, ICON_SWORD, x0 + MmoInventoryMenu.WEAPON_X, y0 + MmoInventoryMenu.WEAPON_Y, 0.48F);
         }
@@ -153,15 +182,11 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
         drawScaledCentered(g, "MAIN", wepFrameX + 16, wepFrameY + 36, COLOR_MUTED, 0.52F);
 
         // --- INNER RIGHT: Off-Hand / Shield Showcase Slot (slot 40) ---
-        int offFrameX = x0 + MmoInventoryMenu.OFFHAND_X - 8;
-        int offFrameY = y0 + MmoInventoryMenu.OFFHAND_Y - 12;
         ItemStack mainWep = this.menu.slots.get(MmoInventoryMenu.IDX_WEAPON).getItem();
         boolean offLocked2H = MmoInventoryMenu.isTwoHandedWeapon(mainWep);
-        RpgGuiTheme.drawSlot(g, offFrameX, offFrameY, 32, 46);
         if (offLocked2H) {
             g.renderOutline(offFrameX, offFrameY, 32, 46, 0x88CC4444);
         }
-        RpgGuiTheme.drawSlot(g, x0 + MmoInventoryMenu.OFFHAND_X - 1, y0 + MmoInventoryMenu.OFFHAND_Y - 1, 18, 18);
         if (offLocked2H) {
             g.fill(x0 + MmoInventoryMenu.OFFHAND_X, y0 + MmoInventoryMenu.OFFHAND_Y,
                     x0 + MmoInventoryMenu.OFFHAND_X + 16, y0 + MmoInventoryMenu.OFFHAND_Y + 16, 0x66401515);
@@ -185,13 +210,9 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
         drawAccessoryPlaceholder(g, x0 + MmoInventoryMenu.BRACELET_X, y0 + MmoInventoryMenu.BRACELET_Y, ICON_BRACELET, mouseX, mouseY);
 
         // --- COMPACT SHEATHE / DRAW ICON SLOT (left of Quick Slots) ---
-        int sx = x0 + MmoInventoryMenu.SHEATHE_X;
-        int sy = y0 + MmoInventoryMenu.SHEATHE_Y;
-        int ss = MmoInventoryMenu.SHEATHE_SIZE;
         boolean sheatheHover = inside(mouseX, mouseY, sx, sy, ss, ss);
         boolean hasGear = WeaponSheatheManager.hasEquippedWeaponOrShield(player);
         boolean sheathed = WeaponSheatheManager.isClientSheathed();
-        RpgGuiTheme.drawSlot(g, sx, sy, ss, ss);
         if (sheatheHover && hasGear) {
             g.renderOutline(sx, sy, ss, ss, sheathed ? 0xCCF2C94C : 0xAAD9C7B4);
         } else if (hasGear && !sheathed) {
@@ -209,7 +230,6 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
         for (int i = 0; i < 3; i++) {
             int qx = x0 + MmoInventoryMenu.QUICK_X + i * 20 - 1;
             int qy = y0 + MmoInventoryMenu.QUICK_Y - 1;
-            RpgGuiTheme.drawSlot(g, qx, qy, 18, 18);
             if (!this.menu.slots.get(MmoInventoryMenu.IDX_QUICK_START + i).hasItem()) {
                 drawGhostIcon(g, ICON_POTION, qx + 1, qy + 1, 0.48F);
             }
@@ -217,13 +237,8 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
         }
 
         // --- COMPACT DROP / TRASH ICON SLOT (right of Quick Slots) ---
-        int dx = x0 + MmoInventoryMenu.DROP_X;
-        int dy = y0 + MmoInventoryMenu.DROP_Y;
-        int dw = MmoInventoryMenu.DROP_W;
-        int dh = MmoInventoryMenu.DROP_H;
         boolean dropHover = inside(mouseX, mouseY, dx, dy, dw, dh);
         boolean carrying = !this.menu.getCarried().isEmpty();
-        RpgGuiTheme.drawSlot(g, dx, dy, dw, dh);
         if (carrying) {
             g.fill(dx + 1, dy + 1, dx + dw - 1, dy + dh - 1, dropHover ? 0x77A83232 : 0x33752828);
             g.renderOutline(dx, dy, dw, dh, dropHover ? 0xFFFF6B6B : 0x99CC4444);
@@ -239,25 +254,15 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
         // --- DIVIDER & BACKPACK 9x3 GRID (27 slots) ---
         g.fill(x0 + 10, y0 + 151, x0 + this.imageWidth - 10, y0 + 152, COLOR_DARK_LINE);
         drawScaledLeft(g, "BAG", x0 + MmoInventoryMenu.BAG_X, y0 + 153, COLOR_MUTED, 0.60F);
-        for (int row = 0; row < 3; row++) {
-            for (int col = 0; col < 9; col++) {
-                RpgGuiTheme.drawSlot(g,
-                        x0 + MmoInventoryMenu.BAG_X + col * 18 - 1,
-                        y0 + MmoInventoryMenu.BAG_Y + row * 18 - 1,
-                        18, 18);
-            }
-        }
     }
 
     private void drawEquipSlotBg(GuiGraphics g, int x, int y, int menuSlotIdx, ResourceLocation icon) {
-        RpgGuiTheme.drawSlot(g, x, y, 18, 18);
         if (!this.menu.slots.get(menuSlotIdx).hasItem()) {
             drawGhostIcon(g, icon, x + 1, y + 1, 0.48F);
         }
     }
 
     private void drawAccessoryPlaceholder(GuiGraphics g, int x, int y, ResourceLocation icon, int mouseX, int mouseY) {
-        RpgGuiTheme.drawSlot(g, x, y, 18, 18);
         drawGhostIcon(g, icon, x + 1, y + 1, 0.48F);
         if (inside(mouseX, mouseY, x, y, 18, 18)) {
             g.renderOutline(x, y, 18, 18, 0x88D9C7B4);

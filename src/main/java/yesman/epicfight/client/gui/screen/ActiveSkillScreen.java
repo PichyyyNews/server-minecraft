@@ -151,6 +151,19 @@ public class ActiveSkillScreen extends Screen {
 
         g.enableScissor(x0 + 6, vTop, x0 + cw - 6, vBot);
 
+        // Precompute tier counts once per frame instead of nested O(N^2) loops
+        java.util.EnumMap<ActiveSkillCatalog.Tier, int[]> tierCounts = new java.util.EnumMap<>(ActiveSkillCatalog.Tier.class);
+        for (ActiveSkillCatalog.Entry e : list) {
+            int[] c = tierCounts.computeIfAbsent(e.tier(), k -> new int[2]);
+            c[1]++;
+            if (PlayerActiveSkillData.isClientUnlocked(e.id())) c[0]++;
+        }
+
+        // First pass inside scissor: collect visible card rects & batch ALL slot backgrounds in 1 GPU draw call!
+        record VisibleCard(ActiveSkillCatalog.Entry entry, int cx, int cy, boolean hovered) {}
+        List<VisibleCard> visibleCards = new ArrayList<>(list.size());
+        List<int[]> cardSlotRects = new ArrayList<>(list.size());
+
         for (ActiveSkillCatalog.Entry entry : list) {
             if (entry.tier() != lastTier) {
                 if (col > 0) {
@@ -164,16 +177,9 @@ public class ActiveSkillScreen extends Screen {
                 int headerY = cursorY - Math.round(this.scrollY);
                 if (headerY + 15 >= vTop && headerY <= vBot) {
                     int tColor = entry.tier().getColor();
-                    int unlockedInTier = 0;
-                    int totalInTier = 0;
-                    for (ActiveSkillCatalog.Entry e2 : list) {
-                        if (e2.tier() == lastTier) {
-                            totalInTier++;
-                            if (PlayerActiveSkillData.isClientUnlocked(e2.id())) unlockedInTier++;
-                        }
-                    }
+                    int[] tc = tierCounts.get(lastTier);
                     g.fill(gx, headerY + 1, gx + 3, headerY + 11, tColor);
-                    String tierLabel = lastTier.getDisplayName().toUpperCase() + "  •  " + entry.pointCost() + (entry.pointCost() == 1 ? " pt" : " pts") + "   (" + unlockedInTier + "/" + totalInTier + ")";
+                    String tierLabel = lastTier.getDisplayName().toUpperCase() + "  •  " + entry.pointCost() + (entry.pointCost() == 1 ? " pt" : " pts") + "   (" + tc[0] + "/" + tc[1] + ")";
                     drawScaledLeft(g, tierLabel, gx + 7, headerY + 3, tColor, 0.72F);
                     g.fill(gx, headerY + 13, gx + innerW, headerY + 14, (tColor & 0x00FFFFFF) | 0x44000000);
                 }
@@ -186,60 +192,8 @@ public class ActiveSkillScreen extends Screen {
             if (cy + CELL_H >= vTop && cy <= vBot) {
                 boolean hovered = mouseY >= vTop && mouseY <= vBot && inside(mouseX, mouseY, cx, cy, cellW, CELL_H);
                 if (hovered) hoveredEntry = entry;
-
-                boolean unlocked = PlayerActiveSkillData.isClientUnlocked(entry.id());
-                boolean selected = entry.id().equals(this.selectedSkillId);
-                boolean canAfford = pts >= entry.pointCost();
-                int eqSlot = PlayerActiveSkillData.findClientEquippedSlot(entry.id());
-                int tColor = entry.tier().getColor();
-
-                RpgGuiTheme.drawSlot(g, cx, cy, cellW, CELL_H);
-
-                // Subtle tier tint wash inside card
-                if (selected) {
-                    g.fill(cx + 1, cy + 1, cx + cellW - 1, cy + CELL_H - 1, 0x33F2C94C);
-                } else if (unlocked) {
-                    g.fill(cx + 1, cy + 1, cx + cellW - 1, cy + CELL_H - 1, (tColor & 0x00FFFFFF) | 0x16000000);
-                } else if (hovered && canAfford) {
-                    g.fill(cx + 1, cy + 1, cx + cellW - 1, cy + CELL_H - 1, 0x1A8BE28B);
-                }
-
-                // Crisp Tier / State outline
-                int outline = selected ? COLOR_GOLD
-                        : (hovered ? (unlocked ? 0xFFFFFFFF : (canAfford ? COLOR_GOOD : 0xFF996666))
-                        : (unlocked ? tColor : ((tColor & 0x00FFFFFF) | 0x66000000)));
-                g.renderOutline(cx, cy, cellW, CELL_H, outline);
-
-                // Large borderless full-bleed icon
-                int ix = cx + (cellW - ICON_SIZE) / 2;
-                int iy = cy + 3;
-                g.renderOutline(ix - 1, iy - 1, ICON_SIZE + 2, ICON_SIZE + 2, unlocked ? ((tColor & 0x00FFFFFF) | 0xAA000000) : 0x66222222);
-                RenderSystem.enableBlend();
-                if (!unlocked) {
-                    RenderSystem.setShaderColor(0.48F, 0.48F, 0.52F, 0.78F);
-                }
-                g.blit(entry.icon(), ix, iy, 0.0F, 0.0F, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
-                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-                RenderSystem.disableBlend();
-
-                // Top-left badge: equipped key OR unlock cost
-                if (eqSlot >= 0) {
-                    drawMiniTag(g, ActiveSkillCatalog.SLOT_KEYS[eqSlot], cx + 2, cy + 2, 0xCC1C1408, COLOR_GOLD);
-                } else if (!unlocked) {
-                    drawMiniTag(g, entry.pointCost() + "pt", cx + 2, cy + 2, 0xBB141210, canAfford ? COLOR_GOOD : COLOR_MUTED);
-                }
-
-                // Top-right badge: combo stage count (2x / 3x) or charge count (3c)
-                if (entry.maxCharges() > 1) {
-                    drawMiniTag(g, entry.maxCharges() + "c", cx + cellW - 14, cy + 2, 0xBB141210, COLOR_GOLD);
-                } else if (entry.chain().size() > 1) {
-                    drawMiniTag(g, entry.chain().size() + "x", cx + cellW - 14, cy + 2, 0xBB141210, tColor);
-                }
-
-                // Full crisp skill name & Mana/CD line
-                drawScaledCentered(g, entry.displayName(), cx + cellW / 2, cy + 37, unlocked ? COLOR_LABEL : COLOR_MUTED, 0.56F);
-                String cdStr = (entry.cooldownTicks() % 20 == 0) ? (entry.cooldownTicks() / 20) + "s" : String.format("%.1fs", entry.cooldownSeconds());
-                drawScaledCentered(g, entry.manaCost() + "M  •  " + cdStr, cx + cellW / 2, cy + 45, COLOR_MANA, 0.50F);
+                visibleCards.add(new VisibleCard(entry, cx, cy, hovered));
+                cardSlotRects.add(new int[]{ cx, cy, cellW, CELL_H });
             }
 
             col++;
@@ -250,6 +204,63 @@ public class ActiveSkillScreen extends Screen {
         }
         if (col > 0) {
             cursorY += CELL_H + CELL_GAP_Y;
+        }
+
+        // Single batched draw call for ALL visible skill slot backgrounds!
+        RpgGuiTheme.drawSlotsBatch(g, cardSlotRects);
+
+        // Second pass: card overlays, icons, badges, labels
+        for (VisibleCard vc : visibleCards) {
+            ActiveSkillCatalog.Entry entry = vc.entry();
+            int cx = vc.cx();
+            int cy = vc.cy();
+            boolean hovered = vc.hovered();
+
+            boolean unlocked = PlayerActiveSkillData.isClientUnlocked(entry.id());
+            boolean selected = entry.id().equals(this.selectedSkillId);
+            boolean canAfford = pts >= entry.pointCost();
+            int eqSlot = PlayerActiveSkillData.findClientEquippedSlot(entry.id());
+            int tColor = entry.tier().getColor();
+
+            if (selected) {
+                g.fill(cx + 1, cy + 1, cx + cellW - 1, cy + CELL_H - 1, 0x33F2C94C);
+            } else if (unlocked) {
+                g.fill(cx + 1, cy + 1, cx + cellW - 1, cy + CELL_H - 1, (tColor & 0x00FFFFFF) | 0x16000000);
+            } else if (hovered && canAfford) {
+                g.fill(cx + 1, cy + 1, cx + cellW - 1, cy + CELL_H - 1, 0x1A8BE28B);
+            }
+
+            int outline = selected ? COLOR_GOLD
+                    : (hovered ? (unlocked ? 0xFFFFFFFF : (canAfford ? COLOR_GOOD : 0xFF996666))
+                    : (unlocked ? tColor : ((tColor & 0x00FFFFFF) | 0x66000000)));
+            g.renderOutline(cx, cy, cellW, CELL_H, outline);
+
+            int ix = cx + (cellW - ICON_SIZE) / 2;
+            int iy = cy + 3;
+            g.renderOutline(ix - 1, iy - 1, ICON_SIZE + 2, ICON_SIZE + 2, unlocked ? ((tColor & 0x00FFFFFF) | 0xAA000000) : 0x66222222);
+            RenderSystem.enableBlend();
+            if (!unlocked) {
+                RenderSystem.setShaderColor(0.48F, 0.48F, 0.52F, 0.78F);
+            }
+            g.blit(entry.icon(), ix, iy, 0.0F, 0.0F, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE);
+            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            RenderSystem.disableBlend();
+
+            if (eqSlot >= 0) {
+                drawMiniTag(g, ActiveSkillCatalog.SLOT_KEYS[eqSlot], cx + 2, cy + 2, 0xCC1C1408, COLOR_GOLD);
+            } else if (!unlocked) {
+                drawMiniTag(g, entry.pointCost() + "pt", cx + 2, cy + 2, 0xBB141210, canAfford ? COLOR_GOOD : COLOR_MUTED);
+            }
+
+            if (entry.maxCharges() > 1) {
+                drawMiniTag(g, entry.maxCharges() + "c", cx + cellW - 14, cy + 2, 0xBB141210, COLOR_GOLD);
+            } else if (entry.chain().size() > 1) {
+                drawMiniTag(g, entry.chain().size() + "x", cx + cellW - 14, cy + 2, 0xBB141210, tColor);
+            }
+
+            drawScaledCentered(g, entry.displayName(), cx + cellW / 2, cy + 37, unlocked ? COLOR_LABEL : COLOR_MUTED, 0.56F);
+            String cdStr = (entry.cooldownTicks() % 20 == 0) ? (entry.cooldownTicks() / 20) + "s" : String.format("%.1fs", entry.cooldownSeconds());
+            drawScaledCentered(g, entry.manaCost() + "M  •  " + cdStr, cx + cellW / 2, cy + 45, COLOR_MANA, 0.50F);
         }
         g.disableScissor();
 
@@ -276,11 +287,11 @@ public class ActiveSkillScreen extends Screen {
                 : "Click locked skill to unlock  •  Click unlocked skill to bind Q / E / R / T / G  •  Right-Click slot: Clear";
         drawScaledCentered(g, hint, x0 + cw / 2, stripY - 9, this.selectedSkillId != null ? COLOR_GOLD : COLOR_MUTED, 0.62F);
 
+        RpgGuiTheme.drawSlotGrid(g, stripX, stripY, ActiveSkillCatalog.SLOT_COUNT, 1, HOTBAR_SLOT + HOTBAR_GAP, 0, HOTBAR_SLOT, HOTBAR_SLOT);
         for (int s = 0; s < ActiveSkillCatalog.SLOT_COUNT; s++) {
             int sx = stripX + s * (HOTBAR_SLOT + HOTBAR_GAP);
             boolean hov = inside(mouseX, mouseY, sx, stripY, HOTBAR_SLOT, HOTBAR_SLOT);
             ActiveSkillCatalog.Entry bound = ActiveSkillCatalog.get(PlayerActiveSkillData.getClientSlotSkill(s));
-            RpgGuiTheme.drawSlot(g, sx, stripY, HOTBAR_SLOT, HOTBAR_SLOT);
             if (bound != null) {
                 RenderSystem.enableBlend();
                 g.blit(bound.icon(), sx + 2, stripY + 2, 0.0F, 0.0F, HOTBAR_SLOT - 4, HOTBAR_SLOT - 4, HOTBAR_SLOT - 4, HOTBAR_SLOT - 4);

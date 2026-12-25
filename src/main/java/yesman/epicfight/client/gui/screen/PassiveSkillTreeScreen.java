@@ -452,10 +452,12 @@ public class PassiveSkillTreeScreen extends Screen {
         guiGraphics.pose().scale(this.zoom, this.zoom, 1.0F);
         Matrix4f mat = guiGraphics.pose().last().pose();
 
-        // 1.5 Soft PoE2-style radial constellation aura behind visible LARGE Keystones & Core Gem
+        // 1.5 Soft PoE2-style radial constellation aura behind visible LARGE Keystones & Core Gem (1 batched draw call!)
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferBuilder auraBb = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        boolean hasAuras = false;
         for (PassiveNode node : this.keystoneNodes) {
             float nx = node.getX();
             float ny = node.getY();
@@ -469,7 +471,13 @@ public class PassiveSkillTreeScreen extends Screen {
             float ab = (col & 0xFF) / 255.0F;
             float rad = isCore ? 188.0F : (isAlloc || isPend ? 102.0F : 88.0F);
             float alpha = isCore ? (0.38F * pulse) : (isAlloc ? 0.34F * pulse : (isPend ? 0.38F * pulse : 0.14F));
-            drawRadialAura(mat, nx, ny, rad, ar, ag, ab, alpha);
+            emitRadialAura(auraBb, mat, nx, ny, rad, ar, ag, ab, alpha);
+            hasAuras = true;
+        }
+        if (hasAuras) {
+            BufferUploader.drawWithShader(auraBb.buildOrThrow());
+        } else {
+            auraBb.build();
         }
 
         // 2. Batched 90-degree zigzag Redstone wires with CLEAR branch colors & 4 states + hover path highlight
@@ -910,6 +918,7 @@ public class PassiveSkillTreeScreen extends Screen {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
         for (AmbientParticle m : this.ambientMist) {
             float x = wrap01(m.nx + m.vx * time) * (this.width + 240.0F) - 120.0F;
             float y = wrap01(m.ny + m.vy * time + 0.015F * Mth.sin(time * 0.4F + m.phase)) * this.height;
@@ -917,8 +926,9 @@ public class PassiveSkillTreeScreen extends Screen {
             float r = ((m.color >> 16) & 0xFF) / 255.0F;
             float g = ((m.color >> 8) & 0xFF) / 255.0F;
             float b = (m.color & 0xFF) / 255.0F;
-            drawRadialAura(mat, x, y, m.size, r, g, b, pulseA);
+            emitRadialAura(bb, mat, x, y, m.size, r, g, b, pulseA);
         }
+        BufferUploader.drawWithShader(bb.buildOrThrow());
         RenderSystem.disableBlend();
     }
 
@@ -1248,15 +1258,24 @@ public class PassiveSkillTreeScreen extends Screen {
         g.pose().popPose();
     }
 
-    private static void drawRadialAura(Matrix4f mat, float cx, float cy, float radius, float r, float gr, float b, float centerAlpha) {
-        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR);
-        bb.addVertex(mat, cx, cy, 0.0F).setColor(r, gr, b, centerAlpha);
-        int segs = 20;
-        for (int i = 0; i <= segs; i++) {
-            float a = (i / (float) segs) * Mth.TWO_PI;
-            bb.addVertex(mat, cx + Mth.cos(a) * radius, cy + Mth.sin(a) * radius, 0.0F).setColor(r, gr, b, 0.0F);
+    private static final int AURA_SEGS = 20;
+    private static final float[] AURA_COS = new float[AURA_SEGS + 1];
+    private static final float[] AURA_SIN = new float[AURA_SEGS + 1];
+
+    static {
+        for (int i = 0; i <= AURA_SEGS; i++) {
+            float a = (i / (float) AURA_SEGS) * Mth.TWO_PI;
+            AURA_COS[i] = Mth.cos(a);
+            AURA_SIN[i] = Mth.sin(a);
         }
-        BufferUploader.drawWithShader(bb.buildOrThrow());
+    }
+
+    private static void emitRadialAura(BufferBuilder bb, Matrix4f mat, float cx, float cy, float radius, float r, float gr, float b, float centerAlpha) {
+        for (int i = 0; i < AURA_SEGS; i++) {
+            bb.addVertex(mat, cx, cy, 0.0F).setColor(r, gr, b, centerAlpha);
+            bb.addVertex(mat, cx + AURA_COS[i] * radius, cy + AURA_SIN[i] * radius, 0.0F).setColor(r, gr, b, 0.0F);
+            bb.addVertex(mat, cx + AURA_COS[i + 1] * radius, cy + AURA_SIN[i + 1] * radius, 0.0F).setColor(r, gr, b, 0.0F);
+        }
     }
 
     private void drawBranchLabel(GuiGraphics g, String label, int x, int y, int color) {
