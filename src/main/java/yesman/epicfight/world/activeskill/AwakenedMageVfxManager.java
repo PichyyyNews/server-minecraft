@@ -236,13 +236,26 @@ public final class AwakenedMageVfxManager {
                 List<LivingEntity> hits = this.level.getEntitiesOfClass(LivingEntity.class, sweep,
                         e -> e != this.caster && e.isAlive() && !e.getTags().contains(VFX_TAG));
                 if (!hits.isEmpty()) {
-                    LivingEntity first = hits.get(0);
+                    LivingEntity first = hits.stream()
+                            .min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(this.pos)))
+                            .orElse(hits.get(0));
                     finish(first.position().add(0.0D, first.getBbHeight() * 0.5D, 0.0D), true);
                     return true;
                 }
             }
 
             this.pos = next;
+            if (this.effectKey != null && !this.effectKey.isEmpty()
+                    && (this.accelPerTick != 1.0D || (this.lifeTicks & 1) == 0)) {
+                float yaw = (float) Math.toDegrees(Math.atan2(-this.vel.x, this.vel.z));
+                yesman.epicfight.network.server.SPUpdateBbModelVfx upd =
+                        new yesman.epicfight.network.server.SPUpdateBbModelVfx(this.effectKey, this.pos.x, this.pos.y, this.pos.z, yaw);
+                for (ServerPlayer viewer : this.level.players()) {
+                    if (viewer.distanceToSqr(this.pos.x, this.pos.y, this.pos.z) <= SYNC_RADIUS_SQ) {
+                        EpicFightNetworkManager.sendToPlayer(upd, viewer);
+                    }
+                }
+            }
             if (this.trailFlame) {
                 emit(this.level, ParticleTypes.FLAME, this.pos.x, this.pos.y, this.pos.z, 3, 0.14D, 0.14D, 0.14D, 0.02D);
                 emit(this.level, ParticleTypes.SMALL_FLAME, this.pos.x, this.pos.y, this.pos.z, 6, 0.18D, 0.18D, 0.18D, 0.03D);
@@ -574,12 +587,7 @@ public final class AwakenedMageVfxManager {
         synchronized (BURNS) {
             BURNS.removeIf(b -> b.target.getUUID().equals(target.getUUID()));
         }
-        LivingEntityPatch<?> ep = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
-        if (ep != null) {
-            ep.applyStun(StunType.LONG, durationTicks / 20.0F);
-        } else {
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, durationTicks, 6, false, false, true));
-        }
+        SkillCrowdControl.applyFreeze(target, durationTicks);
         level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.9F, 1.2F);
         emit(level, ICE_CRACK, target.getX(), target.getY() + 1.0D, target.getZ(), 14, 0.4D, 0.8D, 0.4D, 0.03D);
         emit(level, ParticleTypes.SNOWFLAKE, target.getX(), target.getY() + 1.0D, target.getZ(), 8, 0.4D, 0.8D, 0.4D, 0.03D);
@@ -949,10 +957,7 @@ public final class AwakenedMageVfxManager {
                 List<LivingEntity> hit = damageArea(level, player, target.add(0.0D, 1.0D, 0.0D), 3.8D, 3.2D, 7,
                         ActiveSkillDamage.spell(player, 1.05D), 0.22D, 0.24D);
                 for (LivingEntity e : hit) {
-                    LivingEntityPatch<?> ep = EpicFightCapabilities.getEntityPatch(e, LivingEntityPatch.class);
-                    if (ep != null) {
-                        ep.applyStun(StunType.SHORT, 0.8F);
-                    }
+                    SkillCrowdControl.applyStun(e, StunType.SHORT, 16);
                 }
             });
         }
@@ -988,10 +993,7 @@ public final class AwakenedMageVfxManager {
             List<LivingEntity> stunned = damageArea(level, player, finCenter.add(0.0D, 1.0D, 0.0D), 9.5D, 4.0D, 12,
                     ActiveSkillDamage.spell(player, 1.85D), 0.45D, 0.42D);
             for (LivingEntity e : stunned) {
-                LivingEntityPatch<?> ep = EpicFightCapabilities.getEntityPatch(e, LivingEntityPatch.class);
-                if (ep != null) {
-                    ep.applyStun(StunType.LONG, 2.5F);
-                }
+                SkillCrowdControl.applyStun(e, StunType.LONG, 50);
             }
         });
 
@@ -1035,10 +1037,7 @@ public final class AwakenedMageVfxManager {
             List<LivingEntity> hit = damageArea(level, player, arrival.add(0.0D, 1.0D, 0.0D), 5.0D, 3.0D, 7,
                     ActiveSkillDamage.spell(player, 1.50D), 0.25D, 0.20D);
             for (LivingEntity target : hit) {
-                LivingEntityPatch<?> ep = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
-                if (ep != null) {
-                    ep.applyStun(StunType.LONG, 2.0F);
-                }
+                SkillCrowdControl.applyStun(target, StunType.LONG, 40);
                 synchronized (ORBITALS) {
                     ORBITALS.add(new OrbitalCrit(level, target, 40));
                 }

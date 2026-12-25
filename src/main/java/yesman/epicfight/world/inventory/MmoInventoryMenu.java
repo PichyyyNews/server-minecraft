@@ -196,13 +196,15 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
 
     /**
      * Epic Fight two-handed weapons that completely disable the off-hand slot.
+     * Note: Longsword and Spear support 1H + Shield in Epic Fight, so they are NOT locked here.
      */
     public static boolean isTwoHandedWeapon(ItemStack stack) {
         if (stack.isEmpty()) return false;
         Item item = stack.getItem();
-        if (item instanceof GreatswordItem || item instanceof TachiItem || item instanceof LongswordItem
+        if (item instanceof GreatswordItem || item instanceof TachiItem
                 || item instanceof BowItem || item instanceof CrossbowItem
-                || stack.is(EpicFightItems.STARTER_STAFF.get())) {
+                || stack.is(EpicFightItems.STARTER_STAFF.get())
+                || stack.is(EpicFightItems.UCHIGATANA.get())) {
             return true;
         }
         CapabilityItem cap = EpicFightCapabilities.getItemCapability(stack).orElse(null);
@@ -210,7 +212,6 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
             CapabilityItem.WeaponCategories cat = wc.getWeaponCategory() instanceof CapabilityItem.WeaponCategories c ? c : null;
             if (cat == CapabilityItem.WeaponCategories.GREATSWORD
                     || cat == CapabilityItem.WeaponCategories.TACHI
-                    || cat == CapabilityItem.WeaponCategories.LONGSWORD
                     || cat == CapabilityItem.WeaponCategories.UCHIGATANA
                     || cat == CapabilityItem.WeaponCategories.RANGED) {
                 return true;
@@ -221,19 +222,36 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
 
     /**
      * Authentic Epic Fight off-hand rules:
-     * - Two-handed main weapons (Greatsword, Tachi, Longsword, Bow, Crossbow, Staff): off-hand DISABLED.
-     * - Dagger / Glove main weapon: Shield OR matching dual-wield weapon (Dagger+Dagger, Glove+Glove).
-     * - One-handed weapons (Sword, Spear, Grimoire, Axe, bare hand): Shield ONLY.
+     * - Strictly two-handed main weapons (Greatsword, Tachi, Uchigatana, Bow, Crossbow, Staff): off-hand DISABLED.
+     * - Regular Swords, Daggers, Gloves: Shield OR matching dual-wield weapon (Sword+Sword, Dagger+Dagger, Glove+Glove).
+     * - Longsword, Spear, Grimoire, Axe, bare hand: Shield (plus any weapon whose Epic Fight capability allows off-hand pairing).
      */
     public static boolean isAllowedInOffhand(ItemStack mainHand, ItemStack candidate) {
         if (candidate.isEmpty()) return true;
         if (isTwoHandedWeapon(mainHand)) return false;
         if (candidate.getItem() instanceof ShieldItem) return true;
+        if (isTwoHandedWeapon(candidate)) return false;
+
         if (!mainHand.isEmpty()) {
+            CapabilityItem mainCap = EpicFightCapabilities.getItemCapability(mainHand).orElse(null);
+            CapabilityItem candCap = EpicFightCapabilities.getItemCapability(candidate).orElse(null);
             if (mainHand.getItem() instanceof DaggerItem && candidate.getItem() instanceof DaggerItem) {
                 return true;
             }
             if (mainHand.getItem() instanceof GloveItem && candidate.getItem() instanceof GloveItem) {
+                return true;
+            }
+            if (mainCap != null && candCap != null
+                    && mainCap.getWeaponCategory() == CapabilityItem.WeaponCategories.SWORD
+                    && candCap.getWeaponCategory() == CapabilityItem.WeaponCategories.SWORD) {
+                return true;
+            }
+            if (mainHand.getItem() instanceof SwordItem && !(mainHand.getItem() instanceof LongswordItem)
+                    && candidate.getItem() instanceof SwordItem && !(candidate.getItem() instanceof LongswordItem)) {
+                return true;
+            }
+            if (candCap != null && candCap.canBePlacedOffhand()
+                    && mainCap != null && mainCap.getWeaponCategory() == candCap.getWeaponCategory()) {
                 return true;
             }
         }

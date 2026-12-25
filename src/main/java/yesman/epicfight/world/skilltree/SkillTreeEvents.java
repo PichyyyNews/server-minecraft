@@ -110,6 +110,30 @@ public final class SkillTreeEvents {
     @SubscribeEvent
     public static void onLivingIncomingDamage(LivingIncomingDamageEvent event) {
         LivingEntity victim = event.getEntity();
+        // Magic Defense: Shield blocking & MAGIC_RESISTANCE attribute reduce incoming Magic / Indirect Magic damage
+        boolean isMagic = event.getSource().is(net.minecraft.world.damagesource.DamageTypes.MAGIC)
+                || event.getSource().is(net.minecraft.world.damagesource.DamageTypes.INDIRECT_MAGIC);
+        if (isMagic) {
+            float dmg = event.getAmount();
+            if (victim.isBlocking()) {
+                net.minecraft.world.item.ItemStack useItem = victim.getUseItem();
+                boolean tower = useItem.getItem() instanceof yesman.epicfight.world.item.MmoShieldItem mmo && mmo.isHeavy();
+                dmg *= (tower ? 0.35F : 0.55F);
+                if (victim.level() instanceof net.minecraft.server.level.ServerLevel sl) {
+                    sl.playSound(null, victim.getX(), victim.getY() + 1.0D, victim.getZ(),
+                            net.minecraft.sounds.SoundEvents.SHIELD_BLOCK, net.minecraft.sounds.SoundSource.PLAYERS, 0.85F, tower ? 0.85F : 1.15F);
+                }
+            }
+            if (victim.getAttributes().hasAttribute(yesman.epicfight.registry.entries.EpicFightAttributes.MAGIC_RESISTANCE)) {
+                double mres = Math.min(0.75D, Math.max(0.0D,
+                        victim.getAttributeValue(yesman.epicfight.registry.entries.EpicFightAttributes.MAGIC_RESISTANCE)));
+                if (mres > 0.0D) {
+                    dmg *= (float) (1.0D - mres);
+                }
+            }
+            event.setAmount(Math.max(0.0F, dmg));
+        }
+
         // AGI Affinity: reduce incoming projectile damage
         if (victim instanceof ServerPlayer defender && event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)) {
             double mod = PlayerSkillTreeData.getTotals(defender).projectileDamageTakenModifier();

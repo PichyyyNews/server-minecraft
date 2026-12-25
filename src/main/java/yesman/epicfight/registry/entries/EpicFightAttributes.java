@@ -53,6 +53,8 @@ public final class EpicFightAttributes {
     public static final DeferredHolder<Attribute, Attribute> MAGIC_DAMAGE = REGISTRY.register("magic_damage", () -> new RangedAttribute("attribute.name." + EpicFightMod.MODID + ".magic_damage", 5.0D, 0.0D, 1024.0D).setSyncable(true));
     /** Spell Power as a fraction (0.325 = +32.5% magic damage / healing). Passive tree adds to it; gear and other mods may too. */
     public static final DeferredHolder<Attribute, Attribute> SPELL_POWER = REGISTRY.register("spell_power", () -> new RangedAttribute("attribute.name." + EpicFightMod.MODID + ".spell_power", 0.0D, 0.0D, 100.0D).setSyncable(true));
+    /** Magic Resistance as a fraction (0.25 = 25% reduced incoming magic damage, capped at 75%). */
+    public static final DeferredHolder<Attribute, Attribute> MAGIC_RESISTANCE = REGISTRY.register("magic_resistance", () -> new RangedAttribute("attribute.name." + EpicFightMod.MODID + ".magic_resistance", 0.0D, 0.0D, 0.75D).setSyncable(true));
 	public static final DeferredHolder<Attribute, Attribute> ARMOR_NEGATION = REGISTRY.register("armor_negation", () -> new RangedAttribute("attribute.name." + EpicFightMod.MODID + ".armor_negation", 0.0D, 0.0D, 100.0D).setSyncable(true));
 	public static final DeferredHolder<Attribute, Attribute> IMPACT = REGISTRY.register("impact", () -> new RangedAttribute("attribute.name." + EpicFightMod.MODID + ".impact", 0.5D, 0.0D, 1024.0).setSyncable(true));
 	public static final DeferredHolder<Attribute, Attribute> ASSASSINATION_RESISTANCE = REGISTRY.register("execution_resistance", () -> new RangedAttribute("attribute.name." + EpicFightMod.MODID + ".execution_resistance", 0.0D, 0.0D, 10.0D).setSyncable(true));
@@ -171,6 +173,7 @@ public final class EpicFightAttributes {
 			event.add(entityType, EpicFightAttributes.STAMINA_REGEN);
 			event.add(entityType, EpicFightAttributes.MAGIC_DAMAGE);
 			event.add(entityType, EpicFightAttributes.SPELL_POWER);
+			event.add(entityType, EpicFightAttributes.MAGIC_RESISTANCE);
 		}
 	    
 	    private static void dragon(EntityType<? extends EnderDragon> entityType, EntityAttributeModificationEvent event) {

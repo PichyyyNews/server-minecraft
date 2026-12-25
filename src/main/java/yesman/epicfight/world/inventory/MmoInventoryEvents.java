@@ -15,12 +15,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -52,6 +54,9 @@ public final class MmoInventoryEvents {
     public static final double PICKUP_RANGE = 3.0D;
     private static final int KNEEL_DURATION_TICKS = 7; // ~0.35s
 
+    // Snapshot of player inventory taken on LivingDeathEvent before dropAll() clears it
+    private static final java.util.Map<UUID, java.util.List<ItemStack>> PENDING_DEATH_INVENTORIES = new java.util.concurrent.ConcurrentHashMap<>();
+
     // Client-side manual pickup & crouch animation state (UUID-keyed to avoid client-only imports in common classes)
     private static UUID clientKneelPlayerUuid = null;
     private static int clientKneelTicks = 0;
@@ -80,6 +85,18 @@ public final class MmoInventoryEvents {
         event.setCanPickup(TriState.FALSE);
     }
 
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onPlayerDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            Inventory inv = player.getInventory();
+            java.util.List<ItemStack> snapshot = new java.util.ArrayList<>(inv.getContainerSize());
+            for (int i = 0; i < inv.getContainerSize(); i++) {
+                snapshot.add(inv.getItem(i).copy());
+            }
+            PENDING_DEATH_INVENTORIES.put(player.getUUID(), snapshot);
+        }
+    }
+
     @SubscribeEvent
     public static void onPlayerDrops(LivingDropsEvent event) {
         if (event.getEntity() instanceof Player) {
@@ -94,8 +111,18 @@ public final class MmoInventoryEvents {
         if (event.isWasDeath()) {
             Player oldP = event.getOriginal();
             Player newP = event.getEntity();
-            // Full Keep Inventory + Keep EXP across death regardless of keepInventory gamerule
-            newP.getInventory().replaceWith(oldP.getInventory());
+            java.util.List<ItemStack> snapshot = PENDING_DEATH_INVENTORIES.remove(newP.getUUID());
+            if (snapshot != null) {
+                Inventory newInv = newP.getInventory();
+                int count = Math.min(snapshot.size(), newInv.getContainerSize());
+                for (int i = 0; i < count; i++) {
+                    newInv.setItem(i, snapshot.get(i));
+                }
+                newInv.setChanged();
+            } else {
+                // Fallback if keepInventory was enabled
+                newP.getInventory().replaceWith(oldP.getInventory());
+            }
             newP.experienceLevel = oldP.experienceLevel;
             newP.experienceProgress = oldP.experienceProgress;
             newP.totalExperience = oldP.totalExperience;
@@ -228,6 +255,10 @@ public final class MmoInventoryEvents {
                 while (mc.options.keySwapOffhand.consumeClick()) {}
                 mc.options.keyInventory.setDown(false);
                 while (mc.options.keyInventory.consumeClick()) {}
+                if (mc.options.keyChat.getKey().getValue() == GLFW.GLFW_KEY_T) {
+                    mc.options.keyChat.setDown(false);
+                    while (mc.options.keyChat.consumeClick()) {}
+                }
             }
         }
 
@@ -254,6 +285,9 @@ public final class MmoInventoryEvents {
                 while (mc.options.keyDrop.consumeClick()) {}
                 while (mc.options.keySwapOffhand.consumeClick()) {}
                 while (mc.options.keyInventory.consumeClick()) {}
+                if (mc.options.keyChat.getKey().getValue() == GLFW.GLFW_KEY_T) {
+                    while (mc.options.keyChat.consumeClick()) {}
+                }
 
                 // Track nearest ground item for [F] HUD prompt & manual pickup
                 if (mc.screen == null && player.isAlive()) {
@@ -292,12 +326,18 @@ public final class MmoInventoryEvents {
             }
         }
 
-        @SubscribeEvent
+        @SubscribeEvent(priority = EventPriority.LOW)
         public static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
             Minecraft mc = Minecraft.getInstance();
             LocalPlayer player = mc.player;
             if (mc.screen == null && player != null && !player.isCreative() && !player.isSpectator()) {
-                event.setCanceled(true);
+                // Allow third-person camera zoom (handled by CameraZoomClient at HIGH priority);
+                // only cancel hotbar scroll in first-person.
+                if (mc.options.getCameraType().isFirstPerson()) {
+                    event.setCanceled(true);
+                } else {
+                    player.getInventory().selected = 0;
+                }
             }
         }
 
@@ -333,6 +373,10 @@ public final class MmoInventoryEvents {
                 if (mc.options.keyInventory.matches(key, scan)) {
                     mc.options.keyInventory.setDown(false);
                     while (mc.options.keyInventory.consumeClick()) {}
+                }
+                if (mc.options.keyChat.getKey().getValue() == GLFW.GLFW_KEY_T && mc.options.keyChat.matches(key, scan)) {
+                    mc.options.keyChat.setDown(false);
+                    while (mc.options.keyChat.consumeClick()) {}
                 }
             }
 

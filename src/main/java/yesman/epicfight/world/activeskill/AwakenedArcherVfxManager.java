@@ -370,10 +370,7 @@ public final class AwakenedArcherVfxManager {
             target.hurtMarked = true;
         }
         if (stunLong) {
-            LivingEntityPatch<?> ep = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
-            if (ep != null) {
-                ep.applyStun(StunType.LONG, 2.0F);
-            }
+            SkillCrowdControl.applyStun(target, StunType.LONG, 40);
         }
     }
 

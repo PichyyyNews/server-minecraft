@@ -99,10 +99,10 @@ public final class RpgWeaponTooltipHandler {
         }
 
         double[] atkAdd = {0.0D}, aspdAdd = {0.0D}, aspdPct = {0.0D};
-        double[] magAdd = {0.0D}, spellAdd = {0.0D};
+        double[] magAdd = {0.0D}, spellAdd = {0.0D}, mresAdd = {0.0D};
         double[] armorAdd = {0.0D}, hpAdd = {0.0D}, spdPct = {0.0D}, kbAdd = {0.0D};
         boolean[] hasAtk = {false}, hasAspd = {false}, hasAspdPct = {false};
-        boolean[] hasMag = {false}, hasSpell = {false};
+        boolean[] hasMag = {false}, hasSpell = {false}, hasMres = {false};
         boolean[] hasArmor = {false}, hasHp = {false}, hasSpd = {false}, hasKb = {false};
 
         stack.forEachModifier(slotGroup, (attr, mod) -> {
@@ -125,6 +125,9 @@ public final class RpgWeaponTooltipHandler {
             } else if (EpicFightAttributes.SPELL_POWER != null && attr.equals(EpicFightAttributes.SPELL_POWER)) {
                 spellAdd[0] += mod.amount();
                 hasSpell[0] = true;
+            } else if (EpicFightAttributes.MAGIC_RESISTANCE != null && attr.equals(EpicFightAttributes.MAGIC_RESISTANCE)) {
+                mresAdd[0] += mod.amount();
+                hasMres[0] = true;
             } else if (attr.equals(Attributes.ARMOR) && mod.operation() == AttributeModifier.Operation.ADD_VALUE) {
                 armorAdd[0] += mod.amount();
                 hasArmor[0] = true;
@@ -201,6 +204,17 @@ public final class RpgWeaponTooltipHandler {
             if (hasKb[0]) {
                 if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
                 statLine.append(Component.literal("+" + fmt(kbAdd[0] * 100.0D) + "% KB").withColor(COL_KB));
+                first = false;
+            }
+            if (hasMres[0]) {
+                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
+                statLine.append(Component.literal("+" + fmt(mresAdd[0] * 100.0D) + "% M.RES").withColor(0xFF818CF8));
+                first = false;
+            }
+            if (isShield) {
+                boolean tower = item instanceof MmoShieldItem mmo && mmo.isHeavy();
+                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
+                statLine.append(Component.literal("M.BLK " + (tower ? "65%" : "45%")).withColor(0xFF818CF8));
                 first = false;
             }
             if (item instanceof MmoShieldItem shield && first) {

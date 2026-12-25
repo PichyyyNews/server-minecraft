@@ -40,7 +40,7 @@ public final class EpicFightItems {
 	
 	// Uchigatana & sheath
 	public static final DeferredHolder<Item, UchigatanaItem> UCHIGATANA = REGISTRY.register("uchigatana",
-		() -> new UchigatanaItem(new Item.Properties().rarity(Rarity.RARE).durability(1625).attributes(UchigatanaItem.createUchigatanaAttributes()))
+		() -> new UchigatanaItem(new Item.Properties().rarity(Rarity.RARE).durability(2500).attributes(UchigatanaItem.createUchigatanaAttributes()))
 	);
 	public static final DeferredHolder<Item, Item> UCHIGATANA_SHEATH = REGISTRY.register("uchigatana_sheath",
 		() -> new Item(new Item.Properties().rarity(Rarity.EPIC))
@@ -148,7 +148,7 @@ public final class EpicFightItems {
 	
 	// Weapons etc
 	public static final DeferredHolder<Item, GloveItem> GLOVE = REGISTRY.register("glove", () ->
-		new GloveItem(new Item.Properties().durability(1625).attributes(TieredWeaponItem.createAttributes(2.0F, 0.0F)))
+		new GloveItem(new Item.Properties().durability(2500).attributes(TieredWeaponItem.createAttributes(2.0F, 0.0F)))
 	);
 	public static final DeferredHolder<Item, SwordItem> BOKKEN = REGISTRY.register("bokken", () ->
 		new SwordItem(Tiers.WOOD, new Item.Properties().attributes(SwordItem.createAttributes(Tiers.WOOD, 3, -2.4F)))
@@ -193,27 +193,27 @@ public final class EpicFightItems {
 	public static final DeferredHolder<Item, MmoPotionItem> MANA_POTION_4 = REGISTRY.register("mana_potion_4", () -> new MmoPotionItem(MmoPotionItem.Type.MANA, 0.60F, EMPTY_MANA_BOTTLE_4, new Item.Properties().rarity(Rarity.RARE)));
 	public static final DeferredHolder<Item, MmoPotionItem> MANA_POTION_5 = REGISTRY.register("mana_potion_5", () -> new MmoPotionItem(MmoPotionItem.Type.MANA, 0.85F, EMPTY_MANA_BOTTLE_5, new Item.Properties().rarity(Rarity.EPIC)));
 
-	// MMO Starter Weapons (7 Physical + 2 Magic melee catalysts + 1 Bow + 2 Shields, balanced 500 durability & role-tuned ASP)
+	// MMO Starter Weapons (7 Physical + 2 Magic melee catalysts + 1 Bow + 2 Shields, balanced 2500 durability & role-tuned ASP)
 	public static final DeferredHolder<Item, SwordItem> STARTER_SWORD = REGISTRY.register("starter_sword", () ->
-		new SwordItem(Tiers.WOOD, new Item.Properties().durability(500).attributes(SwordItem.createAttributes(Tiers.WOOD, 3, -2.2F)))
+		new SwordItem(Tiers.WOOD, new Item.Properties().durability(2500).attributes(SwordItem.createAttributes(Tiers.WOOD, 3, -2.2F)))
 	);
 	public static final DeferredHolder<Item, GreatswordItem> STARTER_GREATSWORD = REGISTRY.register("starter_greatsword", () ->
-		new GreatswordItem(Tiers.WOOD, new Item.Properties().durability(500).attributes(GreatswordItem.createGreatswordAttributes(11.0F, -3.0F)))
+		new GreatswordItem(Tiers.WOOD, new Item.Properties().durability(2500).attributes(GreatswordItem.createGreatswordAttributes(11.0F, -3.0F)))
 	);
 	public static final DeferredHolder<Item, SpearItem> STARTER_SPEAR = REGISTRY.register("starter_spear", () ->
-		new SpearItem(Tiers.WOOD, new Item.Properties().durability(500).attributes(TieredWeaponItem.createAttributes(Tiers.WOOD, 3.0F, -2.6F, 0.0F)))
+		new SpearItem(Tiers.WOOD, new Item.Properties().durability(2500).attributes(TieredWeaponItem.createAttributes(Tiers.WOOD, 3.0F, -2.6F, 0.0F)))
 	);
 	public static final DeferredHolder<Item, TachiItem> STARTER_TACHI = REGISTRY.register("starter_tachi", () ->
-		new TachiItem(Tiers.WOOD, new Item.Properties().durability(500).attributes(TieredWeaponItem.createAttributes(Tiers.WOOD, 4.0F, -2.5F, 0.0F)))
+		new TachiItem(Tiers.WOOD, new Item.Properties().durability(2500).attributes(TieredWeaponItem.createAttributes(Tiers.WOOD, 4.0F, -2.5F, 0.0F)))
 	);
 	public static final DeferredHolder<Item, LongswordItem> STARTER_LONGSWORD = REGISTRY.register("starter_longsword", () ->
-		new LongswordItem(Tiers.WOOD, new Item.Properties().durability(500).attributes(TieredWeaponItem.createAttributes(Tiers.WOOD, 4.0F, -2.7F, 0.0F)))
+		new LongswordItem(Tiers.WOOD, new Item.Properties().durability(2500).attributes(TieredWeaponItem.createAttributes(Tiers.WOOD, 4.0F, -2.7F, 0.0F)))
 	);
 	public static final DeferredHolder<Item, DaggerItem> STARTER_DAGGER = REGISTRY.register("starter_dagger", () ->
-		new DaggerItem(Tiers.WOOD, new Item.Properties().durability(500).attributes(TieredWeaponItem.createAttributes(Tiers.WOOD, 1.0F, -1.6F, 0.0F)))
+		new DaggerItem(Tiers.WOOD, new Item.Properties().durability(2500).attributes(TieredWeaponItem.createAttributes(Tiers.WOOD, 1.0F, -1.6F, 0.0F)))
 	);
 	public static final DeferredHolder<Item, GloveItem> STARTER_GLOVE = REGISTRY.register("starter_glove", () ->
-		new GloveItem(new Item.Properties().durability(500).attributes(
+		new GloveItem(new Item.Properties().durability(2500).attributes(
 			ItemAttributeModifiers.builder()
 				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 2.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -1.4D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
@@ -221,7 +221,7 @@ public final class EpicFightItems {
 		))
 	);
 	public static final DeferredHolder<Item, WeaponItem> STARTER_STAFF = REGISTRY.register("starter_staff", () ->
-		new WeaponItem(new Item.Properties().durability(500).attributes(
+		new WeaponItem(new Item.Properties().durability(2500).attributes(
 			ItemAttributeModifiers.builder()
 				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 1.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.8D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
@@ -231,7 +231,7 @@ public final class EpicFightItems {
 		))
 	);
 	public static final DeferredHolder<Item, WeaponItem> STARTER_GRIMOIRE = REGISTRY.register("starter_grimoire", () ->
-		new WeaponItem(new Item.Properties().durability(500).attributes(
+		new WeaponItem(new Item.Properties().durability(2500).attributes(
 			ItemAttributeModifiers.builder()
 				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 0.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
@@ -241,7 +241,7 @@ public final class EpicFightItems {
 		))
 	);
 	public static final DeferredHolder<Item, BowItem> STARTER_BOW = REGISTRY.register("starter_bow", () ->
-		new BowItem(new Item.Properties().durability(500).attributes(
+		new BowItem(new Item.Properties().durability(2500).attributes(
 			ItemAttributeModifiers.builder()
 				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 2.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -3.1D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
@@ -249,27 +249,27 @@ public final class EpicFightItems {
 		))
 	);
 	public static final DeferredHolder<Item, MmoShieldItem> STARTER_ROUND_SHIELD = REGISTRY.register("starter_round_shield", () ->
-		new MmoShieldItem(MmoShieldItem.Variant.ROUND, new Item.Properties().durability(500))
+		new MmoShieldItem(MmoShieldItem.Variant.ROUND, new Item.Properties().durability(2500))
 	);
 	public static final DeferredHolder<Item, MmoShieldItem> STARTER_TOWER_SHIELD = REGISTRY.register("starter_tower_shield", () ->
-		new MmoShieldItem(MmoShieldItem.Variant.TOWER, new Item.Properties().durability(500))
+		new MmoShieldItem(MmoShieldItem.Variant.TOWER, new Item.Properties().durability(2500))
 	);
 
 	// MMO Starter Armor Sets (3 Classes: Attack [Raider], Tank [Bulwark], Magic [Arcane])
-	public static final DeferredHolder<Item, ArmorItem> RAIDER_HELMET = registerRpgArmor("raider_helmet", EpicFightArmorMaterials.RAIDER, ArmorItem.Type.HELMET, 4.0D, 0.0D, 1.5D, 0.03D, 0.0D, 0.0D, 0.0D, 0.0D);
-	public static final DeferredHolder<Item, ArmorItem> RAIDER_CHESTPLATE = registerRpgArmor("raider_chestplate", EpicFightArmorMaterials.RAIDER, ArmorItem.Type.CHESTPLATE, 7.0D, 0.0D, 2.5D, 0.05D, 0.0D, 0.0D, 0.0D, 0.0D);
-	public static final DeferredHolder<Item, ArmorItem> RAIDER_LEGGINGS = registerRpgArmor("raider_leggings", EpicFightArmorMaterials.RAIDER, ArmorItem.Type.LEGGINGS, 6.0D, 0.0D, 2.0D, 0.0D, 0.04D, 0.0D, 0.0D, 0.0D);
-	public static final DeferredHolder<Item, ArmorItem> RAIDER_BOOTS = registerRpgArmor("raider_boots", EpicFightArmorMaterials.RAIDER, ArmorItem.Type.BOOTS, 4.0D, 0.0D, 1.5D, 0.0D, 0.05D, 0.0D, 0.0D, 0.0D);
+	public static final DeferredHolder<Item, ArmorItem> RAIDER_HELMET = registerRpgArmor("raider_helmet", EpicFightArmorMaterials.RAIDER, ArmorItem.Type.HELMET, 4.0D, 0.0D, 1.5D, 0.03D, 0.0D, 0.0D, 0.0D, 0.0D, 0.02D);
+	public static final DeferredHolder<Item, ArmorItem> RAIDER_CHESTPLATE = registerRpgArmor("raider_chestplate", EpicFightArmorMaterials.RAIDER, ArmorItem.Type.CHESTPLATE, 7.0D, 0.0D, 2.5D, 0.05D, 0.0D, 0.0D, 0.0D, 0.0D, 0.03D);
+	public static final DeferredHolder<Item, ArmorItem> RAIDER_LEGGINGS = registerRpgArmor("raider_leggings", EpicFightArmorMaterials.RAIDER, ArmorItem.Type.LEGGINGS, 6.0D, 0.0D, 2.0D, 0.0D, 0.04D, 0.0D, 0.0D, 0.0D, 0.03D);
+	public static final DeferredHolder<Item, ArmorItem> RAIDER_BOOTS = registerRpgArmor("raider_boots", EpicFightArmorMaterials.RAIDER, ArmorItem.Type.BOOTS, 4.0D, 0.0D, 1.5D, 0.0D, 0.05D, 0.0D, 0.0D, 0.0D, 0.02D);
 
-	public static final DeferredHolder<Item, ArmorItem> BULWARK_HELMET = registerRpgArmor("bulwark_helmet", EpicFightArmorMaterials.BULWARK, ArmorItem.Type.HELMET, 8.0D, 2.0D, 0.0D, 0.0D, 0.0D, 0.10D, 0.0D, 0.0D);
-	public static final DeferredHolder<Item, ArmorItem> BULWARK_CHESTPLATE = registerRpgArmor("bulwark_chestplate", EpicFightArmorMaterials.BULWARK, ArmorItem.Type.CHESTPLATE, 14.0D, 6.0D, 0.0D, 0.0D, 0.0D, 0.20D, 0.0D, 0.0D);
-	public static final DeferredHolder<Item, ArmorItem> BULWARK_LEGGINGS = registerRpgArmor("bulwark_leggings", EpicFightArmorMaterials.BULWARK, ArmorItem.Type.LEGGINGS, 11.0D, 4.0D, 0.0D, 0.0D, 0.0D, 0.15D, 0.0D, 0.0D);
-	public static final DeferredHolder<Item, ArmorItem> BULWARK_BOOTS = registerRpgArmor("bulwark_boots", EpicFightArmorMaterials.BULWARK, ArmorItem.Type.BOOTS, 7.0D, 2.0D, 0.0D, 0.0D, 0.0D, 0.10D, 0.0D, 0.0D);
+	public static final DeferredHolder<Item, ArmorItem> BULWARK_HELMET = registerRpgArmor("bulwark_helmet", EpicFightArmorMaterials.BULWARK, ArmorItem.Type.HELMET, 8.0D, 2.0D, 0.0D, 0.0D, 0.0D, 0.10D, 0.0D, 0.0D, 0.05D);
+	public static final DeferredHolder<Item, ArmorItem> BULWARK_CHESTPLATE = registerRpgArmor("bulwark_chestplate", EpicFightArmorMaterials.BULWARK, ArmorItem.Type.CHESTPLATE, 14.0D, 6.0D, 0.0D, 0.0D, 0.0D, 0.20D, 0.0D, 0.0D, 0.08D);
+	public static final DeferredHolder<Item, ArmorItem> BULWARK_LEGGINGS = registerRpgArmor("bulwark_leggings", EpicFightArmorMaterials.BULWARK, ArmorItem.Type.LEGGINGS, 11.0D, 4.0D, 0.0D, 0.0D, 0.0D, 0.15D, 0.0D, 0.0D, 0.07D);
+	public static final DeferredHolder<Item, ArmorItem> BULWARK_BOOTS = registerRpgArmor("bulwark_boots", EpicFightArmorMaterials.BULWARK, ArmorItem.Type.BOOTS, 7.0D, 2.0D, 0.0D, 0.0D, 0.0D, 0.10D, 0.0D, 0.0D, 0.05D);
 
-	public static final DeferredHolder<Item, ArmorItem> ARCANE_HELMET = registerRpgArmor("arcane_helmet", EpicFightArmorMaterials.ARCANE, ArmorItem.Type.HELMET, 3.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 2.0D, 0.05D);
-	public static final DeferredHolder<Item, ArmorItem> ARCANE_CHESTPLATE = registerRpgArmor("arcane_chestplate", EpicFightArmorMaterials.ARCANE, ArmorItem.Type.CHESTPLATE, 6.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 4.0D, 0.10D);
-	public static final DeferredHolder<Item, ArmorItem> ARCANE_LEGGINGS = registerRpgArmor("arcane_leggings", EpicFightArmorMaterials.ARCANE, ArmorItem.Type.LEGGINGS, 5.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 3.0D, 0.08D);
-	public static final DeferredHolder<Item, ArmorItem> ARCANE_BOOTS = registerRpgArmor("arcane_boots", EpicFightArmorMaterials.ARCANE, ArmorItem.Type.BOOTS, 3.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 2.0D, 0.05D);
+	public static final DeferredHolder<Item, ArmorItem> ARCANE_HELMET = registerRpgArmor("arcane_helmet", EpicFightArmorMaterials.ARCANE, ArmorItem.Type.HELMET, 3.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 2.0D, 0.05D, 0.04D);
+	public static final DeferredHolder<Item, ArmorItem> ARCANE_CHESTPLATE = registerRpgArmor("arcane_chestplate", EpicFightArmorMaterials.ARCANE, ArmorItem.Type.CHESTPLATE, 6.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 4.0D, 0.10D, 0.06D);
+	public static final DeferredHolder<Item, ArmorItem> ARCANE_LEGGINGS = registerRpgArmor("arcane_leggings", EpicFightArmorMaterials.ARCANE, ArmorItem.Type.LEGGINGS, 5.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 3.0D, 0.08D, 0.05D);
+	public static final DeferredHolder<Item, ArmorItem> ARCANE_BOOTS = registerRpgArmor("arcane_boots", EpicFightArmorMaterials.ARCANE, ArmorItem.Type.BOOTS, 3.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 2.0D, 0.05D, 0.04D);
 
 	private static DeferredHolder<Item, ArmorItem> registerRpgArmor(
 			String id,
@@ -282,7 +282,8 @@ public final class EpicFightItems {
 			double moveSpdPct,
 			double kbResist,
 			double magicDmg,
-			double spellPower
+			double spellPower,
+			double magicResist
 	) {
 		return REGISTRY.register(id, () -> {
 			EquipmentSlotGroup group = switch (type) {
@@ -301,11 +302,12 @@ public final class EpicFightItems {
 			if (kbResist > 0.0D) b.add(Attributes.KNOCKBACK_RESISTANCE, new AttributeModifier(EpicFightMod.identifier(id + "_kb"), kbResist, AttributeModifier.Operation.ADD_VALUE), group);
 			if (magicDmg > 0.0D) b.add(EpicFightAttributes.MAGIC_DAMAGE, new AttributeModifier(EpicFightMod.identifier(id + "_mag"), magicDmg, AttributeModifier.Operation.ADD_VALUE), group);
 			if (spellPower > 0.0D) b.add(EpicFightAttributes.SPELL_POWER, new AttributeModifier(EpicFightMod.identifier(id + "_sp"), spellPower, AttributeModifier.Operation.ADD_VALUE), group);
-			return new ArmorItem(material, type, new Item.Properties().durability(500).attributes(b.build()));
+			if (magicResist > 0.0D) b.add(EpicFightAttributes.MAGIC_RESISTANCE, new AttributeModifier(EpicFightMod.identifier(id + "_mres"), magicResist, AttributeModifier.Operation.ADD_VALUE), group);
+			return new ArmorItem(material, type, new Item.Properties().durability(2500).attributes(b.build()));
 		});
 	}
 	public static final DeferredHolder<Item, MortisBowItem> MORTIS_BOW = REGISTRY.register("mortis", () ->
-		new MortisBowItem(new Item.Properties().rarity(Rarity.EPIC).durability(2025).fireResistant().attributes(
+		new MortisBowItem(new Item.Properties().rarity(Rarity.EPIC).durability(4000).fireResistant().attributes(
 			ItemAttributeModifiers.builder()
 				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 5.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -3.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
