@@ -612,12 +612,14 @@ public final class GroundedLightPoolRenderer {
                                        int r, int g, int b, int a) {
         if (a <= 2) return;
         boolean premul = (rt == additiveGlowType || rt == additiveRingType || rt == additiveMistType);
-        int vr = premul ? (r * a) / 255 : r;
-        int vg = premul ? (g * a) / 255 : g;
-        int vb = premul ? (b * a) / 255 : b;
+        float boost = premul ? Math.min(1.0F, (a / 255.0F) * 2.15F) : 1.0F;
+        int vr = premul ? Mth.clamp(Math.round(r * boost), 0, 255) : r;
+        int vg = premul ? Mth.clamp(Math.round(g * boost), 0, 255) : g;
+        int vb = premul ? Mth.clamp(Math.round(b * boost), 0, 255) : b;
+        int va = premul ? 255 : a;
         ps.pushPose();
         ps.translate(rx, ry, rz);
-        emitGroundVerts(ps, buf.getBuffer(rt), radius, vr, vg, vb, a);
+        emitGroundVerts(ps, buf.getBuffer(rt), radius, vr, vg, vb, va);
         ps.popPose();
     }
 
@@ -626,13 +628,15 @@ public final class GroundedLightPoolRenderer {
                                               int r, int g, int b, int a) {
         if (a <= 2) return;
         boolean premul = (rt == additiveGlowType || rt == additiveRingType || rt == additiveMistType);
-        int vr = premul ? (r * a) / 255 : r;
-        int vg = premul ? (g * a) / 255 : g;
-        int vb = premul ? (b * a) / 255 : b;
+        float boost = premul ? Math.min(1.0F, (a / 255.0F) * 2.15F) : 1.0F;
+        int vr = premul ? Mth.clamp(Math.round(r * boost), 0, 255) : r;
+        int vg = premul ? Mth.clamp(Math.round(g * boost), 0, 255) : g;
+        int vb = premul ? Mth.clamp(Math.round(b * boost), 0, 255) : b;
+        int va = premul ? 255 : a;
         ps.pushPose();
         ps.translate(rx, ry, rz);
         ps.mulPose(com.mojang.math.Axis.YP.rotationDegrees(yawDeg));
-        emitGroundVerts(ps, buf.getBuffer(rt), radius, vr, vg, vb, a);
+        emitGroundVerts(ps, buf.getBuffer(rt), radius, vr, vg, vb, va);
         ps.popPose();
     }
 
@@ -654,9 +658,10 @@ public final class GroundedLightPoolRenderer {
                                           double rx, double ry, double rz, float radius,
                                           int r, int g, int b, int a) {
         if (a <= 2) return;
-        int vr = (r * a) / 255;
-        int vg = (g * a) / 255;
-        int vb = (b * a) / 255;
+        float boost = Math.min(1.0F, (a / 255.0F) * 2.15F);
+        int vr = Mth.clamp(Math.round(r * boost), 0, 255);
+        int vg = Mth.clamp(Math.round(g * boost), 0, 255);
+        int vb = Mth.clamp(Math.round(b * boost), 0, 255);
         ps.pushPose();
         ps.translate(rx, ry, rz);
         ps.mulPose(camRot);
@@ -664,13 +669,13 @@ public final class GroundedLightPoolRenderer {
         Matrix4f mat = pose.pose();
         Vector3f n = pose.transformNormal(0.0F, 0.0F, 1.0F, new Vector3f());
         VertexConsumer vc = buf.getBuffer(additiveGlowType);
-        vc.addVertex(mat, -radius, radius, 0.0F).setColor(vr, vg, vb, a).setUv(0.0F, 0.0F)
+        vc.addVertex(mat, -radius, radius, 0.0F).setColor(vr, vg, vb, 255).setUv(0.0F, 0.0F)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(n.x, n.y, n.z);
-        vc.addVertex(mat, radius, radius, 0.0F).setColor(vr, vg, vb, a).setUv(1.0F, 0.0F)
+        vc.addVertex(mat, radius, radius, 0.0F).setColor(vr, vg, vb, 255).setUv(1.0F, 0.0F)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(n.x, n.y, n.z);
-        vc.addVertex(mat, radius, -radius, 0.0F).setColor(vr, vg, vb, a).setUv(1.0F, 1.0F)
+        vc.addVertex(mat, radius, -radius, 0.0F).setColor(vr, vg, vb, 255).setUv(1.0F, 1.0F)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(n.x, n.y, n.z);
-        vc.addVertex(mat, -radius, -radius, 0.0F).setColor(vr, vg, vb, a).setUv(0.0F, 1.0F)
+        vc.addVertex(mat, -radius, -radius, 0.0F).setColor(vr, vg, vb, 255).setUv(0.0F, 1.0F)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(n.x, n.y, n.z);
         ps.popPose();
     }
