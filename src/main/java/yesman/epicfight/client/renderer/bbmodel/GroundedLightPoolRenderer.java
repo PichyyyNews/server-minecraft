@@ -60,7 +60,6 @@ public final class GroundedLightPoolRenderer {
     private static long lastSparkUpdateMs = 0L;
 
     private static ResourceLocation glowTexLoc;
-    private static ResourceLocation shadowTexLoc;
     private static ResourceLocation ringTexLoc;
     private static ResourceLocation mistTexLoc;
     private static RenderType additiveGlowType;
@@ -129,10 +128,8 @@ public final class GroundedLightPoolRenderer {
         if (glowTexLoc != null) return;
         int size = 128;
 
-        // 1. Smooth Gaussian radial glow (premultiplied RGBA for RenderType.eyes shader compatibility)
-        //    plus un-premultiplied shadowTexLoc for entityTranslucent contact shadows
+        // 1. Smooth Gaussian radial glow (pure white RGB with smooth alpha for standard entityTranslucentEmissive)
         NativeImage glowImg = new NativeImage(size, size, false);
-        NativeImage shadowImg = new NativeImage(size, size, false);
         for (int y = 0; y < size; y++) {
             for (int x = 0; x < size; x++) {
                 float dx = (x + 0.5F) / size * 2.0F - 1.0F;
@@ -140,21 +137,17 @@ public final class GroundedLightPoolRenderer {
                 float d = (float) Math.sqrt(dx * dx + dy * dy);
                 if (d >= 1.0F) {
                     glowImg.setPixelRGBA(x, y, 0);
-                    shadowImg.setPixelRGBA(x, y, 0);
                     continue;
                 }
                 float falloff = (float) Math.exp(-3.4D * d * d) * (1.0F - d * d);
                 int a = Mth.clamp((int) (falloff * 255.0F), 0, 255);
-                glowImg.setPixelRGBA(x, y, (a << 24) | (a << 16) | (a << 8) | a);
-                shadowImg.setPixelRGBA(x, y, (a << 24) | 0x00FFFFFF);
+                glowImg.setPixelRGBA(x, y, (a << 24) | 0x00FFFFFF);
             }
         }
         glowTexLoc = EpicFightMod.identifier("vfx_ground_glow_radial");
         Minecraft.getInstance().getTextureManager().register(glowTexLoc, new DynamicTexture(glowImg));
-        shadowTexLoc = EpicFightMod.identifier("vfx_ground_shadow_radial");
-        Minecraft.getInstance().getTextureManager().register(shadowTexLoc, new DynamicTexture(shadowImg));
 
-        // 2. Soft expanding shockwave / base rim ring (premultiplied RGBA)
+        // 2. Soft expanding shockwave / base rim ring
         NativeImage ringImg = new NativeImage(size, size, false);
         for (int y = 0; y < size; y++) {
             for (int x = 0; x < size; x++) {
@@ -164,13 +157,13 @@ public final class GroundedLightPoolRenderer {
                 float distToRim = Math.abs(d - 0.78F);
                 float band = (float) Math.exp(-Math.pow(distToRim / 0.11F, 2.0D));
                 int a = d < 0.99F ? Mth.clamp((int) (band * 255.0F), 0, 255) : 0;
-                ringImg.setPixelRGBA(x, y, (a << 24) | (a << 16) | (a << 8) | a);
+                ringImg.setPixelRGBA(x, y, (a << 24) | 0x00FFFFFF);
             }
         }
         ringTexLoc = EpicFightMod.identifier("vfx_ground_ring_soft");
         Minecraft.getInstance().getTextureManager().register(ringTexLoc, new DynamicTexture(ringImg));
 
-        // 3. Soft wispy mottled ground mist texture (premultiplied RGBA)
+        // 3. Soft wispy mottled ground mist texture
         NativeImage mistImg = new NativeImage(size, size, false);
         for (int y = 0; y < size; y++) {
             for (int x = 0; x < size; x++) {
@@ -185,16 +178,16 @@ public final class GroundedLightPoolRenderer {
                 float wave = 0.68F + 0.18F * Mth.sin(ang * 3.0F + d * 4.5F) + 0.14F * Mth.cos(ang * 5.0F - d * 3.2F);
                 float radial = (1.0F - d * d) * (float) Math.exp(-1.5D * d * d);
                 int a = Mth.clamp((int) (radial * wave * 255.0F), 0, 255);
-                mistImg.setPixelRGBA(x, y, (a << 24) | (a << 16) | (a << 8) | a);
+                mistImg.setPixelRGBA(x, y, (a << 24) | 0x00FFFFFF);
             }
         }
         mistTexLoc = EpicFightMod.identifier("vfx_ground_mist_wisp");
         Minecraft.getInstance().getTextureManager().register(mistTexLoc, new DynamicTexture(mistImg));
 
-        // Use vanilla RenderType.eyes() so Iris/Oculus shaderpacks route glow/rings/mist through the native additive emissive pass!
-        additiveGlowType = RenderType.eyes(glowTexLoc);
-        additiveRingType = RenderType.eyes(ringTexLoc);
-        additiveMistType = RenderType.eyes(mistTexLoc);
+        // Standard Vanilla entityTranslucentEmissive: fully recognized by Iris shaderpacks, fullbright emissive glow!
+        additiveGlowType = RenderType.entityTranslucentEmissive(glowTexLoc);
+        additiveRingType = RenderType.entityTranslucentEmissive(ringTexLoc);
+        additiveMistType = RenderType.entityTranslucentEmissive(mistTexLoc);
     }
 
     /** Matches every imported pack .bbmodel to its elemental grounding profile (returns null for non-pack / excluded). */
@@ -499,7 +492,7 @@ public final class GroundedLightPoolRenderer {
 
         // 3. Dark contact shadow anchoring mass to the floor
         if (p.shadowAlpha > 0) {
-            drawGroundQuad(ps, buf, RenderType.entityTranslucent(shadowTexLoc),
+            drawGroundQuad(ps, buf, RenderType.entityTranslucent(glowTexLoc),
                     wx - cam.x, gy + 0.016D - cam.y, wz - cam.z,
                     p.radius * 0.86F, p.sr, p.sg, p.sb, (int) (p.shadowAlpha * alpha));
         }
@@ -551,7 +544,7 @@ public final class GroundedLightPoolRenderer {
                     float fade = Mth.clamp(1.0F - (age / d.durationSec), 0.0F, 1.0F);
                     float ease = fade * fade;
                     // Surface scorch / frost / stain persists slightly longer than residual glow
-                    drawGroundQuad(ps, buf, RenderType.entityTranslucent(shadowTexLoc),
+                    drawGroundQuad(ps, buf, RenderType.entityTranslucent(glowTexLoc),
                             d.x - cam.x, d.y + 0.012D - cam.y, d.z - cam.z,
                             d.radius, d.sr, d.sg, d.sb, (int) (d.sa * fade));
                     float glowFade = Mth.clamp(1.0F - (age / (d.durationSec * 0.65F)), 0.0F, 1.0F);
@@ -611,15 +604,9 @@ public final class GroundedLightPoolRenderer {
                                        double rx, double ry, double rz, float radius,
                                        int r, int g, int b, int a) {
         if (a <= 2) return;
-        boolean premul = (rt == additiveGlowType || rt == additiveRingType || rt == additiveMistType);
-        float boost = premul ? Math.min(1.0F, (a / 255.0F) * 2.15F) : 1.0F;
-        int vr = premul ? Mth.clamp(Math.round(r * boost), 0, 255) : r;
-        int vg = premul ? Mth.clamp(Math.round(g * boost), 0, 255) : g;
-        int vb = premul ? Mth.clamp(Math.round(b * boost), 0, 255) : b;
-        int va = premul ? 255 : a;
         ps.pushPose();
         ps.translate(rx, ry, rz);
-        emitGroundVerts(ps, buf.getBuffer(rt), radius, vr, vg, vb, va);
+        emitGroundVerts(ps, buf.getBuffer(rt), radius, r, g, b, a);
         ps.popPose();
     }
 
@@ -627,16 +614,10 @@ public final class GroundedLightPoolRenderer {
                                               double rx, double ry, double rz, float radius, float yawDeg,
                                               int r, int g, int b, int a) {
         if (a <= 2) return;
-        boolean premul = (rt == additiveGlowType || rt == additiveRingType || rt == additiveMistType);
-        float boost = premul ? Math.min(1.0F, (a / 255.0F) * 2.15F) : 1.0F;
-        int vr = premul ? Mth.clamp(Math.round(r * boost), 0, 255) : r;
-        int vg = premul ? Mth.clamp(Math.round(g * boost), 0, 255) : g;
-        int vb = premul ? Mth.clamp(Math.round(b * boost), 0, 255) : b;
-        int va = premul ? 255 : a;
         ps.pushPose();
         ps.translate(rx, ry, rz);
         ps.mulPose(com.mojang.math.Axis.YP.rotationDegrees(yawDeg));
-        emitGroundVerts(ps, buf.getBuffer(rt), radius, vr, vg, vb, va);
+        emitGroundVerts(ps, buf.getBuffer(rt), radius, r, g, b, a);
         ps.popPose();
     }
 
@@ -658,10 +639,6 @@ public final class GroundedLightPoolRenderer {
                                           double rx, double ry, double rz, float radius,
                                           int r, int g, int b, int a) {
         if (a <= 2) return;
-        float boost = Math.min(1.0F, (a / 255.0F) * 2.15F);
-        int vr = Mth.clamp(Math.round(r * boost), 0, 255);
-        int vg = Mth.clamp(Math.round(g * boost), 0, 255);
-        int vb = Mth.clamp(Math.round(b * boost), 0, 255);
         ps.pushPose();
         ps.translate(rx, ry, rz);
         ps.mulPose(camRot);
@@ -669,13 +646,13 @@ public final class GroundedLightPoolRenderer {
         Matrix4f mat = pose.pose();
         Vector3f n = pose.transformNormal(0.0F, 0.0F, 1.0F, new Vector3f());
         VertexConsumer vc = buf.getBuffer(additiveGlowType);
-        vc.addVertex(mat, -radius, radius, 0.0F).setColor(vr, vg, vb, 255).setUv(0.0F, 0.0F)
+        vc.addVertex(mat, -radius, radius, 0.0F).setColor(r, g, b, a).setUv(0.0F, 0.0F)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(n.x, n.y, n.z);
-        vc.addVertex(mat, radius, radius, 0.0F).setColor(vr, vg, vb, 255).setUv(1.0F, 0.0F)
+        vc.addVertex(mat, radius, radius, 0.0F).setColor(r, g, b, a).setUv(1.0F, 0.0F)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(n.x, n.y, n.z);
-        vc.addVertex(mat, radius, -radius, 0.0F).setColor(vr, vg, vb, 255).setUv(1.0F, 1.0F)
+        vc.addVertex(mat, radius, -radius, 0.0F).setColor(r, g, b, a).setUv(1.0F, 1.0F)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(n.x, n.y, n.z);
-        vc.addVertex(mat, -radius, -radius, 0.0F).setColor(vr, vg, vb, 255).setUv(0.0F, 1.0F)
+        vc.addVertex(mat, -radius, -radius, 0.0F).setColor(r, g, b, a).setUv(0.0F, 1.0F)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(n.x, n.y, n.z);
         ps.popPose();
     }
