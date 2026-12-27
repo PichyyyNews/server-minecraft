@@ -421,10 +421,7 @@ public final class AwakenedClericVfxManager {
                     target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, stunSlowTicks, 1, false, false));
                     spawnSlowBlueTrail(level, target, stunSlowTicks);
                 } else {
-                    LivingEntityPatch<?> ep = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
-                    if (ep != null) {
-                        ep.applyStun(StunType.LONG, stunSlowTicks / 20.0F);
-                    }
+                    SkillCrowdControl.applyStun(target, StunType.KNOCKDOWN, stunSlowTicks);
                     synchronized (ORBITALS) {
                         ORBITALS.add(new OrbitalCrit(level, target, stunSlowTicks));
                     }
@@ -455,8 +452,7 @@ public final class AwakenedClericVfxManager {
                     2, 0.16D, 0.28D, 0.16D, 0.02D);
             emit(level, DUST_RING_CYAN, target.getX(), target.getY() + 1.0D, target.getZ(),
                     2, 0.16D, 0.28D, 0.16D, 0.02D);
-            LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
-            if (patch != null) patch.applyStun(StunType.SHORT, 1.25F);
+            SkillCrowdControl.applyStun(target, StunType.KNOCKDOWN, 25);
             target.push(0.0D, 0.10D, 0.0D);
             target.hurtMarked = true;
         }
@@ -476,8 +472,7 @@ public final class AwakenedClericVfxManager {
             hitCooldown.put(target.getUUID(), now + 10L);
             if (!target.hurt(caster.damageSources().indirectMagic(caster, caster), dmg)) continue;
             playSound(level, target.getX(), target.getY(), target.getZ(), "hit_impact_thud", 0.75F, 0.85F);
-            LivingEntityPatch<?> ep = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
-            if (ep != null) ep.applyStun(StunType.LONG, 2.0F);
+            SkillCrowdControl.applyStun(target, StunType.KNOCKDOWN, 40);
             synchronized (ORBITALS) {
                 ORBITALS.add(new OrbitalCrit(level, target, 40));
             }
@@ -718,10 +713,7 @@ public final class AwakenedClericVfxManager {
             schedule(10, () -> {
                 AABB box = new AABB(impact.x - 5.0D, impact.y - 2.0D, impact.z - 5.0D, impact.x + 5.0D, impact.y + 3.5D, impact.z + 5.0D);
                 for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box, e -> e != player && e.isAlive())) {
-                    LivingEntityPatch<?> ep = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
-                    if (ep != null) {
-                        ep.applyStun(StunType.LONG, 2.0F);
-                    }
+                    SkillCrowdControl.applyStun(target, StunType.KNOCKDOWN, 40);
                     synchronized (ORBITALS) {
                         ORBITALS.add(new OrbitalCrit(level, target, 40));
                     }

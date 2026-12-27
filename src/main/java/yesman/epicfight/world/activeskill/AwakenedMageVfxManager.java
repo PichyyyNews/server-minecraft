@@ -570,6 +570,7 @@ public final class AwakenedMageVfxManager {
 
     private static void applySlow(ServerLevel level, LivingEntity target, int durationTicks) {
         target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, durationTicks, 1, false, false, true));
+        target.setTicksFrozen(Math.max(target.getTicksFrozen(), durationTicks + 60));
         level.playSound(null, target.getX(), target.getY(), target.getZ(),
                 SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.PLAYERS, 0.75F, 1.25F);
         int pulses = Math.max(1, durationTicks / 10);
@@ -958,7 +959,7 @@ public final class AwakenedMageVfxManager {
                 List<LivingEntity> hit = damageArea(level, player, target.add(0.0D, 1.0D, 0.0D), 3.8D, 3.2D, 7,
                         ActiveSkillDamage.spell(player, 1.05D), 0.22D, 0.24D);
                 for (LivingEntity e : hit) {
-                    SkillCrowdControl.applyStun(e, StunType.SHORT, 16);
+                    SkillCrowdControl.applyStun(e, StunType.KNOCKDOWN, 16);
                 }
             });
         }
@@ -994,7 +995,7 @@ public final class AwakenedMageVfxManager {
             List<LivingEntity> stunned = damageArea(level, player, finCenter.add(0.0D, 1.0D, 0.0D), 9.5D, 4.0D, 12,
                     ActiveSkillDamage.spell(player, 1.85D), 0.45D, 0.42D);
             for (LivingEntity e : stunned) {
-                SkillCrowdControl.applyStun(e, StunType.LONG, 50);
+                SkillCrowdControl.applyStun(e, StunType.KNOCKDOWN, 50);
             }
         });
 
@@ -1038,7 +1039,7 @@ public final class AwakenedMageVfxManager {
             List<LivingEntity> hit = damageArea(level, player, arrival.add(0.0D, 1.0D, 0.0D), 5.0D, 3.0D, 7,
                     ActiveSkillDamage.spell(player, 1.50D), 0.25D, 0.20D);
             for (LivingEntity target : hit) {
-                SkillCrowdControl.applyStun(target, StunType.LONG, 40);
+                SkillCrowdControl.applyStun(target, StunType.KNOCKDOWN, 40);
                 synchronized (ORBITALS) {
                     ORBITALS.add(new OrbitalCrit(level, target, 40));
                 }

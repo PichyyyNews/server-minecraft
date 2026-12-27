@@ -256,7 +256,7 @@ public final class CoreSkillVfxManager {
             Vec3 push = e.position().subtract(impact.x, impact.y, impact.z).normalize();
             e.push(push.x * 0.50D, 0.45D, push.z * 0.50D);
             e.hurtMarked = true;
-            SkillCrowdControl.applyStun(e, StunType.SHORT, 18);
+            SkillCrowdControl.applyStun(e, StunType.KNOCKDOWN, 18);
         }
     }
 
@@ -350,7 +350,7 @@ public final class CoreSkillVfxManager {
                         e.hurt(player.damageSources().playerAttack(player), ActiveSkillDamage.melee(player, 1.15D));
                         e.push(fwd.x * 0.85D, 0.30D, fwd.z * 0.85D);
                         e.hurtMarked = true;
-                        SkillCrowdControl.applyStun(e, StunType.SHORT, 20);
+                        SkillCrowdControl.applyStun(e, StunType.KNOCKDOWN, 20);
                     }
                 }
                 if (isEnd) {
@@ -383,7 +383,7 @@ public final class CoreSkillVfxManager {
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, area, t -> t != player && t.isAlive())) {
                 double ratio = (e.getHealth() / Math.max(1.0F, e.getMaxHealth()) < 0.35F) ? 2.65D * 1.35D : 2.65D;
                 e.hurt(player.damageSources().playerAttack(player), ActiveSkillDamage.melee(player, ratio));
-                SkillCrowdControl.applyStun(e, StunType.LONG, 30);
+                SkillCrowdControl.applyStun(e, StunType.KNOCKDOWN, 30);
             }
         });
     }
@@ -420,7 +420,7 @@ public final class CoreSkillVfxManager {
                 level.playSound(null, livePos.x, livePos.y, livePos.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.95F, 1.0F);
 
                 target.hurt(player.damageSources().playerAttack(player), ActiveSkillDamage.hybrid(player, 1.10D, 1.65D));
-                SkillCrowdControl.applyStun(target, StunType.LONG, 30);
+                SkillCrowdControl.applyStun(target, StunType.KNOCKDOWN, 30);
             };
             if (delay == 0) {
                 strike.run();

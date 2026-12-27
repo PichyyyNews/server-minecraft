@@ -52,7 +52,8 @@ public final class SkillCrowdControl {
         if (target == null || !target.isAlive() || durationTicks <= 0) return;
         LivingEntityPatch<?> ep = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         if (ep != null) {
-            ep.applyStun(stunType, durationTicks / 20.0F);
+            // Use authentic Epic Fight KNOCKDOWN stun so stunned enemies visibly fall flat to the ground
+            ep.applyStun(StunType.KNOCKDOWN, durationTicks / 20.0F);
         }
         applyLock(target, durationTicks, false);
     }

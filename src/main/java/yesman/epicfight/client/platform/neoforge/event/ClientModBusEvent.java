@@ -112,8 +112,6 @@ public final class ClientModBusEvent {
 	@SubscribeEvent
 	public static void epicfight$registerGuiOverlaysEvent(RegisterGuiLayersEvent event) {
 		event.registerAboveAll(EpicFightMod.identifier("custom_hud"), yesman.epicfight.client.gui.CustomHudOverlay::render);
-		event.registerAboveAll(EpicFightMod.identifier("skills"), RenderEngine.getInstance().battleModeHUD::renderNormalSkills);
-		event.registerAboveAll(EpicFightMod.identifier("weapon_innate"), RenderEngine.getInstance().battleModeHUD::renderWeaponInnateSkill);
 		event.registerAboveAll(EpicFightMod.identifier("charging_bar"), RenderEngine.getInstance().battleModeHUD::renderChargingBar);
 	}
 	

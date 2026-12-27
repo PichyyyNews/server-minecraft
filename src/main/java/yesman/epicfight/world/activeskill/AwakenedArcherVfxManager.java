@@ -370,7 +370,7 @@ public final class AwakenedArcherVfxManager {
             target.hurtMarked = true;
         }
         if (stunLong) {
-            SkillCrowdControl.applyStun(target, StunType.LONG, 40);
+            SkillCrowdControl.applyStun(target, StunType.KNOCKDOWN, 40);
         }
     }
 
@@ -565,6 +565,7 @@ public final class AwakenedArcherVfxManager {
         AABB box = new AABB(floor.x - 4.8D, floor.y - 1.5D, floor.z - 4.8D, floor.x + 4.8D, floor.y + 3.0D, floor.z + 4.8D);
         for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class, box,
                 e -> e != player && e.isAlive() && !(e instanceof ArmorStand) && !e.getTags().contains(VFX_TAG))) {
+            t.igniteForSeconds(3.0F);
             applyDamage(level, player, t, 1.75D, 0.25D, 0.34D, origin, false);
         }
     }
@@ -616,7 +617,10 @@ public final class AwakenedArcherVfxManager {
                 shake(level, eye, 0.06F, 0.10F);
                 spawnArrowProjectile(level, player, eye, f, 1.90D, 2.35D,
                         "shoot2", 0.78F, 1.05D, true, 30, true,
-                        t -> applyDamage(level, player, t, 1.05D, 0.40D, 0.10D, eye, false),
+                        t -> {
+                            t.igniteForSeconds(3.0F);
+                            applyDamage(level, player, t, 1.05D, 0.40D, 0.10D, eye, false);
+                        },
                         null, null);
             });
         }

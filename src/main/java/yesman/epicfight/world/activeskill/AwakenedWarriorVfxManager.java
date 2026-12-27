@@ -662,7 +662,8 @@ public final class AwakenedWarriorVfxManager {
                 if (!SkillPhaseAnimator.isActive(player, token)) return;
                 playAwSound(level, player.position(), "warrior_wheel_spin", 0.80F, randPitch(level, 0.85F, 1.12F));
                 Vec3 p = floor(player, level).add(0.0D, 0.8D, 0.0D);
-                impact(level, player, p, 5.2D, 2.5D, ActiveSkillDamage.melee(player, 0.36D), 0.16D, 0.22D, 8);
+                impact(level, player, p, 5.2D, 2.5D, ActiveSkillDamage.melee(player, 0.36D), 0.16D, 0.22D, 8)
+                        .forEach(e -> e.igniteForSeconds(2.5F));
             });
         }
 
@@ -807,10 +808,7 @@ public final class AwakenedWarriorVfxManager {
                         ActiveSkillDamage.melee(player, 2.0D), 0.28D, 0.38D, 12);
                 synchronized (ORBITAL_CRITS) {
                     for (LivingEntity target : stunned) {
-                        LivingEntityPatch<?> ep = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
-                        if (ep != null) {
-                            ep.applyStun(StunType.LONG, 4.0F);
-                        }
+                        SkillCrowdControl.applyStun(target, StunType.KNOCKDOWN, 80);
                         ORBITAL_CRITS.add(new OrbitalCrit(level, target, 80));
                     }
                 }

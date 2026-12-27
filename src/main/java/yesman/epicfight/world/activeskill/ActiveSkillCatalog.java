@@ -103,65 +103,65 @@ public final class ActiveSkillCatalog {
         // ---- COMMON (12) ----
         DESCRIPTIONS.put("step", "Quick directional dash with wind trail and brief i-frame (0.35s). Stores 3 charges.");
         DESCRIPTIONS.put("roll", "Full evasive roll with ground smoke and extended i-frame (0.45s). Stores 3 charges.");
-        DESCRIPTIONS.put("sword_dash", "Dash straight ahead and detonate into a blazing fire explosion.");
+        DESCRIPTIONS.put("sword_dash", "Dash straight ahead and detonate into a blazing fire explosion, applying Burn (3s).");
         DESCRIPTIONS.put("ma_evasion", "Sidestep backward with wind aura to evade danger.");
-        DESCRIPTIONS.put("ma_double_strike", "Unleash a quick 2-hit martial punch combo of fire and wind.");
+        DESCRIPTIONS.put("ma_double_strike", "Unleash a quick 2-hit martial punch combo of fire and wind. Fire hit applies Burn (2.5s).");
         DESCRIPTIONS.put("ac_sacred_combo", "4-stage holy combo: twin mace swings, bash, and healing ground smash.");
         DESCRIPTIONS.put("bv_bloodbending", "Costs 5% HP. Kneel in a crimson siphon aura that drains nearby foes and heals you.");
         DESCRIPTIONS.put("aw_bulwark_instinct", "Brace yourself with a short defensive stance that grants Resistance III.");
         DESCRIPTIONS.put("am_mana_barrier", "Raise a mana shield (15s) that blocks 1 hit, deflects projectiles, and orbits 9 glowing rings.");
         DESCRIPTIONS.put("am_fireball", "Launch a blazing fireball straight forward that explodes on hit and applies Burn (4s).");
-        DESCRIPTIONS.put("am_glacial_spikes", "Release a 5-way fan of glacial ice spikes straight ahead that pierce and Slow foes.");
+        DESCRIPTIONS.put("am_glacial_spikes", "Release a 5-way fan of glacial ice spikes straight ahead that pierce, Slow, and apply Frost (3s).");
         DESCRIPTIONS.put("aa_ambush", "Enter Ambush state (8s) with an emerald gale aura. All bow shots fire Awakened Arrow models (+25% dmg, +50% on first hit).");
 
         // ---- RARE (15) ----
         DESCRIPTIONS.put("phantom_ascent", "High agile double-jump vault with wind ring and fall protection.");
-        DESCRIPTIONS.put("demolition_leap", "Rocket-leap high, dive downward, and trigger earthquake slam on landing with Stun (0.9s).");
+        DESCRIPTIONS.put("demolition_leap", "Rocket-leap high, dive downward, and trigger earthquake slam on landing with Knockdown Stun (0.9s).");
         DESCRIPTIONS.put("ma_agile_strike", "Lightning-fast spinning kick with cyan shockwave trail.");
-        DESCRIPTIONS.put("ma_uppercut", "Rising fiery uppercut that launches enemies upward.");
-        DESCRIPTIONS.put("ac_divine_revelation", "Send a radiant golden wave forward that harms foes and heals allies.");
+        DESCRIPTIONS.put("ma_uppercut", "Rising fiery uppercut that launches enemies upward and applies Burn (3s).");
+        DESCRIPTIONS.put("ac_divine_revelation", "Send a radiant golden wave forward that harms foes, inflicts Knockdown Stun (2s), and heals allies.");
         DESCRIPTIONS.put("ac_orbs_of_benediction", "Scatter 5 glowing healing orbs across the battlefield for 8s.");
         DESCRIPTIONS.put("bv_blades", "Costs 8% HP. Dual chest-high diagonal crimson slashes with 35% lifesteal.");
         DESCRIPTIONS.put("bv_needles", "Costs 8% HP. Fire a volley of flying blood needles that stick and siphon 30% HP.");
         DESCRIPTIONS.put("aw_berserkers_leap", "Sweep a rupture line, leap forward, and crash down with a heavy area slam.");
         DESCRIPTIONS.put("aw_bloodbound_barrier", "Raise a blood barrier that blocks up to five incoming hits and releases a pulse.");
         DESCRIPTIONS.put("aw_vicious_strike", "Charge a red spiritual blade, then send a long destructive rupture straight ahead.");
-        DESCRIPTIONS.put("am_teleport_strike", "Blink forward in lightning, unleashing an electric burst that inflicts Long Stun (2s).");
-        DESCRIPTIONS.put("am_cryo_prison", "Summon an ice prison ahead that freezes foes in crystal cages and shatters for bonus damage.");
+        DESCRIPTIONS.put("am_teleport_strike", "Blink forward in lightning, unleashing an electric burst that inflicts Knockdown Stun (2s).");
+        DESCRIPTIONS.put("am_cryo_prison", "Summon an ice prison ahead that freezes foes with Frost (3s) in crystal cages and shatters for bonus damage.");
         DESCRIPTIONS.put("am_thunder_strike", "Call down a triple-layered lightning pillar 8 blocks ahead with ground crack and rubbles.");
         DESCRIPTIONS.put("aa_evasive_shot", "Back-roll with smoke flipbook while firing 3 rapid twin-arrow volleys ahead.");
-        DESCRIPTIONS.put("aa_blasting_combo", "4-stage bow combo: 3 roll-dash shots, ending with a leaping explosive arrow slam.");
+        DESCRIPTIONS.put("aa_blasting_combo", "4-stage bow combo: 3 roll-dash shots, ending with a leaping explosive arrow slam that applies Burn (3s).");
 
         // ---- EPIC (15) ----
         DESCRIPTIONS.put("battojutsu", "Draw and swing cleanly before unleashing crimson slash & echo impacts.");
-        DESCRIPTIONS.put("grasping_spire", "Unleash 4 advancing fiery uppercut bursts straight ahead, launching enemies upward.");
-        DESCRIPTIONS.put("blade_rush", "Tank shield-dash: raise a golden dome shield (Resistance II + Absorption 5s) and plow through foes with Stun (1s).");
-        DESCRIPTIONS.put("ma_diving_strike", "Plunge down from above in flames, shattering the ground on impact.");
-        DESCRIPTIONS.put("ma_deadly_squash", "Colossal flaming slam crushing foes with heavy shockwaves.");
-        DESCRIPTIONS.put("ac_cruciform_judgement", "Hurl a golden X-wave that detonates into a stunning holy blast.");
-        DESCRIPTIONS.put("ac_bell_of_absolution", "Ring a sacred bell 3 times: heal, cleanse & slow, then golden shield.");
+        DESCRIPTIONS.put("grasping_spire", "Unleash 4 advancing fiery uppercut bursts straight ahead, launching enemies upward with Burn (3s).");
+        DESCRIPTIONS.put("blade_rush", "Tank shield-dash: raise a golden dome shield (Resistance II + Absorption 5s) and plow through foes with Knockdown Stun (1s).");
+        DESCRIPTIONS.put("ma_diving_strike", "Plunge down from above in flames, shattering the ground on impact and applying Burn (3.5s).");
+        DESCRIPTIONS.put("ma_deadly_squash", "Colossal flaming slam crushing foes with heavy shockwaves, Burn (4s), and Knockdown Stun (3s).");
+        DESCRIPTIONS.put("ac_cruciform_judgement", "Hurl a golden X-wave that detonates into a holy blast with Knockdown Stun (2s).");
+        DESCRIPTIONS.put("ac_bell_of_absolution", "Ring a sacred bell 3 times: heal, cleanse & Knockdown Stun (1.25s), then golden shield.");
         DESCRIPTIONS.put("bv_grimoire", "Costs 12% HP. Raise your grimoire to erupt S/M/B blood spikes with 35% lifesteal.");
         DESCRIPTIONS.put("bv_scythe", "Costs 12% HP. Spin a blood scythe into a sweeping crimson reap with 40% lifesteal.");
         DESCRIPTIONS.put("aw_brutal_combo", "Unleash a single-press 5-hit weapon barrage ending in a guillotine ground slam.");
-        DESCRIPTIONS.put("aw_relentless_whirlwind", "Spin relentlessly for 3 seconds surrounded by roaring rings of fire.");
-        DESCRIPTIONS.put("am_hailpiercer", "Pull enemies forward with frost breath, then erupt 3 piercing ice spikes in a line.");
-        DESCRIPTIONS.put("am_blazing_barrage", "Open 6 fire circles firing accelerating fireballs, then unleash a giant Fireblast.");
-        DESCRIPTIONS.put("aa_rapid_arrows", "Fire 4 rapid arrows, compress a fiery sphere, then launch 3 piercing orange arrows.");
-        DESCRIPTIONS.put("aa_volley_of_arrows", "Close rapid burst followed by a wide 5-arrow piercing fan that inflicts Long Stun (2s).");
+        DESCRIPTIONS.put("aw_relentless_whirlwind", "Spin relentlessly for 3 seconds surrounded by roaring rings of fire that apply Burn (2.5s).");
+        DESCRIPTIONS.put("am_hailpiercer", "Pull enemies forward with frost breath, then erupt 3 piercing ice spikes in a line applying Slow & Frost (4s).");
+        DESCRIPTIONS.put("am_blazing_barrage", "Open 6 fire circles firing accelerating fireballs (Burn 4s), then unleash a giant Fireblast (Burn 5s).");
+        DESCRIPTIONS.put("aa_rapid_arrows", "Fire 4 rapid arrows, compress a fiery sphere, then launch 3 piercing orange arrows that apply Burn (3s).");
+        DESCRIPTIONS.put("aa_volley_of_arrows", "Close rapid burst followed by a wide 5-arrow piercing fan that inflicts Knockdown Stun (2s).");
 
         // ---- LEGENDARY (13) ----
-        DESCRIPTIONS.put("the_guillotine", "Bloodmoon overhead execute cleave (+35% below 35% HP) with Long Stun (1.5s).");
-        DESCRIPTIONS.put("wrathful_lighting", "Calls clean thunder strikes onto up to 3 distinct nearest enemies with Long Stun (1.5s).");
-        DESCRIPTIONS.put("ma_multi_strike", "Vanish into a blazing barrage of rapid fire-and-wind punches.");
-        DESCRIPTIONS.put("ac_sanctuary_beam", "Summon a giant pillar of light (7s) healing allies and slowing enemies.");
+        DESCRIPTIONS.put("the_guillotine", "Bloodmoon overhead execute cleave (+35% below 35% HP) with Knockdown Stun (1.5s).");
+        DESCRIPTIONS.put("wrathful_lighting", "Calls clean thunder strikes onto up to 3 distinct nearest enemies with Knockdown Stun (1.5s).");
+        DESCRIPTIONS.put("ma_multi_strike", "Vanish into a blazing barrage of rapid fire-and-wind punches that apply Burn (2.5s / Final 4s).");
+        DESCRIPTIONS.put("ac_sanctuary_beam", "Summon a giant pillar of light (7s) healing allies and inflicting Knockdown Stun (2s) on enemies.");
         DESCRIPTIONS.put("ac_divine_cathedral", "Summon a holy cross for 10s. Every 0.7s it radiates light, heals nearby allies, and grants Resistance.");
         DESCRIPTIONS.put("bv_bloodmoon_combo", "Costs 15% HP. 3-stage blood combo: cross slash, spiral thrust, and guillotine rupture (40% lifesteal).");
         DESCRIPTIONS.put("bv_vampiric_surge", "Costs 18% HP. Blood Moon ritual with bats, meteor, spikes, and 50% lifesteal nova.");
-        DESCRIPTIONS.put("aw_strike_of_fury", "Charge a spiritual sword, unleash four slashes, and finish with a devastating crater smash.");
-        DESCRIPTIONS.put("am_meteor_of_doom", "Levitate and charge a giant meteor overhead, hurling it down into a burning cross crater.");
-        DESCRIPTIONS.put("am_thunder_storm", "Levitate and charge a raging storm (1.4s), then unleash 21 random Thunder Strikes all around you that shock and Stun foes.");
+        DESCRIPTIONS.put("aw_strike_of_fury", "Charge a spiritual sword, unleash four slashes, and finish with a crater smash inflicting Knockdown Stun (4s).");
+        DESCRIPTIONS.put("am_meteor_of_doom", "Levitate and charge a giant meteor overhead, hurling it down into a burning cross crater (Burn 5s / Ground 3s).");
+        DESCRIPTIONS.put("am_thunder_storm", "Levitate and charge a raging storm (1.4s), then unleash 21 random Thunder Strikes all around you with Knockdown Stun (0.8s / Finale 2.5s).");
         DESCRIPTIONS.put("aa_piercing_skyfall", "Fire skyward arrows that rain down 24 piercing shafts along a 36-block path ahead.");
-        DESCRIPTIONS.put("aa_shot_of_destruction", "Charge a colossal green gale arrow that blasts a piercing beam and carves erupting rubble.");
+        DESCRIPTIONS.put("aa_shot_of_destruction", "Charge a colossal green gale arrow that blasts a piercing beam with Knockdown Stun (2s) and carves erupting rubble.");
     }
 
     static {
