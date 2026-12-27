@@ -111,12 +111,16 @@ public class PassiveSkillTreeScreen extends Screen {
     private final Set<String> hoverPathNodes = new HashSet<>();
     private int hoverPathCost = 0;
 
-    // Confirm bar & Status button bounds (drawn with custom sliced ornate button sprites!)
+    // Confirm bar & Status button bounds (drawn with compact HUD_SCALE so UI feels sleek & uncluttered)
+    private static final float HUD_PANEL_SCALE = 0.78F;
     private static final int CONFIRM_BAR_W = 224;
     private static final int CONFIRM_BAR_H = 56;
     private int confirmBtnX, confirmBtnY, confirmBtnW = 96, confirmBtnH = 20;
     private int cancelBtnX, cancelBtnY, cancelBtnW = 96, cancelBtnH = 20;
+    private int confirmHitX, confirmHitY, confirmHitW, confirmHitH;
+    private int cancelHitX, cancelHitY, cancelHitW, cancelHitH;
     private int statusBtnX = 8, statusBtnY = 76, statusBtnW = 84, statusBtnH = 24;
+    private int statusHitX = 6, statusHitY = 60, statusHitW = 66, statusHitH = 19;
     private boolean confirmBarVisible = false;
 
     // Pre-allocated ambient cave dust & soft drifting mist (zero per-frame GC churn!)
@@ -231,14 +235,30 @@ public class PassiveSkillTreeScreen extends Screen {
     @Override
     protected void init() {
         super.init();
-        int bx = this.width / 2 - CONFIRM_BAR_W / 2;
-        int by = this.height - 92;
+        int bx = -CONFIRM_BAR_W / 2;
+        int by = -CONFIRM_BAR_H;
         this.confirmBtnX = bx + 12;
         this.confirmBtnY = by + 25;
         this.cancelBtnX = bx + CONFIRM_BAR_W - this.cancelBtnW - 12;
         this.cancelBtnY = by + 25;
-        this.statusBtnX = 8;
-        this.statusBtnY = 76;
+
+        float cCx = this.width / 2.0F;
+        float cBy = this.height - 8.0F;
+        this.confirmHitX = Math.round(cCx + this.confirmBtnX * HUD_PANEL_SCALE);
+        this.confirmHitY = Math.round(cBy + this.confirmBtnY * HUD_PANEL_SCALE);
+        this.confirmHitW = Math.round(this.confirmBtnW * HUD_PANEL_SCALE);
+        this.confirmHitH = Math.round(this.confirmBtnH * HUD_PANEL_SCALE);
+        this.cancelHitX = Math.round(cCx + this.cancelBtnX * HUD_PANEL_SCALE);
+        this.cancelHitY = Math.round(cBy + this.cancelBtnY * HUD_PANEL_SCALE);
+        this.cancelHitW = Math.round(this.cancelBtnW * HUD_PANEL_SCALE);
+        this.cancelHitH = Math.round(this.cancelBtnH * HUD_PANEL_SCALE);
+
+        this.statusBtnX = 0;
+        this.statusBtnY = 66;
+        this.statusHitX = Math.round(6.0F + this.statusBtnX * HUD_PANEL_SCALE);
+        this.statusHitY = Math.round(6.0F + this.statusBtnY * HUD_PANEL_SCALE);
+        this.statusHitW = Math.round(this.statusBtnW * HUD_PANEL_SCALE);
+        this.statusHitH = Math.round(this.statusBtnH * HUD_PANEL_SCALE);
     }
 
     @Override
@@ -403,8 +423,10 @@ public class PassiveSkillTreeScreen extends Screen {
         float worldMouseY = (mouseY - centerY) * invZoom;
         boolean overConfirmBar = this.confirmBarVisible && isInside(
                 mouseX, mouseY,
-                this.width / 2 - CONFIRM_BAR_W / 2, this.height - 92,
-                CONFIRM_BAR_W, CONFIRM_BAR_H
+                Math.round(this.width / 2.0F - (CONFIRM_BAR_W * HUD_PANEL_SCALE) / 2.0F),
+                Math.round(this.height - 8.0F - CONFIRM_BAR_H * HUD_PANEL_SCALE),
+                Math.round(CONFIRM_BAR_W * HUD_PANEL_SCALE),
+                Math.round(CONFIRM_BAR_H * HUD_PANEL_SCALE)
         );
 
         List<PassiveNode> visibleNodes = new ArrayList<>(128);
@@ -618,27 +640,34 @@ public class PassiveSkillTreeScreen extends Screen {
         int infoW = Math.max(182, Math.max(this.font.width("PASSIVE SKILL TREE"), Math.max(this.font.width(ptText), this.font.width(allocText))) + 32);
         int infoH = 62;
         RenderSystem.enableBlend();
-        drawNineSlice(guiGraphics, UI_INFO_PANEL, 8, 8, infoW, infoH, 512, 207, 56, 56, 18);
-        guiGraphics.drawString(this.font, "PASSIVE SKILL TREE", 22, 19, 0xFFF2D69A, true);
-        guiGraphics.drawString(this.font, ptText, 22, 34, remainingPoints > 0 ? 0xFF8BE28B : (this.pendingNodes.isEmpty() ? 0xFFCDBBA9 : 0xFFF2C94C), true);
-        guiGraphics.drawString(this.font, allocText, 22, 48, 0xFFB09E8B, true);
+        guiGraphics.pose().pushPose();
+        guiGraphics.pose().translate(6.0F, 6.0F, 0.0F);
+        guiGraphics.pose().scale(HUD_PANEL_SCALE, HUD_PANEL_SCALE, 1.0F);
+        drawNineSlice(guiGraphics, UI_INFO_PANEL, 0, 0, infoW, infoH, 512, 207, 56, 56, 18);
+        guiGraphics.drawString(this.font, "PASSIVE SKILL TREE", 14, 11, 0xFFF2D69A, true);
+        guiGraphics.drawString(this.font, ptText, 14, 26, remainingPoints > 0 ? 0xFF8BE28B : (this.pendingNodes.isEmpty() ? 0xFFCDBBA9 : 0xFFF2C94C), true);
+        guiGraphics.drawString(this.font, allocText, 14, 40, 0xFFB09E8B, true);
 
         // Ornate Status (C) shortcut button directly underneath info panel
-        boolean statusHover = isInside(mouseX, mouseY, this.statusBtnX, this.statusBtnY, this.statusBtnW, this.statusBtnH);
+        boolean statusHover = isInside(mouseX, mouseY, this.statusHitX, this.statusHitY, this.statusHitW, this.statusHitH);
         RenderSystem.setShaderColor(statusHover ? 1.15F : 1.0F, statusHover ? 1.12F : 1.0F, statusHover ? 1.05F : 1.0F, 1.0F);
-        drawNineSlice(guiGraphics, UI_BTN_BRONZE, this.statusBtnX, this.statusBtnY, this.statusBtnW, this.statusBtnH, 222, 63, 20, 16, 8);
+        drawNineSlice(guiGraphics, UI_BTN_BRONZE, this.statusBtnX, this.statusBtnY, this.statusBtnW, this.statusBtnH, 222, 63, 20, 16, 7);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         guiGraphics.drawCenteredString(this.font, "Status (C)", this.statusBtnX + this.statusBtnW / 2, this.statusBtnY + 8, statusHover ? 0xFFF2D69A : 0xFFD9C7B4);
+        guiGraphics.pose().popPose();
 
-        // Top-right Branch Legend (TRUE 9-slice filigree corners, zero stretching!)
+        // Top-right Branch Legend (compact scaled 9-slice filigree corners!)
         int legendW = Math.max(118, this.font.width("AGI (Yellow)") + 46);
         int legendH = 92;
-        int lx = this.width - legendW - 8;
-        drawNineSlice(guiGraphics, UI_TOOLTIP_FRAME, lx, 8, legendW, legendH, 261, 320, 62, 62, 22);
-        drawLegendRow(guiGraphics, lx + 16, 24, UI_GEM_STR, "STR (Red)");
-        drawLegendRow(guiGraphics, lx + 16, 40, UI_GEM_AGI, "AGI (Yellow)");
-        drawLegendRow(guiGraphics, lx + 16, 56, UI_GEM_INT, "INT (Blue)");
-        drawLegendRow(guiGraphics, lx + 16, 72, UI_GEM_VIT, "VIT (Green)");
+        guiGraphics.pose().pushPose();
+        guiGraphics.pose().translate(this.width - 6.0F - legendW * HUD_PANEL_SCALE, 6.0F, 0.0F);
+        guiGraphics.pose().scale(HUD_PANEL_SCALE, HUD_PANEL_SCALE, 1.0F);
+        drawNineSlice(guiGraphics, UI_TOOLTIP_FRAME, 0, 0, legendW, legendH, 261, 320, 62, 62, 22);
+        drawLegendRow(guiGraphics, 16, 16, UI_GEM_STR, "STR (Red)");
+        drawLegendRow(guiGraphics, 16, 32, UI_GEM_AGI, "AGI (Yellow)");
+        drawLegendRow(guiGraphics, 16, 48, UI_GEM_INT, "INT (Blue)");
+        drawLegendRow(guiGraphics, 16, 64, UI_GEM_VIT, "VIT (Green)");
+        guiGraphics.pose().popPose();
 
         // 6. Floating ornate Confirm / Cancel action bar when nodes are pending
         this.confirmBarVisible = !this.pendingNodes.isEmpty();
@@ -646,12 +675,16 @@ public class PassiveSkillTreeScreen extends Screen {
             renderConfirmBar(guiGraphics, remainingPoints, mouseX, mouseY);
         }
 
-        // Bottom-left slim bronze controls hint bar (TRUE 9-slice end caps, crisp unstretched corners!)
+        // Bottom-left slim bronze controls hint bar (compact scaled!)
         String hintText = "Click: Queue  |  Drag: Pan  |  Scroll: Zoom  |  Enter: Confirm  |  K: Close";
         int hintW = Math.max(240, this.font.width(hintText) + 34);
         int hintH = 26;
-        drawNineSlice(guiGraphics, UI_HINT_BAR, 8, this.height - hintH - 6, hintW, hintH, 512, 74, 34, 18, 12);
-        guiGraphics.drawString(this.font, hintText, 24, this.height - hintH + 3, 0xFFD9C7B4, true);
+        guiGraphics.pose().pushPose();
+        guiGraphics.pose().translate(6.0F, this.height - 6.0F - hintH * HUD_PANEL_SCALE, 0.0F);
+        guiGraphics.pose().scale(HUD_PANEL_SCALE, HUD_PANEL_SCALE, 1.0F);
+        drawNineSlice(guiGraphics, UI_HINT_BAR, 0, 0, hintW, hintH, 512, 74, 34, 18, 12);
+        guiGraphics.drawString(this.font, hintText, 16, 9, 0xFFD9C7B4, true);
+        guiGraphics.pose().popPose();
         RenderSystem.disableBlend();
 
         super.render(guiGraphics, mouseX, mouseY, partialTick);
@@ -663,18 +696,22 @@ public class PassiveSkillTreeScreen extends Screen {
     }
 
     private void renderConfirmBar(GuiGraphics g, int remainingPoints, int mouseX, int mouseY) {
-        int bx = this.width / 2 - CONFIRM_BAR_W / 2;
-        int by = this.height - 92;
+        int bx = -CONFIRM_BAR_W / 2;
+        int by = -CONFIRM_BAR_H;
+
+        g.pose().pushPose();
+        g.pose().translate(this.width / 2.0F, this.height - 8.0F, 0.0F);
+        g.pose().scale(HUD_PANEL_SCALE, HUD_PANEL_SCALE, 1.0F);
 
         RenderSystem.enableBlend();
         // Crisp 9-slice brass-riveted rectangular frame so header & buttons sit neatly inside with generous padding
         drawNineSlice(g, UI_INFO_PANEL, bx, by, CONFIRM_BAR_W, CONFIRM_BAR_H, 512, 207, 56, 56, 16);
 
         String header = "Pending: " + this.pendingNodes.size() + " node" + (this.pendingNodes.size() == 1 ? "" : "s") + "  |  Left: " + remainingPoints + " pt";
-        g.drawCenteredString(this.font, header, this.width / 2, by + 11, 0xFFF2D69A);
+        g.drawCenteredString(this.font, header, 0, by + 11, 0xFFF2D69A);
 
-        boolean hoverConfirm = isInside(mouseX, mouseY, this.confirmBtnX, this.confirmBtnY, this.confirmBtnW, this.confirmBtnH);
-        boolean hoverCancel = isInside(mouseX, mouseY, this.cancelBtnX, this.cancelBtnY, this.cancelBtnW, this.cancelBtnH);
+        boolean hoverConfirm = isInside(mouseX, mouseY, this.confirmHitX, this.confirmHitY, this.confirmHitW, this.confirmHitH);
+        boolean hoverCancel = isInside(mouseX, mouseY, this.cancelHitX, this.cancelHitY, this.cancelHitW, this.cancelHitH);
 
         RenderSystem.setShaderColor(hoverConfirm ? 1.15F : 1.0F, hoverConfirm ? 1.12F : 1.0F, hoverConfirm ? 1.05F : 1.0F, 1.0F);
         drawNineSlice(g, UI_BTN_GOLD, this.confirmBtnX, this.confirmBtnY, this.confirmBtnW, this.confirmBtnH, 223, 64, 20, 16, 7);
@@ -686,6 +723,8 @@ public class PassiveSkillTreeScreen extends Screen {
         // Bright crisp ivory text on gold button (no muddy dark-on-gold shadow bleed!)
         g.drawCenteredString(this.font, "Confirm", this.confirmBtnX + this.confirmBtnW / 2, this.confirmBtnY + 6, hoverConfirm ? 0xFFFFFFFF : 0xFFFFF4D6);
         g.drawCenteredString(this.font, "Cancel", this.cancelBtnX + this.cancelBtnW / 2, this.cancelBtnY + 6, hoverCancel ? 0xFFF2D69A : 0xFFD9C7B4);
+
+        g.pose().popPose();
     }
 
     private static int resolveBorderColor(PassiveNode node, boolean isHovered, boolean isAllocated, boolean isPending, boolean isAvailable, boolean isPathNode, float slowPulse) {
@@ -1341,7 +1380,7 @@ public class PassiveSkillTreeScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
-            if (isInside(mouseX, mouseY, this.statusBtnX, this.statusBtnY, this.statusBtnW, this.statusBtnH)) {
+            if (isInside(mouseX, mouseY, this.statusHitX, this.statusHitY, this.statusHitW, this.statusHitH)) {
                 Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F, 0.6F));
                 if (this.minecraft != null) {
                     this.minecraft.setScreen(new PlayerStatusScreen());
@@ -1349,11 +1388,11 @@ public class PassiveSkillTreeScreen extends Screen {
                 return true;
             }
             if (this.confirmBarVisible) {
-                if (isInside(mouseX, mouseY, this.confirmBtnX, this.confirmBtnY, this.confirmBtnW, this.confirmBtnH)) {
+                if (isInside(mouseX, mouseY, this.confirmHitX, this.confirmHitY, this.confirmHitW, this.confirmHitH)) {
                     confirmPending();
                     return true;
                 }
-                if (isInside(mouseX, mouseY, this.cancelBtnX, this.cancelBtnY, this.cancelBtnW, this.cancelBtnH)) {
+                if (isInside(mouseX, mouseY, this.cancelHitX, this.cancelHitY, this.cancelHitW, this.cancelHitH)) {
                     cancelPending();
                     return true;
                 }

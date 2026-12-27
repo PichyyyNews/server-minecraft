@@ -48,7 +48,8 @@ public class PlayerStatusScreen extends Screen {
     private static final ResourceLocation RUNE_AGI = EpicFightMod.identifier("textures/gui/status/rune_agi.png");
     private static final ResourceLocation RUNE_INT = EpicFightMod.identifier("textures/gui/status/rune_int.png");
 
-    // Matched pixel-accurately to status_frame.png (840x480 -> 420x240, exact 2:1 scale)
+    // Matched pixel-accurately to status_frame.png (840x480 -> 420x240) and displayed at compact UI_SCALE
+    private static final float UI_SCALE = 0.80F;
     private static final int WIN_W = 420;
     private static final int WIN_H = 240;
     private static final int CLOSE_W = 16;
@@ -119,6 +120,16 @@ public class PlayerStatusScreen extends Screen {
         // Bottom Skill Tree (K) and Close (C) buttons are baked into status_frame.png
     }
 
+    private double toLocalX(double mx) {
+        float cx = this.width / 2.0F;
+        return cx + (mx - cx) / UI_SCALE;
+    }
+
+    private double toLocalY(double my) {
+        float cy = this.height / 2.0F;
+        return cy + (my - cy) / UI_SCALE;
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         float time = (System.nanoTime() - this.openTimeNanos) / 1_000_000_000.0F;
@@ -127,8 +138,15 @@ public class PlayerStatusScreen extends Screen {
         // Soft dim backdrop (no blur)
         g.fill(0, 0, this.width, this.height, 0x990A0807);
 
+        double lmx = toLocalX(mouseX);
+        double lmy = toLocalY(mouseY);
         int x0 = (this.width - WIN_W) / 2;
         int y0 = (this.height - WIN_H) / 2;
+
+        g.pose().pushPose();
+        g.pose().translate(this.width / 2.0F, this.height / 2.0F, 0.0F);
+        g.pose().scale(UI_SCALE, UI_SCALE, 1.0F);
+        g.pose().translate(-this.width / 2.0F, -this.height / 2.0F, 0.0F);
 
         // Drop shadow + ornate baked-in RPG Status frame (840x480 -> 420x240)
         g.fill(x0 + 4, y0 + 4, x0 + WIN_W + 4, y0 + WIN_H + 4, 0x88000000);
@@ -147,7 +165,7 @@ public class PlayerStatusScreen extends Screen {
         // Hover hitbox aligned directly over baked-in top-right gold 'X' button (x=[402,418], y=[2,18])
         this.closeBtnX = x0 + 402;
         this.closeBtnY = y0 + 2;
-        if (inside(mouseX, mouseY, this.closeBtnX, this.closeBtnY, CLOSE_W, CLOSE_H)) {
+        if (inside(lmx, lmy, this.closeBtnX, this.closeBtnY, CLOSE_W, CLOSE_H)) {
             g.renderOutline(this.closeBtnX, this.closeBtnY, CLOSE_W, CLOSE_H, 0xFFF2C94C);
         }
 
@@ -222,7 +240,7 @@ public class PlayerStatusScreen extends Screen {
             int count = branchCounts.getOrDefault(branch, 0);
             float ratio = totalInvested > 0 ? (count / (float) totalInvested) : 0.0F;
             int pct = Math.round(ratio * 100.0F);
-            boolean hovered = inside(mouseX, mouseY, cx, cy, cw, cardH);
+            boolean hovered = inside(lmx, lmy, cx, cy, cw, cardH);
             if (hovered) hoveredBranch = branch;
 
             int brColor = branch.getColor();
@@ -321,7 +339,7 @@ public class PlayerStatusScreen extends Screen {
         // --- BOTTOM BUTTONS overlaid directly on baked-in Gold & Iron buttons ---
         this.skillBtnX = x0 + SKILL_BTN_X;
         this.skillBtnY = y0 + SKILL_BTN_Y;
-        boolean skillHover = inside(mouseX, mouseY, this.skillBtnX, this.skillBtnY, SKILL_BTN_W, SKILL_BTN_H);
+        boolean skillHover = inside(lmx, lmy, this.skillBtnX, this.skillBtnY, SKILL_BTN_W, SKILL_BTN_H);
         if (skillHover) {
             g.fill(this.skillBtnX + 1, this.skillBtnY + 1, this.skillBtnX + SKILL_BTN_W - 1, this.skillBtnY + SKILL_BTN_H - 1, 0x26FFE066);
             g.renderOutline(this.skillBtnX, this.skillBtnY, SKILL_BTN_W, SKILL_BTN_H, 0xFFF2C94C);
@@ -330,13 +348,14 @@ public class PlayerStatusScreen extends Screen {
 
         this.bottomCloseBtnX = x0 + CLOSE_BTN_BOTTOM_X;
         this.bottomCloseBtnY = y0 + CLOSE_BTN_BOTTOM_Y;
-        boolean closeHover = inside(mouseX, mouseY, this.bottomCloseBtnX, this.bottomCloseBtnY, CLOSE_BTN_BOTTOM_W, CLOSE_BTN_BOTTOM_H);
+        boolean closeHover = inside(lmx, lmy, this.bottomCloseBtnX, this.bottomCloseBtnY, CLOSE_BTN_BOTTOM_W, CLOSE_BTN_BOTTOM_H);
         if (closeHover) {
             g.fill(this.bottomCloseBtnX + 1, this.bottomCloseBtnY + 1, this.bottomCloseBtnX + CLOSE_BTN_BOTTOM_W - 1, this.bottomCloseBtnY + CLOSE_BTN_BOTTOM_H - 1, 0x22FFFFFF);
             g.renderOutline(this.bottomCloseBtnX, this.bottomCloseBtnY, CLOSE_BTN_BOTTOM_W, CLOSE_BTN_BOTTOM_H, COLOR_TITLE);
         }
         drawScaledCentered(g, "Close (C)", this.bottomCloseBtnX + CLOSE_BTN_BOTTOM_W / 2, this.bottomCloseBtnY + 5, closeHover ? 0xFFF2D69A : COLOR_LABEL, 0.72F);
 
+        g.pose().popPose();
         super.render(g, mouseX, mouseY, partialTick);
 
         if (hoveredBranch != null) {
@@ -453,26 +472,28 @@ public class PlayerStatusScreen extends Screen {
             return true;
         }
         if (button == 0) {
-            if (inside(mouseX, mouseY, this.closeBtnX, this.closeBtnY, CLOSE_W, CLOSE_H)
-                    || inside(mouseX, mouseY, this.bottomCloseBtnX, this.bottomCloseBtnY, CLOSE_BTN_BOTTOM_W, CLOSE_BTN_BOTTOM_H)) {
+            double lmx = toLocalX(mouseX);
+            double lmy = toLocalY(mouseY);
+            if (inside(lmx, lmy, this.closeBtnX, this.closeBtnY, CLOSE_W, CLOSE_H)
+                    || inside(lmx, lmy, this.bottomCloseBtnX, this.bottomCloseBtnY, CLOSE_BTN_BOTTOM_W, CLOSE_BTN_BOTTOM_H)) {
                 Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F, 0.6F));
                 this.onClose();
                 return true;
             }
-            if (inside(mouseX, mouseY, this.skillBtnX, this.skillBtnY, SKILL_BTN_W, SKILL_BTN_H)) {
+            if (inside(lmx, lmy, this.skillBtnX, this.skillBtnY, SKILL_BTN_W, SKILL_BTN_H)) {
                 Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F, 0.6F));
                 if (this.minecraft != null) {
                     this.minecraft.setScreen(new PassiveSkillTreeScreen());
                 }
                 return true;
             }
-            if (inside(mouseX, mouseY, this.portraitX, this.portraitY, this.portraitW, this.portraitH)) {
+            if (inside(lmx, lmy, this.portraitX, this.portraitY, this.portraitW, this.portraitH)) {
                 this.draggingPortrait = true;
                 return true;
             }
             for (int i = 0; i < 4; i++) {
                 int[] b = this.runeCardBounds[i];
-                if (inside(mouseX, mouseY, b[0], b[1], b[2], b[3])) {
+                if (inside(lmx, lmy, b[0], b[1], b[2], b[3])) {
                     Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.AMETHYST_BLOCK_CHIME, 1.15F, 0.8F));
                     if (this.minecraft != null) {
                         this.minecraft.setScreen(new PassiveSkillTreeScreen(RUNE_BRANCHES[i]));

@@ -46,8 +46,11 @@ public final class CustomHudOverlay {
     private static final ResourceLocation TEX_ICON_LEVEL = EpicFightMod.identifier("textures/gui/hud/icon_level_frame.png");
     private static final ResourceLocation TEX_TARGET_CARD = EpicFightMod.identifier("textures/gui/hud/target_card.png");
 
-    private static final int HUD_X = 8;
-    private static final int HUD_Y = 8;
+    private static final float HUD_SCALE = 0.78F;
+    private static final float TARGET_SCALE = 0.72F;
+    private static final float ACTION_BAR_SCALE = 0.78F;
+    private static final int HUD_X = 0;
+    private static final int HUD_Y = 0;
 
     private static float displayedHealthRatio = 1.0F;
     private static float displayedFoodRatio = 1.0F;
@@ -101,6 +104,11 @@ public final class CustomHudOverlay {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
 
+        // Top-left compact HUD cluster (HP / Food / Mana / XP / Armor)
+        g.pose().pushPose();
+        g.pose().translate(6.0F, 6.0F, 0.0F);
+        g.pose().scale(HUD_SCALE, HUD_SCALE, 1.0F);
+
         int barX = HUD_X + 18;
 
         // 1. Health Bar (Wide ornate iron/bronze frame + glossy red fill)
@@ -146,8 +154,10 @@ public final class CustomHudOverlay {
         g.blit(TEX_PILL, barX, armorY, 0, 0, pillW, 13, pillW, 13);
         drawBarText(g, mc, armorLabel, barX + pillW / 2, armorY + 4, 0.60F, 0xFF9AC5FF);
 
-        // 6. Target Monster Card (right beneath armor badge)
-        renderTargetFrame(g, mc, player, HUD_X, armorY + 18, ease);
+        g.pose().popPose();
+
+        // 6. Target Monster Card (compact nameplate moved to TOP-CENTER of screen)
+        renderTargetFrame(g, mc, player, ease);
 
         // 7. Bottom Ornate MMORPG Action Bar: [Z] Weapon + [1][2][3] Flasks + [Q][E][R][T][G] Skills
         if (!player.isCreative() && !player.isSpectator()) {
@@ -166,8 +176,12 @@ public final class CustomHudOverlay {
         int contentW = wepSize + (4 + divW + 4) + (3 * slotSize + 2 * gap) + (4 + divW + 4) + (5 * slotSize + 4 * gap);
         int barW = contentW + padX * 2;
         int barH = 40;
-        int bx = (g.guiWidth() - barW) / 2;
-        int by = g.guiHeight() - barH - 5;
+        int bx = -barW / 2;
+        int by = -barH;
+
+        g.pose().pushPose();
+        g.pose().translate(g.guiWidth() / 2.0F, g.guiHeight() - 4.0F, 0.0F);
+        g.pose().scale(ACTION_BAR_SCALE, ACTION_BAR_SCALE, 1.0F);
 
         // Ornate metal/bronze action bar frame
         g.blit(TEX_ACTION_BAR, bx, by, 0, 0, barW, barH, barW, barH);
@@ -306,7 +320,7 @@ public final class CustomHudOverlay {
                 int textW = Math.round(mc.font.width(keyPrefix + name + qty) * scale);
                 int pillW = Math.max(84, textW + 24);
                 int pillH = 18;
-                int px = (g.guiWidth() - pillW) / 2;
+                int px = -pillW / 2;
                 int py = by - pillH - 4;
 
                 RenderSystem.enableBlend();
@@ -320,9 +334,11 @@ public final class CustomHudOverlay {
                 g.pose().popPose();
             }
         }
+
+        g.pose().popPose();
     }
 
-    private static void renderTargetFrame(GuiGraphics g, Minecraft mc, Player player, int x, int y, float easeFactor) {
+    private static void renderTargetFrame(GuiGraphics g, Minecraft mc, Player player, float easeFactor) {
         LivingEntity hovered = findCrosshairLivingEntity(mc, player, 24.0D);
         long now = System.currentTimeMillis();
         if (hovered != null) {
@@ -343,6 +359,13 @@ public final class CustomHudOverlay {
 
         int cardW = 156;
         int cardH = 34;
+        int x = -cardW / 2;
+        int y = 0;
+
+        g.pose().pushPose();
+        g.pose().translate(g.guiWidth() / 2.0F, 5.0F, 0.0F);
+        g.pose().scale(TARGET_SCALE, TARGET_SCALE, 1.0F);
+
         g.blit(TEX_TARGET_CARD, x, y, 0, 0, cardW, cardH, cardW, cardH);
 
         // Left portrait box shows target armor shield icon + DR badge
@@ -361,18 +384,18 @@ public final class CustomHudOverlay {
             drawScaledString(g, mc, mobDr + "% DR", x + cardW - 36, y + 7, 0xFF9AC5FF, 0.52F);
         }
 
-        // Bottom track inside target card: glossy HP fill clipped by ratio
+        // Bottom track inside target card: glossy HP fill UV-clipped by ratio (works cleanly under scaling!)
         int bx = x + 30;
         int by = y + 18;
         int bw = cardW - 38;
         int bh = 9;
         int fillW = Math.round(bw * Mth.clamp(displayedTargetRatio, 0.0F, 1.0F));
         if (fillW > 0) {
-            g.enableScissor(bx, by, bx + fillW, by + bh);
-            g.blit(TEX_BAR_FILL_HP, bx, by, 0, 0, bw, bh, bw, bh);
-            g.disableScissor();
+            g.blit(TEX_BAR_FILL_HP, bx, by, 0.0F, 0.0F, fillW, bh, bw, bh);
         }
         drawBarText(g, mc, Math.round(hp) + " / " + Math.round(maxHp), bx + bw / 2, by + 2, 0.54F);
+
+        g.pose().popPose();
     }
 
     private static void drawTexturedBar(GuiGraphics g, ResourceLocation frameTex, ResourceLocation fillTex,
@@ -382,9 +405,7 @@ public final class CustomHudOverlay {
         int innerH = h - padY * 2;
         int fillW = Math.round(innerW * Mth.clamp(ratio, 0.0F, 1.0F));
         if (fillW > 0 && innerH > 0) {
-            g.enableScissor(x + padX, y + padY, x + padX + fillW, y + padY + innerH);
-            g.blit(fillTex, x + padX, y + padY, 0, 0, innerW, innerH, innerW, innerH);
-            g.disableScissor();
+            g.blit(fillTex, x + padX, y + padY, 0.0F, 0.0F, fillW, innerH, innerW, innerH);
         }
     }
 

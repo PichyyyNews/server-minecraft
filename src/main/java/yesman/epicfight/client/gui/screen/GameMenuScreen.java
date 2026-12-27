@@ -41,7 +41,8 @@ public class GameMenuScreen extends Screen {
     private static final ResourceLocation ICON_OPTIONS = EpicFightMod.identifier("textures/gui/menu/options.png");
     private static final ResourceLocation ICON_QUIT = EpicFightMod.identifier("textures/gui/menu/quit.png");
 
-    // Matched pixel-accurately to menu_frame.png (600x466 -> 260x202)
+    // Matched pixel-accurately to menu_frame.png (600x466 -> 260x202) and displayed at compact UI_SCALE
+    private static final float UI_SCALE = 0.80F;
     private static final int CARD_W = 260;
     private static final int CARD_H = 202;
     private static final int[] TILE_COL_X = { 12, 93, 174 };
@@ -153,12 +154,29 @@ public class GameMenuScreen extends Screen {
         return y0 + TILE_ROW_Y[row];
     }
 
+    private double toLocalX(double mx) {
+        float cx = this.width / 2.0F;
+        return cx + (mx - cx) / UI_SCALE;
+    }
+
+    private double toLocalY(double my) {
+        float cy = this.height / 2.0F;
+        return cy + (my - cy) / UI_SCALE;
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         g.fill(0, 0, this.width, this.height, 0x990A0807);
 
+        double lmx = toLocalX(mouseX);
+        double lmy = toLocalY(mouseY);
         int x0 = (this.width - CARD_W) / 2;
         int y0 = (this.height - CARD_H) / 2;
+
+        g.pose().pushPose();
+        g.pose().translate(this.width / 2.0F, this.height / 2.0F, 0.0F);
+        g.pose().scale(UI_SCALE, UI_SCALE, 1.0F);
+        g.pose().translate(-this.width / 2.0F, -this.height / 2.0F, 0.0F);
 
         g.fill(x0 + 4, y0 + 4, x0 + CARD_W + 4, y0 + CARD_H + 4, 0x77000000);
         RenderSystem.enableBlend();
@@ -176,7 +194,7 @@ public class GameMenuScreen extends Screen {
         // Hover hitbox aligned directly over baked-in gold 'X' button (x=[239,249], y=[10,20])
         this.closeBtnX = x0 + 238;
         this.closeBtnY = y0 + 9;
-        if (inside(mouseX, mouseY, this.closeBtnX, this.closeBtnY, CLOSE_SIZE, CLOSE_SIZE)) {
+        if (inside(lmx, lmy, this.closeBtnX, this.closeBtnY, CLOSE_SIZE, CLOSE_SIZE)) {
             g.renderOutline(this.closeBtnX, this.closeBtnY, CLOSE_SIZE, CLOSE_SIZE, COLOR_SELECTED);
         }
 
@@ -196,7 +214,7 @@ public class GameMenuScreen extends Screen {
                 int row = i / 3;
                 int tx = tileX(x0, col);
                 int ty = tileY(y0, row);
-                boolean hovered = tile.enabled && inside(mouseX, mouseY, tx, ty, TILE_W, TILE_H);
+                boolean hovered = tile.enabled && inside(lmx, lmy, tx, ty, TILE_W, TILE_H);
 
                 if (hovered) {
                     g.fill(tx + 1, ty + 1, tx + TILE_W - 1, ty + TILE_H - 1, 0x1CF2C94C);
@@ -231,13 +249,16 @@ public class GameMenuScreen extends Screen {
             }
         }
 
+        g.pose().popPose();
         super.render(g, mouseX, mouseY, partialTick);
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
-            if (inside(mouseX, mouseY, this.closeBtnX, this.closeBtnY, CLOSE_SIZE, CLOSE_SIZE)) {
+            double lmx = toLocalX(mouseX);
+            double lmy = toLocalY(mouseY);
+            if (inside(lmx, lmy, this.closeBtnX, this.closeBtnY, CLOSE_SIZE, CLOSE_SIZE)) {
                 Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F, 0.6F));
                 this.onClose();
                 return true;
@@ -252,7 +273,7 @@ public class GameMenuScreen extends Screen {
                     int row = i / 3;
                     int tx = tileX(x0, col);
                     int ty = tileY(y0, row);
-                    if (inside(mouseX, mouseY, tx, ty, TILE_W, TILE_H)) {
+                    if (inside(lmx, lmy, tx, ty, TILE_W, TILE_H)) {
                         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F, 0.6F));
                         tile.action.run();
                         return true;
