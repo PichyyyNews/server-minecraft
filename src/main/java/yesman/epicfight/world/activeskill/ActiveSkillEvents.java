@@ -79,6 +79,7 @@ public final class ActiveSkillEvents {
     @SubscribeEvent
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         UUID uuid = event.getEntity().getUUID();
+        ActiveSkillDamage.clearPlayer(uuid);
         PlayerActiveSkillData.clearServerCooldowns(uuid);
         MartialArtistVfxManager.clearPlayerLocks(uuid);
         AwakenedWarriorVfxManager.clearPlayer(uuid);
@@ -121,7 +122,7 @@ public final class ActiveSkillEvents {
             int newLevel = sp.experienceLevel + event.getLevels();
             int lastLevel = PlayerActiveSkillData.getLastTrackedLevel(sp);
             if (newLevel > lastLevel) {
-                int earned = (newLevel / 4) - (lastLevel / 4);
+                int earned = newLevel - lastLevel; // +1 Active Skill Point per Minecraft XP level
                 if (earned > 0) {
                     PlayerActiveSkillData.addPoints(sp, earned);
                 }
@@ -184,10 +185,13 @@ public final class ActiveSkillEvents {
             ActiveSkillCatalog.Entry entry = ActiveSkillCatalog.get(slots.get(i));
             if (entry == null) {
                 maxCds.add(1);
-            } else if (entry.maxCharges() > 1 && charges.get(i) <= 0) {
-                maxCds.add(entry.fullLockoutTicks(cdr));
             } else {
-                maxCds.add(entry.cooldownTicks(cdr));
+                int lvl = Math.max(1, PlayerActiveSkillData.getSkillLevel(sp, entry.id()));
+                if (entry.maxCharges() > 1 && charges.get(i) <= 0) {
+                    maxCds.add(entry.fullLockoutTicks(cdr, lvl));
+                } else {
+                    maxCds.add(entry.cooldownTicks(cdr, lvl));
+                }
             }
         }
         EpicFightNetworkManager.sendToPlayer(
@@ -196,6 +200,7 @@ public final class ActiveSkillEvents {
                         PlayerActiveSkillData.getMana(sp),
                         PlayerActiveSkillData.getMaxMana(sp),
                         new ArrayList<>(PlayerActiveSkillData.getUnlocked(sp)),
+                        PlayerActiveSkillData.getAllSkillLevels(sp),
                         slots,
                         cds,
                         maxCds,

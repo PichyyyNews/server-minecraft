@@ -27,8 +27,9 @@ public record CPUnlockActiveSkill(String skillId) implements ManagedCustomPacket
     public void handle(IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
-            if (PlayerActiveSkillData.unlockSkill(player, this.skillId)) {
-                player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.7F, 1.3F);
+            if (PlayerActiveSkillData.unlockOrUpgradeSkill(player, this.skillId)) {
+                int newLvl = PlayerActiveSkillData.getSkillLevel(player, this.skillId);
+                player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.75F, 1.05F + newLvl * 0.12F);
                 ActiveSkillEvents.sync(player);
             }
         });

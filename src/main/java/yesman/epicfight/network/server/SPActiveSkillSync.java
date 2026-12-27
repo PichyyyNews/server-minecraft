@@ -8,18 +8,24 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import yesman.epicfight.network.ManagedCustomPacketPayload;
 import yesman.epicfight.world.activeskill.PlayerActiveSkillData;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public record SPActiveSkillSync(
         int points,
         float mana,
         float maxMana,
         List<String> unlocked,
+        Map<String, Integer> levels,
         List<String> slots,
         List<Integer> cooldowns,
         List<Integer> maxCooldowns,
         List<Integer> charges
 ) implements ManagedCustomPacketPayload {
+    private static final StreamCodec<ByteBuf, Map<String, Integer>> LEVELS_CODEC =
+            ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.VAR_INT);
+
     public static final StreamCodec<ByteBuf, SPActiveSkillSync> STREAM_CODEC = new StreamCodec<>() {
         @Override
         public SPActiveSkillSync decode(ByteBuf buf) {
@@ -28,6 +34,7 @@ public record SPActiveSkillSync(
                     ByteBufCodecs.FLOAT.decode(buf),
                     ByteBufCodecs.FLOAT.decode(buf),
                     ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()).decode(buf),
+                    LEVELS_CODEC.decode(buf),
                     ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()).decode(buf),
                     ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()).decode(buf),
                     ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()).decode(buf),
@@ -41,6 +48,7 @@ public record SPActiveSkillSync(
             ByteBufCodecs.FLOAT.encode(buf, v.mana);
             ByteBufCodecs.FLOAT.encode(buf, v.maxMana);
             ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()).encode(buf, v.unlocked);
+            LEVELS_CODEC.encode(buf, v.levels);
             ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()).encode(buf, v.slots);
             ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()).encode(buf, v.cooldowns);
             ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()).encode(buf, v.maxCooldowns);
@@ -60,6 +68,7 @@ public record SPActiveSkillSync(
                         this.mana,
                         this.maxMana,
                         this.unlocked,
+                        this.levels,
                         this.slots,
                         this.cooldowns,
                         this.maxCooldowns,

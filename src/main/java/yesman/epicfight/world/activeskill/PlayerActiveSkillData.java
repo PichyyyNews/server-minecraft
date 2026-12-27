@@ -26,6 +26,7 @@ public final class PlayerActiveSkillData {
     private static final String TAG_LAST_LEVEL = "last_level";
     private static final String TAG_MANA = "mana";
     private static final String TAG_UNLOCKED = "unlocked";
+    private static final String TAG_LEVELS = "skill_levels";
     private static final String TAG_SLOTS = "slots";
 
     public static final float DEFAULT_MAX_MANA = 100.0F;
@@ -47,6 +48,7 @@ public final class PlayerActiveSkillData {
     private static float clientMana = DEFAULT_MAX_MANA;
     private static float clientMaxMana = DEFAULT_MAX_MANA;
     private static final Set<String> clientUnlocked = new LinkedHashSet<>();
+    private static final Map<String, Integer> clientLevels = new ConcurrentHashMap<>();
     private static final String[] clientSlots = { "", "", "", "", "" };
     private static final int[] clientCooldowns = new int[ActiveSkillCatalog.SLOT_COUNT];
     private static final int[] clientMaxCooldowns = new int[ActiveSkillCatalog.SLOT_COUNT];
@@ -125,21 +127,74 @@ public final class PlayerActiveSkillData {
         return out;
     }
 
-    public static boolean unlockSkill(Player player, String skillId) {
+    public static int getSkillLevel(Player player, String skillId) {
+        if (skillId == null || skillId.isEmpty() || ActiveSkillCatalog.get(skillId) == null) return 0;
+        CompoundTag root = getOrCreateTag(player);
+        CompoundTag levels = root.getCompound(TAG_LEVELS);
+        if (levels.contains(skillId, Tag.TAG_INT)) {
+            return Math.max(0, Math.min(ActiveSkillCatalog.MAX_SKILL_LEVEL, levels.getInt(skillId)));
+        }
+        // Backwards compatibility: previously unlocked skills default to Lv.1
+        return getUnlocked(player).contains(skillId) ? 1 : 0;
+    }
+
+    public static Map<String, Integer> getAllSkillLevels(Player player) {
+        Map<String, Integer> out = new java.util.HashMap<>();
+        for (String id : getUnlocked(player)) {
+            int lvl = getSkillLevel(player, id);
+            if (lvl > 0) out.put(id, lvl);
+        }
+        return out;
+    }
+
+    /** Total points invested in a class line, including shared Step & Roll levels. */
+    public static int getLinePoints(Player player, ActiveSkillCatalog.SkillLine line) {
+        int total = getSkillLevel(player, "step") + getSkillLevel(player, "roll");
+        for (ActiveSkillCatalog.Entry e : ActiveSkillCatalog.allOrdered()) {
+            if (ActiveSkillCatalog.lineOf(e.id()) == line) {
+                total += getSkillLevel(player, e.id());
+            }
+        }
+        return total;
+    }
+
+    public static boolean isRankUnlocked(Player player, ActiveSkillCatalog.SkillLine line, int rank) {
+        if (rank <= 1 || line == ActiveSkillCatalog.SkillLine.SHARED) return true;
+        int req = ActiveSkillCatalog.RANK_POINT_REQ[Math.min(4, Math.max(1, rank))];
+        return getLinePoints(player, line) >= req;
+    }
+
+    public static boolean canUpgradeSkill(Player player, String skillId) {
         ActiveSkillCatalog.Entry entry = ActiveSkillCatalog.get(skillId);
         if (entry == null) return false;
-        Set<String> unlocked = getUnlocked(player);
-        if (unlocked.contains(skillId)) return false;
-        int cost = entry.pointCost();
-        int pts = getPoints(player);
-        if (pts < cost) return false;
+        int curLvl = getSkillLevel(player, skillId);
+        if (curLvl >= ActiveSkillCatalog.MAX_SKILL_LEVEL) return false;
+        if (getPoints(player) < 1) return false;
+        return isRankUnlocked(player, ActiveSkillCatalog.lineOf(skillId), ActiveSkillCatalog.rankOf(skillId));
+    }
 
+    public static boolean unlockOrUpgradeSkill(Player player, String skillId) {
+        if (!canUpgradeSkill(player, skillId)) return false;
         CompoundTag tag = getOrCreateTag(player);
-        tag.putInt(TAG_POINTS, pts - cost);
-        ListTag list = tag.getList(TAG_UNLOCKED, Tag.TAG_STRING);
-        list.add(StringTag.valueOf(skillId));
-        tag.put(TAG_UNLOCKED, list);
+        int curLvl = getSkillLevel(player, skillId);
+        int newLvl = curLvl + 1;
+
+        tag.putInt(TAG_POINTS, Math.max(0, tag.getInt(TAG_POINTS) - 1));
+        if (!tag.contains(TAG_LEVELS, Tag.TAG_COMPOUND)) {
+            tag.put(TAG_LEVELS, new CompoundTag());
+        }
+        tag.getCompound(TAG_LEVELS).putInt(skillId, newLvl);
+
+        if (curLvl == 0) {
+            ListTag list = tag.getList(TAG_UNLOCKED, Tag.TAG_STRING);
+            list.add(StringTag.valueOf(skillId));
+            tag.put(TAG_UNLOCKED, list);
+        }
         return true;
+    }
+
+    public static boolean unlockSkill(Player player, String skillId) {
+        return unlockOrUpgradeSkill(player, skillId);
     }
 
     public static boolean equipSkill(Player player, int slot, String skillId) {
@@ -246,11 +301,11 @@ public final class PlayerActiveSkillData {
                         if (cds[i] <= 0) {
                             ch[i]++;
                             if (ch[i] < maxC) {
-                                cds[i] = entry.cooldownTicks(cdr);
+                                cds[i] = entry.cooldownTicks(cdr, getSkillLevel(player, entry.id()));
                             }
                         }
                     } else {
-                        cds[i] = entry.cooldownTicks(cdr);
+                        cds[i] = entry.cooldownTicks(cdr, getSkillLevel(player, entry.id()));
                     }
                 } else {
                     cds[i] = 0;
@@ -276,12 +331,19 @@ public final class PlayerActiveSkillData {
     }
 
     // --- Client mirrors ---
-    public static void updateClient(int points, float mana, float maxMana, List<String> unlocked, List<String> slots, List<Integer> cooldowns, List<Integer> maxCooldowns, List<Integer> charges) {
+    public static void updateClient(int points, float mana, float maxMana, List<String> unlocked, Map<String, Integer> levels, List<String> slots, List<Integer> cooldowns, List<Integer> maxCooldowns, List<Integer> charges) {
         clientPoints = points;
         clientMana = mana;
         clientMaxMana = Math.max(1.0F, maxMana);
         clientUnlocked.clear();
         clientUnlocked.addAll(unlocked);
+        clientLevels.clear();
+        for (String id : unlocked) {
+            clientLevels.put(id, Math.max(1, levels.getOrDefault(id, 1)));
+        }
+        for (Map.Entry<String, Integer> e : levels.entrySet()) {
+            if (e.getValue() > 0) clientLevels.put(e.getKey(), Math.min(ActiveSkillCatalog.MAX_SKILL_LEVEL, e.getValue()));
+        }
         for (int i = 0; i < ActiveSkillCatalog.SLOT_COUNT; i++) {
             clientSlots[i] = i < slots.size() ? slots.get(i) : "";
             ActiveSkillCatalog.Entry entry = ActiveSkillCatalog.get(clientSlots[i]);
@@ -296,20 +358,21 @@ public final class PlayerActiveSkillData {
         if (slot < 0 || slot >= ActiveSkillCatalog.SLOT_COUNT || entry == null) return;
         clientMana = Math.max(0.0F, clientMana - entry.manaCost());
         double cdr = yesman.epicfight.world.skilltree.PlayerSkillTreeData.getClientCooldownReduction();
+        int lvl = Math.max(1, getClientSkillLevel(entry.id()));
         if (entry.maxCharges() > 1) {
             clientCharges[slot] = Math.max(0, clientCharges[slot] - 1);
             if (clientCharges[slot] <= 0) {
-                clientCooldowns[slot] = entry.fullLockoutTicks(cdr);
-                clientMaxCooldowns[slot] = entry.fullLockoutTicks(cdr);
+                clientCooldowns[slot] = entry.fullLockoutTicks(cdr, lvl);
+                clientMaxCooldowns[slot] = entry.fullLockoutTicks(cdr, lvl);
                 clientCastDelays[slot] = 0;
             } else {
-                clientCooldowns[slot] = entry.cooldownTicks(cdr);
-                clientMaxCooldowns[slot] = entry.cooldownTicks(cdr);
+                clientCooldowns[slot] = entry.cooldownTicks(cdr, lvl);
+                clientMaxCooldowns[slot] = entry.cooldownTicks(cdr, lvl);
                 clientCastDelays[slot] = "aa_blasting_combo".equals(entry.id()) ? 0 : CHARGED_CAST_DELAY_TICKS;
             }
         } else {
-            clientCooldowns[slot] = entry.cooldownTicks(cdr);
-            clientMaxCooldowns[slot] = entry.cooldownTicks(cdr);
+            clientCooldowns[slot] = entry.cooldownTicks(cdr, lvl);
+            clientMaxCooldowns[slot] = entry.cooldownTicks(cdr, lvl);
         }
     }
 
@@ -359,7 +422,38 @@ public final class PlayerActiveSkillData {
     }
 
     public static boolean isClientUnlocked(String skillId) {
-        return clientUnlocked.contains(skillId);
+        return getClientSkillLevel(skillId) > 0;
+    }
+
+    public static int getClientSkillLevel(String skillId) {
+        if (skillId == null || skillId.isEmpty()) return 0;
+        Integer lvl = clientLevels.get(skillId);
+        if (lvl != null) return Math.max(0, Math.min(ActiveSkillCatalog.MAX_SKILL_LEVEL, lvl));
+        return clientUnlocked.contains(skillId) ? 1 : 0;
+    }
+
+    public static int getClientLinePoints(ActiveSkillCatalog.SkillLine line) {
+        int total = getClientSkillLevel("step") + getClientSkillLevel("roll");
+        for (ActiveSkillCatalog.Entry e : ActiveSkillCatalog.allOrdered()) {
+            if (ActiveSkillCatalog.lineOf(e.id()) == line) {
+                total += getClientSkillLevel(e.id());
+            }
+        }
+        return total;
+    }
+
+    public static boolean isClientRankUnlocked(ActiveSkillCatalog.SkillLine line, int rank) {
+        if (rank <= 1 || line == ActiveSkillCatalog.SkillLine.SHARED) return true;
+        return getClientLinePoints(line) >= ActiveSkillCatalog.RANK_POINT_REQ[Math.min(4, Math.max(1, rank))];
+    }
+
+    public static boolean canClientUpgrade(String skillId) {
+        ActiveSkillCatalog.Entry entry = ActiveSkillCatalog.get(skillId);
+        if (entry == null) return false;
+        int cur = getClientSkillLevel(skillId);
+        if (cur >= ActiveSkillCatalog.MAX_SKILL_LEVEL) return false;
+        if (clientPoints < 1) return false;
+        return isClientRankUnlocked(ActiveSkillCatalog.lineOf(skillId), ActiveSkillCatalog.rankOf(skillId));
     }
 
     public static String getClientSlotSkill(int slot) {

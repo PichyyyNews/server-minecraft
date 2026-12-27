@@ -71,13 +71,35 @@ public final class ActiveSkillCatalog {
             return this.cooldownTicks * Math.max(1, this.maxCharges);
         }
 
+        /** Damage / Heal multiplier for skill level 1..5 (+10% per level above Lv.1). */
+        public double damageMult(int level) {
+            int clamped = Math.max(1, Math.min(MAX_SKILL_LEVEL, level));
+            return 1.0D + 0.10D * (clamped - 1);
+        }
+
+        /** Cooldown reduction contributed by skill level 1..5 (-5% per level above Lv.1). */
+        public double levelCdr(int level) {
+            int clamped = Math.max(1, Math.min(MAX_SKILL_LEVEL, level));
+            return 0.05D * (clamped - 1);
+        }
+
         /** Cooldown after Cooldown Reduction from the passive tree (0.18 = -18%). */
         public int cooldownTicks(double cooldownReduction) {
             return Math.max(1, (int) Math.round(this.cooldownTicks * (1.0D - Math.max(0.0D, Math.min(0.9D, cooldownReduction)))));
         }
 
+        /** Cooldown after stacking passive tree CDR and skill level CDR (-5%/lvl). */
+        public int cooldownTicks(double passiveCdr, int level) {
+            double totalCdr = Math.max(0.0D, Math.min(0.9D, passiveCdr + levelCdr(level)));
+            return Math.max(1, (int) Math.round(this.cooldownTicks * (1.0D - totalCdr)));
+        }
+
         public int fullLockoutTicks(double cooldownReduction) {
             return this.cooldownTicks(cooldownReduction) * Math.max(1, this.maxCharges);
+        }
+
+        public int fullLockoutTicks(double passiveCdr, int level) {
+            return this.cooldownTicks(passiveCdr, level) * Math.max(1, this.maxCharges);
         }
 
         public float fullLockoutSeconds() {
@@ -257,6 +279,137 @@ public final class ActiveSkillCatalog {
 
     public static Entry get(String id) {
         return id == null || id.isEmpty() ? null : ENTRIES.get(id);
+    }
+
+    public static final int MAX_SKILL_LEVEL = 5;
+    public static final int[] RANK_POINT_REQ = { 0, 0, 2, 6, 12 }; // index 1..4
+
+    public enum SkillLine {
+        SHARED("Base", 0xFFD9C08C),
+        WARRIOR("Warrior", 0xFFE86A4A),
+        MARTIAL("Martial", 0xFFF4A261),
+        CLERIC("Cleric", 0xFFFFD166),
+        VAMPIRE("Vampire", 0xFFDC3545),
+        MAGE("Mage", 0xFF4DABF7),
+        ARCHER("Archer", 0xFF52B788);
+
+        private final String displayName;
+        private final int color;
+
+        SkillLine(String displayName, int color) {
+            this.displayName = displayName;
+            this.color = color;
+        }
+
+        public String getDisplayName() {
+            return this.displayName;
+        }
+
+        public int getColor() {
+            return this.color;
+        }
+    }
+
+    public static final SkillLine[] CLASS_LINES = {
+            SkillLine.WARRIOR, SkillLine.MARTIAL, SkillLine.CLERIC,
+            SkillLine.VAMPIRE, SkillLine.MAGE, SkillLine.ARCHER
+    };
+
+    private static final Map<String, SkillLine> SKILL_LINE = new LinkedHashMap<>();
+    private static final Map<String, Integer> SKILL_RANK = new LinkedHashMap<>();
+
+    static {
+        // Shared Rank I base (visible & shared across all 6 class lines)
+        assign("step", SkillLine.SHARED, 1);
+        assign("roll", SkillLine.SHARED, 1);
+
+        // Warrior (11)
+        assign("aw_bulwark_instinct", SkillLine.WARRIOR, 1);
+        assign("sword_dash", SkillLine.WARRIOR, 1);
+        assign("aw_berserkers_leap", SkillLine.WARRIOR, 2);
+        assign("aw_bloodbound_barrier", SkillLine.WARRIOR, 2);
+        assign("aw_vicious_strike", SkillLine.WARRIOR, 2);
+        assign("demolition_leap", SkillLine.WARRIOR, 2);
+        assign("aw_brutal_combo", SkillLine.WARRIOR, 3);
+        assign("aw_relentless_whirlwind", SkillLine.WARRIOR, 3);
+        assign("blade_rush", SkillLine.WARRIOR, 3);
+        assign("aw_strike_of_fury", SkillLine.WARRIOR, 4);
+        assign("the_guillotine", SkillLine.WARRIOR, 4);
+
+        // Martial Artist (9)
+        assign("ma_evasion", SkillLine.MARTIAL, 1);
+        assign("ma_double_strike", SkillLine.MARTIAL, 1);
+        assign("ma_agile_strike", SkillLine.MARTIAL, 2);
+        assign("ma_uppercut", SkillLine.MARTIAL, 2);
+        assign("phantom_ascent", SkillLine.MARTIAL, 2);
+        assign("ma_diving_strike", SkillLine.MARTIAL, 3);
+        assign("ma_deadly_squash", SkillLine.MARTIAL, 3);
+        assign("grasping_spire", SkillLine.MARTIAL, 3);
+        assign("ma_multi_strike", SkillLine.MARTIAL, 4);
+
+        // Cleric (7)
+        assign("ac_sacred_combo", SkillLine.CLERIC, 1);
+        assign("ac_divine_revelation", SkillLine.CLERIC, 2);
+        assign("ac_orbs_of_benediction", SkillLine.CLERIC, 2);
+        assign("ac_cruciform_judgement", SkillLine.CLERIC, 3);
+        assign("ac_bell_of_absolution", SkillLine.CLERIC, 3);
+        assign("ac_sanctuary_beam", SkillLine.CLERIC, 4);
+        assign("ac_divine_cathedral", SkillLine.CLERIC, 4);
+
+        // Vampire (8)
+        assign("bv_bloodbending", SkillLine.VAMPIRE, 1);
+        assign("bv_blades", SkillLine.VAMPIRE, 2);
+        assign("bv_needles", SkillLine.VAMPIRE, 2);
+        assign("bv_grimoire", SkillLine.VAMPIRE, 3);
+        assign("bv_scythe", SkillLine.VAMPIRE, 3);
+        assign("battojutsu", SkillLine.VAMPIRE, 3);
+        assign("bv_bloodmoon_combo", SkillLine.VAMPIRE, 4);
+        assign("bv_vampiric_surge", SkillLine.VAMPIRE, 4);
+
+        // Mage (11)
+        assign("am_mana_barrier", SkillLine.MAGE, 1);
+        assign("am_fireball", SkillLine.MAGE, 1);
+        assign("am_glacial_spikes", SkillLine.MAGE, 1);
+        assign("am_teleport_strike", SkillLine.MAGE, 2);
+        assign("am_cryo_prison", SkillLine.MAGE, 2);
+        assign("am_thunder_strike", SkillLine.MAGE, 2);
+        assign("am_hailpiercer", SkillLine.MAGE, 3);
+        assign("am_blazing_barrage", SkillLine.MAGE, 3);
+        assign("am_meteor_of_doom", SkillLine.MAGE, 4);
+        assign("am_thunder_storm", SkillLine.MAGE, 4);
+        assign("wrathful_lighting", SkillLine.MAGE, 4);
+
+        // Archer (7)
+        assign("aa_ambush", SkillLine.ARCHER, 1);
+        assign("aa_evasive_shot", SkillLine.ARCHER, 2);
+        assign("aa_blasting_combo", SkillLine.ARCHER, 2);
+        assign("aa_rapid_arrows", SkillLine.ARCHER, 3);
+        assign("aa_volley_of_arrows", SkillLine.ARCHER, 3);
+        assign("aa_piercing_skyfall", SkillLine.ARCHER, 4);
+        assign("aa_shot_of_destruction", SkillLine.ARCHER, 4);
+    }
+
+    private static void assign(String id, SkillLine line, int rank) {
+        SKILL_LINE.put(id, line);
+        SKILL_RANK.put(id, rank);
+    }
+
+    public static SkillLine lineOf(String skillId) {
+        return SKILL_LINE.getOrDefault(skillId, SkillLine.WARRIOR);
+    }
+
+    public static int rankOf(String skillId) {
+        return SKILL_RANK.getOrDefault(skillId, 1);
+    }
+
+    public static List<Entry> getSkillsInLine(SkillLine line, int rank) {
+        List<Entry> out = new ArrayList<>();
+        for (Entry e : ENTRIES.values()) {
+            if (lineOf(e.id()) == line && rankOf(e.id()) == rank) {
+                out.add(e);
+            }
+        }
+        return out;
     }
 
     public static List<Entry> allOrdered() {

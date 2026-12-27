@@ -131,13 +131,17 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
                 return;
             }
 
+            // Record skill level damage/heal multiplier (+10% per level above Lv.1, up to 140% at Lv.5)
+            int skillLvl = Math.max(1, PlayerActiveSkillData.getSkillLevel(player, entry.id()));
+            yesman.epicfight.world.activeskill.ActiveSkillDamage.setActiveSkillLevel(player, skillLvl);
+
             // Bloodmoon Vampire skills pay HP (Blood Pact) instead of Mana, and own their SkillPhaseAnimator timelines.
             if (entry.id().startsWith("bv_")) {
                 if (!yesman.epicfight.world.activeskill.BloodmoonVampireVfxManager.payBloodCost(player, entry.id())) {
                     return;
                 }
                 double cdr = yesman.epicfight.world.skilltree.PlayerSkillTreeData.getCooldownReduction(player);
-                cds[this.slot] = entry.cooldownTicks(cdr);
+                cds[this.slot] = entry.cooldownTicks(cdr, skillLvl);
                 if (player.level() instanceof ServerLevel sl) {
                     switch (entry.id()) {
                         case "bv_bloodbending" -> yesman.epicfight.world.activeskill.BloodmoonVampireVfxManager.castBloodbending(player, sl);
@@ -170,16 +174,16 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
             if (isCharged) {
                 charges[this.slot]--;
                 if (charges[this.slot] <= 0) {
-                    // Exhausted all 3 charges -> full lockout cooldown (with CDR)
-                    cds[this.slot] = entry.fullLockoutTicks(cdr);
+                    // Exhausted all 3 charges -> full lockout cooldown (with passive CDR + skill level CDR)
+                    cds[this.slot] = entry.fullLockoutTicks(cdr, skillLvl);
                     delays[this.slot] = 0;
                 } else {
-                    // Reset recharge timer (with CDR) and apply anti-spam delay (skip for rapid-fire Blasting Combo)
-                    cds[this.slot] = entry.cooldownTicks(cdr);
+                    // Reset recharge timer (with passive CDR + skill level CDR) and apply anti-spam delay
+                    cds[this.slot] = entry.cooldownTicks(cdr, skillLvl);
                     delays[this.slot] = "aa_blasting_combo".equals(entry.id()) ? 0 : PlayerActiveSkillData.CHARGED_CAST_DELAY_TICKS;
                 }
             } else {
-                cds[this.slot] = entry.cooldownTicks(cdr);
+                cds[this.slot] = entry.cooldownTicks(cdr, skillLvl);
             }
 
             switch (entry.id()) {
