@@ -97,10 +97,6 @@ dependencies {
     compileOnly(libs.sodium)
     compileOnly(libs.iris)
 
-    compileOnly(files("run/mods/photon-neoforge-1.21.1-2.2.14-all.jar"))
-    compileOnly(files("run/mods/ldlib2-neoforge-1.21.1-2.2.53-all.jar"))
-    compileOnly(files("run/mods/kilagraph-neoforge-1.21.1-21.1.0.21.a.jar"))
-
     compileOnly(libs.werewolves)
     compileOnly(libs.vampirism)
 

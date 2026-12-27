@@ -189,9 +189,7 @@ public final class MartialArtistVfxManager {
             double px = this.target.getX() + Math.cos(angle) * this.radius;
             double py = this.target.getY() + this.yOffset;
             double pz = this.target.getZ() + Math.sin(angle) * this.radius;
-            if (this.tick % 12 == 0) {
-                sendGroundVfx(this.level, "photon_buff_fire", this.target.position().add(0.0D, this.yOffset, 0.0D), 0.0F, 0.2F);
-            }
+            this.level.sendParticles(ParticleTypes.CRIT, px, py, pz, 2, 0.0D, 0.0D, 0.0D, 0.0D);
             return false;
         }
     }
@@ -308,26 +306,11 @@ public final class MartialArtistVfxManager {
         SPCameraShake.broadcast(level, pos, range, intensity, durationSec);
     }
 
-    /** Triggers dynamic Point Light on impact (3D MA models + bone-sliced 3D waves handle all visuals cleanly). */
+    /** Triggers shader-safe GroundedLightPoolRenderer VFX + bouncing sparks (keeps original 3D MA models 100% untouched). */
     private static void sendGroundVfx(ServerLevel level, String tag, Vec3 pos, float yaw, float durationSec) {
         SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
                 "ma_vfx/" + tag, "ground", pos.x, pos.y, pos.z, 0.0D,
                 yaw, 1.0F, durationSec, 1.0F, -1, 0, 1, "", -1.0F, true, ""
-        );
-        double rSq = 64.0D * 64.0D;
-        for (ServerPlayer viewer : level.players()) {
-            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= rSq) {
-                EpicFightNetworkManager.sendToPlayer(pkt, viewer);
-            }
-        }
-    }
-
-    /** Spawns a bone-sliced 3D ground shockwave (berserker_leap allef_impact) for heavy Martial Artist slams. */
-    private static void sendImpactWave3d(ServerLevel level, Vec3 pos, float yaw, float scale, String filter) {
-        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
-                "bbmodels/awakened_warrior/berserker_leap/berserker_leap", "animation",
-                pos.x, pos.y, pos.z, 0.05D, yaw, scale, 0.72F, 1.0F, -1,
-                13, 1, filter, 0.0F, true, ""
         );
         double rSq = 64.0D * 64.0D;
         for (ServerPlayer viewer : level.players()) {
@@ -462,7 +445,6 @@ public final class MartialArtistVfxManager {
             playSound(level, impact.x, impact.y, impact.z, "diving_strike_smash", 1.5F, 1.0F);
             spawnStandVfx(level, impact, yaw, EquipmentSlot.OFFHAND, 0.0F, 0.0F, BLUE_STRIKE, TIMING_FAST_6, 6);
             spawnStandVfx(level, impact, yaw, EquipmentSlot.OFFHAND, 0.0F, 0.0F, DIVING_STRIKE_RUPTURE, TIMING_RUPTURE, 22);
-            sendImpactWave3d(level, impact, yaw, 1.15F, "@tint:3CD0FF|@show_only:allef_impact");
             sendGroundVfx(level, "dive_slam", impact, yaw, 1.15F);
             fracture(level, player, impact, 3.8D);
             shake(level, impact, 24.0D, 1.85F, 0.32F);
@@ -510,7 +492,6 @@ public final class MartialArtistVfxManager {
         schedule(22, () -> {
             if (!player.isAlive()) return;
             playSound(level, origin.x, origin.y, origin.z, "deadly_squash_smash", 1.0F, 1.0F);
-            sendImpactWave3d(level, origin, yaw, 1.40F, "@show_only:allef_impact");
             sendGroundVfx(level, "palm_slam", origin, yaw, 1.25F);
             fracture(level, player, origin, 5.0D);
             shake(level, origin, 30.0D, 2.40F, 0.42F);

@@ -111,11 +111,12 @@ public final class AwakenedMageVfxManager {
                 if (isHoly) {
                     sl.playSound(null, player.getX(), player.getY() + 1.0D, player.getZ(),
                             SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.70F, 1.25F);
-                    sendPhoton(sl, "buff_holy", player.position(), player.getId());
+                    emit(sl, DUST_CAST_HOLY, player.getX(), player.getY() + 1.0D, player.getZ(), 14, 0.45D, 0.55D, 0.45D, 0.02D);
+                    emit(sl, ParticleTypes.END_ROD, player.getX(), player.getY() + 1.1D, player.getZ(), 5, 0.35D, 0.45D, 0.35D, 0.02D);
                 } else {
                     sl.playSound(null, player.getX(), player.getY() + 1.0D, player.getZ(),
                             SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.55F, 1.15F);
-                    sendPhoton(sl, "buff_fire", player.position(), player.getId());
+                    emit(sl, DUST_CAST_FIRE, player.getX(), player.getY() + 1.0D, player.getZ(), 14, 0.45D, 0.55D, 0.45D, 0.02D);
                 }
             }
             return true;
@@ -255,7 +256,18 @@ public final class AwakenedMageVfxManager {
                     }
                 }
             }
-            // Projectile trails are rendered natively by Photon 2 (TailSpec) on the client.
+            if (this.trailFlame) {
+                emit(this.level, ParticleTypes.FLAME, this.pos.x, this.pos.y, this.pos.z, 3, 0.14D, 0.14D, 0.14D, 0.02D);
+                emit(this.level, ParticleTypes.SMALL_FLAME, this.pos.x, this.pos.y, this.pos.z, 6, 0.18D, 0.18D, 0.18D, 0.03D);
+                emit(this.level, ParticleTypes.CAMPFIRE_COSY_SMOKE, this.pos.x, this.pos.y, this.pos.z, 1, 0.08D, 0.08D, 0.08D, 0.01D);
+            }
+            if (this.trailIce) {
+                emit(this.level, ParticleTypes.SNOWFLAKE, this.pos.x, this.pos.y, this.pos.z, 2, 0.06D, 0.06D, 0.06D, 0.01D);
+            }
+            if (this.trailBlast) {
+                emit(this.level, ParticleTypes.CAMPFIRE_COSY_SMOKE, this.pos.x, this.pos.y, this.pos.z, 4, 0.50D, 0.25D, 0.50D, 0.06D);
+                emit(this.level, ParticleTypes.SMALL_FLAME, this.pos.x, this.pos.y, this.pos.z, 12, 0.50D, 0.25D, 0.50D, 0.06D);
+            }
 
             if (this.pos.distanceToSqr(this.startPos) >= this.maxDistSq) {
                 finish(this.pos, true);
@@ -432,27 +444,11 @@ public final class AwakenedMageVfxManager {
 
     private static void emit(ServerLevel level, ParticleOptions particle, double x, double y, double z,
                              int count, double dx, double dy, double dz, double speed) {
-        // Replaced by Photon 2 VFX across all Awakened Mage skills (zero vanilla Minecraft particles).
-    }
-
-    private static void sendPhoton(ServerLevel level, String spec, Vec3 pos) {
-        sendPhoton(level, spec, pos, -1);
-    }
-
-    private static void sendPhoton(ServerLevel level, String spec, Vec3 pos, int followEntityId) {
-        broadcast(level, pos, new SPPlayBbModelVfx(
-                "ma_vfx/photon_" + spec, "photon",
-                pos.x, pos.y, pos.z, 0.0D,
-                0.0F, 1.0F, 0.2F, 1.0F, followEntityId
-        ));
-    }
-
-    private static void sendPhotonAoe(ServerLevel level, String theme, Vec3 pos, float radius, float durationSec) {
-        broadcast(level, pos, new SPPlayBbModelVfx(
-                "ma_vfx/photon_aoe_" + theme, "photon",
-                pos.x, pos.y, pos.z, 0.0D,
-                0.0F, radius, durationSec, 1.0F, -1
-        ));
+        for (ServerPlayer viewer : level.players()) {
+            if (viewer.distanceToSqr(x, y, z) <= SYNC_RADIUS_SQ) {
+                level.sendParticles(viewer, particle, true, x, y, z, count, dx, dy, dz, speed);
+            }
+        }
     }
 
     private static void playSound(ServerLevel level, double x, double y, double z, String name, float volume, float pitch) {
@@ -476,39 +472,18 @@ public final class AwakenedMageVfxManager {
     private static void sendBbVfx(ServerLevel level, String modelFile, String anim, Vec3 pos, double yOffset,
                                   float yaw, float scale, float durationSec, float speed, int followEntityId,
                                   boolean fadeBrightness, String key) {
-        sendBbVfx(level, modelFile, anim, pos, yOffset, yaw, scale, durationSec, speed, followEntityId, fadeBrightness, key, "");
-    }
-
-    private static void sendBbVfx(ServerLevel level, String modelFile, String anim, Vec3 pos, double yOffset,
-                                  float yaw, float scale, float durationSec, float speed, int followEntityId,
-                                  boolean fadeBrightness, String key, String visibilitySelector) {
         broadcast(level, pos, new SPPlayBbModelVfx(
                 BASE + modelFile, anim, pos.x, pos.y, pos.z, yOffset,
-                yaw, scale, durationSec, speed, followEntityId, 0, 1, visibilitySelector, -1.0F, fadeBrightness, key
-        ));
-    }
-
-    private static void sendCrossPackVfx(ServerLevel level, String fullPath, String anim, Vec3 pos, double yOffset,
-                                         float yaw, float scale, float durationSec, float speed, int followEntityId,
-                                         boolean fadeBrightness, String key, String visibilitySelector) {
-        broadcast(level, pos, new SPPlayBbModelVfx(
-                fullPath, anim, pos.x, pos.y, pos.z, yOffset,
-                yaw, scale, durationSec, speed, followEntityId, 0, 1, visibilitySelector, -1.0F, fadeBrightness, key
+                yaw, scale, durationSec, speed, followEntityId, 0, 1, "", -1.0F, fadeBrightness, key
         ));
     }
 
     private static void sendFlipbook(ServerLevel level, String prefix, int frameCount, String anim, Vec3 pos,
                                      double yOffset, float yaw, float scale, int ticksPerFrame, float durationSec,
                                      int followEntityId, String key) {
-        sendFlipbook(level, prefix, frameCount, anim, pos, yOffset, yaw, scale, ticksPerFrame, durationSec, followEntityId, key, "");
-    }
-
-    private static void sendFlipbook(ServerLevel level, String prefix, int frameCount, String anim, Vec3 pos,
-                                     double yOffset, float yaw, float scale, int ticksPerFrame, float durationSec,
-                                     int followEntityId, String key, String visibilitySelector) {
         broadcast(level, pos, new SPPlayBbModelVfx(
                 BASE + prefix, anim, pos.x, pos.y, pos.z, yOffset,
-                yaw, scale, durationSec, 1.0F, followEntityId, frameCount, ticksPerFrame, visibilitySelector, -1.0F, true, key
+                yaw, scale, durationSec, 1.0F, followEntityId, frameCount, ticksPerFrame, "", -1.0F, true, key
         ));
     }
 
@@ -573,7 +548,11 @@ public final class AwakenedMageVfxManager {
     }
 
     private static void spawnRing(ServerLevel level, Vec3 center, double radius, int points, int perPt, ParticleOptions p) {
-        // Retired Photon flat rings in favor of bone-sliced 3D .bbmodel sigils & impact waves.
+        for (int i = 0; i < points; i++) {
+            double a = (i / (double) points) * Math.PI * 2.0D;
+            emit(level, p, center.x + Math.cos(a) * radius, center.y, center.z + Math.sin(a) * radius,
+                    perPt, 0.0D, 0.0D, 0.0D, 0.0D);
+        }
     }
 
     private static void applyBurn(ServerLevel level, ServerPlayer caster, LivingEntity target, float dmgPerSec, int durationTicks) {
@@ -623,8 +602,10 @@ public final class AwakenedMageVfxManager {
     }
 
     private static void spawnFireballExplosion(ServerLevel level, Vec3 pos, float yaw, float scale) {
-        // Genuine 8-frame 3D fireball explosion flipbook (PhotonSkillVfx adds dynamic Point Light automatically!)
-        sendFlipbook(level, "fireball_explosion", 8, "animation", pos, 0.0D, yaw, scale, 2, 0.90F, -1, "");
+        // animation covers upper dome (Y[-1..+2.85]), animation2 covers lower dome (Y[-2.9..+0.94])
+        sendFlipbook(level, "fireball_explosion", 8, "animation", pos, 0.0D, yaw, scale, 1, 0.75F, -1, "");
+        sendFlipbook(level, "fireball_explosion", 8, "animation2", pos, 0.0D, yaw, scale, 1, 0.75F, -1, "");
+        emit(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, pos.x, pos.y + 0.2D, pos.z, 6, 0.50D, 0.50D, 0.50D, 0.07D);
     }
 
     private static List<LivingEntity> damageArea(ServerLevel level, ServerPlayer caster, Vec3 center,
@@ -694,9 +675,7 @@ public final class AwakenedMageVfxManager {
         MANA_BARRIER_UNTIL.put(player.getUUID(), level.getGameTime() + 300L);
         level.playSound(null, player.getX(), player.getY() + 1.0D, player.getZ(),
                 SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.85F, 1.35F);
-        sendCrossPackVfx(level, "bbmodels/awakened_cleric/bell_of_absolution_vfx_shield.bbmodel", "divine_shield",
-                player.position(), 0.0D, player.getYRot(), 0.95F, 15.0F, 1.0F, player.getId(),
-                true, "am_barrier:" + player.getUUID(), "@tint:6EC8FF");
+        emit(level, DUST_MANA_BREAK, player.getX(), player.getY() + 1.0D, player.getZ(), 22, 0.55D, 0.65D, 0.55D, 0.0D);
     }
 
     /** 2. Fireball (Common): Smooth horizontal fireball straight forward from player chest + Burn explosion. */
@@ -722,7 +701,7 @@ public final class AwakenedMageVfxManager {
         launchSmoothProjectile(level, player, start, dir.scale(1.05D), 1.0D, yaw,
                 32.0D, 1.05D, 46,
                 "fireball.bbmodel", "animation", 1.0F,
-                false, false, false, true, impact -> {
+                true, false, false, true, impact -> {
                     playSound(level, impact.x, impact.y, impact.z, "fire_explode", 0.78F, 0.9F + level.random.nextFloat() * 0.2F);
                     spawnFireballExplosion(level, impact.add(0.0D, 0.25D, 0.0D), yaw, 0.85F);
                     shake(level, impact, 18.0D, 0.65F, 0.16F);
@@ -759,30 +738,16 @@ public final class AwakenedMageVfxManager {
                 playSound(level, origin.x, origin.y, origin.z, "glacial_spikes_shoot",
                         0.72F, 0.9F + level.random.nextFloat() * 0.2F);
                 Vec3 dir = fwd.scale(Math.cos(rad)).add(left.scale(Math.sin(rad))).normalize();
-                Vec3 iceVel = dir.scale(1.15D);
-                String iceKey = nextKey("ice");
-                broadcast(level, origin, new SPPlayBbModelVfx(
-                        "ma_vfx/photon_tail_glacial_spike", "photon",
-                        origin.x, origin.y, origin.z, 0.0D,
-                        yaw, 1.0F, 1.0F, 1.0F, -1,
-                        0, 1, "", -1.0F, false, iceKey,
-                        (float) iceVel.x, (float) iceVel.y, (float) iceVel.z, 1.0F
-                ));
-                synchronized (PROJECTILES) {
-                    PROJECTILES.add(new ActiveProjectile(
-                            level, player, iceKey, origin, iceVel, 1.0D,
-                            9.0D, 0.85D, true, true,
-                            false, false, false, 14, impact -> {
-                                sendBbVfx(level, "cryo_prison.bbmodel", "animation", impact, -0.15D,
-                                        yaw, 0.42F, 1.0F, 1.4F, -1, true, "", "@show_only:allef_ice_break");
-                                List<LivingEntity> hit = damageArea(level, player, impact, 2.4D, 2.2D, 3,
-                                        ActiveSkillDamage.spell(player, 0.85D), 0.12D, 0.08D);
-                                for (LivingEntity e : hit) {
-                                    applySlow(level, e, 60);
-                                }
+                launchSmoothProjectile(level, player, origin, dir.scale(1.15D), 1.0D, yaw,
+                        9.0D, 0.85D, 14,
+                        "", "", 1.0F,
+                        false, true, false, true, impact -> {
+                            List<LivingEntity> hit = damageArea(level, player, impact, 2.4D, 2.2D, 3,
+                                    ActiveSkillDamage.spell(player, 0.85D), 0.12D, 0.08D);
+                            for (LivingEntity e : hit) {
+                                applySlow(level, e, 60);
                             }
-                    ));
-                }
+                        });
             });
         }
     }
@@ -799,9 +764,9 @@ public final class AwakenedMageVfxManager {
         Vec3 casterFloor = SkillGrounding.playerFloor(level, player);
         Vec3 target = forwardGroundPoint(level, player, 8.0D);
 
-        // Caster-side electric VFX: coiling thunder_teleport ring + 3D electric floor circle!
+        // Caster-side electric VFX: coiling thunder_teleport ring + crackling ground ring + hand spark burst!
         sendFlipbook(level, "thunder_teleport", 10, "animation", casterPos, 0.0D, yaw, 0.92F, 1, 0.65F, player.getId(), "");
-        sendFlipbook(level, "thunder_explosion", 10, "animation", casterFloor, 0.08D, yaw, 0.58F, 1, 0.65F, -1, "", "@show_only:allef_circle");
+        spawnRing(level, casterFloor.add(0.0D, 0.14D, 0.0D), 1.85D, 18, 2, DUST_THUNDER_ARC);
         emit(level, ParticleTypes.ELECTRIC_SPARK, casterPos.x, casterPos.y + 1.5D, casterPos.z, 16, 0.55D, 0.75D, 0.55D, 0.16D);
         emit(level, ParticleTypes.END_ROD, casterPos.x, casterPos.y + 2.2D, casterPos.z, 6, 0.35D, 0.45D, 0.35D, 0.03D);
         playSound(level, casterPos.x, casterPos.y, casterPos.z, "thunder_teleport", 0.78F, 1.15F);
@@ -886,12 +851,6 @@ public final class AwakenedMageVfxManager {
         playSound(level, castStart.x, castStart.y, castStart.z, "thunder_teleport", 0.85F, 0.72F);
         level.playSound(null, castStart.x, castStart.y, castStart.z,
                 SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.PLAYERS, 0.55F, 0.60F);
-
-        // Single persistent 10-block 3D electric storm perimeter sigil on the ground (clean, zero overlap!)
-        String stormSigilKey = nextKey("storm_sigil");
-        sendCrossPackVfx(level, "bbmodels/awakened_cleric/divine_cathedral_vfx.bbmodel", "divine_sigil",
-                startFloor, 0.04D, castYaw, 5.65F, 5.2F, 1.0F, -1,
-                true, stormSigilKey, "@tint:55DDFF|@show_only:all_sigill");
 
         // Coiling native thunder_teleport electric rings around the ascending caster!
         sendFlipbook(level, "thunder_teleport", 10, "animation", castStart, 0.0D, castYaw, 1.25F, 2, 1.0F, player.getId(), "");
@@ -1006,7 +965,6 @@ public final class AwakenedMageVfxManager {
         // Phase 3 — Climax Judgment Finale at t=98: 3 massive synchronized storm pillars + rupture + LONG stun (2.5s)!
         schedule(98, () -> {
             if (!player.isAlive()) return;
-            stopBbVfx(level, stormSigilKey, startFloor);
             // Release mid-air hover -> gentle descent via SLOW_FALLING after the final judgment strikes!
             HOVER_UNTIL.remove(player.getUUID());
             player.setNoGravity(false);
@@ -1246,7 +1204,7 @@ public final class AwakenedMageVfxManager {
                     launchSmoothProjectile(level, player, start, aimDir.scale(0.32D), 1.22D, castYaw,
                             32.0D, 1.05D, 50,
                             "fireball.bbmodel", fbAnim, 1.0F,
-                            false, false, false, true, impact -> {
+                            true, false, false, true, impact -> {
                                 playSound(level, impact.x, impact.y, impact.z, "fire_explode", 0.72F, 0.9F + level.random.nextFloat() * 0.2F);
                                 spawnFireballExplosion(level, impact.add(0.0D, 0.2D, 0.0D), castYaw, 0.85F);
                                 shake(level, impact, 16.0D, 0.55F, 0.14F);
@@ -1275,30 +1233,18 @@ public final class AwakenedMageVfxManager {
             Vec3 start = new Vec3(castOrigin.x, castOrigin.y + 1.35D, castOrigin.z).add(aimDir.scale(1.5D));
             playSound(level, start.x, start.y, start.z, "fire_blast", 0.95F, 0.95F + level.random.nextFloat() * 0.1F);
             shake(level, start, 22.0D, 1.25F, 0.24F);
-            String beamKey = nextKey("fblast");
-            Vec3 beamVel = aimDir.scale(1.25D);
-            broadcast(level, start, new SPPlayBbModelVfx(
-                    "ma_vfx/photon_tail_fireblast_beam", "photon",
-                    start.x, start.y, start.z, 0.0D,
-                    castYaw, 1.0F, 1.4F, 1.0F, -1,
-                    0, 1, "", -1.0F, false, beamKey,
-                    (float) beamVel.x, (float) beamVel.y, (float) beamVel.z, 1.0F
-            ));
-            synchronized (PROJECTILES) {
-                PROJECTILES.add(new ActiveProjectile(
-                        level, player, beamKey, start, beamVel, 1.0D,
-                        18.0D, 2.0D, true, true,
-                        false, false, false, 22, impact -> {
-                            spawnFireballExplosion(level, impact.add(0.0D, 0.25D, 0.0D), castYaw, 1.25F);
-                            List<LivingEntity> hit = damageArea(level, player, impact, 4.5D, 3.0D, 7,
-                                    ActiveSkillDamage.spell(player, 1.95D), 0.35D, 0.30D);
-                            float burnDmg = ActiveSkillDamage.spell(player, 0.28D);
-                            for (LivingEntity e : hit) {
-                                applyBurn(level, player, e, burnDmg, 100);
-                            }
+            launchSmoothProjectile(level, player, start, aimDir.scale(1.25D), 1.0D, castYaw,
+                    18.0D, 2.0D, 22,
+                    "", "", 1.0F,
+                    false, false, true, true, impact -> {
+                        spawnFireballExplosion(level, impact.add(0.0D, 0.25D, 0.0D), castYaw, 1.25F);
+                        List<LivingEntity> hit = damageArea(level, player, impact, 4.5D, 3.0D, 7,
+                                ActiveSkillDamage.spell(player, 1.95D), 0.35D, 0.30D);
+                        float burnDmg = ActiveSkillDamage.spell(player, 0.28D);
+                        for (LivingEntity e : hit) {
+                            applyBurn(level, player, e, burnDmg, 100);
                         }
-                ));
-            }
+                    });
             schedule(12, () -> {
                 ROOTED_UNTIL.remove(player.getUUID());
                 SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION);
@@ -1325,19 +1271,24 @@ public final class AwakenedMageVfxManager {
         });
 
         String chargeKey = nextKey("meteor_charge");
-        String meteorCastSigilKey = nextKey("meteor_cast_sigil");
-        Vec3 casterFloor = snapToFloor(level, player, player.getX(), player.getY() + 1.5D, player.getZ(), player.getY());
         sendBbVfx(level, "meteor_of_doom.bbmodel", "charge_meteor", player.position(), 0.2D,
                 player.getYRot(), 1.0F, 2.05F, 1.0F, player.getId(), true, chargeKey);
-        sendCrossPackVfx(level, "bbmodels/awakened_cleric/divine_cathedral_vfx.bbmodel", "divine_sigil",
-                casterFloor, 0.04D, player.getYRot(), 2.25F, 2.05F, 1.0F, -1,
-                true, meteorCastSigilKey, "@tint:FF5511|@show_only:all_sigill");
         playSound(level, player.getX(), player.getY(), player.getZ(), "meteor_creation", 1.0F, 0.95F + level.random.nextFloat() * 0.1F);
+
+        // Swirling fiery aura & ground charge ring while holding the forming meteor overhead!
+        for (int t = 4; t <= 36; t += 4) {
+            final double r = 4.6D - (t / 36.0D) * 2.4D;
+            schedule(t, () -> {
+                if (!player.isAlive()) return;
+                Vec3 g = snapToFloor(level, player, player.getX(), player.getY() + 1.5D, player.getZ(), player.getY());
+                spawnRing(level, g.add(0.0D, 0.14D, 0.0D), r, 20, 1, DUST_METEOR_RING);
+                emit(level, ParticleTypes.FLAME, player.getX(), player.getY() + 1.8D, player.getZ(), 6, 1.1D, 0.9D, 1.1D, 0.04D);
+            });
+        }
 
         schedule(40, () -> {
             if (!player.isAlive()) return;
             stopBbVfx(level, chargeKey, player.position());
-            stopBbVfx(level, meteorCastSigilKey, casterFloor);
             // BIPED_METEOR_OF_DOOM automatically hits its explosive two-hand hurl right at t=40 (2.00s)!
             schedule(10, () -> {
                 HOVER_UNTIL.remove(player.getUUID());
@@ -1350,10 +1301,6 @@ public final class AwakenedMageVfxManager {
             float yaw = player.getYRot();
             Vec3 fwd = flatForward(yaw);
             Vec3 targetGround = forwardGroundPoint(level, player, 10.5D);
-            // Single 10-block 3D fiery impact sigil on the target ground!
-            sendCrossPackVfx(level, "bbmodels/awakened_cleric/divine_cathedral_vfx.bbmodel", "divine_sigil",
-                    targetGround, 0.04D, yaw, 5.65F, 2.8F, 1.0F, -1,
-                    true, nextKey("meteor_impact_sigil"), "@tint:FF5511|@show_only:all_sigill");
             Vec3 launchPos = new Vec3(player.getX(), player.getY() + 7.5D, player.getZ()).add(fwd.scale(1.0D));
             int flightTicks = 14;
             Vec3 vel = targetGround.subtract(launchPos).scale(1.0D / flightTicks);
@@ -1372,9 +1319,9 @@ public final class AwakenedMageVfxManager {
                         emit(level, ParticleTypes.SMALL_FLAME, g.x, g.y + 0.25D, g.z, 45, 2.3D, 1.2D, 2.3D, 0.09D);
                         shake(level, g, 34.0D, 2.25F, 0.42F);
 
-                        spawnExplosionCluster(level, g, yaw, 2, 0.8D);
-                        schedule(3, () -> spawnExplosionCluster(level, g, yaw, 3, 3.2D));
-                        schedule(6, () -> spawnExplosionCluster(level, g, yaw, 4, 6.2D));
+                        spawnExplosionCluster(level, g, yaw, 3, 0.5D);
+                        schedule(3, () -> spawnExplosionCluster(level, g, yaw, 7, 3.0D));
+                        schedule(6, () -> spawnExplosionCluster(level, g, yaw, 12, 6.0D));
 
                         List<LivingEntity> hit = damageArea(level, player, g.add(0.0D, 1.5D, 0.0D), 10.0D, 4.5D, 12,
                                 ActiveSkillDamage.spell(player, 2.85D), 0.55D, 0.50D);
@@ -1418,11 +1365,9 @@ public final class AwakenedMageVfxManager {
             proj.hurtMarked = true;
         }
         if (player.level() instanceof ServerLevel sl) {
-            stopBbVfx(sl, "am_barrier:" + player.getUUID(), player.position());
             playSound(sl, player.getX(), player.getY() + 1.0D, player.getZ(), "mana_barrier_break",
                     0.85F, 0.9F + sl.random.nextFloat() * 0.2F);
-            sendBbVfx(sl, "cryo_prison.bbmodel", "animation", player.position(), 0.0D, player.getYRot(),
-                    0.55F, 1.15F, 1.3F, -1, true, "", "@tint:6EC8FF|@show_only:allef_ice_break");
+            emit(sl, DUST_MANA_BREAK, player.getX(), player.getY() + 1.0D, player.getZ(), 32, 0.55D, 0.75D, 0.55D, 0.0D);
         }
     }
 
@@ -1446,7 +1391,19 @@ public final class AwakenedMageVfxManager {
                     double radius = big ? 1.25D : 0.90D;
                     double baseAngle = tick * 0.35D;
                     int strands = big ? 3 : 2;
-                    // Subtle buff aura fires only on aim start (no repetitive loop bursts).
+                    for (int s = 0; s < strands; s++) {
+                        double a = baseAngle + s * (Math.PI * 2.0D / strands);
+                        double yOff = 0.25D + ((tick * 0.12D + s * 0.65D) % 1.85D);
+                        double px = player.getX() + Math.cos(a) * radius;
+                        double pz = player.getZ() + Math.sin(a) * radius;
+                        emit(sl, dustOpt, px, player.getY() + yOff, pz, 1, 0.04D, 0.04D, 0.04D, 0.0D);
+                        emit(sl, isHoly ? ParticleTypes.END_ROD : ParticleTypes.SMALL_FLAME,
+                                px, player.getY() + yOff, pz, 1, 0.02D, 0.05D, 0.02D, 0.01D);
+                    }
+                    // Subtle ground magic ring underneath feet
+                    if (tick % 4 == 0) {
+                        spawnRing(sl, player.position().add(0.0D, 0.08D, 0.0D), radius, big ? 16 : 12, 1, dustOpt);
+                    }
                 }
             }
         }
@@ -1498,7 +1455,20 @@ public final class AwakenedMageVfxManager {
                     MANA_BARRIER_UNTIL.remove(entry.getKey());
                     continue;
                 }
-                // Mana Barrier aura fires only on cast activation (no repetitive tick-loop bursts).
+                if (!(player.level() instanceof ServerLevel sl)) continue;
+                double[] ys = { 1.0D, 1.3D, 0.7D };
+                double[] dirs = { -1.0D, 1.0D, 1.0D };
+                for (int ring = 0; ring < 3; ring++) {
+                    double baseA = t * dirs[ring];
+                    for (int k = 0; k < 3; k++) {
+                        double a = baseA + k * (Math.PI * 2.0D / 3.0D);
+                        emit(sl, DUST_MANA_BARRIER,
+                                player.getX() + Math.cos(a) * 0.8D,
+                                player.getY() + ys[ring],
+                                player.getZ() + Math.sin(a) * 0.8D,
+                                1, 0.02D, 0.02D, 0.02D, 0.0D);
+                    }
+                }
             }
         }
 

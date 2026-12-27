@@ -184,32 +184,12 @@ public final class AwakenedClericVfxManager {
         }
     }
 
-    /** Replaced by Photon 2 VFX across all Awakened Cleric skills (zero vanilla Minecraft particles). */
+    /** Sends particles with force=true (longDistance) to every player within 64 blocks so they never get culled. */
     private static void emit(ServerLevel level, ParticleOptions particle, double x, double y, double z, int count, double dx, double dy, double dz, double speed) {
-    }
-
-    private static void sendPhoton(ServerLevel level, String spec, Vec3 pos) {
-        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
-                "ma_vfx/photon_" + spec, "photon",
-                pos.x, pos.y, pos.z, 0.0D,
-                0.0F, 1.0F, 0.2F, 1.0F, -1
-        );
+        double maxDistSq = 64.0D * 64.0D;
         for (ServerPlayer viewer : level.players()) {
-            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= 64.0D * 64.0D) {
-                EpicFightNetworkManager.sendToPlayer(pkt, viewer);
-            }
-        }
-    }
-
-    private static void sendPhotonAoe(ServerLevel level, String theme, Vec3 pos, float radius, float durationSec) {
-        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
-                "ma_vfx/photon_aoe_" + theme, "photon",
-                pos.x, pos.y, pos.z, 0.0D,
-                0.0F, radius, durationSec, 1.0F, -1
-        );
-        for (ServerPlayer viewer : level.players()) {
-            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= 64.0D * 64.0D) {
-                EpicFightNetworkManager.sendToPlayer(pkt, viewer);
+            if (viewer.distanceToSqr(x, y, z) <= maxDistSq) {
+                level.sendParticles(viewer, particle, true, x, y, z, count, dx, dy, dz, speed);
             }
         }
     }
@@ -337,15 +317,22 @@ public final class AwakenedClericVfxManager {
     }
 
     private static void spawnRing(ServerLevel level, Vec3 center, double radius, int points, ParticleOptions particle) {
-        // Retired Photon flat rings in favor of bone-sliced 3D .bbmodel sigils & impact waves.
+        for (int i = 0; i < points; i++) {
+            double angle = (i / (double) points) * Math.PI * 2.0D;
+            emit(level, particle, center.x + Math.cos(angle) * radius, center.y, center.z + Math.sin(angle) * radius, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        }
     }
 
     private static void spawnExpandingRing(ServerLevel level, Vec3 center, ParticleOptions particle) {
-        // Retired Photon flat rings in favor of bone-sliced 3D .bbmodel impact waves.
+        for (int i = 0; i < BELL_RING_RADII.length; i++) {
+            final double r = BELL_RING_RADII[i];
+            schedule(BELL_RING_DELAYS[i], () -> spawnRing(level, center.add(0.0D, 0.1D, 0.0D), r, 64, particle));
+        }
     }
 
-    /** Bell has no idle floor ring per design; expanding 3D wave plays on each Bell strike. */
+    /** Quiet boundary marker for the Bell's persistent 10-block AOE. */
     private static void spawnBellAoeBoundary(ServerLevel level, Vec3 center) {
+        spawnRing(level, center.add(0.0D, 0.08D, 0.0D), 10.0D, 24, DUST_RING_GOLD);
     }
 
     /** Compact two-colour impact: short sparks instead of the old 13-wave dust storm. */
@@ -549,8 +536,6 @@ public final class AwakenedClericVfxManager {
             Vec3 pos = SkillGrounding.playerFloor(level, player).add(flatLook(player).scale(1.5D));
             playSound(level, pos.x, pos.y, pos.z, "holy_impact", 0.9F, 0.65F);
             sendFlipbook(level, "sacred_combo_vfx", 8, "holy_ground_smash", pos, 0.0D, player.getYRot(), 1.0F, 2, 1.15F, "ef_mace_swing", 0.0F, true, -1);
-            sendBbVfx(level, "cruciform_judgment_vfx.bbmodel", "holy_explosion", pos, 0.05D, player.getYRot(),
-                    1.35F, 1.15F, 1.0F, -1, "", "@show_only:all_ef_circle_impact", -1.0F);
             emit(level, DUST_RING_GOLD, pos.x, pos.y + 0.2D, pos.z, 36, 1.5D, 0.3D, 1.5D, 0.04D);
             damageEnemies(level, player, pos.add(0, 1, 0), 4.0D, 2.5D, ActiveSkillDamage.hybrid(player, 1.00D, 0.50D), 0.25D, 0, false);
             healAllies(level, pos, 4.0D, ActiveSkillDamage.heal(player, 0.15D), DUST_HEAL);
@@ -582,8 +567,7 @@ public final class AwakenedClericVfxManager {
         String waveKey = "divine_revelation_wave:" + player.getUUID() + ":" + level.getGameTime();
         playSound(level, floorStart.x, floorStart.y, floorStart.z, "holy_impact", 0.85F, 1.0F);
         playSound(level, floorStart.x, floorStart.y, floorStart.z, "mace_swing", 0.75F, 1.10F);
-        sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "divine_sigil", floorStart, 0.04D, yaw,
-                1.15F, 1.10F, 1.0F, -1, "", "@show_only:all_sigill", -1.0F);
+        spawnRing(level, floorStart.add(0, 0.12D, 0), 1.3D, 32, DUST_REVELATION);
         sendBbVfx(level, "divine_revelation_vfx.bbmodel", "on", floorStart, 0.0D, yaw, 1.0F, 1.25F, 1.0F, player.getId(), coreKey);
 
         final int waveSteps = 38;
@@ -662,9 +646,6 @@ public final class AwakenedClericVfxManager {
             collector.heal(orb.healAmount);
             orb.level.playSound(null, collector.getX(), collector.getY(), collector.getZ(),
                     SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.8F, 1.35F);
-            sendBbVfx(orb.level, "orbs_of_benediction_vfx.bbmodel", "loop", collector.position(), 0.25D,
-                    collector.getYRot(), 1.15F, 0.65F, 1.25F, collector.getId(), "",
-                    "@tint:55EE88|@show_only:all_ef_circle_holy", -1.0F);
             emit(orb.level, DUST_HEAL, collector.getX(), collector.getY() + 0.7D, collector.getZ(),
                     30, 0.4D, 0.7D, 0.4D, 0.0D);
         }
@@ -821,14 +802,8 @@ public final class AwakenedClericVfxManager {
         sendBbVfx(level, "cruciform_judgment_vfx.bbmodel", "holy_explosion", bellVisualCenter, 0.0D, yaw,
                 3.3F, 1.7F, 1.0F, -1, explosionKey,
                 "@show_only:all_ef_line_divine,all_ef_mini_aura_holy", -1.0F);
-        sendBbVfx(level, "cruciform_judgment_vfx.bbmodel", "holy_explosion", c, 0.06D, yaw,
-                3.6F, 1.35F, 1.0F, -1, explosionKey + ":ring",
-                "@show_only:all_ef_circle_impact", -1.0F);
         playSound(level, c.x, c.y, c.z, "holy_explosion", 0.72F, 1.0F);
-        schedule(36, () -> {
-            stopBbVfx(level, explosionKey, c);
-            stopBbVfx(level, explosionKey + ":ring", c);
-        });
+        schedule(36, () -> stopBbVfx(level, explosionKey, c));
         damageBellEnemies(level, player, c);
         healAllies(level, c, 10.0D, ActiveSkillDamage.heal(player, 0.22D), DUST_HEAL);
         shake(level, c, 16.0D, 0.55F, 0.16F);
@@ -955,26 +930,27 @@ public final class AwakenedClericVfxManager {
                 entity -> entity.getTags().contains(BELL_TAG))) body.discard();
     }
 
-    /** 6. Sanctuary Beam: summon -> 32t windup -> 140t (7s) beam with 1 persistent 3D 10-block sigil, heal+RESISTANCE, dmg+slow */
+    /** 6. Sanctuary Beam: summon -> 32t windup -> 140t (7s) beam with outer rings r=9/10.1, heal+RESISTANCE, dmg+slow */
     public static void castSanctuaryBeam(ServerPlayer player, ServerLevel level) {
         Vec3 target = SkillGrounding.playerFloor(level, player).add(flatLook(player).scale(5.0D));
-        float yaw = player.getYRot();
-        String beamSigilKey = "sanctuary_beam_sigil:" + player.getUUID() + ":" + level.getGameTime();
         playSound(level, target.x, target.y, target.z, "holy_summon", 0.9F, 1.0F);
-        sendBbVfx(level, "sanctuary_beam_vfx.bbmodel", "on", target, 0.1D, yaw, 1.0F, 8.6F, 1.0F, -1);
-        // Single persistent 10-block 3D ground sigil (matches Divine Cathedral cleanly, zero overlapping rings!)
-        sendBbVfx(level, "divine_cathedral_vfx.bbmodel", "divine_sigil", target, 0.04D, yaw,
-                5.65F, 8.6F, 1.0F, -1, beamSigilKey, "@show_only:all_sigill", -1.0F);
+        sendBbVfx(level, "sanctuary_beam_vfx.bbmodel", "on", target, 0.1D, player.getYRot(), 1.0F, 8.6F, 1.0F, -1);
 
         // Exact YAML 32-tick windup before eruption!
         schedule(32, () -> {
             if (!player.isAlive()) return;
             playSound(level, target.x, target.y, target.z, "holy_explosion", 0.95F, 1.0F);
             shake(level, target, 22.0D, 1.30F, 0.28F);
-            sendBbVfx(level, "cruciform_judgment_vfx.bbmodel", "holy_explosion", target, 0.08D, yaw,
-                    2.2F, 1.35F, 1.0F, -1, "", "@show_only:all_ef_circle_impact,all_ef_light_impact", -1.0F);
+            spawnExpandingRing(level, target, DUST_RING_GOLD);
             for (int r = 0; r < 3; r++) {
                 schedule(r * 10, () -> playSound(level, target.x, target.y, target.z, "stream_loop", 0.8F, 1.0F));
+            }
+            // Active rings for 140 ticks (7s) every 5 ticks
+            for (int t = 17; t <= 140; t += 5) {
+                schedule(t, () -> {
+                    spawnRing(level, target.add(0, 0.1D, 0), 9.0D, 72, DUST_BEAM_INNER);
+                    spawnRing(level, target.add(0, 0.1D, 0), 10.1D, 80, DUST_BEAM_OUTER);
+                });
             }
             // Active heal+RESISTANCE & damage+slow every 15 ticks for 140 ticks
             for (int t = 0; t <= 135; t += 15) {
@@ -988,7 +964,6 @@ public final class AwakenedClericVfxManager {
                     shake(level, target, 16.0D, 0.45F, 0.12F);
                 });
             }
-            schedule(140, () -> stopBbVfx(level, beamSigilKey, target));
         });
     }
 
@@ -1025,6 +1000,13 @@ public final class AwakenedClericVfxManager {
                     burstCenter, 0.0D, yaw, 1.55F, 1.4F, 1.0F, -1, crossKey + ":spawn_boom");
             playSound(level, c.x, c.y, c.z, "holy_explosion", 0.90F, 0.95F);
             shake(level, c, 24.0D, 1.35F, 0.28F);
+            emit(level, ParticleTypes.END_ROD, c.x, c.y + 1.2D, c.z, 28, 0.9D, 1.8D, 0.9D, 0.08D);
+            emit(level, DUST_CATHEDRAL_A, c.x, c.y + 0.35D, c.z, 36, 1.6D, 0.35D, 1.6D, 0.04D);
+            for (int i = 0; i < 5; i++) {
+                final double r = 2.0D + i * 2.0D;
+                final ParticleOptions rp = i < 2 ? DUST_CATHEDRAL_A : DUST_CATHEDRAL_B;
+                schedule(i, () -> spawnRing(level, c.add(0.0D, 0.12D, 0.0D), r, 40, rp));
+            }
         });
 
         // Ground magic circle matched to exact 10-block AoE radius (20m diameter):

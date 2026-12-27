@@ -99,42 +99,16 @@ public final class BloodmoonVampireVfxManager {
         if (player.level() instanceof ServerLevel sl) {
             sl.playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.HONEY_DRINK, SoundSource.PLAYERS, 0.55F, 0.65F);
-            sendPhoton(sl, "buff_blood", player.position(), player.getId());
+            emit(sl, BLOOD_DUST, player.getX(), player.getY() + 1.0D, player.getZ(), 10, 0.35D, 0.45D, 0.35D, 0.02D);
         }
         return true;
     }
 
     private static void emit(ServerLevel level, ParticleOptions particle, double x, double y, double z,
                              int count, double dx, double dy, double dz, double speed) {
-        // Replaced by Photon 2 VFX across all Bloodmoon Vampire skills (zero vanilla Minecraft particles).
-    }
-
-    private static void sendPhoton(ServerLevel level, String spec, Vec3 pos) {
-        sendPhoton(level, spec, pos, -1);
-    }
-
-    private static void sendPhoton(ServerLevel level, String spec, Vec3 pos, int followEntityId) {
-        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
-                "ma_vfx/photon_" + spec, "photon",
-                pos.x, pos.y, pos.z, 0.0D,
-                0.0F, 1.0F, 0.2F, 1.0F, followEntityId
-        );
         for (ServerPlayer viewer : level.players()) {
-            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= SYNC_RADIUS_SQ) {
-                EpicFightNetworkManager.sendToPlayer(pkt, viewer);
-            }
-        }
-    }
-
-    private static void sendPhotonAoe(ServerLevel level, String theme, Vec3 pos, float radius, float durationSec) {
-        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
-                "ma_vfx/photon_aoe_" + theme, "photon",
-                pos.x, pos.y, pos.z, 0.0D,
-                0.0F, radius, durationSec, 1.0F, -1
-        );
-        for (ServerPlayer viewer : level.players()) {
-            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= SYNC_RADIUS_SQ) {
-                EpicFightNetworkManager.sendToPlayer(pkt, viewer);
+            if (viewer.distanceToSqr(x, y, z) <= SYNC_RADIUS_SQ) {
+                level.sendParticles(viewer, particle, true, x, y, z, count, dx, dy, dz, speed);
             }
         }
     }
@@ -150,34 +124,6 @@ public final class BloodmoonVampireVfxManager {
         SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
                 BASE + modelFile, anim, pos.x, pos.y, pos.z, yOffset,
                 yaw, scale, durationSec, speed, followEntityId, 0, 1, "", -1.0F, fadeBrightness, key
-        );
-        for (ServerPlayer viewer : level.players()) {
-            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= SYNC_RADIUS_SQ) {
-                EpicFightNetworkManager.sendToPlayer(pkt, viewer);
-            }
-        }
-    }
-
-    private static void sendCrossPackVfx(ServerLevel level, String fullPath, String anim, Vec3 pos, double yOffset,
-                                         float yaw, float scale, float durationSec, float speed, int followEntityId,
-                                         boolean fadeBrightness, String key, String visibilitySelector) {
-        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
-                fullPath, anim, pos.x, pos.y, pos.z, yOffset,
-                yaw, scale, durationSec, speed, followEntityId, 0, 1, visibilitySelector, -1.0F, fadeBrightness, key
-        );
-        for (ServerPlayer viewer : level.players()) {
-            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= SYNC_RADIUS_SQ) {
-                EpicFightNetworkManager.sendToPlayer(pkt, viewer);
-            }
-        }
-    }
-
-    private static void sendBbVfxProjectile(ServerLevel level, String modelFile, String anim, Vec3 pos,
-                                            float yaw, float scale, float durationSec, String key, Vec3 velPerTick) {
-        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
-                BASE + modelFile, anim, pos.x, pos.y, pos.z, 0.0D, yaw, scale,
-                durationSec, 1.0F, -1, 0, 1, "", -1.0F, true, key,
-                (float) velPerTick.x, (float) velPerTick.y, (float) velPerTick.z, 1.0F
         );
         for (ServerPlayer viewer : level.players()) {
             if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= SYNC_RADIUS_SQ) {
@@ -243,14 +189,19 @@ public final class BloodmoonVampireVfxManager {
     }
 
     private static void spawnRing(ServerLevel level, Vec3 center, double radius, int segments, int perSeg, ParticleOptions particle) {
-        // Retired Photon flat rings in favor of crimson-tinted 3D .bbmodel sigils & shockwaves.
+        for (int i = 0; i < segments; i++) {
+            double a = (i / (double) segments) * Math.PI * 2.0D;
+            emit(level, particle, center.x + Math.cos(a) * radius, center.y, center.z + Math.sin(a) * radius,
+                    perSeg, 0.08D, 0.06D, 0.08D, 0.0D);
+        }
     }
 
     private static void spawnBloodRingExpand(ServerLevel level, Vec3 center) {
-        sendCrossPackVfx(level, "bbmodels/awakened_cleric/cruciform_judgment_vfx.bbmodel", "holy_explosion",
-                center, 0.05D, 0.0F, 1.85F, 1.25F, 1.0F, -1, true, "",
-                "@tint:D81830|@show_only:all_ef_circle_impact");
-        sendPhoton(level, "light_blood", center);
+        double[] radii = { 1.2D, 2.2D, 3.2D, 4.2D, 5.2D, 6.0D };
+        for (int i = 0; i < radii.length; i++) {
+            final double r = radii[i];
+            schedule(i, () -> spawnRing(level, center.add(0.0D, 0.12D, 0.0D), r, 14 + (int) r * 2, 3, BLOOD_RING));
+        }
     }
 
     /** Crisp crimson siphon trail from drained enemy straight back to the vampire caster. */
@@ -329,10 +280,6 @@ public final class BloodmoonVampireVfxManager {
         float stanceScale = (st == Stance.SCYTHE) ? 0.45F : 1.0F;
         String wKey = "bv_weapon:" + player.getUUID();
         sendBbVfx(level, weaponModel, "spawn", player.position(), oy, player.getYRot(), stanceScale, 0.45F, 1.0F, player.getId(), false, wKey);
-        // Single crimson 3D blood magic circle (r=3.8 blocks, follows caster smoothly for 3s!)
-        sendCrossPackVfx(level, "bbmodels/awakened_cleric/divine_cathedral_vfx.bbmodel", "divine_sigil",
-                SkillGrounding.playerFloor(level, player), 0.04D, player.getYRot(), 2.15F, 3.0F, 1.0F, player.getId(),
-                true, "bv_bloodbend_sigil:" + player.getUUID(), "@tint:C81428|@show_only:all_sigill");
         schedule(9, () -> {
             if (player.isAlive()) {
                 sendBbVfx(level, weaponModel, "idle", player.position(), oy, player.getYRot(), stanceScale, 3.0F, 1.0F, player.getId(), true, wKey);
@@ -418,17 +365,15 @@ public final class BloodmoonVampireVfxManager {
                     SkillPhaseAnimator.playPhase(player, token, Animations.DAGGER_AUTO1, 0.04F);
                 }
                 level.playSound(null, origin.x, origin.y + 1.3D, origin.z, SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 0.55F, 1.45F);
-                // Smooth 144Hz client-velocity needle + sleek Photon crimson ribbon tail!
-                String needleKey = "bv_needle:" + player.getUUID() + ":" + level.getGameTime() + ":" + launchAt;
-                Vec3 nStart = origin.add(0.0D, 1.25D, 0.0D).add(fwd.scale(1.2D)).add(right.scale(lat));
-                Vec3 nVel = fwd.scale(1.45D).add(right.scale(lat * 0.06D));
-                sendBbVfxProjectile(level, "vfx_bloodborne_needle.bbmodel", "shooting", nStart, yaw, 1.25F, 0.55F, needleKey, nVel);
                 Set<UUID> hitOnce = new HashSet<>();
                 for (int step = 1; step <= 8; step++) {
                     final int s = step;
                     schedule(step, () -> {
                         if (!player.isAlive()) return;
                         Vec3 p = origin.add(fwd.scale(s * 1.45D)).add(right.scale(lat * (1.0D + s * 0.06D)));
+                        sendBbVfx(level, "vfx_bloodborne_needle.bbmodel", "shooting",
+                                p, 1.25D, yaw, 1.25F, 0.14F, 1.0F, -1, false, "");
+                        emit(level, BLOOD_DUST, p.x, p.y + 1.25D, p.z, 2, 0.04D, 0.04D, 0.04D, 0.0D);
 
                         AABB box = new AABB(p.x - 1.2D, p.y - 0.5D, p.z - 1.2D, p.x + 1.2D, p.y + 2.4D, p.z + 1.2D);
                         for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class, box,
@@ -610,10 +555,6 @@ public final class BloodmoonVampireVfxManager {
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 1, false, false));
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 100, 0, false, false));
         level.playSound(null, c.x, c.y, c.z, SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.85F, 0.95F);
-        // Single 6-block crimson ritual 3D floor sigil during the Blood Moon invocation!
-        sendCrossPackVfx(level, "bbmodels/awakened_cleric/divine_cathedral_vfx.bbmodel", "divine_sigil",
-                c, 0.04D, yaw, 3.40F, 2.0F, 1.0F, -1, true,
-                "bv_surge_sigil:" + player.getUUID(), "@tint:C81428|@show_only:all_sigill");
         sendBbVfx(level, "vfx_blood_transform.bbmodel", "transform", c, 0.0D, yaw, 1.0F, 1.5F, 1.0F, player.getId());
         sendBbVfx(level, "vfx_blood_meteor.bbmodel", "spawn", c.add(0.0D, 4.5D, 0.0D), 0.0D, yaw, 1.0F, 1.2F, 1.0F, -1);
         for (int b = 0; b < 4; b++) {

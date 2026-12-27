@@ -61,15 +61,10 @@ public final class GroundedLightPoolRenderer {
 
     private static ResourceLocation glowTexLoc;
     private static ResourceLocation ringTexLoc;
-    private static ResourceLocation thinRingTexLoc;
     private static ResourceLocation mistTexLoc;
-    private static RenderType vanillaGlowType;
-    private static RenderType vanillaRingType;
-    private static RenderType vanillaMistType;
-    private static RenderType shaderGlowType;
-    private static RenderType shaderThinRingType;
-    private static long lastShaderCheckMs = 0L;
-    private static boolean cachedShaderActive = false;
+    private static RenderType additiveGlowType;
+    private static RenderType additiveRingType;
+    private static RenderType additiveMistType;
 
     private GroundedLightPoolRenderer() {}
 
@@ -133,7 +128,7 @@ public final class GroundedLightPoolRenderer {
         if (glowTexLoc != null) return;
         int size = 128;
 
-        // 1. Smooth Gaussian radial glow (pure white RGB with smooth alpha for standard entityTranslucentEmissive)
+        // 1. Smooth Gaussian radial glow (colored light pools + soft contact shadows + air bloom)
         NativeImage glowImg = new NativeImage(size, size, false);
         for (int y = 0; y < size; y++) {
             for (int x = 0; x < size; x++) {
@@ -168,23 +163,7 @@ public final class GroundedLightPoolRenderer {
         ringTexLoc = EpicFightMod.identifier("vfx_ground_ring_soft");
         Minecraft.getInstance().getTextureManager().register(ringTexLoc, new DynamicTexture(ringImg));
 
-        // 2.5 Thin crisp shockwave ring for Iris Shaders (no solid center disc -> zero bloom blob!)
-        NativeImage thinRingImg = new NativeImage(size, size, false);
-        for (int y = 0; y < size; y++) {
-            for (int x = 0; x < size; x++) {
-                float dx = (x + 0.5F) / size * 2.0F - 1.0F;
-                float dy = (y + 0.5F) / size * 2.0F - 1.0F;
-                float d = (float) Math.sqrt(dx * dx + dy * dy);
-                float distToRim = Math.abs(d - 0.86F);
-                float band = (float) Math.exp(-Math.pow(distToRim / 0.042F, 2.0D));
-                int a = d < 0.99F ? Mth.clamp((int) (band * 255.0F), 0, 255) : 0;
-                thinRingImg.setPixelRGBA(x, y, (a << 24) | 0x00FFFFFF);
-            }
-        }
-        thinRingTexLoc = EpicFightMod.identifier("vfx_ground_thin_ring_shader");
-        Minecraft.getInstance().getTextureManager().register(thinRingTexLoc, new DynamicTexture(thinRingImg));
-
-        // 3. Soft wispy mottled ground mist texture
+        // 3. Soft wispy mottled ground mist texture (low-altitude fog/frost/blood/holy haze)
         NativeImage mistImg = new NativeImage(size, size, false);
         for (int y = 0; y < size; y++) {
             for (int x = 0; x < size; x++) {
@@ -205,34 +184,10 @@ public final class GroundedLightPoolRenderer {
         mistTexLoc = EpicFightMod.identifier("vfx_ground_mist_wisp");
         Minecraft.getInstance().getTextureManager().register(mistTexLoc, new DynamicTexture(mistImg));
 
-        // Classic Vanilla Additive RenderTypes (silky-smooth, zero banding)
-        vanillaGlowType = createAdditiveType("vfx_ground_pool_additive", glowTexLoc);
-        vanillaRingType = createAdditiveType("vfx_ground_ring_additive", ringTexLoc);
-        vanillaMistType = createAdditiveType("vfx_ground_mist_additive", mistTexLoc);
-
-        // Iris Shaderpack-safe RenderTypes (thin ring + halos only; no 2D flat disc blobs!)
-        shaderGlowType = RenderType.beaconBeam(glowTexLoc, true);
-        shaderThinRingType = RenderType.beaconBeam(thinRingTexLoc, true);
+        additiveGlowType = createAdditiveType("vfx_ground_pool_additive", glowTexLoc);
+        additiveRingType = createAdditiveType("vfx_ground_ring_additive", ringTexLoc);
+        additiveMistType = createAdditiveType("vfx_ground_mist_additive", mistTexLoc);
     }
-
-    private static boolean isShaderActive() {
-        long now = System.currentTimeMillis();
-        if (now - lastShaderCheckMs > 500L) {
-            lastShaderCheckMs = now;
-            try {
-                Class<?> cls = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
-                Object api = cls.getMethod("getInstance").invoke(null);
-                cachedShaderActive = (boolean) cls.getMethod("isShaderPackInUse").invoke(api);
-            } catch (Throwable ignored) {
-                cachedShaderActive = false;
-            }
-        }
-        return cachedShaderActive;
-    }
-
-    private static RenderType glowType() { return isShaderActive() ? shaderGlowType : vanillaGlowType; }
-    private static RenderType ringType() { return isShaderActive() ? shaderThinRingType : vanillaRingType; }
-    private static RenderType mistType() { return vanillaMistType; }
 
     private static RenderType createAdditiveType(String name, ResourceLocation tex) {
         RenderStateShard.TransparencyStateShard additive = new RenderStateShard.TransparencyStateShard(
@@ -495,8 +450,7 @@ public final class GroundedLightPoolRenderer {
                 || path.contains("magic_fire_circle") || path.contains("grimoire") || path.contains("evasion_pool")) {
             return;
         }
-        int baseCount = p.leaveDecal ? 14 : (p.ring ? 9 : 4);
-        int count = isShaderActive() ? Math.round(baseCount * 1.6F) : baseCount;
+        int count = p.leaveDecal ? 14 : (p.ring ? 9 : 4);
         boolean isIce = path.contains("glacial") || path.contains("cryo") || path.contains("hailpiercer") || path.contains("diving_strike_rupture");
         boolean isHoly = path.contains("awakened_cleric");
         boolean isThunder = path.contains("thunder");
@@ -542,7 +496,6 @@ public final class GroundedLightPoolRenderer {
                                          float elapsedSec, float brightness) {
         if (brightness <= 0.02F) return;
         Profile p = profileFor(modelPath);
-        if (modelPath == null || modelPath.startsWith("ma_vfx/photon_")) return;
         if (p == null) return;
 
         Minecraft mc = Minecraft.getInstance();
@@ -550,13 +503,8 @@ public final class GroundedLightPoolRenderer {
         ensureResources();
         Vec3 cam = camera.getPosition();
 
-        boolean photonManaged = PhotonVfxCompat.isAvailable() && (modelPath.contains("fireball")
-                || modelPath.contains("awakened_")
-                || modelPath.contains("bloodmoon_vampire")
-                || modelPath.startsWith("ma_vfx/"));
-
-        // 1. Subtle air-glow halo (skip when Photon already renders authentic HDR glow & light)
-        if (!photonManaged && p.airHalo && p.haloAlpha > 0) {
+        // 1. Subtle air-glow halo (pseudo-bloom) centered right on bright orbs / projectiles / bells
+        if (p.airHalo && p.haloAlpha > 0) {
             float flicker = 0.90F + 0.10F * Mth.sin(elapsedSec * 22.0F);
             drawBillboardHalo(ps, buf, camera.rotation(),
                     wx - cam.x, wy - cam.y, wz - cam.z,
@@ -575,79 +523,41 @@ public final class GroundedLightPoolRenderer {
         float breath = 0.91F + 0.09F * Mth.sin(elapsedSec * 5.2F);
         float alpha = brightness * hFade * fadeIn;
 
-        if (!photonManaged) {
-            maybeSpawnDecal(instanceToken, p, wx, gy, wz);
-            maybeSpawnSparks(instanceToken, modelPath, p, wx, gy, wz);
-        }
-
-        boolean shaderOn = isShaderActive();
+        maybeSpawnDecal(instanceToken, p, wx, gy, wz);
+        maybeSpawnSparks(instanceToken, modelPath, p, wx, gy, wz);
 
         // 3. Dark contact shadow anchoring mass to the floor
         if (p.shadowAlpha > 0) {
-            int shA = shaderOn ? Math.round(p.shadowAlpha * alpha * 0.28F) : (int) (p.shadowAlpha * alpha);
             drawGroundQuad(ps, buf, RenderType.entityTranslucent(glowTexLoc),
                     wx - cam.x, gy + 0.016D - cam.y, wz - cam.z,
-                    p.radius * 0.86F, p.sr, p.sg, p.sb, shA);
+                    p.radius * 0.86F, p.sr, p.sg, p.sb, (int) (p.shadowAlpha * alpha));
         }
 
-        if (photonManaged) {
-            return;
+        // 4. Colored surface light pool
+        float poolR = p.radius * (p.heightFade ? (float) (1.0D + Math.min(0.65D, h * 0.08D)) : 1.0F) * breath;
+        drawGroundQuad(ps, buf, additiveGlowType,
+                wx - cam.x, gy + 0.028D - cam.y, wz - cam.z,
+                poolR, p.r, p.g, p.b, (int) (p.glowAlpha * alpha));
+
+        // 5. Low-altitude atmospheric ground mist (frost / heat / holy / blood haze)
+        if (p.mist) {
+            float mistRot = elapsedSec * 12.0F;
+            drawRotatedGroundQuad(ps, buf, additiveMistType,
+                    wx - cam.x, gy + 0.065D - cam.y, wz - cam.z,
+                    p.radius * 0.96F * breath, mistRot,
+                    p.r, p.g, p.b, (int) (p.glowAlpha * 0.50F * alpha));
         }
 
-        if (shaderOn) {
-            // Shader-Native VFX mode: skip 2D flat disc glow/mist (which shader bloom turns into solid plates),
-            // emit smaller thin shockwave rim + crisp elemental surface dust motes that shader bloom lights up naturally!
-            if (p.ring) {
-                float ringR = (p.radius * 0.55F + Math.min(p.radius * 0.65F, elapsedSec * p.ringExpandSpeed)) * 0.78F;
-                float ringFade = p.ringExpandSpeed >= 2.0F
-                        ? Mth.clamp(1.0F - elapsedSec / 0.85F, 0.0F, 1.0F)
-                        : 0.78F;
-                drawGroundQuad(ps, buf, shaderThinRingType,
-                        wx - cam.x, gy + 0.036D - cam.y, wz - cam.z,
-                        ringR, Math.min(255, p.r + 35), Math.min(255, p.g + 35), Math.min(255, p.b + 35),
-                        Math.round(p.glowAlpha * 0.36F * ringFade * alpha));
-            }
-            if ((mc.level.getGameTime() & 1L) == 0L && mc.level.random.nextFloat() < 0.65F) {
-                double ang = mc.level.random.nextDouble() * Math.PI * 2.0D;
-                double dist = Math.sqrt(mc.level.random.nextDouble()) * p.radius * 0.82D;
-                double sx = wx + Math.cos(ang) * dist;
-                double sz = wz + Math.sin(ang) * dist;
-                mc.level.addParticle(
-                        new net.minecraft.core.particles.DustParticleOptions(
-                                new Vector3f(p.r / 255.0F, p.g / 255.0F, p.b / 255.0F), 1.15F),
-                        sx, gy + 0.10D + mc.level.random.nextDouble() * 0.18D, sz,
-                        (mc.level.random.nextDouble() - 0.5D) * 0.03D,
-                        0.02D + mc.level.random.nextDouble() * 0.04D,
-                        (mc.level.random.nextDouble() - 0.5D) * 0.03D
-                );
-            }
-        } else {
-            // 4. Colored surface light pool
-            float poolR = p.radius * (p.heightFade ? (float) (1.0D + Math.min(0.65D, h * 0.08D)) : 1.0F) * breath;
-            drawGroundQuad(ps, buf, glowType(),
-                    wx - cam.x, gy + 0.028D - cam.y, wz - cam.z,
-                    poolR, p.r, p.g, p.b, (int) (p.glowAlpha * alpha));
-
-            // 5. Low-altitude atmospheric ground mist (frost / heat / holy / blood haze)
-            if (p.mist) {
-                float mistRot = elapsedSec * 12.0F;
-                drawRotatedGroundQuad(ps, buf, mistType(),
-                        wx - cam.x, gy + 0.065D - cam.y, wz - cam.z,
-                        p.radius * 0.96F * breath, mistRot,
-                        p.r, p.g, p.b, (int) (p.glowAlpha * 0.50F * alpha));
-            }
-
-            // 6. Soft expanding shockwave / rim ring
-            if (p.ring) {
-                float ringR = p.radius * 0.62F + Math.min(p.radius * 0.85F, elapsedSec * p.ringExpandSpeed);
-                float ringFade = p.ringExpandSpeed >= 2.0F
-                        ? Mth.clamp(1.0F - elapsedSec / 0.85F, 0.0F, 1.0F)
-                        : 0.78F;
-                drawGroundQuad(ps, buf, ringType(),
-                        wx - cam.x, gy + 0.036D - cam.y, wz - cam.z,
-                        ringR, Math.min(255, p.r + 35), Math.min(255, p.g + 35), Math.min(255, p.b + 35),
-                        (int) (p.glowAlpha * 0.78F * ringFade * alpha));
-            }
+        // 6. Soft expanding shockwave / rim ring
+        if (p.ring) {
+            float ringR = p.radius * 0.62F + Math.min(p.radius * 0.85F, elapsedSec * p.ringExpandSpeed);
+            float ringFade = p.ringExpandSpeed >= 2.0F
+                    ? Mth.clamp(1.0F - elapsedSec / 0.85F, 0.0F, 1.0F)
+                    : 0.78F;
+            drawGroundQuad(ps, buf, additiveRingType,
+                    wx - cam.x, gy + 0.036D - cam.y, wz - cam.z,
+                    ringR, Math.min(255, p.r + 35), Math.min(255, p.g + 35), Math.min(255, p.b + 35),
+                    (int) (p.glowAlpha * 0.78F * ringFade * alpha));
         }
     }
 
@@ -658,7 +568,6 @@ public final class GroundedLightPoolRenderer {
         long now = System.currentTimeMillis();
 
         if (!DECALS.isEmpty()) {
-            boolean shaderOn = isShaderActive();
             synchronized (DECALS) {
                 Iterator<GroundDecal> it = DECALS.iterator();
                 while (it.hasNext()) {
@@ -668,7 +577,6 @@ public final class GroundedLightPoolRenderer {
                         it.remove();
                         continue;
                     }
-                    if (shaderOn) continue; // Skip flat 2D decals in shader mode; bouncing sparks carry the aftermath!
                     float fade = Mth.clamp(1.0F - (age / d.durationSec), 0.0F, 1.0F);
                     float ease = fade * fade;
                     // Surface scorch / frost / stain persists slightly longer than residual glow
@@ -677,7 +585,7 @@ public final class GroundedLightPoolRenderer {
                             d.radius, d.sr, d.sg, d.sb, (int) (d.sa * fade));
                     float glowFade = Mth.clamp(1.0F - (age / (d.durationSec * 0.65F)), 0.0F, 1.0F);
                     if (glowFade > 0.02F) {
-                        drawGroundQuad(ps, buf, glowType(),
+                        drawGroundQuad(ps, buf, additiveGlowType,
                                 d.x - cam.x, d.y + 0.022D - cam.y, d.z - cam.z,
                                 d.radius * 0.78F, d.gr, d.gg, d.gb, (int) (d.ga * glowFade * ease));
                     }
@@ -753,36 +661,34 @@ public final class GroundedLightPoolRenderer {
         PoseStack.Pose pose = ps.last();
         Matrix4f mat = pose.pose();
         Vector3f n = pose.transformNormal(0.0F, 1.0F, 0.0F, new Vector3f());
-        // Counter-clockwise when viewed from above (+Y) so backface-culled RenderTypes (e.g. beaconBeam) remain visible!
         vc.addVertex(mat, -radius, 0.0F, -radius).setColor(r, g, b, a).setUv(0.0F, 0.0F)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(n.x, n.y, n.z);
-        vc.addVertex(mat, -radius, 0.0F, radius).setColor(r, g, b, a).setUv(0.0F, 1.0F)
+        vc.addVertex(mat, radius, 0.0F, -radius).setColor(r, g, b, a).setUv(1.0F, 0.0F)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(n.x, n.y, n.z);
         vc.addVertex(mat, radius, 0.0F, radius).setColor(r, g, b, a).setUv(1.0F, 1.0F)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(n.x, n.y, n.z);
-        vc.addVertex(mat, radius, 0.0F, -radius).setColor(r, g, b, a).setUv(1.0F, 0.0F)
+        vc.addVertex(mat, -radius, 0.0F, radius).setColor(r, g, b, a).setUv(0.0F, 1.0F)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(n.x, n.y, n.z);
     }
 
     private static void drawBillboardHalo(PoseStack ps, MultiBufferSource buf, Quaternionf camRot,
                                           double rx, double ry, double rz, float radius,
                                           int r, int g, int b, int a) {
-        int effA = isShaderActive() ? Math.round(a * 0.65F) : a;
-        if (effA <= 2) return;
+        if (a <= 2) return;
         ps.pushPose();
         ps.translate(rx, ry, rz);
         ps.mulPose(camRot);
         PoseStack.Pose pose = ps.last();
         Matrix4f mat = pose.pose();
         Vector3f n = pose.transformNormal(0.0F, 0.0F, 1.0F, new Vector3f());
-        VertexConsumer vc = buf.getBuffer(glowType());
-        vc.addVertex(mat, -radius, radius, 0.0F).setColor(r, g, b, effA).setUv(0.0F, 0.0F)
+        VertexConsumer vc = buf.getBuffer(additiveGlowType);
+        vc.addVertex(mat, -radius, radius, 0.0F).setColor(r, g, b, a).setUv(0.0F, 0.0F)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(n.x, n.y, n.z);
-        vc.addVertex(mat, -radius, -radius, 0.0F).setColor(r, g, b, effA).setUv(0.0F, 1.0F)
+        vc.addVertex(mat, radius, radius, 0.0F).setColor(r, g, b, a).setUv(1.0F, 0.0F)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(n.x, n.y, n.z);
-        vc.addVertex(mat, radius, -radius, 0.0F).setColor(r, g, b, effA).setUv(1.0F, 1.0F)
+        vc.addVertex(mat, radius, -radius, 0.0F).setColor(r, g, b, a).setUv(1.0F, 1.0F)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(n.x, n.y, n.z);
-        vc.addVertex(mat, radius, radius, 0.0F).setColor(r, g, b, effA).setUv(1.0F, 0.0F)
+        vc.addVertex(mat, -radius, -radius, 0.0F).setColor(r, g, b, a).setUv(0.0F, 1.0F)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(n.x, n.y, n.z);
         ps.popPose();
     }

@@ -137,10 +137,6 @@ public final class BbModelVfxClient {
                             int flipbookFrames, int ticksPerFrame, String hideBone, float hideBoneAfterSec,
                             boolean fadeBrightness, String effectKey,
                             float vx, float vy, float vz, float accelPerTick) {
-        if (modelPath != null && modelPath.startsWith("ma_vfx/photon_") && !modelPath.startsWith("ma_vfx/photon_tail_")) {
-            PhotonVfxCompat.onVfxPlay(modelPath, animation, effectKey, x, y + yOffset, z, scale, durationSec, false, followEntityId);
-            return;
-        }
         ResourceLocation[] locs;
         if (modelPath != null && modelPath.startsWith("ma_vfx/")) {
             locs = new ResourceLocation[]{EpicFightMod.identifier(modelPath)};
@@ -163,15 +159,10 @@ public final class BbModelVfxClient {
                     followEntityId, flipbookFrames, ticksPerFrame, hideBone, hideBoneAfterSec, fadeBrightness, effectKey,
                     vx, vy, vz, accelPerTick));
         }
-        if (modelPath != null) {
-            boolean hasVel = vx != 0.0F || vy != 0.0F || vz != 0.0F;
-            PhotonVfxCompat.onVfxPlay(modelPath, animation, effectKey, x, y + yOffset, z, scale, durationSec, hasVel, followEntityId);
-        }
     }
 
     public static void stop(String effectKey) {
         if (effectKey == null || effectKey.isEmpty()) return;
-        PhotonVfxCompat.stopFireballFlight(effectKey);
         long now = System.currentTimeMillis();
         synchronized (ACTIVE) {
             Iterator<Instance> it = ACTIVE.iterator();
@@ -187,29 +178,6 @@ public final class BbModelVfxClient {
                 }
             }
         }
-    }
-
-    /** Samples smooth interpolated world position of an active VFX instance (used by Photon trails/lights). */
-    public static boolean getLivePosition(String effectKey, org.joml.Vector3d out) {
-        if (effectKey == null || effectKey.isEmpty()) return false;
-        long now = System.currentTimeMillis();
-        synchronized (ACTIVE) {
-            for (Instance inst : ACTIVE) {
-                if (effectKey.equals(inst.effectKey)) {
-                    float moveElapsed = (now - inst.posSyncMs) / 1000.0F;
-                    double px = inst.x, py = inst.y + inst.yOffset, pz = inst.z;
-                    double[] pOff = inst.projectileOffset(moveElapsed);
-                    if (pOff != null) {
-                        px += pOff[0];
-                        py += pOff[1];
-                        pz += pOff[2];
-                    }
-                    out.set(px, py, pz);
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     /** Move a live projectile VFX without recreating its model/animation. */
@@ -374,8 +342,8 @@ public final class BbModelVfxClient {
                 brightness = Math.min(brightness, Mth.clamp(stopRem / Instance.STOP_FADE_SEC, 0.0F, 1.0F));
             }
 
-            boolean hasDirective = inst.hideBone.startsWith("@");
-            String hideBone = hasDirective
+            boolean showOnly = inst.hideBone.startsWith("@show_only:");
+            String hideBone = showOnly
                     || (!inst.hideBone.isEmpty() && inst.hideBoneAfterSec >= 0.0F && realElapsed >= inst.hideBoneAfterSec)
                     ? inst.hideBone : null;
 

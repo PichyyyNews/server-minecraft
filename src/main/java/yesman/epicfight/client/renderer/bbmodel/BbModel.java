@@ -52,9 +52,7 @@ import java.util.function.Function;
  */
 public final class BbModel {
     private static final String SHOW_ONLY_PREFIX = "@show_only:";
-    private static final String TINT_PREFIX = "@tint:";
     private static final Map<ResourceLocation, BbModel> CACHE = new ConcurrentHashMap<>();
-    private static final Map<String, ResourceLocation> TINTED_TEX_CACHE = new ConcurrentHashMap<>();
     private static final BbModel EMPTY = new BbModel(List.of(), Map.of(), List.of(), Map.of());
 
     private final List<TexEntry> textures;
@@ -139,28 +137,6 @@ public final class BbModel {
         int alpha = (int) (255.0F * br);
         if (alpha <= 1) return;
 
-        // Parse optional composable directives separated by '|' (e.g. "@tint:55DDFF|@show_only:all_sigill")
-        int tintRgb = -1;
-        String effectiveHideBone = hideBone;
-        if (hideBone != null && hideBone.contains(TINT_PREFIX)) {
-            StringBuilder rest = new StringBuilder();
-            for (String token : hideBone.split("\\|")) {
-                String trimmed = token.trim();
-                if (trimmed.startsWith(TINT_PREFIX)) {
-                    String hex = trimmed.substring(TINT_PREFIX.length()).trim();
-                    if (hex.startsWith("#")) hex = hex.substring(1);
-                    try {
-                        tintRgb = Integer.parseInt(hex, 16) & 0xFFFFFF;
-                    } catch (NumberFormatException ignored) {
-                    }
-                } else if (!trimmed.isEmpty()) {
-                    if (rest.length() > 0) rest.append('|');
-                    rest.append(trimmed);
-                }
-            }
-            effectiveHideBone = rest.length() > 0 ? rest.toString() : null;
-        }
-
         poseStack.pushPose();
         // Blockbench models face North (-Z); Minecraft player yaw=0 faces South (+Z)
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - yawDeg));
@@ -170,7 +146,7 @@ public final class BbModel {
         poseStack.scale(scale, scale, scale);
 
         for (Node root : this.roots) {
-            renderNode(poseStack, buffer, root, anim, t, timeSec, glowPass, texList, effectiveHideBone, rgb, alpha, tintRgb);
+            renderNode(poseStack, buffer, root, anim, t, timeSec, glowPass, texList, hideBone, rgb, alpha);
         }
 
         poseStack.popPose();
@@ -186,7 +162,7 @@ public final class BbModel {
     }
 
     private void renderNode(PoseStack ps, MultiBufferSource buffer, Node node, Animation anim, float animTimeSec,
-                            float rawTimeSec, boolean glowPass, List<TexEntry> texList, String hideBone, int rgb, int alpha, int tintRgb) {
+                            float rawTimeSec, boolean glowPass, List<TexEntry> texList, String hideBone, int rgb, int alpha) {
         if (!node.visible && !this.ignoreGroupVisibility) return;
         if (node.name != null && node.name.equalsIgnoreCase("hitbox")) return;
         String childHideBone = hideBone;
@@ -265,11 +241,11 @@ public final class BbModel {
         for (String cubeUuid : node.cubeUuids) {
             Cube cube = this.cubes.get(cubeUuid);
             if (cube != null) {
-                renderCube(ps, buffer, cube, rawTimeSec, glowPass, texList, rgb, alpha, tintRgb);
+                renderCube(ps, buffer, cube, rawTimeSec, glowPass, texList, rgb, alpha);
             }
         }
         for (Node child : node.children) {
-            renderNode(ps, buffer, child, anim, animTimeSec, rawTimeSec, glowPass, texList, childHideBone, rgb, alpha, tintRgb);
+            renderNode(ps, buffer, child, anim, animTimeSec, rawTimeSec, glowPass, texList, childHideBone, rgb, alpha);
         }
         ps.popPose();
     }
@@ -298,48 +274,8 @@ public final class BbModel {
         return false;
     }
 
-    private static ResourceLocation getOrCreateTintedTexture(ResourceLocation baseLoc, int tintRgb) {
-        if (baseLoc == null || tintRgb < 0) return baseLoc;
-        String cacheKey = baseLoc + "#" + Integer.toHexString(tintRgb);
-        return TINTED_TEX_CACHE.computeIfAbsent(cacheKey, k -> {
-            var texObj = Minecraft.getInstance().getTextureManager().getTexture(baseLoc);
-            if (!(texObj instanceof DynamicTexture dt)) return baseLoc;
-            NativeImage src = dt.getPixels();
-            if (src == null) return baseLoc;
-            int w = src.getWidth();
-            int h = src.getHeight();
-            int tr = (tintRgb >>> 16) & 0xFF;
-            int tg = (tintRgb >>> 8) & 0xFF;
-            int tb = tintRgb & 0xFF;
-            NativeImage out = new NativeImage(w, h, false);
-            for (int y = 0; y < h; y++) {
-                for (int x = 0; x < w; x++) {
-                    int abgr = src.getPixelRGBA(x, y);
-                    int a = (abgr >>> 24) & 0xFF;
-                    if (a == 0) {
-                        out.setPixelRGBA(x, y, 0);
-                        continue;
-                    }
-                    int r = abgr & 0xFF;
-                    int g = (abgr >>> 8) & 0xFF;
-                    int b = (abgr >>> 16) & 0xFF;
-                    float lum = Math.max(r, Math.max(g, b)) / 255.0F;
-                    float whiteHot = lum > 0.86F ? ((lum - 0.86F) / 0.14F) * 105.0F : 0.0F;
-                    int nr = Math.min(255, (int) (tr * lum + whiteHot));
-                    int ng = Math.min(255, (int) (tg * lum + whiteHot));
-                    int nb = Math.min(255, (int) (tb * lum + whiteHot));
-                    out.setPixelRGBA(x, y, (a << 24) | (nb << 16) | (ng << 8) | nr);
-                }
-            }
-            String safePath = baseLoc.getPath().replaceAll("[^a-z0-9/._-]", "_");
-            ResourceLocation tintedLoc = EpicFightMod.identifier("bbmodel_tint/" + safePath + "_" + Integer.toHexString(tintRgb));
-            Minecraft.getInstance().getTextureManager().register(tintedLoc, new DynamicTexture(out));
-            return tintedLoc;
-        });
-    }
-
     private void renderCube(PoseStack ps, MultiBufferSource buffer, Cube cube, float rawTimeSec,
-                            boolean glowPass, List<TexEntry> texList, int rgb, int alpha, int tintRgb) {
+                            boolean glowPass, List<TexEntry> texList, int rgb, int alpha) {
         if (!cube.visible) return;
         ps.pushPose();
         if (cube.hasRotation) {
@@ -382,9 +318,6 @@ public final class BbModel {
             }
             ResourceLocation loc = glowPass ? tex.glowFrames[frameIdx] : tex.opaqueFrames[frameIdx];
             if (loc == null) continue;
-            if (tintRgb >= 0) {
-                loc = getOrCreateTintedTexture(loc, tintRgb);
-            }
 
             RenderType rt = glowPass
                     ? BbRenderTypes.additiveGlow(loc)

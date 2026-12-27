@@ -117,31 +117,9 @@ public final class AwakenedWarriorVfxManager {
 
     private static void emit(ServerLevel level, ParticleOptions particle, Vec3 pos,
                              int count, double dx, double dy, double dz, double speed) {
-        // Replaced by Photon 2 VFX across all Awakened Warrior skills (zero vanilla Minecraft particles).
-    }
-
-    private static void sendPhoton(ServerLevel level, String spec, Vec3 pos) {
-        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
-                "ma_vfx/photon_" + spec, "photon",
-                pos.x, pos.y, pos.z, 0.0D,
-                0.0F, 1.0F, 0.2F, 1.0F, -1
-        );
         for (ServerPlayer viewer : level.players()) {
             if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= SYNC_RADIUS_SQ) {
-                EpicFightNetworkManager.sendToPlayer(pkt, viewer);
-            }
-        }
-    }
-
-    private static void sendPhotonAoe(ServerLevel level, String theme, Vec3 pos, float radius, float durationSec) {
-        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
-                "ma_vfx/photon_aoe_" + theme, "photon",
-                pos.x, pos.y, pos.z, 0.0D,
-                0.0F, radius, durationSec, 1.0F, -1
-        );
-        for (ServerPlayer viewer : level.players()) {
-            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= SYNC_RADIUS_SQ) {
-                EpicFightNetworkManager.sendToPlayer(pkt, viewer);
+                level.sendParticles(viewer, particle, true, pos.x, pos.y, pos.z, count, dx, dy, dz, speed);
             }
         }
     }
@@ -177,14 +155,8 @@ public final class AwakenedWarriorVfxManager {
     private static void sendModel(ServerLevel level, String model, String state, Vec3 pos, double yOffset,
                                   float yaw, float scale, float durationSec, int followId, String filter,
                                   boolean fadeBrightness, String key) {
-        sendCrossPackModel(level, AW + model, state, pos, yOffset, yaw, scale, durationSec, followId, filter, fadeBrightness, key);
-    }
-
-    private static void sendCrossPackModel(ServerLevel level, String fullPath, String state, Vec3 pos, double yOffset,
-                                           float yaw, float scale, float durationSec, int followId, String filter,
-                                           boolean fadeBrightness, String key) {
         SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
-                fullPath, state, pos.x, pos.y, pos.z, yOffset,
+                AW + model, state, pos.x, pos.y, pos.z, yOffset,
                 yaw, scale, durationSec, 1.0F, followId, 0, 1, filter, 0.0F, fadeBrightness, key
         );
         for (ServerPlayer viewer : level.players()) {
@@ -267,31 +239,68 @@ public final class AwakenedWarriorVfxManager {
 
     private static void compactRing(ServerLevel level, Vec3 center, double radius, ParticleOptions particle,
                                     int segments, int perSegment, double vSpread) {
-        // Retired Photon flat rings in favor of native 3D .bbmodel parts.
+        for (int i = 0; i < segments; i++) {
+            double a = Math.PI * 2.0D * i / segments;
+            Vec3 p = center.add(Math.cos(a) * radius, 0.10D, Math.sin(a) * radius);
+            emit(level, particle, p, perSegment, 0.10D, vSpread, 0.10D, 0.01D);
+        }
     }
 
     private static void particleLine(ServerLevel level, Vec3 start, Vec3 dir, double length, int steps,
                                      ParticleOptions p1, ParticleOptions p2, int count) {
-        // Retired Photon line sparks in favor of native 3D .bbmodel slash/rupture models.
+        double stepDist = length / Math.max(1, steps - 1);
+        for (int i = 0; i < steps; i++) {
+            Vec3 pt = start.add(dir.scale(i * stepDist));
+            emit(level, p1, pt, count, 0.35D, 0.25D, 0.35D, 0.03D);
+            if (p2 != null && i % 2 == 0) {
+                emit(level, p2, pt, Math.max(1, count / 2), 0.28D, 0.22D, 0.28D, 0.04D);
+            }
+        }
     }
 
     private static void expandingRings(ServerLevel level, Vec3 center, ParticleOptions particle,
                                        int firstR, int lastR, int startDelay) {
-        // Retired Photon expanding rings in favor of native 3D .bbmodel impact waves.
+        for (int r = firstR; r <= lastR; r++) {
+            final int radius = r;
+            schedule(startDelay + (r - firstR), () ->
+                    compactRing(level, center, radius, particle, Math.min(20, 12 + radius), 5, 0.10D));
+        }
     }
 
     private static void compactSphereShell(ServerLevel level, Vec3 center, double radius, int packets, int perPacket) {
-        // Retired Photon sphere shell in favor of native 3D charge models.
+        double spread = Math.min(0.45D, 0.08D + radius * 0.05D);
+        for (int i = 0; i < packets; i++) {
+            double u = (i + 0.5D) / packets;
+            double y = 1.0D - 2.0D * u;
+            double r = Math.sqrt(Math.max(0.0D, 1.0D - y * y));
+            double a = i * 2.3999632297D;
+            Vec3 p = center.add(Math.cos(a) * r * radius, y * radius, Math.sin(a) * r * radius);
+            emit(level, DUST_BULWARK_OUTER, p, perPacket, spread, spread, spread, 0.0D);
+            if (i % 3 == 0) {
+                emit(level, ParticleTypes.FLAME, p, 2, spread * 0.5D, spread * 0.5D, spread * 0.5D, 0.02D);
+            }
+        }
     }
 
     private static void shockwaveImpactFx(ServerLevel level, Vec3 pos, double ringRadius,
                                           int smokeCount, int dirtCount, float shakeIntensity, float shakeDur) {
-        sendPhoton(level, "light_fire", pos);
+        emit(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, pos.add(0.0D, 0.18D, 0.0D), smokeCount, 1.15D, 0.15D, 1.15D, 0.03D);
+        emit(level, DIRT_CRACK, pos.add(0.0D, 0.18D, 0.0D), dirtCount, 1.10D, 0.30D, 1.10D, 0.10D);
+        emit(level, ParticleTypes.FLAME, pos.add(0.0D, 0.25D, 0.0D), 22, 1.05D, 0.30D, 1.05D, 0.07D);
+        emit(level, ParticleTypes.LAVA, pos.add(0.0D, 0.28D, 0.0D), 10, 0.80D, 0.30D, 0.80D, 0.05D);
+        compactRing(level, pos, ringRadius * 0.6D, DUST_SLASH_RED, 14, 4, 0.16D);
+        compactRing(level, pos, ringRadius, DUST_GOLD_SPARK, 16, 4, 0.12D);
         shake(level, pos, 22.0D, shakeIntensity, shakeDur);
     }
 
     private static void slashBurstFx(ServerLevel level, Vec3 center, Vec3 dir) {
-        // Native 3D brutal_combo slash flipbook handles slash visuals cleanly.
+        Vec3 right = new Vec3(-dir.z, 0.0D, dir.x);
+        for (int i = -2; i <= 2; i++) {
+            Vec3 arc = center.add(right.scale(i * 0.65D)).add(dir.scale(1.1D - Math.abs(i) * 0.22D));
+            emit(level, DUST_SLASH_RED, arc, 4, 0.16D, 0.18D, 0.16D, 0.02D);
+            emit(level, ParticleTypes.FLAME, arc, 2, 0.12D, 0.14D, 0.12D, 0.04D);
+        }
+        emit(level, ParticleTypes.SWEEP_ATTACK, center.add(dir.scale(1.4D)), 2, 0.55D, 0.2D, 0.55D, 0.0D);
     }
 
     private static List<LivingEntity> impact(ServerLevel level, ServerPlayer player, Vec3 center, double radius,
@@ -361,10 +370,9 @@ public final class AwakenedWarriorVfxManager {
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 2, false, true, true));
         Vec3 center = floor(player, level);
         playAwSound(level, center, "warrior_airdash", 0.72F, randPitch(level, 0.7F, 0.8F));
-        sendCrossPackModel(level, "bbmodels/awakened_cleric/bell_of_absolution_vfx_shield.bbmodel", "divine_shield",
-                player.position(), 0.0D, player.getYRot(), 0.95F, 1.25F, player.getId(), "@tint:FF5A22", true, "");
-        sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
-                center, 0.05D, player.getYRot(), 0.85F, 1, 0.68F, -1, "@show_only:allef_impact", "");
+        compactRing(level, center, 0.75D, DUST_BULWARK_INNER, 12, 3, 0.28D);
+        compactRing(level, center, 1.55D, DUST_BULWARK_OUTER, 14, 3, 0.10D);
+        emit(level, ParticleTypes.FLAME, center.add(0.0D, 0.6D, 0.0D), 10, 0.45D, 0.40D, 0.45D, 0.03D);
     }
 
     // -------------------------------------------------------------------------
@@ -385,8 +393,7 @@ public final class AwakenedWarriorVfxManager {
         // fadeBrightness=false so the barrier doesn't fade away right as it spawns at 0.70..0.85s!
         sendModel(level, "bloodbound_barrier/bloodbound_barrier.bbmodel", "animation",
                 center, 0.05D, player.getYRot(), 1.0F, 1.05F, player.getId(), "", false, key);
-        sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
-                center, 0.05D, player.getYRot(), 0.95F, 1, 0.68F, -1, "@show_only:allef_impact", "");
+        expandingRings(level, center, DUST_BARRIER_RING, 1, 3, 0);
 
         schedule(17, () -> {
             BarrierState cur = BARRIERS.get(player.getUUID());
@@ -593,8 +600,6 @@ public final class AwakenedWarriorVfxManager {
                     rupture, 0.0D, hitYaw, 1.20F, 4, 2.8F, -1, key + ":rupture");
             sendModel(level, "extras/vfx_rubbles.bbmodel", "skill",
                     rupture, 0.0D, hitYaw, 1.20F, 2.1F, -1, key + ":rubble");
-            sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
-                    rupture, 0.05D, hitYaw, 1.15F, 1, 0.68F, -1, "@show_only:allef_impact", key + ":imp");
             shockwaveImpactFx(level, rupture, 3.8D, 18, 28, 1.48F, 0.26F);
         });
         schedule(30, () -> {
@@ -628,14 +633,26 @@ public final class AwakenedWarriorVfxManager {
             });
         }
 
-        // 4 smooth 3D fire-spin pulses (native berserker_leap allef_fire_spin — zero flat ring spam!)
-        for (int t = 0; t < 60; t += 15) {
-            final int pulse = t;
+        // Heavy perimeter firestorm every 3 ticks (NO clutter in the center!)
+        for (int t = 0; t < 60; t += 3) {
+            final int step = t;
             schedule(t, () -> {
                 if (!SkillPhaseAnimator.isActive(player, token)) return;
-                sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
-                        floor(player, level), 0.15D, player.getYRot() + pulse * 6.0F, 1.20F, 1, 0.85F,
-                        player.getId(), "@show_only:allef_fire_spin", key + ":fspin:" + pulse);
+                Vec3 c = floor(player, level).add(0.0D, 0.9D, 0.0D);
+                // Dense outer fiery ring + orbiting flame bursts
+                compactRing(level, c, 2.9D, ParticleTypes.FLAME, 10, 3, 0.25D);
+                compactRing(level, c.subtract(0.0D, 0.35D, 0.0D), 3.3D, DUST_SLASH_RED, 10, 3, 0.18D);
+                double baseAng = step * 0.55D;
+                for (int arm = 0; arm < 3; arm++) {
+                    double a = baseAng + arm * (Math.PI * 2.0D / 3.0D);
+                    Vec3 orb = c.add(Math.cos(a) * 2.7D, 0.15D, Math.sin(a) * 2.7D);
+                    emit(level, ParticleTypes.LAVA, orb, 2, 0.18D, 0.25D, 0.18D, 0.06D);
+                    emit(level, DUST_GOLD_SPARK, orb, 3, 0.20D, 0.22D, 0.20D, 0.02D);
+                }
+                if (step % 6 == 0) {
+                    emit(level, ParticleTypes.SWEEP_ATTACK, c.add(Math.cos(baseAng) * 2.1D, 0.25D, Math.sin(baseAng) * 2.1D), 1, 0.2D, 0.1D, 0.2D, 0.0D);
+                    emit(level, ParticleTypes.SWEEP_ATTACK, c.add(-Math.cos(baseAng) * 2.1D, 0.25D, -Math.sin(baseAng) * 2.1D), 1, 0.2D, 0.1D, 0.2D, 0.0D);
+                }
             });
         }
 
@@ -774,9 +791,8 @@ public final class AwakenedWarriorVfxManager {
             final float hitYaw = player.getYRot();
             sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "floor_crack",
                     hitPos, 0.0D, hitYaw, 1.2F, 2, 3.6F, -1, "sword", key + ":rupture");
-            sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
-                    hitPos, 0.05D, hitYaw, 1.45F, 1, 0.85F, -1, "@show_only:allef_impact", key + ":imp1");
             shockwaveImpactFx(level, hitPos, 5.2D, 24, 36, 2.0F, 0.32F);
+            expandingRings(level, hitPos, DUST_SLASH_RED, 2, 6, 0);
             impact(level, player, hitPos, 4.8D, 3.0D, ActiveSkillDamage.melee(player, 1.55D), 0.58D, 0.28D, 10);
             playAwSound(level, hitPos, "rupture_quick", 0.86F, randPitch(level, 0.6F, 0.7F));
             playAwSound(level, hitPos, "ult_stomp", 0.92F, randPitch(level, 0.9F, 1.1F));
@@ -785,8 +801,6 @@ public final class AwakenedWarriorVfxManager {
             schedule(20, () -> {
                 if (!player.isAlive()) return;
                 playAwSound(level, hitPos, "rupture_big", 0.98F, 0.85F);
-                sendFlipbook(level, "berserker_leap/berserker_leap", 13, "animation",
-                        hitPos, 0.05D, hitYaw + 45.0F, 1.65F, 1, 0.90F, -1, "@show_only:allef_impact", key + ":imp2");
                 shockwaveImpactFx(level, hitPos, 6.0D, 22, 30, 2.3F, 0.38F);
                 emit(level, ParticleTypes.EXPLOSION, hitPos.add(0.0D, 0.8D, 0.0D), 4, 1.4D, 0.4D, 1.4D, 0.0D);
                 List<LivingEntity> stunned = impact(level, player, hitPos, 6.2D, 4.0D,
