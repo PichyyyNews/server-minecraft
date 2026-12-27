@@ -878,30 +878,26 @@ public class PassiveSkillTreeScreen extends Screen {
         }
     }
 
+    /**
+     * Emits a clean, non-crossing direct textured conduit straight from node A to node B.
+     * Avoids artificial Z-bend zigzags that caused wire crossings and overlapping parallel pipes.
+     */
     private static void emitEdgeWire(BufferBuilder lineBuf, List<float[]> dots, Matrix4f mat,
                                      float x0, float y0, float x1, float y1,
                                      float thickness, int r, int g, int b, int a) {
-        float dx = Math.abs(x1 - x0);
-        float dy = Math.abs(y1 - y0);
-        if (dx < 5.0F) {
-            emitVerticalWire(lineBuf, mat, (x0 + x1) * 0.5F, Math.min(y0, y1), Math.max(y0, y1), thickness, r, g, b, a);
-        } else if (dy < 5.0F) {
-            emitHorizontalWire(lineBuf, mat, Math.min(x0, x1), Math.max(x0, x1), (y0 + y1) * 0.5F, thickness, r, g, b, a);
-        } else if (dx >= dy) {
-            float midX = (x0 + x1) * 0.5F;
-            emitHorizontalWire(lineBuf, mat, Math.min(x0, midX), Math.max(x0, midX), y0, thickness, r, g, b, a);
-            emitVerticalWire(lineBuf, mat, midX, Math.min(y0, y1), Math.max(y0, y1), thickness, r, g, b, a);
-            emitHorizontalWire(lineBuf, mat, Math.min(midX, x1), Math.max(midX, x1), y1, thickness, r, g, b, a);
-            dots.add(new float[]{ midX, y0, r, g, b, a, thickness });
-            dots.add(new float[]{ midX, y1, r, g, b, a, thickness });
-        } else {
-            float midY = (y0 + y1) * 0.5F;
-            emitVerticalWire(lineBuf, mat, x0, Math.min(y0, midY), Math.max(y0, midY), thickness, r, g, b, a);
-            emitHorizontalWire(lineBuf, mat, Math.min(x0, x1), Math.max(x0, x1), midY, thickness, r, g, b, a);
-            emitVerticalWire(lineBuf, mat, x1, Math.min(midY, y1), Math.max(midY, y1), thickness, r, g, b, a);
-            dots.add(new float[]{ x0, midY, r, g, b, a, thickness });
-            dots.add(new float[]{ x1, midY, r, g, b, a, thickness });
-        }
+        float dx = x1 - x0;
+        float dy = y1 - y0;
+        float len = (float) Math.hypot(dx, dy);
+        if (len < 0.5F) return;
+        float half = thickness * 0.5F;
+        float nx = (-dy / len) * half;
+        float ny = (dx / len) * half;
+        float vEnd = len / WIRE_TILE_LEN;
+
+        lineBuf.addVertex(mat, x0 - nx, y0 - ny, 0.0F).setUv(0.0F, 0.0F).setColor(r, g, b, a);
+        lineBuf.addVertex(mat, x1 - nx, y1 - ny, 0.0F).setUv(0.0F, vEnd).setColor(r, g, b, a);
+        lineBuf.addVertex(mat, x1 + nx, y1 + ny, 0.0F).setUv(1.0F, vEnd).setColor(r, g, b, a);
+        lineBuf.addVertex(mat, x0 + nx, y0 + ny, 0.0F).setUv(1.0F, 0.0F).setColor(r, g, b, a);
     }
 
     private static void emitVerticalWire(BufferBuilder bb, Matrix4f mat, float x, float yMin, float yMax, float thickness, int r, int g, int b, int a) {

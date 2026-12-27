@@ -163,86 +163,60 @@ public final class RpgWeaponTooltipHandler {
                 ? (0xFF000000 | stack.getRarity().color().getColor())
                 : (hasMag[0] ? COL_MAG : 0xFFF0F4F8);
 
-        MutableComponent statLine = Component.empty();
-        boolean first = true;
+        List<Component> statTokens = new ArrayList<>();
 
         if (isArmor || isShield) {
             if (hasArmor[0]) {
-                statLine.append(Component.literal("+" + fmt(armorAdd[0]) + " ARM").withColor(COL_ARMOR));
-                first = false;
+                statTokens.add(Component.literal("+" + fmt(armorAdd[0]) + " ARM").withColor(COL_ARMOR));
             }
             if (hasHp[0]) {
-                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
-                statLine.append(Component.literal("+" + fmt(hpAdd[0]) + " HP").withColor(COL_HP));
-                first = false;
+                statTokens.add(Component.literal("+" + fmt(hpAdd[0]) + " HP").withColor(COL_HP));
             }
             if (hasAtk[0]) {
-                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
-                statLine.append(Component.literal("+" + fmt(atkAdd[0]) + " ATK").withColor(COL_PHYS));
-                first = false;
+                statTokens.add(Component.literal("+" + fmt(atkAdd[0]) + " ATK").withColor(COL_PHYS));
             }
             if (hasAspdPct[0]) {
-                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
-                statLine.append(Component.literal("+" + fmt(aspdPct[0] * 100.0D) + "% ASP").withColor(COL_ASP));
-                first = false;
+                statTokens.add(Component.literal("+" + fmt(aspdPct[0] * 100.0D) + "% ASP").withColor(COL_ASP));
             }
             if (hasMag[0]) {
-                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
-                statLine.append(Component.literal("+" + fmt(magAdd[0]) + " MAG").withColor(COL_MAG));
-                first = false;
+                statTokens.add(Component.literal("+" + fmt(magAdd[0]) + " MAG").withColor(COL_MAG));
             }
             if (hasSpell[0]) {
-                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
-                statLine.append(Component.literal("+" + fmt(spellAdd[0] * 100.0D) + "% SP").withColor(COL_MAG));
-                first = false;
+                statTokens.add(Component.literal("+" + fmt(spellAdd[0] * 100.0D) + "% SP").withColor(COL_MAG));
             }
             if (hasSpd[0]) {
-                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
-                statLine.append(Component.literal("+" + fmt(spdPct[0] * 100.0D) + "% SPD").withColor(COL_SPD));
-                first = false;
+                statTokens.add(Component.literal("+" + fmt(spdPct[0] * 100.0D) + "% SPD").withColor(COL_SPD));
             }
             if (hasKb[0]) {
-                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
-                statLine.append(Component.literal("+" + fmt(kbAdd[0] * 100.0D) + "% KB").withColor(COL_KB));
-                first = false;
+                statTokens.add(Component.literal("+" + fmt(kbAdd[0] * 100.0D) + "% KB").withColor(COL_KB));
             }
             if (hasMres[0]) {
-                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
-                statLine.append(Component.literal("+" + fmt(mresAdd[0] * 100.0D) + "% M.RES").withColor(0xFF818CF8));
-                first = false;
+                statTokens.add(Component.literal("+" + fmt(mresAdd[0] * 100.0D) + "% M.RES").withColor(0xFF818CF8));
             }
             if (isShield) {
                 boolean tower = item instanceof MmoShieldItem mmo && mmo.isHeavy();
-                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
-                statLine.append(Component.literal("M.BLK " + (tower ? "65%" : "45%")).withColor(0xFF818CF8));
-                first = false;
+                statTokens.add(Component.literal("M.BLK " + (tower ? "65%" : "45%")).withColor(0xFF818CF8));
             }
-            if (item instanceof MmoShieldItem shield && first) {
-                statLine.append(Component.literal("+" + Math.round(shield.getVariant().armor) + " ARM").withColor(COL_ARMOR));
+            if (item instanceof MmoShieldItem shield && statTokens.isEmpty()) {
+                statTokens.add(Component.literal("+" + Math.round(shield.getVariant().armor) + " ARM").withColor(COL_ARMOR));
             }
         } else {
             if (hasMag[0]) {
-                statLine.append(Component.literal("+" + fmt(magAdd[0]) + " MAG").withColor(COL_MAG));
-                first = false;
+                statTokens.add(Component.literal("+" + fmt(magAdd[0]) + " MAG").withColor(COL_MAG));
                 if (hasSpell[0]) {
-                    statLine.append(Component.literal(" / ").withColor(COL_SEP));
-                    statLine.append(Component.literal("+" + fmt(spellAdd[0] * 100.0D) + "% SP").withColor(COL_MAG));
+                    statTokens.add(Component.literal("+" + fmt(spellAdd[0] * 100.0D) + "% SP").withColor(COL_MAG));
                 }
             } else if (hasAtk[0]) {
                 double totalAtk = player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) + atkAdd[0];
-                statLine.append(Component.literal(fmt(totalAtk) + " ATK").withColor(COL_PHYS));
-                first = false;
+                statTokens.add(Component.literal(fmt(totalAtk) + " ATK").withColor(COL_PHYS));
             }
             if (hasAspd[0]) {
                 double effAspd = Math.max(0.1D, player.getAttributeBaseValue(Attributes.ATTACK_SPEED) + aspdAdd[0]);
-                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
-                statLine.append(Component.literal(fmt(effAspd) + " ASP").withColor(COL_ASP));
-                first = false;
+                statTokens.add(Component.literal(fmt(effAspd) + " ASP").withColor(COL_ASP));
             }
             if (hasMag[0] && hasAtk[0] && atkAdd[0] > 1.5D) {
                 double totalAtk = player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) + atkAdd[0];
-                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
-                statLine.append(Component.literal(fmt(totalAtk) + " ATK").withColor(COL_PHYS));
+                statTokens.add(Component.literal(fmt(totalAtk) + " ATK").withColor(COL_PHYS));
             }
         }
 
@@ -250,18 +224,25 @@ public final class RpgWeaponTooltipHandler {
         String pth = itemId.getPath();
         if (itemId.getNamespace().equals(EpicFightMod.MODID)) {
             if (pth.startsWith("raider_")) {
-                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
-                statLine.append(Component.literal("STR +2").withColor(COL_PHYS));
-                first = false;
+                statTokens.add(Component.literal("STR +2").withColor(COL_PHYS));
             } else if (pth.startsWith("bulwark_")) {
-                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
-                statLine.append(Component.literal("VIT +2").withColor(COL_HP));
-                first = false;
+                statTokens.add(Component.literal("VIT +2").withColor(COL_HP));
             } else if (pth.startsWith("arcane_")) {
-                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
-                statLine.append(Component.literal("INT +2").withColor(COL_MAG));
-                first = false;
+                statTokens.add(Component.literal("INT +2").withColor(COL_MAG));
             }
+        }
+
+        // Wrap stats cleanly to at most 3 items per row
+        List<Component> statRows = new ArrayList<>();
+        final int maxPerRow = 3;
+        for (int i = 0; i < statTokens.size(); i += maxPerRow) {
+            MutableComponent row = Component.empty();
+            int end = Math.min(statTokens.size(), i + maxPerRow);
+            for (int j = i; j < end; j++) {
+                if (j > i) row.append(Component.literal(" / ").withColor(COL_SEP));
+                row.append(statTokens.get(j));
+            }
+            statRows.add(row);
         }
 
         // Enchantments (if any)
@@ -274,13 +255,15 @@ public final class RpgWeaponTooltipHandler {
         int pad = 8;
         int iconSize = 16;
         int headerTextW = font.width(title);
-        int statW = font.width(statLine);
-        int contentW = Math.max(iconSize + 6 + headerTextW, statW);
+        int contentW = iconSize + 6 + headerTextW;
+        for (Component row : statRows) {
+            contentW = Math.max(contentW, font.width(row));
+        }
         for (Component el : enchLines) {
             contentW = Math.max(contentW, font.width(el));
         }
         int cardW = contentW + pad * 2;
-        int cardH = pad + 20 + (statLine.getString().isEmpty() ? 0 : 12) + enchLines.size() * 10 + pad - 2;
+        int cardH = pad + 20 + statRows.size() * 12 + enchLines.size() * 10 + pad - 2;
 
         int x = event.getX() + 12;
         int y = event.getY() - 12;
@@ -304,8 +287,8 @@ public final class RpgWeaponTooltipHandler {
         g.drawString(font, title, x + pad + iconSize + 6, y + pad + 3, titleCol, true);
 
         int cy = y + pad + 21;
-        if (!statLine.getString().isEmpty()) {
-            g.drawString(font, statLine, x + pad, cy, 0xFFFFFFFF, true);
+        for (Component row : statRows) {
+            g.drawString(font, row, x + pad, cy, 0xFFFFFFFF, true);
             cy += 12;
         }
         for (Component el : enchLines) {

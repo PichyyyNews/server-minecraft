@@ -12,7 +12,11 @@ import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.Tiers;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -195,9 +199,20 @@ public final class EpicFightItems {
 	public static final DeferredHolder<Item, MmoPotionItem> MANA_POTION_4 = REGISTRY.register("mana_potion_4", () -> new MmoPotionItem(MmoPotionItem.Type.MANA, 0.60F, EMPTY_MANA_BOTTLE_4, new Item.Properties().rarity(Rarity.RARE)));
 	public static final DeferredHolder<Item, MmoPotionItem> MANA_POTION_5 = REGISTRY.register("mana_potion_5", () -> new MmoPotionItem(MmoPotionItem.Type.MANA, 0.85F, EMPTY_MANA_BOTTLE_5, new Item.Properties().rarity(Rarity.EPIC)));
 
-	// MMO Starter Weapons (Open PvPvE normalized Lv.1 Power ~9.0-10.3 P / ~8.1 R / ~11.4 M)
+	// High-durability MMO Starter Tier (10,000 uses — prevents TieredItem from overwriting durability to Tiers.WOOD's 59!)
+	public static final int STARTER_DURABILITY = 10000;
+	private static final Tier STARTER_TIER = new Tier() {
+		@Override public int getUses() { return STARTER_DURABILITY; }
+		@Override public float getSpeed() { return 6.0F; }
+		@Override public float getAttackDamageBonus() { return 0.0F; }
+		@Override public TagKey<Block> getIncorrectBlocksForDrops() { return Tiers.IRON.getIncorrectBlocksForDrops(); }
+		@Override public int getEnchantmentValue() { return 15; }
+		@Override public Ingredient getRepairIngredient() { return Tiers.IRON.getRepairIngredient(); }
+	};
+
+	// MMO Starter Weapons (Open PvPvE normalized Lv.1 Power ~9.0-10.3 P / ~8.1 R / ~11.4 M; 10,000 durability)
 	public static final DeferredHolder<Item, SwordItem> STARTER_SWORD = REGISTRY.register("starter_sword", () ->
-		new SwordItem(Tiers.WOOD, new Item.Properties().durability(2500).attributes(
+		new SwordItem(STARTER_TIER, new Item.Properties().durability(STARTER_DURABILITY).attributes(
 			ItemAttributeModifiers.builder()
 				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 3.5D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.2D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
@@ -205,22 +220,22 @@ public final class EpicFightItems {
 		))
 	);
 	public static final DeferredHolder<Item, GreatswordItem> STARTER_GREATSWORD = REGISTRY.register("starter_greatsword", () ->
-		new GreatswordItem(Tiers.WOOD, new Item.Properties().durability(2500).attributes(GreatswordItem.createGreatswordAttributes(13.0F, -3.1F)))
+		new GreatswordItem(STARTER_TIER, new Item.Properties().durability(STARTER_DURABILITY).attributes(GreatswordItem.createGreatswordAttributes(13.0F, -3.1F)))
 	);
 	public static final DeferredHolder<Item, SpearItem> STARTER_SPEAR = REGISTRY.register("starter_spear", () ->
-		new SpearItem(Tiers.WOOD, new Item.Properties().durability(2500).attributes(TieredWeaponItem.createAttributes(Tiers.WOOD, 5.5F, -2.6F, 0.0F)))
+		new SpearItem(STARTER_TIER, new Item.Properties().durability(STARTER_DURABILITY).attributes(TieredWeaponItem.createAttributes(STARTER_TIER, 5.5F, -2.6F, 0.0F)))
 	);
 	public static final DeferredHolder<Item, TachiItem> STARTER_TACHI = REGISTRY.register("starter_tachi", () ->
-		new TachiItem(Tiers.WOOD, new Item.Properties().durability(2500).attributes(TieredWeaponItem.createAttributes(Tiers.WOOD, 6.5F, -2.6F, 0.0F)))
+		new TachiItem(STARTER_TIER, new Item.Properties().durability(STARTER_DURABILITY).attributes(TieredWeaponItem.createAttributes(STARTER_TIER, 6.5F, -2.6F, 0.0F)))
 	);
 	public static final DeferredHolder<Item, LongswordItem> STARTER_LONGSWORD = REGISTRY.register("starter_longsword", () ->
-		new LongswordItem(Tiers.WOOD, new Item.Properties().durability(2500).attributes(TieredWeaponItem.createAttributes(Tiers.WOOD, 6.0F, -2.7F, 0.0F)))
+		new LongswordItem(STARTER_TIER, new Item.Properties().durability(STARTER_DURABILITY).attributes(TieredWeaponItem.createAttributes(STARTER_TIER, 6.0F, -2.7F, 0.0F)))
 	);
 	public static final DeferredHolder<Item, DaggerItem> STARTER_DAGGER = REGISTRY.register("starter_dagger", () ->
-		new DaggerItem(Tiers.WOOD, new Item.Properties().durability(2500).attributes(TieredWeaponItem.createAttributes(Tiers.WOOD, 2.5F, -1.8F, 0.0F)))
+		new DaggerItem(STARTER_TIER, new Item.Properties().durability(STARTER_DURABILITY).attributes(TieredWeaponItem.createAttributes(STARTER_TIER, 2.5F, -1.8F, 0.0F)))
 	);
 	public static final DeferredHolder<Item, GloveItem> STARTER_GLOVE = REGISTRY.register("starter_glove", () ->
-		new GloveItem(new Item.Properties().durability(2500).attributes(
+		new GloveItem(new Item.Properties().durability(STARTER_DURABILITY).attributes(
 			ItemAttributeModifiers.builder()
 				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 2.2D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -1.7D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
@@ -228,7 +243,7 @@ public final class EpicFightItems {
 		))
 	);
 	public static final DeferredHolder<Item, WeaponItem> STARTER_STAFF = REGISTRY.register("starter_staff", () ->
-		new WeaponItem(new Item.Properties().durability(2500).attributes(
+		new WeaponItem(new Item.Properties().durability(STARTER_DURABILITY).attributes(
 			ItemAttributeModifiers.builder()
 				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 1.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.8D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
@@ -238,7 +253,7 @@ public final class EpicFightItems {
 		))
 	);
 	public static final DeferredHolder<Item, WeaponItem> STARTER_GRIMOIRE = REGISTRY.register("starter_grimoire", () ->
-		new WeaponItem(new Item.Properties().durability(2500).attributes(
+		new WeaponItem(new Item.Properties().durability(STARTER_DURABILITY).attributes(
 			ItemAttributeModifiers.builder()
 				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 0.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
@@ -248,7 +263,7 @@ public final class EpicFightItems {
 		))
 	);
 	public static final DeferredHolder<Item, BowItem> STARTER_BOW = REGISTRY.register("starter_bow", () ->
-		new BowItem(new Item.Properties().durability(2500).attributes(
+		new BowItem(new Item.Properties().durability(STARTER_DURABILITY).attributes(
 			ItemAttributeModifiers.builder()
 				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 3.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -3.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
@@ -256,10 +271,10 @@ public final class EpicFightItems {
 		))
 	);
 	public static final DeferredHolder<Item, MmoShieldItem> STARTER_ROUND_SHIELD = REGISTRY.register("starter_round_shield", () ->
-		new MmoShieldItem(MmoShieldItem.Variant.ROUND, new Item.Properties().durability(2500))
+		new MmoShieldItem(MmoShieldItem.Variant.ROUND, new Item.Properties().durability(STARTER_DURABILITY))
 	);
 	public static final DeferredHolder<Item, MmoShieldItem> STARTER_TOWER_SHIELD = REGISTRY.register("starter_tower_shield", () ->
-		new MmoShieldItem(MmoShieldItem.Variant.TOWER, new Item.Properties().durability(2500))
+		new MmoShieldItem(MmoShieldItem.Variant.TOWER, new Item.Properties().durability(STARTER_DURABILITY))
 	);
 
 	// MMO Starter Armor Sets (Bulwark 17+3=20 Tank, Raider 12+3=15 DPS, Arcane 9+3=12 Magic)
@@ -310,7 +325,7 @@ public final class EpicFightItems {
 			if (magicDmg > 0.0D) b.add(EpicFightAttributes.MAGIC_DAMAGE, new AttributeModifier(EpicFightMod.identifier(id + "_mag"), magicDmg, AttributeModifier.Operation.ADD_VALUE), group);
 			if (spellPower > 0.0D) b.add(EpicFightAttributes.SPELL_POWER, new AttributeModifier(EpicFightMod.identifier(id + "_sp"), spellPower, AttributeModifier.Operation.ADD_VALUE), group);
 			if (magicResist > 0.0D) b.add(EpicFightAttributes.MAGIC_RESISTANCE, new AttributeModifier(EpicFightMod.identifier(id + "_mres"), magicResist, AttributeModifier.Operation.ADD_VALUE), group);
-			return new ArmorItem(material, type, new Item.Properties().durability(2500).attributes(b.build()));
+			return new ArmorItem(material, type, new Item.Properties().durability(STARTER_DURABILITY).attributes(b.build()));
 		});
 	}
 	public static final DeferredHolder<Item, MortisBowItem> MORTIS_BOW = REGISTRY.register("mortis", () ->
