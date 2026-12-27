@@ -343,7 +343,7 @@ public final class AwakenedArcherVfxManager {
         // First hit deals +50%, subsequent hits during Ambush deal +25%.
         double mult = firstHitFresh ? 1.50D : (ambushActive ? 1.25D : 1.0D);
 
-        float dmg = ActiveSkillDamage.melee(caster, ratio * mult);
+        float dmg = ActiveSkillDamage.ranged(caster, ratio * mult);
         target.invulnerableTime = 0;
         target.hurt(caster.damageSources().playerAttack(caster), dmg);
 
@@ -440,7 +440,7 @@ public final class AwakenedArcherVfxManager {
         final int[] ticks = {0};
         spawnArrowProjectile(level, player, eye, norm, 1.75D, 2.25D,
                 "shoot", 0.64F, 0.85D, false, 30, true,
-                t -> applyDamage(level, player, t, 1.15D * p, 0.22D, 0.08D, eye, false),
+                t -> applyDamage(level, player, t, 0.85D * p, 0.22D, 0.08D, eye, false),
                 pos -> {
                     ticks[0]++;
                     if (ticks[0] % 2 == 0) {
@@ -488,7 +488,7 @@ public final class AwakenedArcherVfxManager {
                     Vec3 sDir = f.yRot((float) Math.toRadians(deg));
                     spawnArrowProjectile(level, player, eye, sDir, 1.75D, 2.05D,
                             "shoot", 0.56F, 0.75D, false, 28, true,
-                            t -> applyDamage(level, player, t, 0.65D, 0.12D, 0.08D, eye, false),
+                            t -> applyDamage(level, player, t, 0.35D, 0.12D, 0.08D, eye, false),
                             null, null);
                 }
             });
@@ -538,7 +538,7 @@ public final class AwakenedArcherVfxManager {
             playSound(level, eye.x, eye.y, eye.z, "arrow_shoot", 0.75F, 0.92F + level.random.nextFloat() * 0.18F);
             spawnArrowProjectile(level, player, eye, f, 1.75D, 2.15D,
                     "shoot", 0.64F, 0.85D, false, 30, true,
-                    t -> applyDamage(level, player, t, 0.95D, 0.18D, 0.10D, eye, false),
+                    t -> applyDamage(level, player, t, 0.65D, 0.18D, 0.10D, eye, false),
                     null, null);
         });
 
@@ -595,7 +595,7 @@ public final class AwakenedArcherVfxManager {
         for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class, box,
                 e -> e != player && e.isAlive() && !(e instanceof ArmorStand) && !e.getTags().contains(VFX_TAG))) {
             t.igniteForSeconds(3.0F);
-            applyDamage(level, player, t, 1.75D, 0.25D, 0.34D, origin, false);
+            applyDamage(level, player, t, 1.30D, 0.25D, 0.34D, origin, false);
         }
     }
 
@@ -617,7 +617,7 @@ public final class AwakenedArcherVfxManager {
                 playSound(level, eye.x, eye.y, eye.z, "arrow_shoot", 0.70F, 1.2F + level.random.nextFloat() * 0.12F);
                 spawnArrowProjectile(level, player, eye, f, 1.75D, 2.10D,
                         "shoot", 0.58F, 0.85D, false, 30, true,
-                        t -> applyDamage(level, player, t, 0.58D, 0.10D, 0.04D, eye, false),
+                        t -> applyDamage(level, player, t, 0.35D, 0.10D, 0.04D, eye, false),
                         null, null);
             });
         }
@@ -652,7 +652,7 @@ public final class AwakenedArcherVfxManager {
                         "shoot2", 0.78F, 1.05D, true, 30, true,
                         t -> {
                             t.igniteForSeconds(3.0F);
-                            applyDamage(level, player, t, 1.05D, 0.40D, 0.10D, eye, false);
+                            applyDamage(level, player, t, 0.75D, 0.40D, 0.10D, eye, false);
                         },
                         null, null);
             });
@@ -687,7 +687,7 @@ public final class AwakenedArcherVfxManager {
             AABB box = new AABB(center.x - 4.0D, center.y - 1.5D, center.z - 4.0D, center.x + 4.0D, center.y + 2.5D, center.z + 4.0D);
             for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class, box,
                     e -> e != player && e.isAlive() && !(e instanceof ArmorStand) && !e.getTags().contains(VFX_TAG))) {
-                applyDamage(level, player, t, 0.85D, 0.35D, 0.08D, player.position(), false);
+                applyDamage(level, player, t, 0.55D, 0.35D, 0.08D, player.position(), false);
             }
         });
 
@@ -709,7 +709,7 @@ public final class AwakenedArcherVfxManager {
                 // Invisible swept hitboxes aligned 1:1 with animation2's built-in arrows (zero visual clutter!)
                 spawnArrowProjectile(level, player, eye, sDir, 0.0D, 2.20D,
                         "shoot", 1.0F, 1.05D, true, 12, false,
-                        t -> applyDamage(level, player, t, 1.35D, 0.85D, 0.15D, eye, true),
+                        t -> applyDamage(level, player, t, 0.70D, 0.85D, 0.15D, eye, true),
                         null, null);
             }
         });
@@ -761,7 +761,7 @@ public final class AwakenedArcherVfxManager {
                     AABB box = new AABB(floor.x - 4.8D, floor.y - 1.5D, floor.z - 4.8D, floor.x + 4.8D, floor.y + 3.0D, floor.z + 4.8D);
                     for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class, box,
                             e -> e != player && e.isAlive() && !(e instanceof ArmorStand) && !e.getTags().contains(VFX_TAG))) {
-                        applyDamage(level, player, t, 0.90D, 0.14D, 0.10D, floor, false);
+                        applyDamage(level, player, t, 0.55D, 0.14D, 0.10D, floor, false);
                     }
                 });
             });
@@ -817,7 +817,7 @@ public final class AwakenedArcherVfxManager {
             final int[] tickCounter = {0};
             synchronized (PROJECTILES) {
                 PROJECTILES.add(new ActiveArrowProj(level, player, eye.add(f.scale(0.8D)), vel, 2.2D, true, 24, key,
-                        t -> applyDamage(level, player, t, 2.65D, 1.05D, 0.30D, eye, true),
+                        t -> applyDamage(level, player, t, 1.75D, 1.05D, 0.30D, eye, true),
                         pos -> {
                             tickCounter[0]++;
                             if (tickCounter[0] % 2 == 0) {

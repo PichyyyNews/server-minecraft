@@ -195,7 +195,7 @@ public final class CoreSkillVfxManager {
 
             AABB box = new AABB(hitPos.x - 2.8D, hitPos.y - 1.2D, hitPos.z - 2.8D, hitPos.x + 2.8D, hitPos.y + 2.6D, hitPos.z + 2.8D);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, t -> t != player && t.isAlive())) {
-                e.hurt(player.damageSources().playerAttack(player), ActiveSkillDamage.hybrid(player, 1.05D, 0.55D));
+                e.hurt(player.damageSources().playerAttack(player), ActiveSkillDamage.hybrid(player, 0.90D, 0.40D));
                 e.igniteForSeconds(3.0F);
                 Vec3 push = e.position().subtract(player.position()).normalize();
                 e.push(push.x * 0.35D, 0.18D, push.z * 0.35D);
@@ -259,7 +259,7 @@ public final class CoreSkillVfxManager {
 
         AABB area = new AABB(impact.x - 4.0D, impact.y - 1.5D, impact.z - 4.0D, impact.x + 4.0D, impact.y + 2.8D, impact.z + 4.0D);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, area, t -> t != player && t.isAlive())) {
-            e.hurt(player.damageSources().playerAttack(player), ActiveSkillDamage.melee(player, 1.45D));
+            e.hurt(player.damageSources().playerAttack(player), ActiveSkillDamage.melee(player, 1.20D));
             Vec3 push = e.position().subtract(impact.x, impact.y, impact.z).normalize();
             e.push(push.x * 0.50D, 0.45D, push.z * 0.50D);
             e.hurtMarked = true;
@@ -289,7 +289,7 @@ public final class CoreSkillVfxManager {
                 AABB box = new AABB(pt.x - 1.9D, pt.y - 1.0D, pt.z - 1.9D, pt.x + 1.9D, pt.y + 2.5D, pt.z + 1.9D);
                 for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, t -> t != player && t.isAlive())) {
                     if (hitIds.add(e.getUUID())) {
-                        e.hurt(player.damageSources().playerAttack(player), ActiveSkillDamage.melee(player, 1.85D));
+                        e.hurt(player.damageSources().playerAttack(player), ActiveSkillDamage.melee(player, 1.45D));
                     }
                 }
             }
@@ -321,7 +321,7 @@ public final class CoreSkillVfxManager {
             Runnable burst = () -> {
                 if (!player.isAlive() || player.level() != level) return;
                 Vec3 pos = SkillGrounding.floor(level, origin.add(fwd.scale(2.0D + wave * 2.1D)));
-                MartialArtistVfxManager.spawnUppercutBurst(level, player, pos, yaw, wave == 3 ? 1.15D : 0.72D);
+                MartialArtistVfxManager.spawnUppercutBurst(level, player, pos, yaw, wave == 3 ? 0.75D : 0.50D);
             };
             if (wave == 0) {
                 burst.run();
@@ -354,7 +354,7 @@ public final class CoreSkillVfxManager {
                 AABB box = new AABB(pos.x - 2.3D, pos.y - 1.0D, pos.z - 2.3D, pos.x + 2.3D, pos.y + 2.5D, pos.z + 2.3D);
                 for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, en -> en != player && en.isAlive())) {
                     if (hit.add(e.getUUID())) {
-                        e.hurt(player.damageSources().playerAttack(player), ActiveSkillDamage.melee(player, 1.15D));
+                        e.hurt(player.damageSources().playerAttack(player), ActiveSkillDamage.melee(player, 1.35D));
                         e.push(fwd.x * 0.85D, 0.30D, fwd.z * 0.85D);
                         e.hurtMarked = true;
                         SkillCrowdControl.applyStun(e, StunType.KNOCKDOWN, 20);
@@ -388,7 +388,7 @@ public final class CoreSkillVfxManager {
 
             AABB area = new AABB(impact.x - 3.6D, impact.y - 1.5D, impact.z - 3.6D, impact.x + 3.6D, impact.y + 3.2D, impact.z + 3.6D);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, area, t -> t != player && t.isAlive())) {
-                double ratio = (e.getHealth() / Math.max(1.0F, e.getMaxHealth()) < 0.35F) ? 2.65D * 1.35D : 2.65D;
+                double ratio = (e.getHealth() / Math.max(1.0F, e.getMaxHealth()) < 0.35F) ? 1.50D * 1.35D : 1.50D;
                 e.hurt(player.damageSources().playerAttack(player), ActiveSkillDamage.melee(player, ratio));
                 SkillCrowdControl.applyStun(e, StunType.KNOCKDOWN, 30);
             }
@@ -426,7 +426,7 @@ public final class CoreSkillVfxManager {
                 playFlipbook(level, MAGE + "thunder_strike", 8, "animation4", livePos, 0.0D, boltYaw + 45.0F, 1.05F, 0.88F, 1.0F, 1, -1);
                 level.playSound(null, livePos.x, livePos.y, livePos.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.95F, 1.0F);
 
-                target.hurt(player.damageSources().playerAttack(player), ActiveSkillDamage.hybrid(player, 1.10D, 1.65D));
+                target.hurt(player.damageSources().playerAttack(player), ActiveSkillDamage.hybrid(player, 0.75D, 1.15D));
                 SkillCrowdControl.applyStun(target, StunType.KNOCKDOWN, 30);
             };
             if (delay == 0) {

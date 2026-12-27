@@ -12,7 +12,11 @@ public enum SkillTreeStatType {
     SPELL_POWER("Spell Power", true),
     MANA_COOLDOWN("Cooldown Reduction", true),
     MOVEMENT_SPEED("Move Speed", true),
-    PROJECTILE_DAMAGE_TAKEN("Projectile Damage Taken", true);
+    PROJECTILE_DAMAGE_TAKEN("Projectile Damage Taken", true),
+    MAGIC_RESISTANCE("Magic Resist", true),
+    KNOCKBACK_RESISTANCE("Knockback Resist", true),
+    HEALING_RECEIVED("Healing Received", true),
+    HEALING_DONE("Healing Done", true);
 
     private final String displayName;
     private final boolean percentage;

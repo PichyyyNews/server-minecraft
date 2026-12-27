@@ -246,6 +246,24 @@ public final class RpgWeaponTooltipHandler {
             }
         }
 
+        // Display-only Starter Set affinity tags (included in base stats, not double-added or counted as tree req)
+        String pth = itemId.getPath();
+        if (itemId.getNamespace().equals(EpicFightMod.MODID)) {
+            if (pth.startsWith("raider_")) {
+                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
+                statLine.append(Component.literal("STR +2").withColor(COL_PHYS));
+                first = false;
+            } else if (pth.startsWith("bulwark_")) {
+                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
+                statLine.append(Component.literal("VIT +2").withColor(COL_HP));
+                first = false;
+            } else if (pth.startsWith("arcane_")) {
+                if (!first) statLine.append(Component.literal(" / ").withColor(COL_SEP));
+                statLine.append(Component.literal("INT +2").withColor(COL_MAG));
+                first = false;
+            }
+        }
+
         // Enchantments (if any)
         List<Component> enchLines = new ArrayList<>();
         ItemEnchantments enchs = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);

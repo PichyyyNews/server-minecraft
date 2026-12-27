@@ -21,6 +21,7 @@ import java.util.Map;
 public final class PassiveSkillTree {
     public static final String START_NODE_ID = "core_start";
     private static final Map<String, PassiveNode> NODES = new LinkedHashMap<>();
+    private static final Map<String, Integer> MIN_HOPS = new LinkedHashMap<>();
     private static final Map<String, KeystoneDef> KEYSTONES = new LinkedHashMap<>();
     private static final Map<SkillTreeBranch, AffinityDef> AFFINITY = new EnumMap<>(SkillTreeBranch.class);
     private static final List<MasteryTier> MASTERY = new ArrayList<>();
@@ -149,6 +150,7 @@ public final class PassiveSkillTree {
 
             loadAffinity(root);
             loadKeystones(root);
+            computeMinHops();
         } catch (Exception e) {
             EpicFightMod.LOGGER.error("Failed to load PassiveSkillTree layout.json", e);
         }
@@ -261,6 +263,30 @@ public final class PassiveSkillTree {
             a.addNeighbor(idB);
             b.addNeighbor(idA);
         }
+    }
+
+    private static void computeMinHops() {
+        MIN_HOPS.clear();
+        if (!NODES.containsKey(START_NODE_ID)) return;
+        java.util.ArrayDeque<String> q = new java.util.ArrayDeque<>();
+        MIN_HOPS.put(START_NODE_ID, 0);
+        q.add(START_NODE_ID);
+        while (!q.isEmpty()) {
+            String cur = q.poll();
+            int d = MIN_HOPS.get(cur);
+            PassiveNode n = NODES.get(cur);
+            if (n == null) continue;
+            for (String nb : n.getNeighbors()) {
+                if (!MIN_HOPS.containsKey(nb)) {
+                    MIN_HOPS.put(nb, d + 1);
+                    q.add(nb);
+                }
+            }
+        }
+    }
+
+    public static int getMinHops(String nodeId) {
+        return MIN_HOPS.getOrDefault(nodeId, 999);
     }
 
     public static PassiveNode getNode(String id) {

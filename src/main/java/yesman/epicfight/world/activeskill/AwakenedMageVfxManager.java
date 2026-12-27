@@ -708,8 +708,8 @@ public final class AwakenedMageVfxManager {
                     spawnFireballExplosion(level, impact.add(0.0D, 0.25D, 0.0D), yaw, 0.85F);
                     shake(level, impact, 18.0D, 0.65F, 0.16F);
                     List<LivingEntity> hit = damageArea(level, player, impact, 3.0D, 2.5D, 5,
-                            ActiveSkillDamage.spell(player, 1.15D), 0.18D, 0.16D);
-                    float burnDmg = ActiveSkillDamage.spell(player, 0.22D);
+                            ActiveSkillDamage.spell(player, 1.05D), 0.18D, 0.16D);
+                    float burnDmg = ActiveSkillDamage.spell(player, 0.20D);
                     for (LivingEntity e : hit) {
                         applyBurn(level, player, e, burnDmg, 80);
                     }
@@ -745,7 +745,7 @@ public final class AwakenedMageVfxManager {
                         "ma_vfx/trail_glacial_spike", "trail", 1.0F,
                         false, true, false, true, impact -> {
                             List<LivingEntity> hit = damageArea(level, player, impact, 2.4D, 2.2D, 3,
-                                    ActiveSkillDamage.spell(player, 0.85D), 0.12D, 0.08D);
+                                    ActiveSkillDamage.spell(player, 0.75D), 0.12D, 0.08D);
                             for (LivingEntity e : hit) {
                                 applySlow(level, e, 60);
                             }
@@ -813,7 +813,7 @@ public final class AwakenedMageVfxManager {
             playSound(level, target.x, target.y, target.z, "rupture_quick", 0.65F, 0.95F + level.random.nextFloat() * 0.15F);
             shake(level, target, 24.0D, 1.35F, 0.24F);
             damageArea(level, player, target.add(0.0D, 1.0D, 0.0D), 4.8D, 3.5D, 7,
-                    ActiveSkillDamage.spell(player, 1.65D), 0.30D, 0.35D);
+                    ActiveSkillDamage.spell(player, 1.35D), 0.30D, 0.35D);
         });
     }
 
@@ -957,7 +957,7 @@ public final class AwakenedMageVfxManager {
                 shake(level, target, 20.0D, 0.65F, 0.14F);
 
                 List<LivingEntity> hit = damageArea(level, player, target.add(0.0D, 1.0D, 0.0D), 3.8D, 3.2D, 7,
-                        ActiveSkillDamage.spell(player, 1.05D), 0.22D, 0.24D);
+                        ActiveSkillDamage.spell(player, 0.65D), 0.22D, 0.24D);
                 for (LivingEntity e : hit) {
                     SkillCrowdControl.applyStun(e, StunType.KNOCKDOWN, 16);
                 }
@@ -993,7 +993,7 @@ public final class AwakenedMageVfxManager {
             }
 
             List<LivingEntity> stunned = damageArea(level, player, finCenter.add(0.0D, 1.0D, 0.0D), 9.5D, 4.0D, 12,
-                    ActiveSkillDamage.spell(player, 1.85D), 0.45D, 0.42D);
+                    ActiveSkillDamage.spell(player, 1.45D), 0.45D, 0.42D);
             for (LivingEntity e : stunned) {
                 SkillCrowdControl.applyStun(e, StunType.KNOCKDOWN, 50);
             }
@@ -1037,7 +1037,7 @@ public final class AwakenedMageVfxManager {
             shake(level, arrival, 22.0D, 1.25F, 0.22F);
 
             List<LivingEntity> hit = damageArea(level, player, arrival.add(0.0D, 1.0D, 0.0D), 5.0D, 3.0D, 7,
-                    ActiveSkillDamage.spell(player, 1.50D), 0.25D, 0.20D);
+                    ActiveSkillDamage.spell(player, 1.20D), 0.25D, 0.20D);
             for (LivingEntity target : hit) {
                 SkillCrowdControl.applyStun(target, StunType.KNOCKDOWN, 40);
                 synchronized (ORBITALS) {
@@ -1065,8 +1065,8 @@ public final class AwakenedMageVfxManager {
             emit(level, ParticleTypes.SNOWFLAKE, target.x, target.y + 1.5D, target.z, 45, 3.5D, 2.0D, 3.5D, 0.06D);
             shake(level, target, 24.0D, 1.15F, 0.22F);
             List<LivingEntity> hit = damageArea(level, player, target.add(0.0D, 1.2D, 0.0D), 6.5D, 4.0D, 15,
-                    ActiveSkillDamage.spell(player, 1.40D), 0.08D, 0.10D);
-            float shatterDmg = ActiveSkillDamage.spell(player, 0.75D);
+                    ActiveSkillDamage.spell(player, 0.90D), 0.08D, 0.10D);
+            float shatterDmg = ActiveSkillDamage.spell(player, 0.55D);
             for (LivingEntity e : hit) {
                 applyFreeze(level, player, e, shatterDmg, 60);
             }
@@ -1144,7 +1144,7 @@ public final class AwakenedMageVfxManager {
         if (!player.isAlive()) return;
         emit(level, ICE_CRACK, pos.x, pos.y + 0.6D, pos.z, 14, 0.6D, 0.6D, 0.6D, 0.04D);
         List<LivingEntity> hit = damageArea(level, player, pos.add(0.0D, 1.0D, 0.0D), 4.5D, 3.0D, 5,
-                ActiveSkillDamage.spell(player, 1.75D), 0.25D, 0.30D);
+                ActiveSkillDamage.spell(player, 0.75D), 0.25D, 0.30D);
         for (LivingEntity e : hit) {
             applySlow(level, e, 80);
         }
@@ -1211,8 +1211,8 @@ public final class AwakenedMageVfxManager {
                                 spawnFireballExplosion(level, impact.add(0.0D, 0.2D, 0.0D), castYaw, 0.85F);
                                 shake(level, impact, 16.0D, 0.55F, 0.14F);
                                 List<LivingEntity> hit = damageArea(level, player, impact, 3.0D, 2.5D, 3,
-                                        ActiveSkillDamage.spell(player, 0.90D), 0.15D, 0.12D);
-                                float burnDmg = ActiveSkillDamage.spell(player, 0.22D);
+                                        ActiveSkillDamage.spell(player, 0.35D), 0.15D, 0.12D);
+                                float burnDmg = ActiveSkillDamage.spell(player, 0.14D);
                                 for (LivingEntity e : hit) {
                                     applyBurn(level, player, e, burnDmg, 80);
                                 }
@@ -1241,8 +1241,8 @@ public final class AwakenedMageVfxManager {
                     false, false, true, true, impact -> {
                         spawnFireballExplosion(level, impact.add(0.0D, 0.25D, 0.0D), castYaw, 1.25F);
                         List<LivingEntity> hit = damageArea(level, player, impact, 4.5D, 3.0D, 7,
-                                ActiveSkillDamage.spell(player, 1.95D), 0.35D, 0.30D);
-                        float burnDmg = ActiveSkillDamage.spell(player, 0.28D);
+                                ActiveSkillDamage.spell(player, 1.30D), 0.35D, 0.30D);
+                        float burnDmg = ActiveSkillDamage.spell(player, 0.20D);
                         for (LivingEntity e : hit) {
                             applyBurn(level, player, e, burnDmg, 100);
                         }
@@ -1326,8 +1326,8 @@ public final class AwakenedMageVfxManager {
                         schedule(6, () -> spawnExplosionCluster(level, g, yaw, 12, 6.0D));
 
                         List<LivingEntity> hit = damageArea(level, player, g.add(0.0D, 1.5D, 0.0D), 10.0D, 4.5D, 12,
-                                ActiveSkillDamage.spell(player, 2.85D), 0.55D, 0.50D);
-                        float burnDmg = ActiveSkillDamage.spell(player, 0.32D);
+                                ActiveSkillDamage.spell(player, 1.55D), 0.55D, 0.50D);
+                        float burnDmg = ActiveSkillDamage.spell(player, 0.25D);
                         for (LivingEntity e : hit) {
                             applyBurn(level, player, e, burnDmg, 100);
                         }

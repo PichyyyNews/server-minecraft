@@ -45,11 +45,22 @@ public final class SkillCrowdControl {
     }
 
     private static final Map<UUID, LockState> LOCKED = new ConcurrentHashMap<>();
+    /** Open PvP anti-stunlock: after a Player is Knocked Down, grant 5s (100 ticks) of Knockdown immunity. */
+    private static final Map<UUID, Long> PLAYER_KD_IMMUNE_UNTIL = new ConcurrentHashMap<>();
+    private static final long PLAYER_KD_IMMUNITY_TICKS = 100L;
 
     private SkillCrowdControl() {}
 
     public static void applyStun(LivingEntity target, StunType stunType, int durationTicks) {
         if (target == null || !target.isAlive() || durationTicks <= 0) return;
+        if (target instanceof net.minecraft.world.entity.player.Player && target.level() != null) {
+            long now = target.level().getGameTime();
+            long immuneUntil = PLAYER_KD_IMMUNE_UNTIL.getOrDefault(target.getUUID(), 0L);
+            if (now < immuneUntil) {
+                return;
+            }
+            PLAYER_KD_IMMUNE_UNTIL.put(target.getUUID(), now + durationTicks + PLAYER_KD_IMMUNITY_TICKS);
+        }
         LivingEntityPatch<?> ep = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         if (ep != null) {
             // Use authentic Epic Fight KNOCKDOWN stun so stunned enemies visibly fall flat to the ground

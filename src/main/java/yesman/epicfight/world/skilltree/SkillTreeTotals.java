@@ -60,15 +60,20 @@ public final class SkillTreeTotals {
             t.manaRegenBonus += manaRegenForNode(node);
         }
 
-        // Branch affinities (stat secondary to deep diving a single branch)
+        // Branch affinities (STR -> Crit Dmg, VIT -> Magic Resist, AGI -> Move/Proj, INT -> Healing Done)
         PassiveSkillTree.AffinityDef str = PassiveSkillTree.getAffinity(SkillTreeBranch.STR);
         if (str != null) {
             t.add(str.stat(), str.full() * str.shareFor(t.branchPoints.get(SkillTreeBranch.STR)));
         }
         PassiveSkillTree.AffinityDef vit = PassiveSkillTree.getAffinity(SkillTreeBranch.VIT);
         if (vit != null) {
-            double hpFromTree = BASE_PLAYER_HEALTH * t.vitHpFraction;
-            t.add(vit.stat(), vit.fullRate() * hpFromTree * vit.shareFor(t.branchPoints.get(SkillTreeBranch.VIT)));
+            double share = vit.shareFor(t.branchPoints.get(SkillTreeBranch.VIT));
+            if ("CONVERT".equalsIgnoreCase(vit.type()) && vit.fullRate() > 0.0D) {
+                double hpFromTree = BASE_PLAYER_HEALTH * t.vitHpFraction;
+                t.add(vit.stat(), vit.fullRate() * hpFromTree * share);
+            } else {
+                t.add(vit.stat(), vit.full() * share);
+            }
         }
         PassiveSkillTree.AffinityDef agi = PassiveSkillTree.getAffinity(SkillTreeBranch.AGI);
         if (agi != null) {
@@ -80,7 +85,12 @@ public final class SkillTreeTotals {
         }
         PassiveSkillTree.AffinityDef intel = PassiveSkillTree.getAffinity(SkillTreeBranch.INT);
         if (intel != null) {
-            t.add(intel.stat(), intel.fullRate() * t.intSpellFraction * intel.shareFor(t.branchPoints.get(SkillTreeBranch.INT)));
+            double share = intel.shareFor(t.branchPoints.get(SkillTreeBranch.INT));
+            if ("CONVERT_FROM_SPELL_POWER".equalsIgnoreCase(intel.type()) && intel.fullRate() > 0.0D) {
+                t.add(intel.stat(), intel.fullRate() * t.intSpellFraction * share);
+            } else {
+                t.add(intel.stat(), intel.full() * share);
+            }
         }
         return t;
     }
@@ -215,5 +225,21 @@ public final class SkillTreeTotals {
 
     public double cooldownReduction() {
         return Math.min(PassiveSkillTree.getCapCooldown(), this.raw(SkillTreeStatType.MANA_COOLDOWN));
+    }
+
+    public double magicResistance() {
+        return Math.max(0.0D, this.raw(SkillTreeStatType.MAGIC_RESISTANCE));
+    }
+
+    public double knockbackResistance() {
+        return Math.max(0.0D, this.raw(SkillTreeStatType.KNOCKBACK_RESISTANCE));
+    }
+
+    public double healingReceived() {
+        return Math.max(0.0D, this.raw(SkillTreeStatType.HEALING_RECEIVED));
+    }
+
+    public double healingDone() {
+        return Math.max(0.0D, this.raw(SkillTreeStatType.HEALING_DONE));
     }
 }

@@ -287,7 +287,7 @@ public class PlayerStatusScreen extends Screen {
                 }
                 case VIT -> {
                     line1 = "HP +" + fmt(totals.flatMaxHealth()) + " (+" + fmtPct(totals.maxHealthPercent()) + ")";
-                    line2 = "ARM +" + fmt(totals.armorBonus());
+                    line2 = "MRes +" + fmtPct(totals.magicResistance()) + " Heal +" + fmtPct(totals.healingReceived());
                 }
                 case AGI -> {
                     line1 = "Crit +" + fmtPct(totals.critRate());
@@ -307,12 +307,13 @@ public class PlayerStatusScreen extends Screen {
             double curHp = player.getHealth();
             double maxHp = player.getMaxHealth();
             double atk = player.getAttributeValue(Attributes.ATTACK_DAMAGE);
+            double atkSpd = player.getAttributeValue(Attributes.ATTACK_SPEED);
+            double physP = yesman.epicfight.world.activeskill.ActiveSkillDamage.computePhysicalPower(atk, atkSpd);
+            double rngR = yesman.epicfight.world.activeskill.ActiveSkillDamage.computeRangedPower(atk, totals.getBranchPoints(SkillTreeBranch.AGI));
             double magBase = PlayerSkillTreeData.getMagicDamage(player);
-            double spellPct = PlayerSkillTreeData.getSpellPower(player) * 100.0;
             double magEff = magBase * (1.0 + PlayerSkillTreeData.getSpellPower(player));
             double armor = player.getAttributeValue(Attributes.ARMOR);
-            double dr = armor > 0.0 ? (armor / (armor + 100.0)) * 100.0 : 0.0;
-            double atkSpd = player.getAttributeValue(Attributes.ATTACK_SPEED);
+            double dr = armor > 0.0 ? Math.min(80.0, armor * 4.0) : 0.0;
             double critRate = Math.min(100.0, PlayerSkillTreeData.getCritRate(player) * 100.0);
             double critDmg = PlayerSkillTreeData.getCritMultiplier(player) * 100.0;
 
@@ -323,17 +324,17 @@ public class PlayerStatusScreen extends Screen {
             int r1 = y0 + 173;
             int r2 = y0 + 190;
 
-            drawScaledCentered(g, "HP: " + Math.round(curHp) + "/" + Math.round(maxHp), c0, r0, 0xFFFF8787, 0.72F);
-            drawScaledCentered(g, "ATK: " + String.format("%.1f", atk), c1, r0, COLOR_TITLE, 0.72F);
-            drawScaledCentered(g, "ARM: " + fmt(armor) + " (" + Math.round(dr) + "%)", c2, r0, 0xFF8CE99A, 0.72F);
+            drawScaledCentered(g, "HP: " + Math.round(curHp) + "/" + Math.round(maxHp), c0, r0, 0xFFFF8787, 0.70F);
+            drawScaledCentered(g, "P:" + String.format("%.1f", physP) + " (ATK " + String.format("%.1f", atk) + ")", c1, r0, COLOR_TITLE, 0.64F);
+            drawScaledCentered(g, "ARM: " + fmt(armor) + " (" + Math.round(dr) + "%)", c2, r0, 0xFF8CE99A, 0.68F);
 
-            drawScaledCentered(g, "CRIT: " + String.format("%.1f%%", critRate), c0, r1, 0xFFFFE066, 0.72F);
-            drawScaledCentered(g, "CDMG: " + Math.round(critDmg) + "%", c1, r1, 0xFFFFA94D, 0.72F);
-            drawScaledCentered(g, "SPD: " + String.format("%.2f", atkSpd), c2, r1, 0xFF7DD3FC, 0.72F);
+            drawScaledCentered(g, "CRIT: " + String.format("%.1f%%", critRate), c0, r1, 0xFFFFE066, 0.68F);
+            drawScaledCentered(g, "CDMG: " + Math.round(critDmg) + "%", c1, r1, 0xFFFFA94D, 0.68F);
+            drawScaledCentered(g, "SPD: " + String.format("%.2f", atkSpd), c2, r1, 0xFF7DD3FC, 0.68F);
 
-            drawScaledCentered(g, "MAG: " + String.format("%.1f", magEff), c0, r2, 0xFF5CC8FF, 0.72F);
-            drawScaledCentered(g, "SPELL: +" + String.format("%.1f%%", spellPct), c1, r2, 0xFFC084FC, 0.72F);
-            drawScaledCentered(g, "CDR: " + Math.round(PlayerSkillTreeData.getCooldownReduction(player) * 100.0) + "%", c2, r2, 0xFFA5D8FF, 0.72F);
+            drawScaledCentered(g, "MAG: " + String.format("%.1f", magEff), c0, r2, 0xFF5CC8FF, 0.68F);
+            drawScaledCentered(g, "RNG: " + String.format("%.1f", rngR), c1, r2, 0xFF52B788, 0.68F);
+            drawScaledCentered(g, "CDR: " + Math.round(PlayerSkillTreeData.getCooldownReduction(player) * 100.0) + "%", c2, r2, 0xFFA5D8FF, 0.68F);
         }
 
         // --- BOTTOM BUTTONS overlaid directly on baked-in Gold & Iron buttons ---

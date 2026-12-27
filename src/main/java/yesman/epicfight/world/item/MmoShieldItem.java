@@ -29,8 +29,8 @@ import java.util.List;
  */
 public class MmoShieldItem extends ShieldItem {
     public enum Variant {
-        ROUND(15.0D, 0.0D, 0.0D, "Light Shield - Parry Focus"),
-        TOWER(40.0D, -0.015D, 0.25D, "Heavy Shield - High Guard");
+        ROUND(3.0D, 0.0D, 0.0D, "Light Shield - Parry Focus"),
+        TOWER(3.0D, -0.015D, 0.25D, "Heavy Shield - High Guard");
 
         public final double armor;
         public final double moveSpeedPenalty;

@@ -29,10 +29,24 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class SkillTreeEvents {
     private static final Map<UUID, Boolean> PENDING_CRITS = new ConcurrentHashMap<>();
     private static final Map<UUID, Boolean> SKIP_NEXT_CRIT = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> ACTIVE_SKILL_HIT_TICK = new ConcurrentHashMap<>();
+    public static final double SKILL_CRIT_MULTIPLIER_CAP = 1.35D;
 
     /** Call immediately before applying Burn/DoT damage so passive ticks never trigger Crit. */
     public static void skipNextCrit(UUID victimId) {
         SKIP_NEXT_CRIT.put(victimId, Boolean.TRUE);
+    }
+
+    /** Marks the current server tick as an Active Skill damage calculation so Crit caps cleanly at 1.35x. */
+    public static void markActiveSkillHitTick(ServerPlayer caster) {
+        if (caster != null && caster.level() != null) {
+            ACTIVE_SKILL_HIT_TICK.put(caster.getUUID(), caster.level().getGameTime());
+        }
+    }
+
+    private static boolean isActiveSkillHitTick(ServerPlayer caster) {
+        Long tick = ACTIVE_SKILL_HIT_TICK.get(caster.getUUID());
+        return tick != null && caster.level() != null && Math.abs(caster.level().getGameTime() - tick) <= 1L;
     }
 
     private SkillTreeEvents() {
@@ -102,8 +116,10 @@ public final class SkillTreeEvents {
             if (newLevel > lastLevel) {
                 PlayerSkillTreeData.addSkillPoints(serverPlayer, newLevel - lastLevel);
                 PlayerSkillTreeData.setLastTrackedLevel(serverPlayer, newLevel);
-                sync(serverPlayer);
             }
+            // Re-apply +1.5% Max HP per level scaling on any XP level change
+            PlayerSkillTreeData.applyAttributes(serverPlayer, Math.max(0, newLevel));
+            sync(serverPlayer);
         }
     }
 
@@ -146,7 +162,9 @@ public final class SkillTreeEvents {
             SkillTreeTotals totals = PlayerSkillTreeData.getTotals(attacker);
             double critRate = totals.critRate();
             if (critRate > 0.0 && attacker.getRandom().nextDouble() < critRate) {
-                double critMultiplier = totals.critMultiplier();
+                double critMultiplier = isActiveSkillHitTick(attacker)
+                        ? Math.min(SKILL_CRIT_MULTIPLIER_CAP, totals.critMultiplier())
+                        : totals.critMultiplier();
                 event.setAmount((float) (event.getAmount() * critMultiplier));
                 PENDING_CRITS.put(victim.getUUID(), Boolean.TRUE);
                 return;
@@ -192,6 +210,13 @@ public final class SkillTreeEvents {
         LivingEntity entity = event.getEntity();
         if (entity.level().isClientSide()) {
             return;
+        }
+        // Apply VIT Healing Received bonus cleanly on all healing received by players
+        if (entity instanceof ServerPlayer sp && event.getAmount() > 0.0F) {
+            double healRec = PlayerSkillTreeData.getTotals(sp).healingReceived();
+            if (healRec > 0.0D) {
+                event.setAmount((float) (event.getAmount() * (1.0D + healRec)));
+            }
         }
         float amount = event.getAmount();
         if (amount < 0.5F) {

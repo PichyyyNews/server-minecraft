@@ -279,20 +279,25 @@ public class PassiveSkillTreeScreen extends Screen {
         return allocated.contains(nodeId) || this.pendingNodes.contains(nodeId);
     }
 
+    private Set<String> activeWithPending(Set<String> allocated) {
+        Set<String> merged = new LinkedHashSet<>(allocated);
+        merged.addAll(this.pendingNodes);
+        return merged;
+    }
+
     private int getPendingCost() {
-        int sum = 0;
-        for (String id : this.pendingNodes) {
-            PassiveNode n = PassiveSkillTree.getNode(id);
-            if (n != null) sum += n.getCost();
-        }
-        return sum;
+        if (this.pendingNodes.isEmpty()) return 0;
+        Set<String> base = PlayerSkillTreeData.getClientAllocatedNodes();
+        Set<String> merged = activeWithPending(base);
+        return Math.max(0, PlayerSkillTreeData.computeTotalCost(merged) - PlayerSkillTreeData.computeTotalCost(base));
     }
 
     private boolean canQueuePending(String nodeId, Set<String> allocated, int totalPoints) {
         if (isEffectivelyAllocated(nodeId, allocated)) return false;
         PassiveNode node = PassiveSkillTree.getNode(nodeId);
         if (node == null || node.getCost() <= 0) return false;
-        if (totalPoints - getPendingCost() < node.getCost()) return false;
+        int effCost = PlayerSkillTreeData.getNodeEffectiveCost(activeWithPending(allocated), nodeId);
+        if (totalPoints - getPendingCost() < effCost) return false;
         for (String neighbor : node.getNeighbors()) {
             if (isEffectivelyAllocated(neighbor, allocated)) {
                 return true;
@@ -384,7 +389,9 @@ public class PassiveSkillTreeScreen extends Screen {
                 steps++;
                 if (step == null || steps > 200) break;
             }
-            this.hoverPathCost = steps;
+            Set<String> afterPath = new LinkedHashSet<>(active);
+            afterPath.addAll(this.hoverPathNodes);
+            this.hoverPathCost = Math.max(steps, PlayerSkillTreeData.computeTotalCost(afterPath) - PlayerSkillTreeData.computeTotalCost(active));
         }
     }
 
@@ -1082,7 +1089,9 @@ public class PassiveSkillTreeScreen extends Screen {
         boolean isCore = PassiveSkillTree.START_NODE_ID.equals(node.getId());
         boolean isAlloc = allocated.contains(node.getId());
         boolean isPend = this.pendingNodes.contains(node.getId());
-        boolean isAvail = isAdjacentToActive(node.getId(), allocated) && remainingPoints >= node.getCost();
+        int effCost = PlayerSkillTreeData.getNodeEffectiveCost(activeWithPending(allocated), node.getId());
+        boolean isCrossPenalty = !isAlloc && !isPend && !isCore && effCost > node.getCost();
+        boolean isAvail = isAdjacentToActive(node.getId(), allocated) && remainingPoints >= effCost;
 
         int branchColor = node.getBranch().getColor();
 
@@ -1092,8 +1101,8 @@ public class PassiveSkillTreeScreen extends Screen {
             tierLabel = "ORIGIN";
             tierColor = 0xFFFFE066;
         } else if (node.isKeystone()) {
-            tierLabel = "KEYSTONE (" + node.getCost() + " PT)";
-            tierColor = 0xFFFFB703;
+            tierLabel = "KEYSTONE (" + effCost + " PT)";
+            tierColor = isCrossPenalty ? 0xFFFF7A59 : 0xFFFFB703;
         } else {
             switch (node.getTier()) {
                 case LARGE -> {
@@ -1167,8 +1176,13 @@ public class PassiveSkillTreeScreen extends Screen {
             statusText = "◈ PENDING (Click to remove)";
             statusColor = 0xFF38BDF8;
         } else if (isAvail) {
-            statusText = "◆ CLICK TO QUEUE (" + node.getCost() + " PT" + (node.getCost() == 1 ? "" : "S") + ")";
-            statusColor = 0xFFFFE066;
+            statusText = isCrossPenalty
+                    ? ("◆ CLICK TO QUEUE (" + effCost + " PTS • Cross-Branch x3)")
+                    : ("◆ CLICK TO QUEUE (" + effCost + " PT" + (effCost == 1 ? "" : "S") + ")");
+            statusColor = isCrossPenalty ? 0xFFFF9F43 : 0xFFFFE066;
+        } else if (isAdjacentToActive(node.getId(), allocated) && remainingPoints < effCost) {
+            statusText = "✖ NEED " + effCost + " PTS" + (isCrossPenalty ? " (Cross-Branch x3)" : "");
+            statusColor = 0xFFFF7A7A;
         } else if (this.hoverPathCost > 0) {
             statusText = "✖ LOCKED  •  Path: " + this.hoverPathCost + " pt" + (this.hoverPathCost == 1 ? "" : "s");
             statusColor = 0xFF9AA4B8;

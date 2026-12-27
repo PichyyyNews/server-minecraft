@@ -28,6 +28,8 @@ public final class PlayerSkillTreeData {
 
     private static final ResourceLocation MOD_ATK = EpicFightMod.identifier("skill_tree_attack_damage");
     private static final ResourceLocation MOD_ATK_FLAT = EpicFightMod.identifier("skill_tree_attack_damage_flat");
+    private static final ResourceLocation MOD_BASE_HP = EpicFightMod.identifier("mmo_base_max_health");
+    private static final ResourceLocation MOD_LEVEL_HP = EpicFightMod.identifier("mmo_level_max_health");
     private static final ResourceLocation MOD_HP = EpicFightMod.identifier("skill_tree_max_health");
     private static final ResourceLocation MOD_HP_FLAT = EpicFightMod.identifier("skill_tree_max_health_flat");
     private static final ResourceLocation MOD_ARMOR = EpicFightMod.identifier("skill_tree_armor");
@@ -37,6 +39,15 @@ public final class PlayerSkillTreeData {
     private static final ResourceLocation MOD_SPELL = EpicFightMod.identifier("skill_tree_spell_power");
     private static final ResourceLocation MOD_MAGIC_FLAT = EpicFightMod.identifier("skill_tree_magic_damage_flat");
     private static final ResourceLocation MOD_MAGIC_PCT = EpicFightMod.identifier("skill_tree_magic_damage");
+    private static final ResourceLocation MOD_MAGIC_RES = EpicFightMod.identifier("skill_tree_magic_resistance");
+    private static final ResourceLocation MOD_KB_RES = EpicFightMod.identifier("skill_tree_knockback_resistance");
+
+    /** Open PvPvE MMO Base HP bonus (+8 over Vanilla 20 = 28 base) & +1.5% Max HP per XP level. */
+    public static final double MMO_BASE_HP_BONUS = 8.0D;
+    public static final double LEVEL_HP_PCT_PER_LEVEL = 0.015D;
+    /** Opposite branch cross-penalty: first 8 nodes in the lesser branch of STR-VIT or AGI-INT are 1x, beyond 8 are 3x. */
+    public static final int CROSS_BRANCH_FREE_NODES = 8;
+    public static final int CROSS_BRANCH_MULT = 3;
 
     // Server-side cache of aggregated totals (recomputed on allocate / reset / login / respawn)
     private static final Map<UUID, SkillTreeTotals> SERVER_TOTALS = new ConcurrentHashMap<>();
@@ -95,16 +106,81 @@ public final class PlayerSkillTreeData {
         return nodes;
     }
 
-    /** Total skill points spent on allocated nodes (keystones cost 3). */
-    public static int getSpentPoints(Set<String> allocated) {
-        int spent = 0;
+    /**
+     * Order-independent total skill-point cost of an allocated node set, enforcing opposite-branch
+     * cross penalties (STR-VIT and AGI-INT): the lesser branch gets 8 nodes at normal cost (1 / 3),
+     * and every node beyond 8 costs 3x (3 / 9).
+     */
+    public static int computeTotalCost(Set<String> allocated) {
+        java.util.List<PassiveNode> strNodes = new java.util.ArrayList<>();
+        java.util.List<PassiveNode> vitNodes = new java.util.ArrayList<>();
+        java.util.List<PassiveNode> agiNodes = new java.util.ArrayList<>();
+        java.util.List<PassiveNode> intNodes = new java.util.ArrayList<>();
+        int other = 0;
+
         for (String id : allocated) {
-            PassiveNode node = PassiveSkillTree.getNode(id);
-            if (node != null && node.getKind() != PassiveNode.Kind.CORE) {
-                spent += node.getCost();
+            PassiveNode n = PassiveSkillTree.getNode(id);
+            if (n == null || n.getKind() == PassiveNode.Kind.CORE || n.getCost() <= 0) continue;
+            switch (n.getBranch()) {
+                case STR -> strNodes.add(n);
+                case VIT -> vitNodes.add(n);
+                case AGI -> agiNodes.add(n);
+                case INT -> intNodes.add(n);
+                default -> other += n.getCost();
             }
         }
-        return spent;
+        return other + computePairCost(strNodes, vitNodes) + computePairCost(agiNodes, intNodes);
+    }
+
+    private static int computePairCost(java.util.List<PassiveNode> a, java.util.List<PassiveNode> b) {
+        if (a.isEmpty() && b.isEmpty()) return 0;
+        if (a.isEmpty()) return sumNormal(b);
+        if (b.isEmpty()) return sumNormal(a);
+
+        // Identify the lesser branch (ties pick whichever yields the lower penalty so order never matters)
+        if (a.size() < b.size()) {
+            return sumNormal(b) + sumPenalized(a);
+        } else if (b.size() < a.size()) {
+            return sumNormal(a) + sumPenalized(b);
+        } else {
+            return Math.min(sumNormal(a) + sumPenalized(b), sumNormal(b) + sumPenalized(a));
+        }
+    }
+
+    private static int sumNormal(java.util.List<PassiveNode> list) {
+        int sum = 0;
+        for (PassiveNode n : list) sum += n.getCost();
+        return sum;
+    }
+
+    private static int sumPenalized(java.util.List<PassiveNode> list) {
+        if (list.size() <= CROSS_BRANCH_FREE_NODES) return sumNormal(list);
+        java.util.List<PassiveNode> sorted = new java.util.ArrayList<>(list);
+        sorted.sort(java.util.Comparator
+                .comparingInt((PassiveNode n) -> PassiveSkillTree.getMinHops(n.getId()))
+                .thenComparing(PassiveNode::getId));
+        int sum = 0;
+        for (int i = 0; i < sorted.size(); i++) {
+            int base = sorted.get(i).getCost();
+            sum += (i < CROSS_BRANCH_FREE_NODES) ? base : (base * CROSS_BRANCH_MULT);
+        }
+        return sum;
+    }
+
+    /** Exact incremental cost of allocating nodeId on top of currentAllocated (1, 3, or 9 pts). */
+    public static int getNodeEffectiveCost(Set<String> currentAllocated, String nodeId) {
+        PassiveNode node = PassiveSkillTree.getNode(nodeId);
+        if (node == null || node.getCost() <= 0 || currentAllocated.contains(nodeId)) {
+            return node != null ? node.getCost() : 0;
+        }
+        Set<String> withNode = new LinkedHashSet<>(currentAllocated);
+        withNode.add(nodeId);
+        return Math.max(node.getCost(), computeTotalCost(withNode) - computeTotalCost(currentAllocated));
+    }
+
+    /** Total skill points spent on allocated nodes (including cross-branch penalties). */
+    public static int getSpentPoints(Set<String> allocated) {
+        return computeTotalCost(allocated);
     }
 
     public static boolean canAllocate(Player player, String nodeId) {
@@ -112,11 +188,12 @@ public final class PlayerSkillTreeData {
         if (node == null || node.getCost() <= 0) {
             return false;
         }
-        if (getSkillPoints(player) < node.getCost()) {
-            return false;
-        }
         Set<String> allocated = getAllocatedNodes(player);
         if (allocated.contains(nodeId)) {
+            return false;
+        }
+        int effectiveCost = getNodeEffectiveCost(allocated, nodeId);
+        if (getSkillPoints(player) < effectiveCost) {
             return false;
         }
         for (String neighbor : node.getNeighbors()) {
@@ -131,9 +208,10 @@ public final class PlayerSkillTreeData {
         if (!canAllocate(player, nodeId)) {
             return false;
         }
-        PassiveNode node = PassiveSkillTree.getNode(nodeId);
+        Set<String> allocated = getAllocatedNodes(player);
+        int effectiveCost = getNodeEffectiveCost(allocated, nodeId);
         CompoundTag tag = getOrCreateTag(player);
-        tag.putInt(TAG_POINTS, tag.getInt(TAG_POINTS) - node.getCost());
+        tag.putInt(TAG_POINTS, Math.max(0, tag.getInt(TAG_POINTS) - effectiveCost));
         ListTag list = tag.getList(TAG_NODES, Tag.TAG_STRING);
         list.add(StringTag.valueOf(nodeId));
         tag.put(TAG_NODES, list);
@@ -168,8 +246,16 @@ public final class PlayerSkillTreeData {
     }
 
     public static void applyAttributes(Player player) {
+        applyAttributes(player, Math.max(0, player.experienceLevel));
+    }
+
+    public static void applyAttributes(Player player, int xpLevel) {
         SkillTreeTotals totals = SkillTreeTotals.compute(getAllocatedNodes(player));
         SERVER_TOTALS.put(player.getUUID(), totals);
+
+        // MMO Base HP (+8 -> 28 base) & Level HP Multiplier (+1.5% per XP level)
+        updateModifier(player.getAttribute(Attributes.MAX_HEALTH), MOD_BASE_HP, MMO_BASE_HP_BONUS, AttributeModifier.Operation.ADD_VALUE);
+        updateModifier(player.getAttribute(Attributes.MAX_HEALTH), MOD_LEVEL_HP, Math.max(0, xpLevel) * LEVEL_HP_PCT_PER_LEVEL, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
         // Hybrid flat bonuses (ADD_VALUE) so early points feel strong immediately without gear
         updateModifier(player.getAttribute(Attributes.ATTACK_DAMAGE), MOD_ATK_FLAT, totals.flatAttackDamage(), AttributeModifier.Operation.ADD_VALUE);
@@ -181,6 +267,12 @@ public final class PlayerSkillTreeData {
         updateModifier(player.getAttribute(Attributes.ATTACK_SPEED), MOD_ATK_SPD, totals.attackSpeedPercent(), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         updateModifier(player.getAttribute(Attributes.MAX_HEALTH), MOD_HP, totals.maxHealthPercent(), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         updateModifier(player.getAttribute(Attributes.MOVEMENT_SPEED), MOD_MOVE, totals.movementSpeedPercent(), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+
+        // VIT Knockback Resistance & Magic Resistance from tree nodes + affinity
+        updateModifier(player.getAttribute(Attributes.KNOCKBACK_RESISTANCE), MOD_KB_RES, totals.knockbackResistance(), AttributeModifier.Operation.ADD_VALUE);
+        if (EpicFightAttributes.MAGIC_RESISTANCE != null) {
+            updateModifier(player.getAttribute(EpicFightAttributes.MAGIC_RESISTANCE), MOD_MAGIC_RES, totals.magicResistance(), AttributeModifier.Operation.ADD_VALUE);
+        }
 
         // Armor: tree + gear total is capped (armor above 20 has no effect in vanilla)
         AttributeInstance armor = player.getAttribute(Attributes.ARMOR);
@@ -282,9 +374,17 @@ public final class PlayerSkillTreeData {
         return clientTotals.cooldownReduction();
     }
 
+    public static int getClientNodeCost(String nodeId) {
+        return getNodeEffectiveCost(clientAllocatedNodes, nodeId);
+    }
+
     public static boolean canClientAllocate(String nodeId) {
         PassiveNode node = PassiveSkillTree.getNode(nodeId);
-        if (node == null || node.getCost() <= 0 || clientSkillPoints < node.getCost() || clientAllocatedNodes.contains(nodeId)) {
+        if (node == null || node.getCost() <= 0 || clientAllocatedNodes.contains(nodeId)) {
+            return false;
+        }
+        int effCost = getNodeEffectiveCost(clientAllocatedNodes, nodeId);
+        if (clientSkillPoints < effCost) {
             return false;
         }
         for (String neighbor : node.getNeighbors()) {

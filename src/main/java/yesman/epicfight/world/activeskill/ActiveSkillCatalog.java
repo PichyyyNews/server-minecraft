@@ -71,10 +71,10 @@ public final class ActiveSkillCatalog {
             return this.cooldownTicks * Math.max(1, this.maxCharges);
         }
 
-        /** Damage / Heal multiplier for skill level 1..5 (+10% per level above Lv.1). */
+        /** Damage / Heal multiplier for skill level 1..5 (+5% per level above Lv.1, up to 120%). */
         public double damageMult(int level) {
             int clamped = Math.max(1, Math.min(MAX_SKILL_LEVEL, level));
-            return 1.0D + 0.10D * (clamped - 1);
+            return 1.0D + 0.05D * (clamped - 1);
         }
 
         /** Cooldown reduction contributed by skill level 1..5 (-5% per level above Lv.1). */
@@ -83,14 +83,14 @@ public final class ActiveSkillCatalog {
             return 0.05D * (clamped - 1);
         }
 
-        /** Cooldown after Cooldown Reduction from the passive tree (0.18 = -18%). */
+        /** Cooldown after Cooldown Reduction from the passive tree (capped at 40%). */
         public int cooldownTicks(double cooldownReduction) {
-            return Math.max(1, (int) Math.round(this.cooldownTicks * (1.0D - Math.max(0.0D, Math.min(0.9D, cooldownReduction)))));
+            return Math.max(1, (int) Math.round(this.cooldownTicks * (1.0D - Math.max(0.0D, Math.min(0.40D, cooldownReduction)))));
         }
 
-        /** Cooldown after stacking passive tree CDR and skill level CDR (-5%/lvl). */
+        /** Cooldown after stacking passive tree CDR and skill level CDR (-5%/lvl), combined cap 40%. */
         public int cooldownTicks(double passiveCdr, int level) {
-            double totalCdr = Math.max(0.0D, Math.min(0.9D, passiveCdr + levelCdr(level)));
+            double totalCdr = Math.max(0.0D, Math.min(0.40D, passiveCdr + levelCdr(level)));
             return Math.max(1, (int) Math.round(this.cooldownTicks * (1.0D - totalCdr)));
         }
 
@@ -143,8 +143,8 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("ma_uppercut", "Rising fiery uppercut that launches enemies upward and applies Burn (3s).");
         DESCRIPTIONS.put("ac_divine_revelation", "Send a radiant golden wave forward that harms foes, inflicts Knockdown Stun (2s), and heals allies.");
         DESCRIPTIONS.put("ac_orbs_of_benediction", "Scatter 5 glowing healing orbs across the battlefield for 8s.");
-        DESCRIPTIONS.put("bv_blades", "Costs 8% HP. Dual chest-high diagonal crimson slashes with 35% lifesteal.");
-        DESCRIPTIONS.put("bv_needles", "Costs 8% HP. Fire a volley of flying blood needles that stick and siphon 30% HP.");
+        DESCRIPTIONS.put("bv_blades", "Costs 8% HP. Dual chest-high diagonal crimson slashes with 22% lifesteal.");
+        DESCRIPTIONS.put("bv_needles", "Costs 8% HP. Fire a volley of flying blood needles that stick and siphon 20% HP.");
         DESCRIPTIONS.put("aw_berserkers_leap", "Sweep a rupture line, leap forward, and crash down with a heavy area slam.");
         DESCRIPTIONS.put("aw_bloodbound_barrier", "Raise a blood barrier that blocks up to five incoming hits and releases a pulse.");
         DESCRIPTIONS.put("aw_vicious_strike", "Charge a red spiritual blade, then send a long destructive rupture straight ahead.");
@@ -159,11 +159,11 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("grasping_spire", "Unleash 4 advancing fiery uppercut bursts straight ahead, launching enemies upward with Burn (3s).");
         DESCRIPTIONS.put("blade_rush", "Tank shield-dash: raise a golden dome shield (Resistance II + Absorption 5s) and plow through foes with Knockdown Stun (1s).");
         DESCRIPTIONS.put("ma_diving_strike", "Plunge down from above in flames, shattering the ground on impact and applying Burn (3.5s).");
-        DESCRIPTIONS.put("ma_deadly_squash", "Colossal flaming slam crushing foes with heavy shockwaves, Burn (4s), and Knockdown Stun (3s).");
+        DESCRIPTIONS.put("ma_deadly_squash", "Colossal flaming slam crushing foes with heavy shockwaves, Burn (4s), and Knockdown Stun (2s).");
         DESCRIPTIONS.put("ac_cruciform_judgement", "Hurl a golden X-wave that detonates into a holy blast with Knockdown Stun (2s).");
         DESCRIPTIONS.put("ac_bell_of_absolution", "Ring a sacred bell 3 times: heal, cleanse & Knockdown Stun (1.25s), then golden shield.");
-        DESCRIPTIONS.put("bv_grimoire", "Costs 12% HP. Raise your grimoire to erupt S/M/B blood spikes with 35% lifesteal.");
-        DESCRIPTIONS.put("bv_scythe", "Costs 12% HP. Spin a blood scythe into a sweeping crimson reap with 40% lifesteal.");
+        DESCRIPTIONS.put("bv_grimoire", "Costs 12% HP. Raise your grimoire to erupt S/M/B blood spikes with 22% lifesteal.");
+        DESCRIPTIONS.put("bv_scythe", "Costs 12% HP. Spin a blood scythe into a sweeping crimson reap with 25% lifesteal.");
         DESCRIPTIONS.put("aw_brutal_combo", "Unleash a single-press 5-hit weapon barrage ending in a guillotine ground slam.");
         DESCRIPTIONS.put("aw_relentless_whirlwind", "Spin relentlessly for 3 seconds surrounded by roaring rings of fire that apply Burn (2.5s).");
         DESCRIPTIONS.put("am_hailpiercer", "Pull enemies forward with frost breath, then erupt 3 piercing ice spikes in a line applying Slow & Frost (4s).");
@@ -177,9 +177,9 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("ma_multi_strike", "Vanish into a blazing barrage of rapid fire-and-wind punches that apply Burn (2.5s / Final 4s).");
         DESCRIPTIONS.put("ac_sanctuary_beam", "Summon a giant pillar of light (7s) healing allies and inflicting Knockdown Stun (2s) on enemies.");
         DESCRIPTIONS.put("ac_divine_cathedral", "Summon a holy cross for 10s. Every 0.7s it radiates light, heals nearby allies, and grants Resistance.");
-        DESCRIPTIONS.put("bv_bloodmoon_combo", "Costs 15% HP. 3-stage blood combo: cross slash, spiral thrust, and guillotine rupture (40% lifesteal).");
-        DESCRIPTIONS.put("bv_vampiric_surge", "Costs 18% HP. Blood Moon ritual with bats, meteor, spikes, and 50% lifesteal nova.");
-        DESCRIPTIONS.put("aw_strike_of_fury", "Charge a spiritual sword, unleash four slashes, and finish with a crater smash inflicting Knockdown Stun (4s).");
+        DESCRIPTIONS.put("bv_bloodmoon_combo", "Costs 15% HP. 3-stage blood combo: cross slash, spiral thrust, and guillotine rupture (25% lifesteal).");
+        DESCRIPTIONS.put("bv_vampiric_surge", "Costs 18% HP. Blood Moon ritual with bats, meteor, spikes, and 28% lifesteal nova.");
+        DESCRIPTIONS.put("aw_strike_of_fury", "Charge a spiritual sword, unleash four slashes, and finish with a crater smash inflicting Knockdown Stun (2.5s).");
         DESCRIPTIONS.put("am_meteor_of_doom", "Levitate and charge a giant meteor overhead, hurling it down into a burning cross crater (Burn 5s / Ground 3s).");
         DESCRIPTIONS.put("am_thunder_storm", "Levitate and charge a raging storm (1.4s), then unleash 21 random Thunder Strikes all around you with Knockdown Stun (0.8s / Finale 2.5s).");
         DESCRIPTIONS.put("aa_piercing_skyfall", "Fire skyward arrows that rain down 24 piercing shafts along a 36-block path ahead.");
@@ -199,7 +199,7 @@ public final class ActiveSkillCatalog {
         reg("bv_bloodbending", "Bloodbending", Tier.COMMON, 0, 100, () -> Animations.BIPED_KNEEL);
         reg("aw_bulwark_instinct", "Bulwark Instinct", Tier.COMMON, 12, 200, () -> Animations.BIPED_STEP_BACKWARD);
         reg("am_mana_barrier", "Mana Barrier", Tier.COMMON, 20, 200, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
-        reg("am_fireball", "Fireball", Tier.COMMON, 14, 32, () -> Animations.SPEAR_ONEHAND_AUTO);
+        reg("am_fireball", "Fireball", Tier.COMMON, 14, 30, () -> Animations.SPEAR_ONEHAND_AUTO);
         reg("am_glacial_spikes", "Glacial Spikes", Tier.COMMON, 18, 60, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
         reg("aa_ambush", "Ambush", Tier.COMMON, 10, 320, () -> Animations.BIPED_BOW_AIM);
 
@@ -221,42 +221,42 @@ public final class ActiveSkillCatalog {
         reg("aa_evasive_shot", "Evasive Shot", Tier.RARE, 18, 120, () -> EFBowAnimations.BOW_AUTO1);
         regCharged("aa_blasting_combo", "Blasting Combo", Tier.RARE, 20, 100, 3, () -> EFBowAnimations.BOW_AUTO1);
 
-        // ==================== EPIC (Tier 3 — 3 pts) ====================
-        reg("battojutsu", "Battojutsu", Tier.EPIC, 32, 180, () -> Animations.BATTOJUTSU);
+        // ==================== EPIC (Tier 3 — CD x1.5) ====================
+        reg("battojutsu", "Battojutsu", Tier.EPIC, 32, 270, () -> Animations.BATTOJUTSU);
         // Full authentic multi-stage Epic Fight follow-up combos!
-        regChain("grasping_spire", "Rising Rush", Tier.EPIC, 30, 170,
+        regChain("grasping_spire", "Rising Rush", Tier.EPIC, 30, 255,
                 List.of(() -> Animations.FIST_AIR_SLASH, () -> Animations.FIST_AUTO2));
-        reg("blade_rush", "Vanguard Charge", Tier.EPIC, 32, 200, () -> Animations.SWORD_DASH);
-        reg("ma_diving_strike", "Diving Strike", Tier.EPIC, 28, 170, () -> Animations.GREATSWORD_AIR_SLASH);
-        reg("ma_deadly_squash", "Deadly Squash", Tier.EPIC, 34, 220, () -> Animations.THE_GUILLOTINE);
-        reg("ac_cruciform_judgement", "Cruciform Judgement", Tier.EPIC, 32, 200, () -> Animations.THE_GUILLOTINE);
-        reg("ac_bell_of_absolution", "Bell of Absolution", Tier.EPIC, 34, 240, () -> Animations.STEEL_WHIRLWIND);
-        reg("bv_grimoire", "Bloodborne Grimoire", Tier.EPIC, 0, 200, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
-        reg("bv_scythe", "Bloodborne Scythe", Tier.EPIC, 0, 210, () -> Animations.SWEEPING_EDGE);
-        regChain("aw_brutal_combo", "Brutal Combo", Tier.EPIC, 30, 150,
+        reg("blade_rush", "Vanguard Charge", Tier.EPIC, 32, 300, () -> Animations.SWORD_DASH);
+        reg("ma_diving_strike", "Diving Strike", Tier.EPIC, 28, 255, () -> Animations.GREATSWORD_AIR_SLASH);
+        reg("ma_deadly_squash", "Deadly Squash", Tier.EPIC, 34, 330, () -> Animations.THE_GUILLOTINE);
+        reg("ac_cruciform_judgement", "Cruciform Judgement", Tier.EPIC, 32, 300, () -> Animations.THE_GUILLOTINE);
+        reg("ac_bell_of_absolution", "Bell of Absolution", Tier.EPIC, 34, 360, () -> Animations.STEEL_WHIRLWIND);
+        reg("bv_grimoire", "Bloodborne Grimoire", Tier.EPIC, 0, 300, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
+        reg("bv_scythe", "Bloodborne Scythe", Tier.EPIC, 0, 315, () -> Animations.SWEEPING_EDGE);
+        regChain("aw_brutal_combo", "Brutal Combo", Tier.EPIC, 30, 225,
                 List.of(() -> Animations.GREATSWORD_AUTO1, () -> Animations.GREATSWORD_AUTO2, () -> Animations.GREATSWORD_DASH,
                         () -> Animations.STEEL_WHIRLWIND, () -> Animations.GREATSWORD_AIR_SLASH));
-        reg("aw_relentless_whirlwind", "Relentless Whirlwind", Tier.EPIC, 32, 190, () -> Animations.STEEL_WHIRLWIND);
-        reg("am_hailpiercer", "Hailpiercer", Tier.EPIC, 34, 220, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
-        reg("am_blazing_barrage", "Blazing Barrage", Tier.EPIC, 38, 260, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
-        reg("aa_rapid_arrows", "Rapid Arrows", Tier.EPIC, 26, 180, () -> EFBowAnimations.BOW_AUTO1);
-        reg("aa_volley_of_arrows", "Volley of Arrows", Tier.EPIC, 28, 200, () -> EFBowAnimations.BOW_AUTO1);
+        reg("aw_relentless_whirlwind", "Relentless Whirlwind", Tier.EPIC, 32, 285, () -> Animations.STEEL_WHIRLWIND);
+        reg("am_hailpiercer", "Hailpiercer", Tier.EPIC, 34, 330, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
+        reg("am_blazing_barrage", "Blazing Barrage", Tier.EPIC, 38, 390, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
+        reg("aa_rapid_arrows", "Rapid Arrows", Tier.EPIC, 26, 270, () -> EFBowAnimations.BOW_AUTO1);
+        reg("aa_volley_of_arrows", "Volley of Arrows", Tier.EPIC, 28, 300, () -> EFBowAnimations.BOW_AUTO1);
 
-        // ==================== LEGENDARY (Tier 4 — 4 pts) ====================
-        reg("the_guillotine", "The Guillotine", Tier.LEGENDARY, 42, 260, () -> Animations.THE_GUILLOTINE);
-        reg("wrathful_lighting", "Wrathful Lightning", Tier.LEGENDARY, 50, 340, () -> Animations.SWORD_AUTO3);
-        regChain("ma_multi_strike", "Multi Strike", Tier.LEGENDARY, 46, 300,
+        // ==================== LEGENDARY (Tier 4 — CD x2.0) ====================
+        reg("the_guillotine", "The Guillotine", Tier.LEGENDARY, 42, 520, () -> Animations.THE_GUILLOTINE);
+        reg("wrathful_lighting", "Wrathful Lightning", Tier.LEGENDARY, 50, 680, () -> Animations.SWORD_AUTO3);
+        regChain("ma_multi_strike", "Multi Strike", Tier.LEGENDARY, 46, 600,
                 List.of(() -> Animations.FIST_AUTO1, () -> Animations.FIST_AUTO2, () -> Animations.FIST_AUTO3));
-        reg("ac_sanctuary_beam", "Sanctuary Beam", Tier.LEGENDARY, 44, 280, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
-        reg("ac_divine_cathedral", "Divine Cathedral", Tier.LEGENDARY, 52, 360, () -> Animations.TSUNAMI);
-        regChain("bv_bloodmoon_combo", "Bloodmoon Combo", Tier.LEGENDARY, 0, 240,
+        reg("ac_sanctuary_beam", "Sanctuary Beam", Tier.LEGENDARY, 44, 560, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
+        reg("ac_divine_cathedral", "Divine Cathedral", Tier.LEGENDARY, 52, 720, () -> Animations.TSUNAMI);
+        regChain("bv_bloodmoon_combo", "Bloodmoon Combo", Tier.LEGENDARY, 0, 480,
                 List.of(() -> Animations.BLADE_RUSH_COMBO1, () -> Animations.BLADE_RUSH_COMBO2, () -> Animations.BLADE_RUSH_COMBO3));
-        reg("bv_vampiric_surge", "Vampiric Surge", Tier.LEGENDARY, 0, 340, () -> Animations.THE_GUILLOTINE);
-        reg("aw_strike_of_fury", "Strike of Fury", Tier.LEGENDARY, 48, 360, () -> Animations.THE_GUILLOTINE);
-        reg("am_meteor_of_doom", "Meteor of Doom", Tier.LEGENDARY, 52, 360, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
-        reg("am_thunder_storm", "Thunder Storm", Tier.LEGENDARY, 58, 400, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
-        reg("aa_piercing_skyfall", "Piercing Skyfall", Tier.LEGENDARY, 36, 260, () -> EFBowAnimations.BOW_AUTO1);
-        reg("aa_shot_of_destruction", "Shot of Destruction", Tier.LEGENDARY, 45, 320, () -> Animations.BIPED_BOW_AIM);
+        reg("bv_vampiric_surge", "Vampiric Surge", Tier.LEGENDARY, 0, 680, () -> Animations.THE_GUILLOTINE);
+        reg("aw_strike_of_fury", "Strike of Fury", Tier.LEGENDARY, 48, 720, () -> Animations.THE_GUILLOTINE);
+        reg("am_meteor_of_doom", "Meteor of Doom", Tier.LEGENDARY, 52, 720, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
+        reg("am_thunder_storm", "Thunder Storm", Tier.LEGENDARY, 58, 800, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
+        reg("aa_piercing_skyfall", "Piercing Skyfall", Tier.LEGENDARY, 36, 520, () -> EFBowAnimations.BOW_AUTO1);
+        reg("aa_shot_of_destruction", "Shot of Destruction", Tier.LEGENDARY, 45, 640, () -> Animations.BIPED_BOW_AIM);
     }
 
     private ActiveSkillCatalog() {}

@@ -457,7 +457,7 @@ public final class AwakenedWarriorVfxManager {
                 Vec3 p = forward(player, level, 0.3D, 1.2D);
                 sendFlipbook(level, "brutal_combo/brutal_combo", 8, "pierce",
                         base, 1.2D, player.getYRot(), 1.22F, 1, 0.65F, player.getId(), "allwarrior_efv1_1", key + ":3");
-                lineDamage(level, player, p, dir, 6.4D, 1.5D, ActiveSkillDamage.melee(player, 0.76D), 0.42D, 6);
+                lineDamage(level, player, p, dir, 6.4D, 1.5D, ActiveSkillDamage.melee(player, 0.55D), 0.42D, 6);
                 particleLine(level, p.add(dir.scale(0.8D)), dir, 5.6D, 6, DUST_SLASH_RED, ParticleTypes.FLAME, 5);
                 playAwSound(level, p, "warrior_pierce", 0.86F, randPitch(level, 0.9F, 1.1F));
                 shake(level, p, 14.0D, 0.68F, 0.14F);
@@ -474,7 +474,7 @@ public final class AwakenedWarriorVfxManager {
             sendFlipbook(level, "brutal_combo/brutal_combo", 8, "spin",
                     floor(player, level), 1.2D, player.getYRot(), 1.20F, 1, 0.65F, player.getId(), "allwarrior_efv1_1", key + ":spin1");
             impact(level, player, floor(player, level).add(0.0D, 1.0D, 0.0D), 3.6D, 2.5D,
-                    ActiveSkillDamage.melee(player, 0.70D), 0.14D, 0.54D, 6);
+                    ActiveSkillDamage.melee(player, 0.55D), 0.14D, 0.54D, 6);
             compactRing(level, floor(player, level).add(0.0D, 0.8D, 0.0D), 2.6D, DUST_SLASH_RED, 16, 4, 0.25D);
             emit(level, ParticleTypes.FLAME, player.position().add(0.0D, 1.0D, 0.0D), 18, 1.2D, 0.4D, 1.2D, 0.05D);
             playAwSound(level, player.position(), "move", 0.76F, randPitch(level, 0.7F, 0.8F));
@@ -485,7 +485,7 @@ public final class AwakenedWarriorVfxManager {
                 sendFlipbook(level, "brutal_combo/brutal_combo", 8, "spin_loop",
                         floor(player, level), 1.2D, player.getYRot(), 1.20F, 1, 0.55F, player.getId(), "allwarrior_efv1_1", key + ":spin2");
                 impact(level, player, floor(player, level).add(0.0D, 1.0D, 0.0D), 3.6D, 2.5D,
-                        ActiveSkillDamage.melee(player, 0.70D), 0.14D, 0.54D, 6);
+                        ActiveSkillDamage.melee(player, 0.55D), 0.14D, 0.54D, 6);
                 compactRing(level, floor(player, level).add(0.0D, 1.0D, 0.0D), 2.8D, DUST_GOLD_SPARK, 16, 4, 0.25D);
                 playAwSound(level, player.position(), "warrior_wheel_spin", 0.84F, randPitch(level, 0.95F, 1.15F));
             });
@@ -523,7 +523,7 @@ public final class AwakenedWarriorVfxManager {
                 sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "floor_crack",
                         hit, 0.0D, slamYaw, 1.15F, 1, 2.4F, -1, "@show_only:allef_impact", key + ":fin");
                 shockwaveImpactFx(level, hit, 4.2D, 20, 32, 1.65F, 0.30F);
-                impact(level, player, hit, 4.0D, 2.5D, ActiveSkillDamage.melee(player, 1.40D), 0.54D, 0.58D, 7);
+                impact(level, player, hit, 4.0D, 2.5D, ActiveSkillDamage.melee(player, 1.25D), 0.54D, 0.58D, 7);
             });
         });
 
@@ -564,7 +564,7 @@ public final class AwakenedWarriorVfxManager {
                     origin, 1.25D, yaw, 1.15F, 1, 0.55F, player.getId(), "allwarrior_efv1_1", key + ":up");
             particleLine(level, origin.add(d.scale(0.7D)).add(0.0D, 0.25D, 0.0D), d, 6.0D, 7, DUST_SLASH_RED, ParticleTypes.FLAME, 4);
             lineDamage(level, player, origin.add(d.scale(0.7D)), d, 6.0D, 2.5D,
-                    ActiveSkillDamage.melee(player, 0.72D), 0.65D, 6);
+                    ActiveSkillDamage.melee(player, 0.65D), 0.65D, 6);
             shake(level, origin, 15.0D, 0.75F, 0.16F);
         });
 
@@ -605,7 +605,7 @@ public final class AwakenedWarriorVfxManager {
         schedule(30, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
             impact(level, player, forward(player, level, 1.5D, 0.2D), 3.6D, 2.2D,
-                    ActiveSkillDamage.melee(player, 1.35D), 0.58D, 0.34D, 6);
+                    ActiveSkillDamage.melee(player, 1.15D), 0.58D, 0.34D, 6);
         });
 
         schedule(42, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
@@ -662,7 +662,7 @@ public final class AwakenedWarriorVfxManager {
                 if (!SkillPhaseAnimator.isActive(player, token)) return;
                 playAwSound(level, player.position(), "warrior_wheel_spin", 0.80F, randPitch(level, 0.85F, 1.12F));
                 Vec3 p = floor(player, level).add(0.0D, 0.8D, 0.0D);
-                impact(level, player, p, 5.2D, 2.5D, ActiveSkillDamage.melee(player, 0.36D), 0.16D, 0.22D, 8)
+                impact(level, player, p, 5.2D, 2.5D, ActiveSkillDamage.melee(player, 0.30D), 0.16D, 0.22D, 8)
                         .forEach(e -> e.igniteForSeconds(2.5F));
             });
         }
@@ -711,7 +711,7 @@ public final class AwakenedWarriorVfxManager {
                     start, 0.0D, castYaw, 1.08F, 2, 2.2F, -1, key + ":line");
             sendFlipbook(level, "brutal_combo/brutal_combo", 8, "slash_up2",
                     base, 1.25D, castYaw, 1.15F, 1, 0.55F, player.getId(), "allwarrior_efv1_1", key + ":up");
-            lineDamage(level, player, start, d, 14.0D, 2.6D, ActiveSkillDamage.melee(player, 1.15D), 1.05D, 9);
+            lineDamage(level, player, start, d, 14.0D, 2.6D, ActiveSkillDamage.melee(player, 1.50D), 1.05D, 9);
             particleLine(level, start.add(0.0D, 0.35D, 0.0D), d, 12.5D, 10, DUST_SLASH_RED, ParticleTypes.FLAME, 5);
             shockwaveImpactFx(level, start.add(d.scale(4.5D)), 4.2D, 18, 30, 1.55F, 0.26F);
             playAwSound(level, start, "warrior_stomp", 0.85F, randPitch(level, 0.9F, 1.1F));
@@ -794,7 +794,7 @@ public final class AwakenedWarriorVfxManager {
                     hitPos, 0.0D, hitYaw, 1.2F, 2, 3.6F, -1, "sword", key + ":rupture");
             shockwaveImpactFx(level, hitPos, 5.2D, 24, 36, 2.0F, 0.32F);
             expandingRings(level, hitPos, DUST_SLASH_RED, 2, 6, 0);
-            impact(level, player, hitPos, 4.8D, 3.0D, ActiveSkillDamage.melee(player, 1.55D), 0.58D, 0.28D, 10);
+            impact(level, player, hitPos, 4.8D, 3.0D, ActiveSkillDamage.melee(player, 1.10D), 0.58D, 0.28D, 10);
             playAwSound(level, hitPos, "rupture_quick", 0.86F, randPitch(level, 0.6F, 0.7F));
             playAwSound(level, hitPos, "ult_stomp", 0.92F, randPitch(level, 0.9F, 1.1F));
 
@@ -805,11 +805,11 @@ public final class AwakenedWarriorVfxManager {
                 shockwaveImpactFx(level, hitPos, 6.0D, 22, 30, 2.3F, 0.38F);
                 emit(level, ParticleTypes.EXPLOSION, hitPos.add(0.0D, 0.8D, 0.0D), 4, 1.4D, 0.4D, 1.4D, 0.0D);
                 List<LivingEntity> stunned = impact(level, player, hitPos, 6.2D, 4.0D,
-                        ActiveSkillDamage.melee(player, 2.0D), 0.28D, 0.38D, 12);
+                        ActiveSkillDamage.melee(player, 1.45D), 0.28D, 0.38D, 12);
                 synchronized (ORBITAL_CRITS) {
                     for (LivingEntity target : stunned) {
-                        SkillCrowdControl.applyStun(target, StunType.KNOCKDOWN, 80);
-                        ORBITAL_CRITS.add(new OrbitalCrit(level, target, 80));
+                        SkillCrowdControl.applyStun(target, StunType.KNOCKDOWN, 50);
+                        ORBITAL_CRITS.add(new OrbitalCrit(level, target, 50));
                     }
                 }
             });
@@ -855,7 +855,7 @@ public final class AwakenedWarriorVfxManager {
             emit(level, DUST_GOLD_SPARK, slashPos, 18, 1.15D, 0.45D, 1.15D, 0.05D);
             emit(level, ParticleTypes.FLAME, slashPos.add(dir.scale(1.6D)), 10, 0.8D, 0.35D, 0.8D, 0.04D);
             impact(level, player, forward(player, level, 1.9D, 1.0D), 4.4D, 2.2D,
-                    ActiveSkillDamage.melee(player, 0.56D), 0.16D, 0.08D, 8);
+                    ActiveSkillDamage.melee(player, 0.45D), 0.16D, 0.08D, 8);
             shake(level, floor(player, level), 15.0D, 0.72F, 0.12F);
         });
         if (secondPair) {
