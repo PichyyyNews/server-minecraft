@@ -66,28 +66,28 @@ public class ActiveSkillScreen extends Screen {
     private static final ResourceLocation TEX_CARD_UNLOCKED = tex("card_unlocked");
     private static final ResourceLocation TEX_CARD_MAXED = tex("card_maxed");
 
-    // Balanced RPG window height (~1.95:1 ratio, never a thin stretched horizontal strip)
+    // Balanced RPG window height with slim chrome so Canvas gets MAXIMUM space!
     private static final int VH = 368;
-    private static final int HEADER_H = 34;
-    private static final int LEFT_X = 8;
-    private static final int CANVAS_Y = 40;
-    private static final int CANVAS_H = 255;
-    private static final int FRAME_BORDER = 10;
-    private static final int RANK_RAIL_W = 34;
-    private static final int SCROLL_THICK = 8;
+    private static final int HEADER_H = 26;
+    private static final int LEFT_X = 6;
+    private static final int CANVAS_Y = 30;
+    private static final int CANVAS_H = 284;
+    private static final int FRAME_BORDER = 9;
+    private static final int RANK_RAIL_W = 24;
+    private static final int SCROLL_THICK = 7;
 
-    // Hotkey dock EXACT native aspect ratio (512x141 = 3.631 -> 218x60)
-    private static final int DOCK_W = 218;
-    private static final int DOCK_H = 60;
-    private static final int DOCK_Y = 300;
-    private static final int DOCK_SLOT_SIZE = 24;
-    private static final int DOCK_SLOT_Y = DOCK_Y + 18;
-    private static final int[] DOCK_SLOT_CENTERS = { 31, 70, 109, 148, 187 };
+    // Compact Hotkey dock at EXACT native aspect ratio (512x141 = 3.631 -> 160x44 = 3.636)
+    private static final int DOCK_W = 160;
+    private static final int DOCK_H = 44;
+    private static final int DOCK_Y = 318;
+    private static final int DOCK_SLOT_SIZE = 18;
+    private static final int DOCK_SLOT_Y = DOCK_Y + 13;
+    private static final int[] DOCK_SLOT_CENTERS = { 23, 51, 80, 108, 137 };
 
     // Inspector EXACT native aspect ratio (393x640 = 0.614 -> 158x258)
     private static final int INSP_W = 158;
     private static final int INSP_H = 258;
-    private static final int INSP_Y = 40;
+    private static final int INSP_Y = 30;
 
     // Unified 2D tree world geometry (exact card aspect 264x84 = 3.143 -> 94x30 = 3.133)
     private static final int CARD_W = 94;
@@ -179,11 +179,11 @@ public class ActiveSkillScreen extends Screen {
         // Keep exact crisp compact scale based on height (never bloats elements!)
         float sy = (this.height - 24.0F) / VH;
         this.uiScale = Math.max(0.50F, Math.min(0.86F, sy));
-        // Balanced RPG width: wide enough for 2-3 full class columns, capped so it never looks like a flat strip
+        // Balanced RPG width: wide enough for ~3 class columns, capped so it never looks like a flat strip
         int availVw = (int) Math.floor((this.width - 28.0F) / this.uiScale);
-        this.vw = Mth.clamp(availVw, 560, 728);
-        this.inspX = this.vw - INSP_W - 8;
-        this.leftW = this.inspX - LEFT_X - 6;
+        this.vw = Mth.clamp(availVw, 560, 748);
+        this.inspX = this.vw - INSP_W - 6;
+        this.leftW = this.inspX - LEFT_X - 5;
         this.dockX = LEFT_X + (this.leftW - DOCK_W) / 2;
         this.ox = (this.width - this.vw * this.uiScale) * 0.5F;
         this.oy = (this.height - VH * this.uiScale) * 0.5F;
@@ -328,6 +328,19 @@ public class ActiveSkillScreen extends Screen {
         g.blit(tex, dx + dw - endDst, dy, endDst, dh, sx + sw - endSrc, sy, endSrc, sh, tw, th);
     }
 
+    /** Vertical 3-slice so ornate scrollbar end-caps & rivets NEVER stretch vertically! */
+    private static void draw3SliceV(GuiGraphics g, ResourceLocation tex, int dx, int dy, int dw, int dh,
+                                    int sx, int sy, int sw, int sh, int endSrc, int endDst, int tw, int th) {
+        setupLinear(tex);
+        int midSrc = sh - endSrc * 2;
+        int midDst = Math.max(0, dh - endDst * 2);
+        g.blit(tex, dx, dy, dw, endDst, sx, sy, sw, endSrc, tw, th);
+        if (midDst > 0) {
+            g.blit(tex, dx, dy + endDst, dw, midDst, sx, sy + endSrc, sw, midSrc, tw, th);
+        }
+        g.blit(tex, dx, dy + dh - endDst, dw, endDst, sx, sy + sh - endSrc, sw, endSrc, tw, th);
+    }
+
     private static void draw9Slice(GuiGraphics g, ResourceLocation tex, int x, int y, int w, int h,
                                    int texSize, int srcCorner, int dstCorner) {
         setupLinear(tex);
@@ -417,20 +430,30 @@ public class ActiveSkillScreen extends Screen {
         g.fill(0, 0, this.vw, VH, 0xF0120E0B);
         draw9Slice(g, TEX_FRAME, 0, 0, this.vw, VH, 256, 48, 12);
 
-        // 1. Header bar — SEAMLESS oak wood plank (y=5..33, h=28) matching plaques 1:1 vertically!
-        drawSeamlessHeaderWood(g, 5, 5, this.vw - 10, HEADER_H - 6);
-        draw9Slice(g, TEX_FRAME, 2, 2, this.vw - 4, HEADER_H - 2, 256, 48, 9);
-        // Left title plaque (exact same y=5, h=28 & sy=34..160 as header_wood -> 100% invisible seam!)
-        draw3SliceH(g, TEX_HEADER, 14, 5, 134, HEADER_H - 6, 50, 34, 355, 126, 95, 22, 960, 195);
-        g.drawCenteredString(this.font, "SKILL RESEARCH", 81, 15, 0xFFFFE7B0);
-        // Right PTS plaque (exact same y=5, h=28 & sy=34..160 as header_wood -> 100% invisible seam!)
+        // 1. Slim Header bar (HEADER_H=26) — SEAMLESS oak wood plank matching plaques 1:1 vertically!
+        int hdrWoodY = 4;
+        int hdrWoodH = HEADER_H - 5; // 21px
+        drawSeamlessHeaderWood(g, 4, hdrWoodY, this.vw - 8, hdrWoodH);
+        draw9Slice(g, TEX_FRAME, 2, 2, this.vw - 4, HEADER_H - 1, 256, 48, 8);
+        // Left title plaque (exact same y & h as header_wood -> 100% invisible seam!)
+        draw3SliceH(g, TEX_HEADER, 12, hdrWoodY, 114, hdrWoodH, 50, 34, 355, 126, 95, 18, 960, 195);
+        pose.pushPose();
+        pose.translate(69, hdrWoodY + 7.5F, 0.0F);
+        pose.scale(0.82F, 0.82F, 1.0F);
+        g.drawCenteredString(this.font, "SKILL RESEARCH", 0, 0, 0xFFFFE7B0);
+        pose.popPose();
+        // Right PTS plaque
         int pts = PlayerActiveSkillData.getClientPoints();
-        draw3SliceH(g, TEX_HEADER, this.vw - 122, 5, 88, HEADER_H - 6, 672, 34, 218, 126, 48, 12, 960, 195);
-        g.drawCenteredString(this.font, "PTS: " + pts, this.vw - 78, 15, pts > 0 ? 0xFFFFD166 : 0xFFBEB098);
-        // Far-right EXACT square X close button
-        boolean hoverClose = vmx >= this.vw - 28 && vmx <= this.vw - 8 && vmy >= 9 && vmy <= 29;
-        blitRegion(g, TEX_HEADER, this.vw - 28, 9, 20, 20, 901, 0, 57, 56, 960, 195);
-        if (hoverClose) g.fill(this.vw - 27, 10, this.vw - 9, 28, 0x33FFD166);
+        draw3SliceH(g, TEX_HEADER, this.vw - 104, hdrWoodY, 76, hdrWoodH, 672, 34, 218, 126, 48, 10, 960, 195);
+        pose.pushPose();
+        pose.translate(this.vw - 66, hdrWoodY + 7.5F, 0.0F);
+        pose.scale(0.82F, 0.82F, 1.0F);
+        g.drawCenteredString(this.font, "PTS: " + pts, 0, 0, pts > 0 ? 0xFFFFD166 : 0xFFBEB098);
+        pose.popPose();
+        // Far-right EXACT square X close button (16x16)
+        boolean hoverClose = vmx >= this.vw - 24 && vmx <= this.vw - 8 && vmy >= 6 && vmy <= 22;
+        blitRegion(g, TEX_HEADER, this.vw - 24, 6, 16, 16, 901, 0, 57, 56, 960, 195);
+        if (hoverClose) g.fill(this.vw - 23, 7, this.vw - 9, 21, 0x33FFD166);
 
         // 2. Canvas Container interior backing
         int railX = LEFT_X + 6;
@@ -470,27 +493,29 @@ public class ActiveSkillScreen extends Screen {
         g.fill(railX + RANK_RAIL_W, vy, railX + RANK_RAIL_W + 1, vy + vhIn, 0xFF5A452A);
         g.fill(railX + RANK_RAIL_W + 1, vy, railX + RANK_RAIL_W + 2, vy + vhIn, 0xFF1A140E);
 
-        // 2c. Identical Ornate Vertical & Horizontal Scrollbars (same 8px track & 10x22 / 22x10 thumb!)
+        // 2c. Identical 3-SLICED Vertical & Horizontal Scrollbars (end-caps & rivets NEVER stretch!)
         int vSbX = vx + vwIn + 2;
         int vSbY = vy + 2;
         int vSbH = vhIn - 4;
-        blitSmooth(g, TEX_SCROLL_TRACK, vSbX, vSbY, SCROLL_THICK, vSbH);
+        draw3SliceV(g, TEX_SCROLL_TRACK, vSbX, vSbY, SCROLL_THICK, vSbH, 0, 0, 33, 256, 36, 8, 33, 256);
         float maxPY = maxPanY();
         if (maxPY > 1.0F) {
-            int thumbH = 22;
-            int thumbY = vSbY + 3 + Math.round((vSbH - thumbH - 6) * Mth.clamp(this.panY / maxPY, 0.0F, 1.0F));
-            blitSmooth(g, TEX_SCROLL_THUMB, vSbX - 1, thumbY, SCROLL_THICK + 2, thumbH);
+            int thumbW = 9;
+            int thumbH = 18; // exact 49:96 (~1:2) native ratio!
+            int thumbY = vSbY + 8 + Math.round((vSbH - thumbH - 16) * Mth.clamp(this.panY / maxPY, 0.0F, 1.0F));
+            blitSmooth(g, TEX_SCROLL_THUMB, vSbX - 1, thumbY, thumbW, thumbH);
         }
 
         int hSbX = vx + 2;
         int hSbY = vy + vhIn + 2;
         int hSbW = vwIn - 4;
-        blitSmooth(g, TEX_SCROLL_TRACK_H, hSbX, hSbY, hSbW, SCROLL_THICK);
+        draw3SliceH(g, TEX_SCROLL_TRACK_H, hSbX, hSbY, hSbW, SCROLL_THICK, 0, 0, 256, 33, 36, 8, 256, 33);
         float maxPX = maxPanX();
         if (maxPX > 1.0F) {
-            int thumbW = 22;
-            int thumbX = hSbX + 3 + Math.round((hSbW - thumbW - 6) * Mth.clamp(this.panX / maxPX, 0.0F, 1.0F));
-            blitSmooth(g, TEX_SCROLL_THUMB_H, thumbX, hSbY - 1, thumbW, SCROLL_THICK + 2);
+            int thumbW = 18; // exact 96:49 (~2:1) native ratio!
+            int thumbH = 9;
+            int thumbX = hSbX + 8 + Math.round((hSbW - thumbW - 16) * Mth.clamp(this.panX / maxPX, 0.0F, 1.0F));
+            blitSmooth(g, TEX_SCROLL_THUMB_H, thumbX, hSbY - 1, thumbW, thumbH);
         }
 
         // Subtle dark plate under bottom-left rail corner & bottom-right scrollbar intersection
@@ -514,23 +539,22 @@ public class ActiveSkillScreen extends Screen {
             if (eq != null) {
                 blitSmooth(g, eq.icon(), slotX + 1, DOCK_SLOT_Y + 1, DOCK_SLOT_SIZE - 2, DOCK_SLOT_SIZE - 2);
             }
-            g.fill(slotX + 1, DOCK_SLOT_Y + 1, slotX + 9, DOCK_SLOT_Y + 9, 0xCC120D09);
+            g.fill(slotX + 1, DOCK_SLOT_Y + 1, slotX + 8, DOCK_SLOT_Y + 8, 0xCC120D09);
             pose.pushPose();
-            pose.translate(slotX + 5, DOCK_SLOT_Y + 2.2F, 0.0F);
-            pose.scale(0.62F, 0.62F, 1.0F);
+            pose.translate(slotX + 4.5F, DOCK_SLOT_Y + 2.0F, 0.0F);
+            pose.scale(0.54F, 0.54F, 1.0F);
             g.drawCenteredString(this.font, ActiveSkillCatalog.SLOT_KEYS[i], 0, 0, 0xFFFFE59E);
             pose.popPose();
         }
 
         // Left compact hint beside dock
         int leftGap = this.dockX - LEFT_X;
-        if (leftGap >= 66) {
+        if (leftGap >= 64) {
             pose.pushPose();
-            pose.translate(LEFT_X + leftGap * 0.5F, DOCK_Y + 19, 0.0F);
-            pose.scale(0.60F, 0.60F, 1.0F);
-            g.drawCenteredString(this.font, "HOTBAR", 0, 0, 0xFFBFB094);
-            g.drawCenteredString(this.font, "L-DRAG: PAN", 0, 11, 0xFF8C806E);
-            g.drawCenteredString(this.font, "R-CLK: CLEAR", 0, 22, 0xFF8C806E);
+            pose.translate(LEFT_X + leftGap * 0.5F, DOCK_Y + 13, 0.0F);
+            pose.scale(0.56F, 0.56F, 1.0F);
+            g.drawCenteredString(this.font, "HOTBAR  •  R-CLK: CLR", 0, 0, 0xFFBFB094);
+            g.drawCenteredString(this.font, "L-DRAG: PAN  •  WHEEL: SCROLL", 0, 12, 0xFF8C806E);
             pose.popPose();
         }
 
@@ -551,7 +575,7 @@ public class ActiveSkillScreen extends Screen {
         draw9Slice(g, TEX_FRAME, bx, by, bw, bh, 256, 48, 8);
 
         var pose = g.pose();
-        int btnY = by + 11;
+        int btnY = by + 16;
         int btnH = 18;
         // CENTER button (left)
         int cX = bx + 12;
@@ -757,15 +781,15 @@ public class ActiveSkillScreen extends Screen {
         var pose = g.pose();
         for (int rank = 1; rank <= 4; rank++) {
             float screenY = vy - this.panY + (rankBandY[rank] + rankBandH[rank] * 0.5F) * this.canvasZoom;
-            if (screenY < vy - 24 || screenY > vy + vhIn + 24) continue;
-            int shY = Math.round(screenY) - 16;
-            blitSmooth(g, TEX_SHIELD, railX + 5, shY, 24, 32);
+            if (screenY < vy - 20 || screenY > vy + vhIn + 20) continue;
+            int shY = Math.round(screenY) - 13;
+            blitSmooth(g, TEX_SHIELD, railX + 3, shY, 18, 26);
             if (rank == 4) {
-                blitSmooth(g, TEX_CROWN, railX + 10, shY - 6, 14, 11);
+                blitSmooth(g, TEX_CROWN, railX + 6, shY - 5, 11, 9);
             }
             pose.pushPose();
-            pose.translate(railX + 17, shY + 11.5F, 0.0F);
-            pose.scale(0.88F, 0.88F, 1.0F);
+            pose.translate(railX + 12, shY + 9.5F, 0.0F);
+            pose.scale(0.72F, 0.72F, 1.0F);
             g.drawCenteredString(this.font, ROMAN[rank], 0, 0, 0xFFFFE7A3);
             pose.popPose();
         }
@@ -900,8 +924,8 @@ public class ActiveSkillScreen extends Screen {
         double vmx = (mouseX - ox) / uiScale;
         double vmy = (mouseY - oy) / uiScale;
 
-        // Close square X button
-        if (vmx >= this.vw - 30 && vmx <= this.vw - 6 && vmy >= 6 && vmy <= 30) {
+        // Close square X button (16x16 at vw-24, 6)
+        if (vmx >= this.vw - 26 && vmx <= this.vw - 6 && vmy >= 4 && vmy <= 24) {
             this.onClose();
             return true;
         }
@@ -909,7 +933,7 @@ public class ActiveSkillScreen extends Screen {
         // View Control Box buttons under Inspector
         int bx = this.inspX;
         int by = INSP_Y + INSP_H + 5;
-        int btnY = by + 11;
+        int btnY = by + 16;
         if (vmx >= bx + 12 && vmx <= bx + 76 && vmy >= btnY && vmy <= btnY + 18) {
             centerCameraOnBase();
             return true;
