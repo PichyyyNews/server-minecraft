@@ -52,7 +52,8 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
     private static final ResourceLocation ICON_BRACELET = EpicFightMod.identifier("textures/gui/slots/bracelet.png");
     private static final ResourceLocation ICON_TRASH = EpicFightMod.identifier("textures/gui/slots/trash.png");
 
-    private static final int CLOSE_SIZE = 12;
+    private static final int CLOSE_W = 16;
+    private static final int CLOSE_H = 15;
     private static final int COLOR_TITLE = 0xFFF2D69A;
     private static final int COLOR_LABEL = 0xFFD9C7B4;
     private static final int COLOR_MUTED = 0xFFB09E8B;
@@ -63,7 +64,7 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
     private int closeBtnY;
     private int helmToggleX;
     private int helmToggleY;
-    private static final int HELM_TOGGLE_SIZE = 14;
+    private static final int HELM_TOGGLE_SIZE = 10;
     private float previewYaw = 180.0F;
     private boolean draggingPortrait = false;
 
@@ -110,10 +111,10 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
         drawScaledLeft(g, "INVENTORY", x0 + 18, y0 + 13, COLOR_TITLE, 0.85F);
 
         // Hover hitbox over baked-in top-right gold 'X' button
-        this.closeBtnX = x0 + 201;
-        this.closeBtnY = y0 + 7;
-        if (inside(mouseX, mouseY, this.closeBtnX, this.closeBtnY, 16, 16)) {
-            g.renderOutline(this.closeBtnX, this.closeBtnY, 16, 16, COLOR_GOLD);
+        this.closeBtnX = x0 + 205;
+        this.closeBtnY = y0 + 3;
+        if (inside(mouseX, mouseY, this.closeBtnX, this.closeBtnY, CLOSE_W, CLOSE_H)) {
+            g.renderOutline(this.closeBtnX, this.closeBtnY, CLOSE_W, CLOSE_H, COLOR_GOLD);
         }
 
         // --- CENTER: Live 3D Player Display Entity (drag to rotate 360°) ---
@@ -133,9 +134,9 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
         int dy = y0 + MmoInventoryMenu.DROP_Y;
         int dw = MmoInventoryMenu.DROP_W;
         int dh = MmoInventoryMenu.DROP_H;
-        // Aligned straight onto the tiny square toggle socket inside portrait top-right!
-        this.helmToggleX = x0 + 126;
-        this.helmToggleY = y0 + 36;
+        // Aligned dead-center onto the tiny ornate square socket inside portrait top-right!
+        this.helmToggleX = x0 + 127;
+        this.helmToggleY = y0 + 37;
 
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null) {
@@ -149,13 +150,13 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
         if (helmHover) {
             g.renderOutline(this.helmToggleX, this.helmToggleY, HELM_TOGGLE_SIZE, HELM_TOGGLE_SIZE, 0xFFF2C94C);
         }
-        drawTintedIcon(g, ICON_HELMET, this.helmToggleX + 1, this.helmToggleY + 1, 12, 12,
+        drawTintedIcon(g, ICON_HELMET, this.helmToggleX + 1, this.helmToggleY + 1, 8, 8,
                 helmHidden ? 0.55F : 0.95F,
                 helmHidden ? 0.50F : 0.92F,
                 helmHidden ? 0.50F : 0.85F,
                 helmHidden ? 0.55F : 0.95F);
         if (helmHidden) {
-            for (int d = 2; d < HELM_TOGGLE_SIZE - 2; d++) {
+            for (int d = 1; d < HELM_TOGGLE_SIZE - 1; d++) {
                 g.fill(this.helmToggleX + d, this.helmToggleY + d, this.helmToggleX + d + 1, this.helmToggleY + d + 1, 0xFFFF5555);
             }
         }
@@ -375,7 +376,7 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
         }
 
         if (button == 0) {
-            if (inside(mouseX, mouseY, this.closeBtnX, this.closeBtnY, 16, 16)) {
+            if (inside(mouseX, mouseY, this.closeBtnX, this.closeBtnY, CLOSE_W, CLOSE_H)) {
                 Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F, 0.6F));
                 this.onClose();
                 return true;

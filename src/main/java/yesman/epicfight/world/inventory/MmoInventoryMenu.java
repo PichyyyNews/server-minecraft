@@ -87,19 +87,19 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
 
     public static final int[] QUICK_COLS = { 81, 104, 127 };
     public static final int QUICK_X = 81;
-    public static final int QUICK_Y = 119;
+    public static final int QUICK_Y = 118;
 
     public static final int[] BAG_COLS = { 14, 37, 59, 81, 104, 126, 149, 171, 194 };
-    public static final int[] BAG_ROWS = { 152, 174, 196 };
+    public static final int[] BAG_ROWS = { 151, 174, 197 };
     public static final int BAG_X = 14;
-    public static final int BAG_Y = 152;
+    public static final int BAG_Y = 151;
 
     public static final int SHEATHE_X = 48;
-    public static final int SHEATHE_Y = 119;
+    public static final int SHEATHE_Y = 117;
     public static final int SHEATHE_SIZE = 16;
 
     public static final int DROP_X = 159;
-    public static final int DROP_Y = 119;
+    public static final int DROP_Y = 118;
     public static final int DROP_W = 16;
     public static final int DROP_H = 16;
 
