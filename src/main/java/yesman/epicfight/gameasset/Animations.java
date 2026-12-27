@@ -168,6 +168,9 @@ public class Animations {
     public static AnimationAccessor<LongHitAnimation> BIPED_LANDING;
     public static AnimationAccessor<KnockdownAnimation> BIPED_KNOCKDOWN;
     public static AnimationAccessor<ActionAnimation> MIXAMO_STUNNED;
+    public static AnimationAccessor<ActionAnimation> MIXAMO_SWING_TO_LAND;
+    public static AnimationAccessor<ActionAnimation> MIXAMO_SWING_TO_LAND_AIR;
+    public static AnimationAccessor<ActionAnimation> MIXAMO_SWING_TO_LAND_IMPACT;
     public static AnimationAccessor<MirrorAnimation> BIPED_BLOCK;
     public static AnimationAccessor<DodgeAnimation> BIPED_ROLL_FORWARD;
     public static AnimationAccessor<DodgeAnimation> BIPED_ROLL_BACKWARD;
@@ -808,6 +811,14 @@ public class Animations {
         BIPED_KNOCKDOWN_WAKEUP_RIGHT = builder.nextAccessor("biped/skill/knockdown_wakeup_right", (accessor) -> new DodgeAnimation(0.1F, accessor, 0.8F, 0.6F, Armatures.BIPED));
         MIXAMO_STUNNED = builder.nextAccessor("biped/mmo/mixamo_stunned", (accessor) ->
             new ActionAnimation(0.15F, accessor, Armatures.BIPED)
+                .addProperty(ActionAnimationProperty.STOP_MOVEMENT, true));
+        MIXAMO_SWING_TO_LAND = builder.nextAccessor("biped/mmo/mixamo_swing_to_land", (accessor) ->
+            new ActionAnimation(0.12F, accessor, Armatures.BIPED)
+                .addProperty(ActionAnimationProperty.STOP_MOVEMENT, true));
+        MIXAMO_SWING_TO_LAND_AIR = builder.nextAccessor("biped/mmo/mixamo_swing_to_land_air", (accessor) ->
+            new ActionAnimation(0.08F, accessor, Armatures.BIPED));
+        MIXAMO_SWING_TO_LAND_IMPACT = builder.nextAccessor("biped/mmo/mixamo_swing_to_land_impact", (accessor) ->
+            new ActionAnimation(0.05F, accessor, Armatures.BIPED)
                 .addProperty(ActionAnimationProperty.STOP_MOVEMENT, true));
 
         BIPED_DEMOLITION_LEAP_CHARGING = builder.nextAccessor("biped/skill/demolition_leap_charge", (accessor) ->

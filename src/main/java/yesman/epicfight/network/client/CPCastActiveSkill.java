@@ -216,7 +216,7 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
                     }
                 }
                 case "demolition_leap" -> {
-                    patch.playAnimationSynchronized(anim, 0.0F);
+                    patch.playAnimationSynchronized(Animations.MIXAMO_SWING_TO_LAND_AIR, 0.0F);
                     if (player.level() instanceof ServerLevel sl) {
                         yesman.epicfight.world.activeskill.CoreSkillVfxManager.castDemolitionLeap(player, sl);
                     }

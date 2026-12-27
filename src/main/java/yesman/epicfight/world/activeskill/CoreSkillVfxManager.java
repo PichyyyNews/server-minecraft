@@ -13,10 +13,13 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import yesman.epicfight.api.utils.LevelUtil;
+import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.main.EpicFightMod;
 import yesman.epicfight.network.EpicFightNetworkManager;
 import yesman.epicfight.network.server.SPPlayBbModelVfx;
 import yesman.epicfight.registry.entries.EpicFightSounds;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.StunType;
 
 import java.util.ArrayList;
@@ -244,6 +247,10 @@ public final class CoreSkillVfxManager {
 
     private static void triggerDemolitionImpact(ServerPlayer player, ServerLevel level, float yaw) {
         player.fallDistance = 0.0F;
+        ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+        if (patch != null) {
+            patch.playAnimationSynchronized(Animations.MIXAMO_SWING_TO_LAND_IMPACT, 0.05F);
+        }
         Vec3 impact = SkillGrounding.playerFloor(level, player);
         LevelUtil.circleSlamFracture(null, level, impact.subtract(0, 1, 0), 3.6D, true, false, false);
         playSingle(level, MAGE + "vfx_earthquake_rupture_1.bbmodel", "skill2", impact, 0.03D, yaw, 1.18F, 2.4F, 1.0F, -1);
