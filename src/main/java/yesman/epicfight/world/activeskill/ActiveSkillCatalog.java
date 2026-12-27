@@ -103,7 +103,7 @@ public final class ActiveSkillCatalog {
         // ---- COMMON (12) ----
         DESCRIPTIONS.put("step", "Quick directional dash with wind trail and brief i-frame (0.35s). Stores 3 charges.");
         DESCRIPTIONS.put("roll", "Full evasive roll with ground smoke and extended i-frame (0.45s). Stores 3 charges.");
-        DESCRIPTIONS.put("sword_dash", "Radiant lunge slash with golden wave sweep (Hybrid AD/MAG).");
+        DESCRIPTIONS.put("sword_dash", "Dash straight ahead and detonate into a blazing fire explosion.");
         DESCRIPTIONS.put("ma_evasion", "Sidestep backward with wind aura to evade danger.");
         DESCRIPTIONS.put("ma_double_strike", "Unleash a quick 2-hit martial punch combo of fire and wind.");
         DESCRIPTIONS.put("ac_sacred_combo", "4-stage holy combo: twin mace swings, bash, and healing ground smash.");
@@ -116,7 +116,7 @@ public final class ActiveSkillCatalog {
 
         // ---- RARE (15) ----
         DESCRIPTIONS.put("phantom_ascent", "High agile double-jump vault with wind ring and fall protection.");
-        DESCRIPTIONS.put("demolition_leap", "Rocket-leap forward and trigger earthquake slam on landing with Stun (0.9s).");
+        DESCRIPTIONS.put("demolition_leap", "Rocket-leap high, dive downward, and trigger earthquake slam on landing with Stun (0.9s).");
         DESCRIPTIONS.put("ma_agile_strike", "Lightning-fast spinning kick with cyan shockwave trail.");
         DESCRIPTIONS.put("ma_uppercut", "Rising fiery uppercut that launches enemies upward.");
         DESCRIPTIONS.put("ac_divine_revelation", "Send a radiant golden wave forward that harms foes and heals allies.");
@@ -133,8 +133,8 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("aa_blasting_combo", "4-stage bow combo: 3 roll-dash shots, ending with a leaping explosive arrow slam.");
 
         // ---- EPIC (15) ----
-        DESCRIPTIONS.put("battojutsu", "Bloodmoon flash-draw cut followed by crimson echo impacts on hit foes.");
-        DESCRIPTIONS.put("grasping_spire", "Frost inhale pulls enemies in, then erupts a triple ice lance with Freeze (1s).");
+        DESCRIPTIONS.put("battojutsu", "Draw and swing cleanly before unleashing crimson slash & echo impacts.");
+        DESCRIPTIONS.put("grasping_spire", "Unleash 4 advancing fiery uppercut bursts straight ahead, launching enemies upward.");
         DESCRIPTIONS.put("blade_rush", "3-stage crimson dashing slash barrage with impact bursts.");
         DESCRIPTIONS.put("ma_diving_strike", "Plunge down from above in flames, shattering the ground on impact.");
         DESCRIPTIONS.put("ma_deadly_squash", "Colossal flaming slam crushing foes with heavy shockwaves.");
@@ -151,8 +151,8 @@ public final class ActiveSkillCatalog {
 
         // ---- LEGENDARY (13) ----
         DESCRIPTIONS.put("the_guillotine", "Bloodmoon overhead execute cleave (+35% below 35% HP) with Long Stun (1.5s).");
-        DESCRIPTIONS.put("tsunami", "Wide 3-lane rolling glacial wave (+30% in water/rain) with knockback & Slow.");
-        DESCRIPTIONS.put("wrathful_lighting", "Drops triple-layer thunder strikes directly onto the 3 nearest enemies with Stun (1.5s).");
+        DESCRIPTIONS.put("tsunami", "Create a 20-block frost domain (14s) with falling snow. Slows & damages foes; 10s inside freezes them solid.");
+        DESCRIPTIONS.put("wrathful_lighting", "Calls clean thunder strikes onto up to 3 distinct nearest enemies with Long Stun (1.5s).");
         DESCRIPTIONS.put("ma_multi_strike", "Vanish into a blazing barrage of rapid fire-and-wind punches.");
         DESCRIPTIONS.put("ac_sanctuary_beam", "Summon a giant pillar of light (7s) healing allies and slowing enemies.");
         DESCRIPTIONS.put("ac_divine_cathedral", "Summon a holy cross for 10s. Every 0.7s it radiates light, heals nearby allies, and grants Resistance.");
@@ -203,8 +203,8 @@ public final class ActiveSkillCatalog {
         // ==================== EPIC (Tier 3 — 3 pts) ====================
         reg("battojutsu", "Battojutsu", Tier.EPIC, 32, 180, () -> Animations.BATTOJUTSU);
         // Full authentic multi-stage Epic Fight follow-up combos!
-        regChain("grasping_spire", "Grasping Spire", Tier.EPIC, 30, 170,
-                List.of(() -> Animations.GRASPING_SPIRAL_FIRST, () -> Animations.GRASPING_SPIRAL_SECOND));
+        regChain("grasping_spire", "Rising Rush", Tier.EPIC, 30, 170,
+                List.of(() -> Animations.FIST_AIR_SLASH, () -> Animations.FIST_AUTO2));
         regChain("blade_rush", "Blade Rush", Tier.EPIC, 36, 220,
                 List.of(() -> Animations.BLADE_RUSH_COMBO1, () -> Animations.BLADE_RUSH_COMBO2, () -> Animations.BLADE_RUSH_COMBO3));
         reg("ma_diving_strike", "Diving Strike", Tier.EPIC, 28, 170, () -> Animations.GREATSWORD_AIR_SLASH);
@@ -224,7 +224,7 @@ public final class ActiveSkillCatalog {
 
         // ==================== LEGENDARY (Tier 4 — 4 pts) ====================
         reg("the_guillotine", "The Guillotine", Tier.LEGENDARY, 42, 260, () -> Animations.THE_GUILLOTINE);
-        reg("tsunami", "Tsunami", Tier.LEGENDARY, 46, 300, () -> Animations.TSUNAMI);
+        reg("tsunami", "Glacial Domain", Tier.LEGENDARY, 46, 300, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
         reg("wrathful_lighting", "Wrathful Lightning", Tier.LEGENDARY, 50, 340, () -> Animations.WRATHFUL_LIGHTING);
         regChain("ma_multi_strike", "Multi Strike", Tier.LEGENDARY, 46, 300,
                 List.of(() -> Animations.FIST_AUTO1, () -> Animations.FIST_AUTO2, () -> Animations.FIST_AUTO3));

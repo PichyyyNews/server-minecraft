@@ -422,6 +422,16 @@ public final class MartialArtistVfxManager {
         });
     }
 
+    /** Public helper used by CoreSkillVfxManager (Rising Rush) to spawn a fiery forward uppercut burst at an arbitrary world position. */
+    public static void spawnUppercutBurst(ServerLevel level, ServerPlayer player, Vec3 groundPos, float yaw, double dmgRatio) {
+        playSound(level, groundPos.x, groundPos.y, groundPos.z, "uppercut_punch", 1.1F, 1.05F);
+        spawnStandVfx(level, groundPos, yaw, EquipmentSlot.MAINHAND, 0.0F, 0.0F, UPPERCUT, TIMING_FAST_6, 6);
+        spawnStandVfx(level, groundPos.add(0.0D, 1.35D, 0.0D), yaw, EquipmentSlot.HEAD, 0.0F, 0.0F, STRIKE, TIMING_FAST_6, 6);
+        sendGroundVfx(level, "uppercut", groundPos, yaw, 0.65F);
+        dealAreaDamage(level, player, groundPos.add(0.0D, 1.0D, 0.0D), 2.3D, 2.4D,
+                ActiveSkillDamage.melee(player, dmgRatio), 0.18D, 0.72D);
+    }
+
     public static void castDivingStrike(ServerPlayer player, ServerLevel level) {
         FALL_IMMUNE_UNTIL.put(player.getUUID(), level.getGameTime() + 45L);
         Vec3 fwd = flatLook(player);

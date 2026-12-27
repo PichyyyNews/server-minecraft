@@ -239,8 +239,7 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
                     }
                 }
                 case "tsunami" -> {
-                    AnimationAccessor<? extends StaticAnimation> chosen = player.isInWaterOrRain() ? Animations.TSUNAMI_REINFORCED : Animations.TSUNAMI;
-                    patch.playAnimationSynchronized(chosen, 0.0F);
+                    patch.playAnimationSynchronized(anim, 0.0F);
                     if (player.level() instanceof ServerLevel sl) {
                         yesman.epicfight.world.activeskill.CoreSkillVfxManager.castTsunami(player, sl);
                     }
