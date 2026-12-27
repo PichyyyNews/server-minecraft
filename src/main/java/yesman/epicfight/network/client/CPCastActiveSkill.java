@@ -44,6 +44,7 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
     public static final int ACTION_AIM_START = 1;
     public static final int ACTION_AIM_CANCEL = 2;
     public static final int ACTION_AIM_FIRE = 3;
+    public static final int ACTION_DODGE_DIR = 4;
     public static final int ACTION_BOW_AIM_START = 10;
     public static final int ACTION_BOW_AIM_STOP = 11;
 
@@ -183,13 +184,21 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
 
             switch (entry.id()) {
                 case "step" -> {
-                    patch.playAnimationSynchronized(anim, 0.0F);
+                    int dirCode = (this.action == ACTION_DODGE_DIR) ? Math.round(this.aimPitch) : 0;
+                    float targetYaw = (this.action == ACTION_DODGE_DIR) ? this.aimYaw : player.getYRot();
+                    AnimationAccessor<? extends StaticAnimation> stepAnim = resolveExtraStepAnim(dirCode);
+                    patch.setModelYRot(targetYaw, true);
+                    patch.playAnimationSynchronized(stepAnim, 0.0F);
                     if (player.level() instanceof ServerLevel sl) {
                         yesman.epicfight.world.activeskill.CoreSkillVfxManager.castStep(player, sl);
                     }
                 }
                 case "roll" -> {
-                    patch.playAnimationSynchronized(anim, 0.0F);
+                    int dirCode = (this.action == ACTION_DODGE_DIR) ? Math.round(this.aimPitch) : 0;
+                    float targetYaw = (this.action == ACTION_DODGE_DIR) ? this.aimYaw : player.getYRot();
+                    AnimationAccessor<? extends StaticAnimation> rollAnim = resolveExtraRollAnim(dirCode);
+                    patch.setModelYRot(targetYaw, true);
+                    patch.playAnimationSynchronized(rollAnim, 0.0F);
                     if (player.level() instanceof ServerLevel sl) {
                         yesman.epicfight.world.activeskill.CoreSkillVfxManager.castRoll(player, sl);
                     }
@@ -479,5 +488,33 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
 
             ActiveSkillEvents.sync(player);
         });
+    }
+
+    private static AnimationAccessor<? extends StaticAnimation> resolveExtraStepAnim(int dirCode) {
+        String key = switch (dirCode) {
+            case 1 -> "epicfightx:biped/skill/step_backward";
+            case 2 -> "epicfightx:biped/skill/step_left";
+            case 3 -> "epicfightx:biped/skill/step_right";
+            default -> "epicfightx:biped/skill/step_forward";
+        };
+        AnimationAccessor<? extends StaticAnimation> extra = yesman.epicfight.api.animation.AnimationManager.byKey(key);
+        if (extra != null && extra.get() != null) {
+            return extra;
+        }
+        return switch (dirCode) {
+            case 1 -> Animations.BIPED_STEP_BACKWARD;
+            case 2 -> Animations.BIPED_STEP_LEFT;
+            case 3 -> Animations.BIPED_STEP_RIGHT;
+            default -> Animations.BIPED_STEP_FORWARD;
+        };
+    }
+
+    private static AnimationAccessor<? extends StaticAnimation> resolveExtraRollAnim(int dirCode) {
+        String key = (dirCode == 1) ? "epicfightx:biped/skill/roll_backward" : "epicfightx:biped/skill/roll_forward";
+        AnimationAccessor<? extends StaticAnimation> extra = yesman.epicfight.api.animation.AnimationManager.byKey(key);
+        if (extra != null && extra.get() != null) {
+            return extra;
+        }
+        return (dirCode == 1) ? Animations.BIPED_ROLL_BACKWARD : Animations.BIPED_ROLL_FORWARD;
     }
 }

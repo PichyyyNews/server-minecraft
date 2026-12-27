@@ -363,7 +363,34 @@ public final class ActiveSkillEvents {
                     }
                     PlayerActiveSkillData.predictClientCast(slot, entry);
                     applyCastRoot(entry.id());
-                    EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(slot));
+                    if ("step".equals(entry.id()) || "roll".equals(entry.id())) {
+                        int vertic = (mc.options.keyUp.isDown() ? 1 : 0) + (mc.options.keyDown.isDown() ? -1 : 0);
+                        int horizon = (mc.options.keyLeft.isDown() ? 1 : 0) + (mc.options.keyRight.isDown() ? -1 : 0);
+                        float camYaw = yesman.epicfight.api.client.camera.EpicFightCameraAPI.getInstance().getForwardYRot();
+                        float dodgeYaw = camYaw;
+                        int dirCode = 0; // 0=fwd, 1=back, 2=left, 3=right
+                        if ("step".equals(entry.id())) {
+                            if (vertic > 0 && horizon == 0) {
+                                dirCode = 0;
+                            } else if (vertic < 0 && horizon == 0) {
+                                dirCode = 1;
+                            } else if (vertic == 0 && horizon > 0) {
+                                dirCode = 2;
+                            } else if (vertic == 0 && horizon < 0) {
+                                dirCode = 3;
+                            } else if (vertic != 0 && horizon != 0) {
+                                dodgeYaw = net.minecraft.util.Mth.wrapDegrees(-(45.0F * vertic * horizon) + camYaw);
+                                dirCode = vertic >= 0 ? 0 : 1;
+                            }
+                        } else {
+                            // Roll: 8-way WASD matching Epic Fight DodgeSkill
+                            dodgeYaw = net.minecraft.util.Mth.wrapDegrees(-(90.0F * horizon * (1 - Math.abs(vertic)) + 45.0F * vertic * horizon) + camYaw);
+                            dirCode = vertic >= 0 ? 0 : 1;
+                        }
+                        EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(slot, CPCastActiveSkill.ACTION_DODGE_DIR, dodgeYaw, (float) dirCode));
+                    } else {
+                        EpicFightNetworkManager.sendToServer(new CPCastActiveSkill(slot));
+                    }
                 }
             }
         }

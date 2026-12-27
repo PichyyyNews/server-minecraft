@@ -101,8 +101,8 @@ public final class ActiveSkillCatalog {
 
     static {
         // ---- COMMON (12) ----
-        DESCRIPTIONS.put("step", "Quick directional dash with wind trail and brief i-frame (0.35s). Stores 3 charges.");
-        DESCRIPTIONS.put("roll", "Full evasive roll with ground smoke and extended i-frame (0.45s). Stores 3 charges.");
+        DESCRIPTIONS.put("step", "Quick 8-way directional dash (WASD) using Epic Fight Extra step motion with brief i-frame (0.35s). Stores 3 charges.");
+        DESCRIPTIONS.put("roll", "Full 8-way directional roll (WASD) using Epic Fight Extra roll motion with extended i-frame (0.45s). Stores 3 charges.");
         DESCRIPTIONS.put("sword_dash", "Dash straight ahead and detonate into a blazing fire explosion, applying Burn (3s).");
         DESCRIPTIONS.put("ma_evasion", "Sidestep backward with wind aura to evade danger.");
         DESCRIPTIONS.put("ma_double_strike", "Unleash a quick 2-hit martial punch combo of fire and wind. Fire hit applies Burn (2.5s).");
