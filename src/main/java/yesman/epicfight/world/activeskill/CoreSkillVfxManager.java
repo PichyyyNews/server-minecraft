@@ -165,20 +165,14 @@ public final class CoreSkillVfxManager {
 
     // ==================== 1. COMMON ====================
 
-    /** Step — Gale Runner theme (awakened_archer wind). */
+    /** Step — clean directional dodge with brief i-frame (0.35s), no 3D VFX. */
     public static void castStep(ServerPlayer player, ServerLevel level) {
-        float yaw = player.getYRot();
-        Vec3 floor = SkillGrounding.playerFloor(level, player);
         player.invulnerableTime = Math.max(player.invulnerableTime, 7);
-        playFlipbook(level, ARCHER + "quick_dash_vfx", 8, "side_roll", floor, 0.05D, yaw, 0.78F, 0.48F, 1.0F, 1, player.getId());
     }
 
-    /** Roll — Gale Runner theme (awakened_archer smoke tumble). */
+    /** Roll — clean tumble dodge with extended i-frame (0.45s), no 3D VFX. */
     public static void castRoll(ServerPlayer player, ServerLevel level) {
-        float yaw = player.getYRot();
-        Vec3 floor = SkillGrounding.playerFloor(level, player);
         player.invulnerableTime = Math.max(player.invulnerableTime, 9);
-        playFlipbook(level, ARCHER + "evasive_shot", 8, "back_roll", floor.add(0.0D, 0.90D, 0.0D), 0.0D, yaw, 0.70F, 0.52F, 1.0F, 1, -1);
     }
 
     /** Lunge Slash (sword_dash) — PURE Radiant Vanguard theme (awakened_cleric golden slashes). */
