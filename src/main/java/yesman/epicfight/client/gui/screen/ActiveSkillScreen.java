@@ -196,8 +196,14 @@ public class ActiveSkillScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        // Override empty so Minecraft 1.21.1 super.render() NEVER applies Gaussian blur on top of our UI!
+    }
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(g, mouseX, mouseY, partialTick);
+        // Clean dark scrim behind window (NO full-screen blur!)
+        g.fill(0, 0, this.width, this.height, 0x99000000);
         computeTransform();
 
         double vmx = (mouseX - ox) / uiScale;
@@ -208,11 +214,11 @@ public class ActiveSkillScreen extends Screen {
         pose.translate(ox, oy, 0.0F);
         pose.scale(uiScale, uiScale, 1.0F);
 
-        // 1. Header bar
+        // 1. Header bar (exact measured plaque centers: title=125, pts=440, X=512)
         blitSmooth(g, TEX_HEADER, 0, 0, VW, HEADER_H);
-        g.drawCenteredString(this.font, "SKILL RESEARCH", 104, 15, 0xFFFFE7B0);
+        g.drawCenteredString(this.font, "SKILL RESEARCH", 125, 15, 0xFFFFE7B0);
         int pts = PlayerActiveSkillData.getClientPoints();
-        g.drawCenteredString(this.font, "PTS: " + pts, 434, 15, pts > 0 ? 0xFFFFD166 : 0xFFBEB098);
+        g.drawCenteredString(this.font, "PTS: " + pts, 440, 15, pts > 0 ? 0xFFFFD166 : 0xFFBEB098);
 
         // 2. 6 Class Tabs
         SkillLine[] lines = ActiveSkillCatalog.CLASS_LINES;
@@ -229,11 +235,19 @@ public class ActiveSkillScreen extends Screen {
             }
             int linePts = PlayerActiveSkillData.getClientLinePoints(line);
             int txtColor = active ? 0xFFFFF0C4 : (hover ? 0xFFE6D6B8 : 0xFFAFA28E);
-            g.drawCenteredString(this.font, line.getDisplayName(), tx + tw / 2, TAB_Y + 6, txtColor);
-            // Tiny line points dot on top-right
+            pose.pushPose();
+            pose.translate(tx + tw * 0.5F, TAB_Y + 6.5F, 0.0F);
+            pose.scale(0.80F, 0.80F, 1.0F);
+            g.drawCenteredString(this.font, line.getDisplayName(), 0, 0, txtColor);
+            pose.popPose();
+            // Compact non-overlapping line-points badge in top-right corner
             if (linePts > 0) {
                 String lp = String.valueOf(linePts);
-                g.drawString(this.font, lp, tx + tw - this.font.width(lp) - 4, TAB_Y + 2, line.getColor(), true);
+                pose.pushPose();
+                pose.translate(tx + tw - 5, TAB_Y + 2, 0.0F);
+                pose.scale(0.55F, 0.55F, 1.0F);
+                g.drawString(this.font, lp, -this.font.width(lp), 0, line.getColor(), true);
+                pose.popPose();
             }
         }
 
@@ -269,19 +283,23 @@ public class ActiveSkillScreen extends Screen {
             int req = ActiveSkillCatalog.RANK_POINT_REQ[rank];
 
             // Divider bar
-            blitSmooth(g, TEX_DIVIDER, 8, (int) ry + 2, LEFT_W - 26, 8);
-            // Left vertical shield badge
-            blitSmooth(g, TEX_SHIELD, 10, (int) ry + 11, 28, 40);
-            g.drawCenteredString(this.font, ROMAN[rank], 24, (int) ry + 21, unlocked ? 0xFFFFE7A3 : 0xFF8C8880);
+            blitSmooth(g, TEX_DIVIDER, 10, (int) ry + 2, LEFT_W - 28, 8);
+            // Left vertical shield badge (cleanly inside outer frame border)
+            blitSmooth(g, TEX_SHIELD, 13, (int) ry + 11, 24, 34);
+            g.drawCenteredString(this.font, ROMAN[rank], 25, (int) ry + 20, unlocked ? 0xFFFFE7A3 : 0xFF8C8880);
             if (rank == 4) {
-                blitSmooth(g, TEX_CROWN, 17, (int) ry + 10, 14, 11);
+                blitSmooth(g, TEX_CROWN, 18, (int) ry + 9, 14, 11);
             }
+            pose.pushPose();
+            pose.translate(25, (int) ry + 47, 0.0F);
+            pose.scale(0.62F, 0.62F, 1.0F);
             if (!unlocked) {
-                blitSmooth(g, TEX_LOCK, 19, (int) ry + 32, 10, 13);
-                g.drawCenteredString(this.font, req + "pt", 24, (int) ry + 52, 0xFFD67A6E);
+                blitSmooth(g, TEX_LOCK, -5, -22, 10, 12);
+                g.drawCenteredString(this.font, req + "pt", 0, 0, 0xFFD67A6E);
             } else if (rank > 1) {
-                g.drawCenteredString(this.font, linePts + "/" + req, 24, (int) ry + 52, 0xFF9BE6A8);
+                g.drawCenteredString(this.font, linePts + "/" + req, 0, 0, 0xFF9BE6A8);
             }
+            pose.popPose();
         }
 
         // Skill Cards
@@ -361,14 +379,13 @@ public class ActiveSkillScreen extends Screen {
             blitSmooth(g, TEX_SCROLL_THUMB, sbX - 2, thumbY, 12, thumbH);
         }
 
-        // 4. Bottom 5-slot Hotkey Dock (Q / E / R / T / G)
+        // 4. Bottom 5-slot Hotkey Dock (exact measured slot centers inside hotkey_dock.png)
         blitSmooth(g, TEX_DOCK, LEFT_X, DOCK_Y, LEFT_W, DOCK_H);
         int slotSize = 26;
-        int slotGap = 35;
-        int firstSlotX = LEFT_X + 35;
+        int[] slotCenters = { 52, 116, 181, 245, 310 };
         int slotY = DOCK_Y + 9;
         for (int i = 0; i < ActiveSkillCatalog.SLOT_COUNT; i++) {
-            int sx = firstSlotX + i * (slotSize + slotGap);
+            int sx = LEFT_X + slotCenters[i] - slotSize / 2;
             String eqId = PlayerActiveSkillData.getClientSlotSkill(i);
             Entry eq = ActiveSkillCatalog.get(eqId);
             boolean hoverSlot = vmx >= sx && vmx <= sx + slotSize && vmy >= slotY && vmy <= slotY + slotSize;
@@ -378,7 +395,11 @@ public class ActiveSkillScreen extends Screen {
             if (eq != null) {
                 blitSmooth(g, eq.icon(), sx + 1, slotY + 1, slotSize - 2, slotSize - 2);
             }
-            g.drawString(this.font, ActiveSkillCatalog.SLOT_KEYS[i], sx + 2, slotY + 1, 0xFFFFE59E, true);
+            pose.pushPose();
+            pose.translate(sx + 2, slotY + 1, 0.0F);
+            pose.scale(0.75F, 0.75F, 1.0F);
+            g.drawString(this.font, ActiveSkillCatalog.SLOT_KEYS[i], 0, 0, 0xFFFFE59E, true);
+            pose.popPose();
         }
 
         // 5. Right Inspector Sidebar
@@ -472,7 +493,7 @@ public class ActiveSkillScreen extends Screen {
         if (h1 && canUp) g.fill(b1x + 2, by + 2, b1x + bw - 2, by + bh - 2, 0x22FFFFFF);
         String upLabel = maxed ? "MAXED" : (!rankOpen ? "LOCKED" : (lvl == 0 ? "UNLOCK 1" : "UPGRD 1"));
         pose.pushPose();
-        pose.translate(b1x + bw * 0.5F, by + 7, 0.0F);
+        pose.translate(b1x + bw * 0.5F, by + 7.5F, 0.0F);
         pose.scale(0.72F, 0.72F, 1.0F);
         g.drawCenteredString(this.font, upLabel, 0, 0, canUp ? 0xFFFFF4D6 : 0xFF9A958E);
         pose.popPose();
@@ -482,7 +503,7 @@ public class ActiveSkillScreen extends Screen {
         blitSmooth(g, canEquip ? (equipMode ? TEX_BTN_UPGRADE : TEX_BTN_EQUIP) : TEX_BTN_DISABLED, b2x, by, bw, bh);
         if (h2 && canEquip) g.fill(b2x + 2, by + 2, b2x + bw - 2, by + bh - 2, 0x22FFFFFF);
         pose.pushPose();
-        pose.translate(b2x + bw * 0.5F, by + 7, 0.0F);
+        pose.translate(b2x + bw * 0.5F, by + 7.5F, 0.0F);
         pose.scale(0.72F, 0.72F, 1.0F);
         g.drawCenteredString(this.font, equipMode ? "PICK KEY" : "EQUIP", 0, 0, canEquip ? 0xFFFFEED0 : 0xFF9A958E);
         pose.popPose();
@@ -546,13 +567,12 @@ public class ActiveSkillScreen extends Screen {
             }
         }
 
-        // Hotkey Dock Q/E/R/T/G
+        // Hotkey Dock Q/E/R/T/G (exact measured slot centers)
         int slotSize = 26;
-        int slotGap = 35;
-        int firstSlotX = LEFT_X + 35;
+        int[] slotCenters = { 52, 116, 181, 245, 310 };
         int slotY = DOCK_Y + 9;
         for (int i = 0; i < ActiveSkillCatalog.SLOT_COUNT; i++) {
-            int sx = firstSlotX + i * (slotSize + slotGap);
+            int sx = LEFT_X + slotCenters[i] - slotSize / 2;
             if (vmx >= sx - 2 && vmx <= sx + slotSize + 2 && vmy >= slotY - 2 && vmy <= slotY + slotSize + 2) {
                 if (button == 1) {
                     // Right-click unequips slot
