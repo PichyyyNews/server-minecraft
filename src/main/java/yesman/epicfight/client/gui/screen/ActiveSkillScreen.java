@@ -23,9 +23,9 @@ import java.util.List;
 
 /**
  * War Thunder-style vertical Skill Research Tree UI built from modular dark-oak
- * and antique-bronze sprite pieces. Supports 6 class tabs, scrollable Rank I-IV
- * canvas, shared Step/Roll base row, Lv.1-5 upgrades (+10% DMG / -5% CD per lvl),
- * Rank point gates (0 / 2 / 6 / 12), right-side Inspector, and Q/E/R/T/G dock.
+ * and antique-bronze sprite pieces with true 9-slice borders, exact aspect-ratio
+ * preservation (zero stretching), smooth scrolling Rank I-IV canvas, 6 class tabs,
+ * Lv.1-5 upgrades (+10% DMG / -5% CD per lvl), Inspector sidebar, and Q/E/R/T/G dock.
  */
 public class ActiveSkillScreen extends Screen {
     private static ResourceLocation tex(String name) {
@@ -59,28 +59,39 @@ public class ActiveSkillScreen extends Screen {
     private static final ResourceLocation TEX_CARD_UNLOCKED = tex("card_unlocked");
     private static final ResourceLocation TEX_CARD_MAXED = tex("card_maxed");
 
-    // Virtual layout coordinates (scaled cleanly to fit any window size)
+    // Compact virtual coordinate system (zero stretching on all pieces!)
     private static final int VW = 540;
-    private static final int VH = 304;
-    private static final int HEADER_H = 38;
-    private static final int TAB_Y = 42;
-    private static final int TAB_H = 19;
-    private static final int LEFT_X = 8;
-    private static final int LEFT_W = 362;
-    private static final int CANVAS_Y = 64;
-    private static final int CANVAS_H = 186;
-    private static final int DOCK_Y = 254;
-    private static final int DOCK_H = 44;
-    private static final int INSP_X = 376;
-    private static final int INSP_Y = 42;
-    private static final int INSP_W = 156;
-    private static final int INSP_H = 256;
+    private static final int VH = 318;
+    private static final int HEADER_H = 34;
 
-    private static final int CARD_W = 104;
-    private static final int CARD_H = 34;
-    private static final int CARD_GAP_X = 8;
-    private static final int CARD_GAP_Y = 8;
-    private static final int RANK_BAND_PAD_TOP = 18;
+    private static final int LEFT_X = 8;
+    private static final int LEFT_W = 360;
+    private static final int TAB_Y = 41;
+    private static final int TAB_H = 15;
+    private static final int CANVAS_Y = 60;
+    private static final int CANVAS_H = 187;
+    private static final int FRAME_BORDER = 10;
+
+    // Hotkey dock drawn at EXACT native aspect ratio (512x141 = 3.631 -> 218x60)
+    private static final int DOCK_W = 218;
+    private static final int DOCK_H = 60;
+    private static final int DOCK_X = LEFT_X + (LEFT_W - DOCK_W) / 2;
+    private static final int DOCK_Y = 252;
+    private static final int DOCK_SLOT_SIZE = 24;
+    private static final int DOCK_SLOT_Y = DOCK_Y + 18;
+    private static final int[] DOCK_SLOT_CENTERS = { 31, 70, 109, 148, 187 };
+
+    // Inspector drawn at EXACT native aspect ratio (393x640 = 0.614 -> 158x258)
+    private static final int INSP_X = 374;
+    private static final int INSP_Y = 40;
+    private static final int INSP_W = 158;
+    private static final int INSP_H = 258;
+
+    private static final int CARD_W = 100;
+    private static final int CARD_H = 32;
+    private static final int CARD_GAP_X = 6;
+    private static final int CARD_GAP_Y = 7;
+    private static final int RANK_BAND_PAD_TOP = 16;
     private static final int RANK_BAND_PAD_BOT = 10;
 
     private static final String[] ROMAN = { "", "I", "II", "III", "IV" };
@@ -95,7 +106,6 @@ public class ActiveSkillScreen extends Screen {
     private record CardRect(Entry entry, int rank, float x, float y, float w, float h) {}
     private final List<CardRect> layoutCards = new ArrayList<>();
     private final float[] rankBandY = new float[5];
-    private final float[] rankBandH = new float[5];
     private float contentTotalH = 0.0F;
 
     private float uiScale = 1.0F;
@@ -117,34 +127,39 @@ public class ActiveSkillScreen extends Screen {
         return false;
     }
 
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        // Override empty so Minecraft 1.21.1 super.render() NEVER applies Gaussian blur on top of our UI!
+    }
+
     private void computeTransform() {
-        float sx = (this.width - 20.0F) / VW;
-        float sy = (this.height - 20.0F) / VH;
-        this.uiScale = Math.max(0.55F, Math.min(1.35F, Math.min(sx, sy)));
+        float sx = (this.width - 36.0F) / VW;
+        float sy = (this.height - 32.0F) / VH;
+        // Keep a clean, compact RPG scale with comfortable margin around all 4 edges
+        this.uiScale = Math.max(0.55F, Math.min(0.86F, Math.min(sx, sy)));
         this.ox = (this.width - VW * this.uiScale) * 0.5F;
         this.oy = (this.height - VH * this.uiScale) * 0.5F;
     }
 
     private void rebuildLayout() {
         layoutCards.clear();
-        float curY = 6.0F;
-        float usableX = 48.0F;
-        float usableW = LEFT_W - usableX - 18.0F; // room for scroll bar
+        float curY = 12.0F;
+        float usableX = 44.0F;
+        float usableW = LEFT_W - usableX - 24.0F; // stays well clear of frame border & scrollbar
 
         // Band 0: Shared Step & Roll base (counts as Rank I)
         List<Entry> shared = List.of(ActiveSkillCatalog.get("step"), ActiveSkillCatalog.get("roll"));
-        curY = placeGroup(shared, 1, curY, usableX, usableW, true);
+        curY = placeGroup(shared, 0, curY, usableX, usableW, true);
 
         // Bands 1..4: Class line Ranks I..IV
         for (int rank = 1; rank <= 4; rank++) {
             rankBandY[rank] = curY;
             List<Entry> list = ActiveSkillCatalog.getSkillsInLine(this.selectedLine, rank);
-            float startY = curY;
             curY = placeGroup(list, rank, curY + RANK_BAND_PAD_TOP, usableX, usableW, false) + RANK_BAND_PAD_BOT;
-            rankBandH[rank] = curY - startY;
         }
-        contentTotalH = curY + 6.0F;
-        maxScrollY = Math.max(0.0F, contentTotalH - (CANVAS_H - 12.0F));
+        contentTotalH = curY + 8.0F;
+        float viewportH = CANVAS_H - FRAME_BORDER * 2;
+        maxScrollY = Math.max(0.0F, contentTotalH - viewportH);
         scrollY = Mth.clamp(scrollY, 0.0F, maxScrollY);
     }
 
@@ -167,16 +182,62 @@ public class ActiveSkillScreen extends Screen {
             }
             y += CARD_H + (r < rows - 1 ? CARD_GAP_Y : 0);
         }
-        return y + (isShared ? 14.0F : 0.0F);
+        return y + (isShared ? 18.0F : 0.0F);
     }
 
-    private static void blitSmooth(GuiGraphics g, ResourceLocation tex, int x, int y, int w, int h) {
+    private static void setupLinear(ResourceLocation tex) {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShaderTexture(0, tex);
         RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
         RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+    }
+
+    private static void blitSmooth(GuiGraphics g, ResourceLocation tex, int x, int y, int w, int h) {
+        setupLinear(tex);
         g.blit(tex, x, y, w, h, 0, 0, 1, 1, 1, 1);
+    }
+
+    private static void blitRegion(GuiGraphics g, ResourceLocation tex, int dx, int dy, int dw, int dh,
+                                   float sx, float sy, float sw, float sh, float tw, float th) {
+        setupLinear(tex);
+        g.blit(tex, dx, dy, dw, dh, sx, sy, (int) sw, (int) sh, (int) tw, (int) th);
+    }
+
+    /** Horizontal 3-slice so curved brass end-caps NEVER stretch horizontally. */
+    private static void draw3SliceH(GuiGraphics g, ResourceLocation tex, int dx, int dy, int dw, int dh,
+                                    int sx, int sy, int sw, int sh, int endSrc, int endDst, int tw, int th) {
+        setupLinear(tex);
+        int midSrc = sw - endSrc * 2;
+        int midDst = Math.max(0, dw - endDst * 2);
+        g.blit(tex, dx, dy, endDst, dh, sx, sy, endSrc, sh, tw, th);
+        if (midDst > 0) {
+            g.blit(tex, dx + endDst, dy, midDst, dh, sx + endSrc, sy, midSrc, sh, tw, th);
+        }
+        g.blit(tex, dx + dw - endDst, dy, endDst, dh, sx + sw - endSrc, sy, endSrc, sh, tw, th);
+    }
+
+    /** True 9-slice draw so corners/rivets remain crisp and borders never stretch or bloat! */
+    private static void draw9Slice(GuiGraphics g, ResourceLocation tex, int x, int y, int w, int h,
+                                   int texSize, int srcCorner, int dstCorner) {
+        setupLinear(tex);
+        int sm = texSize - srcCorner * 2;
+        int dm = Math.max(0, w - dstCorner * 2);
+        int dh = Math.max(0, h - dstCorner * 2);
+        // 4 corners
+        g.blit(tex, x, y, dstCorner, dstCorner, 0, 0, srcCorner, srcCorner, texSize, texSize);
+        g.blit(tex, x + w - dstCorner, y, dstCorner, dstCorner, texSize - srcCorner, 0, srcCorner, srcCorner, texSize, texSize);
+        g.blit(tex, x, y + h - dstCorner, dstCorner, dstCorner, 0, texSize - srcCorner, srcCorner, srcCorner, texSize, texSize);
+        g.blit(tex, x + w - dstCorner, y + h - dstCorner, dstCorner, dstCorner, texSize - srcCorner, texSize - srcCorner, srcCorner, srcCorner, texSize, texSize);
+        // 4 edges (stretched along 1 axis only)
+        if (dm > 0) {
+            g.blit(tex, x + dstCorner, y, dm, dstCorner, srcCorner, 0, sm, srcCorner, texSize, texSize);
+            g.blit(tex, x + dstCorner, y + h - dstCorner, dm, dstCorner, srcCorner, texSize - srcCorner, sm, srcCorner, texSize, texSize);
+        }
+        if (dh > 0) {
+            g.blit(tex, x, y + dstCorner, dstCorner, dh, 0, srcCorner, srcCorner, sm, texSize, texSize);
+            g.blit(tex, x + w - dstCorner, y + dstCorner, dstCorner, dh, texSize - srcCorner, srcCorner, srcCorner, sm, texSize, texSize);
+        }
     }
 
     private void drawTiledCanvas(GuiGraphics g, int x, int y, int w, int h) {
@@ -185,25 +246,17 @@ public class ActiveSkillScreen extends Screen {
             for (int tx = x; tx < x + w; tx += ts) {
                 int dw = Math.min(ts, x + w - tx);
                 int dh = Math.min(ts, y + h - ty);
-                float u = dw / (float) ts;
-                float v = dh / (float) ts;
                 RenderSystem.setShaderTexture(0, TEX_TILE);
                 g.blit(TEX_TILE, tx, ty, dw, dh, 0, 0, dw, dh, ts, ts);
             }
         }
-        // Subtle dark vignette overlay inside canvas so bronze borders pop
-        g.fill(x, y, x + w, y + h, 0x480A0806);
-    }
-
-    @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        // Override empty so Minecraft 1.21.1 super.render() NEVER applies Gaussian blur on top of our UI!
+        g.fill(x, y, x + w, y + h, 0x52090705);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        // Clean dark scrim behind window (NO full-screen blur!)
-        g.fill(0, 0, this.width, this.height, 0x99000000);
+        // Clean dark scrim (NO blur!)
+        g.fill(0, 0, this.width, this.height, 0xA8000000);
         computeTransform();
 
         double vmx = (mouseX - ox) / uiScale;
@@ -214,11 +267,24 @@ public class ActiveSkillScreen extends Screen {
         pose.translate(ox, oy, 0.0F);
         pose.scale(uiScale, uiScale, 1.0F);
 
-        // 1. Header bar (exact measured plaque centers: title=125, pts=440, X=512)
-        blitSmooth(g, TEX_HEADER, 0, 0, VW, HEADER_H);
-        g.drawCenteredString(this.font, "SKILL RESEARCH", 125, 15, 0xFFFFE7B0);
+        // Subtle outer backing plate behind the whole window so nothing from the game world pokes through gaps
+        g.fill(0, 0, VW, VH, 0xCC120E0B);
+        draw9Slice(g, TEX_FRAME, 0, 0, VW, VH, 256, 48, 12);
+
+        // 1. Header bar — unstretched wood + crisp 9-slice border + 3-sliced plaques & exact square X button!
+        drawTiledCanvas(g, 4, 4, VW - 8, HEADER_H - 4);
+        draw9Slice(g, TEX_FRAME, 2, 2, VW - 4, HEADER_H - 2, 256, 48, 9);
+        // Left title plaque (3-sliced from header_bar.png [50..405, 44..152] so scrolls never stretch)
+        draw3SliceH(g, TEX_HEADER, 14, 7, 130, 22, 50, 44, 355, 108, 95, 20, 960, 195);
+        g.drawCenteredString(this.font, "SKILL RESEARCH", 79, 14, 0xFFFFE7B0);
+        // Right points plaque (3-sliced from header_bar.png [672..890, 46..146])
         int pts = PlayerActiveSkillData.getClientPoints();
-        g.drawCenteredString(this.font, "PTS: " + pts, 440, 15, pts > 0 ? 0xFFFFD166 : 0xFFBEB098);
+        draw3SliceH(g, TEX_HEADER, VW - 118, 7, 84, 22, 672, 46, 218, 100, 48, 11, 960, 195);
+        g.drawCenteredString(this.font, "PTS: " + pts, VW - 76, 14, pts > 0 ? 0xFFFFD166 : 0xFFBEB098);
+        // Far-right EXACT square X close button (cropped from header_bar.png [901..958, 0..56])
+        boolean hoverClose = vmx >= VW - 28 && vmx <= VW - 8 && vmy >= 8 && vmy <= 28;
+        blitRegion(g, TEX_HEADER, VW - 28, 8, 20, 20, 901, 0, 57, 56, 960, 195);
+        if (hoverClose) g.fill(VW - 27, 9, VW - 9, 27, 0x33FFD166);
 
         // 2. 6 Class Tabs
         SkillLine[] lines = ActiveSkillCatalog.CLASS_LINES;
@@ -236,44 +302,52 @@ public class ActiveSkillScreen extends Screen {
             int linePts = PlayerActiveSkillData.getClientLinePoints(line);
             int txtColor = active ? 0xFFFFF0C4 : (hover ? 0xFFE6D6B8 : 0xFFAFA28E);
             pose.pushPose();
-            pose.translate(tx + tw * 0.5F, TAB_Y + 6.5F, 0.0F);
-            pose.scale(0.80F, 0.80F, 1.0F);
+            pose.translate(tx + tw * 0.5F, TAB_Y + 4.5F, 0.0F);
+            pose.scale(0.76F, 0.76F, 1.0F);
             g.drawCenteredString(this.font, line.getDisplayName(), 0, 0, txtColor);
             pose.popPose();
-            // Compact non-overlapping line-points badge in top-right corner
             if (linePts > 0) {
                 String lp = String.valueOf(linePts);
+                int pillW = Math.max(10, Math.round(this.font.width(lp) * 0.55F) + 4);
+                int pillX1 = tx + tw - 1;
+                int pillX0 = pillX1 - pillW;
+                // Clean mini pill on top-right corner so number NEVER merges with tab text
+                g.fill(pillX0, TAB_Y - 3, pillX1, TAB_Y + 5, 0xEE1A1410);
                 pose.pushPose();
-                pose.translate(tx + tw - 5, TAB_Y + 2, 0.0F);
+                pose.translate((pillX0 + pillX1) * 0.5F, TAB_Y - 1.2F, 0.0F);
                 pose.scale(0.55F, 0.55F, 1.0F);
-                g.drawString(this.font, lp, -this.font.width(lp), 0, line.getColor(), true);
+                g.drawCenteredString(this.font, lp, 0, 0, line.getColor());
                 pose.popPose();
             }
         }
 
-        // 3. Scrollable Tree Canvas (clipped to exact viewport)
-        int cx = LEFT_X + 5;
-        int cy = CANVAS_Y + 5;
-        int cw = LEFT_W - 10;
-        int ch = CANVAS_H - 10;
+        // 3. Scrollable Tree Canvas (clipped strictly INSIDE true 9-slice border)
+        int cx = LEFT_X + 4;
+        int cy = CANVAS_Y + 4;
+        int cw = LEFT_W - 8;
+        int ch = CANVAS_H - 8;
         drawTiledCanvas(g, cx, cy, cw, ch);
 
-        int sx0 = (int) Math.floor(ox + cx * uiScale);
-        int sy0 = (int) Math.floor(oy + cy * uiScale);
-        int sx1 = (int) Math.ceil(ox + (cx + cw) * uiScale);
-        int sy1 = (int) Math.ceil(oy + (cy + ch) * uiScale);
+        int sx0 = (int) Math.floor(ox + (LEFT_X + 6) * uiScale);
+        int sy0 = (int) Math.floor(oy + (CANVAS_Y + 6) * uiScale);
+        int sx1 = (int) Math.ceil(ox + (LEFT_X + LEFT_W - 6) * uiScale);
+        int sy1 = (int) Math.ceil(oy + (CANVAS_Y + CANVAS_H - 6) * uiScale);
         g.enableScissor(sx0, sy0, sx1, sy1);
 
         pose.pushPose();
-        pose.translate(LEFT_X, CANVAS_Y + 5 - scrollY, 0.0F);
+        pose.translate(LEFT_X, CANVAS_Y + 6 - scrollY, 0.0F);
 
         // Shared base label
-        g.drawCenteredString(this.font, "BASE (SHARED)", 210, 0, 0xFFD8C292);
+        pose.pushPose();
+        pose.translate(192, 2, 0.0F);
+        pose.scale(0.76F, 0.76F, 1.0F);
+        g.drawCenteredString(this.font, "BASE (SHARED)", 0, 0, 0xFFD8C292);
+        pose.popPose();
+
         // Vertical connectors between Shared Base and Rank I
         boolean baseActive = PlayerActiveSkillData.isClientUnlocked("step") || PlayerActiveSkillData.isClientUnlocked("roll");
-        float connY = 40.0F;
-        blitSmooth(g, baseActive ? TEX_CONN_ON : TEX_CONN_OFF, 198, (int) connY, 6, 16);
-        blitSmooth(g, TEX_CONN_ARROW, 194, (int) connY + 12, 14, 10);
+        blitSmooth(g, baseActive ? TEX_CONN_ON : TEX_CONN_OFF, 189, 45, 5, 13);
+        blitSmooth(g, TEX_CONN_ARROW, 186, 53, 10, 10);
 
         // Rank I..IV bands + shields + horizontal brass dividers
         int linePts = PlayerActiveSkillData.getClientLinePoints(this.selectedLine);
@@ -282,19 +356,19 @@ public class ActiveSkillScreen extends Screen {
             boolean unlocked = PlayerActiveSkillData.isClientRankUnlocked(this.selectedLine, rank);
             int req = ActiveSkillCatalog.RANK_POINT_REQ[rank];
 
-            // Divider bar
-            blitSmooth(g, TEX_DIVIDER, 10, (int) ry + 2, LEFT_W - 28, 8);
-            // Left vertical shield badge (cleanly inside outer frame border)
-            blitSmooth(g, TEX_SHIELD, 13, (int) ry + 11, 24, 34);
-            g.drawCenteredString(this.font, ROMAN[rank], 25, (int) ry + 20, unlocked ? 0xFFFFE7A3 : 0xFF8C8880);
+            // 3-sliced divider bar so diamond end-tips stay sharp
+            draw3SliceH(g, TEX_DIVIDER, 10, (int) ry + 1, LEFT_W - 30, 6, 0, 0, 512, 24, 24, 8, 512, 24);
+            // Left vertical shield badge (cleanly inside border!)
+            blitSmooth(g, TEX_SHIELD, 12, (int) ry + 9, 24, 34);
+            g.drawCenteredString(this.font, ROMAN[rank], 24, (int) ry + 19, unlocked ? 0xFFFFE7A3 : 0xFF8C8880);
             if (rank == 4) {
-                blitSmooth(g, TEX_CROWN, 18, (int) ry + 9, 14, 11);
+                blitSmooth(g, TEX_CROWN, 17, (int) ry + 5, 14, 11);
             }
             pose.pushPose();
-            pose.translate(25, (int) ry + 47, 0.0F);
-            pose.scale(0.62F, 0.62F, 1.0F);
+            pose.translate(24, (int) ry + 45, 0.0F);
+            pose.scale(0.58F, 0.58F, 1.0F);
             if (!unlocked) {
-                blitSmooth(g, TEX_LOCK, -5, -22, 10, 12);
+                blitSmooth(g, TEX_LOCK, -5, -21, 10, 12);
                 g.drawCenteredString(this.font, req + "pt", 0, 0, 0xFFD67A6E);
             } else if (rank > 1) {
                 g.drawCenteredString(this.font, linePts + "/" + req, 0, 0, 0xFF9BE6A8);
@@ -315,48 +389,43 @@ public class ActiveSkillScreen extends Screen {
             int ry = Math.round(cr.y);
             blitSmooth(g, cardTex, rx, ry, (int) cr.w, (int) cr.h);
 
-            // Highlight selected card
             if (e.id().equals(this.selectedSkillId)) {
                 g.renderOutline(rx - 1, ry - 1, (int) cr.w + 2, (int) cr.h + 2, 0xFFFFE082);
             }
 
-            // Icon inside left carved socket
+            // Icon centered strictly inside card's carved left socket (24x24)
             if (!rankOpen) RenderSystem.setShaderColor(0.50F, 0.50F, 0.56F, 0.85F);
-            blitSmooth(g, e.icon(), rx + 5, ry + 5, 24, 24);
+            blitSmooth(g, e.icon(), rx + 4, ry + 4, 24, 24);
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-
             if (!rankOpen && lvl == 0) {
-                blitSmooth(g, TEX_LOCK, rx + 20, ry + 18, 9, 12);
+                blitSmooth(g, TEX_LOCK, rx + 19, ry + 17, 9, 11);
             }
 
-            // Skill Name (trimmed cleanly to fit right area)
-            String shortName = trimName(e.displayName(), (int) cr.w - 36);
+            String shortName = trimName(e.displayName(), (int) cr.w - 34);
             int nameColor = maxed ? 0xFFB8FFD0 : (lvl > 0 ? 0xFFFFE9B0 : (avail ? 0xFFEAE2D2 : 0xFF8C8D92));
             pose.pushPose();
-            pose.translate(rx + 33, ry + 6, 0.0F);
-            pose.scale(0.68F, 0.68F, 1.0F);
+            pose.translate(rx + 31, ry + 5, 0.0F);
+            pose.scale(0.64F, 0.64F, 1.0F);
             g.drawString(this.font, shortName, 0, 0, nameColor, true);
             pose.popPose();
 
             // 5 Diamond Level Pips
             for (int p = 0; p < ActiveSkillCatalog.MAX_SKILL_LEVEL; p++) {
-                blitSmooth(g, p < lvl ? TEX_PIP_ON : TEX_PIP_OFF, rx + 33 + p * 8, ry + 17, 7, 7);
+                blitSmooth(g, p < lvl ? TEX_PIP_ON : TEX_PIP_OFF, rx + 31 + p * 8, ry + 15, 7, 7);
             }
 
-            // Level text + equipped key badge
-            String lvlTxt = "Lv." + lvl;
             pose.pushPose();
-            pose.translate(rx + 33, ry + 26, 0.0F);
-            pose.scale(0.58F, 0.58F, 1.0F);
-            g.drawString(this.font, lvlTxt, 0, 0, lvl > 0 ? 0xFFFFD87A : 0xFF88847E, false);
+            pose.translate(rx + 31, ry + 24, 0.0F);
+            pose.scale(0.54F, 0.54F, 1.0F);
+            g.drawString(this.font, "Lv." + lvl, 0, 0, lvl > 0 ? 0xFFFFD87A : 0xFF88847E, false);
             pose.popPose();
 
             int eqSlot = PlayerActiveSkillData.findClientEquippedSlot(e.id());
             if (eqSlot >= 0) {
                 String k = "[" + ActiveSkillCatalog.SLOT_KEYS[eqSlot] + "]";
                 pose.pushPose();
-                pose.translate(rx + cr.w - 17, ry + 25, 0.0F);
-                pose.scale(0.62F, 0.62F, 1.0F);
+                pose.translate(rx + cr.w - 16, ry + 23, 0.0F);
+                pose.scale(0.58F, 0.58F, 1.0F);
                 g.drawString(this.font, k, 0, 0, 0xFF9BE6A8, true);
                 pose.popPose();
             }
@@ -365,44 +434,50 @@ public class ActiveSkillScreen extends Screen {
         pose.popPose();
         g.disableScissor();
 
-        // Outer hollow bronze border around canvas
-        blitSmooth(g, TEX_FRAME, LEFT_X, CANVAS_Y, LEFT_W, CANVAS_H);
+        // Thin true 9-slice bronze border around canvas (zero bloated rivets!)
+        draw9Slice(g, TEX_FRAME, LEFT_X, CANVAS_Y, LEFT_W, CANVAS_H, 256, 48, FRAME_BORDER);
 
-        // Scrollbar inside right edge of canvas
+        // Scrollbar tucked neatly inside canvas right edge (fixed brass thumb aspect ratio!)
         int sbX = LEFT_X + LEFT_W - 14;
         int sbY = CANVAS_Y + 10;
         int sbH = CANVAS_H - 20;
-        blitSmooth(g, TEX_SCROLL_TRACK, sbX, sbY, 8, sbH);
+        blitSmooth(g, TEX_SCROLL_TRACK, sbX, sbY, 7, sbH);
         if (maxScrollY > 0.0F) {
-            int thumbH = Math.max(20, Math.round(sbH * (CANVAS_H - 12.0F) / contentTotalH));
+            int thumbH = 22;
             int thumbY = sbY + Math.round((sbH - thumbH) * (scrollY / maxScrollY));
-            blitSmooth(g, TEX_SCROLL_THUMB, sbX - 2, thumbY, 12, thumbH);
+            blitSmooth(g, TEX_SCROLL_THUMB, sbX - 2, thumbY, 11, thumbH);
         }
 
-        // 4. Bottom 5-slot Hotkey Dock (exact measured slot centers inside hotkey_dock.png)
-        blitSmooth(g, TEX_DOCK, LEFT_X, DOCK_Y, LEFT_W, DOCK_H);
-        int slotSize = 26;
-        int[] slotCenters = { 52, 116, 181, 245, 310 };
-        int slotY = DOCK_Y + 9;
+        // 4. Bottom 5-slot Hotkey Dock at EXACT native 512x141 aspect ratio (ZERO distortion!)
+        blitSmooth(g, TEX_DOCK, DOCK_X, DOCK_Y, DOCK_W, DOCK_H);
         for (int i = 0; i < ActiveSkillCatalog.SLOT_COUNT; i++) {
-            int sx = LEFT_X + slotCenters[i] - slotSize / 2;
+            int sx = DOCK_X + DOCK_SLOT_CENTERS[i] - DOCK_SLOT_SIZE / 2;
             String eqId = PlayerActiveSkillData.getClientSlotSkill(i);
             Entry eq = ActiveSkillCatalog.get(eqId);
-            boolean hoverSlot = vmx >= sx && vmx <= sx + slotSize && vmy >= slotY && vmy <= slotY + slotSize;
+            boolean hoverSlot = vmx >= sx && vmx <= sx + DOCK_SLOT_SIZE && vmy >= DOCK_SLOT_Y && vmy <= DOCK_SLOT_Y + DOCK_SLOT_SIZE;
             if (equipMode || hoverSlot) {
-                blitSmooth(g, TEX_SLOT_HL, sx - 3, slotY - 3, slotSize + 6, slotSize + 6);
+                blitSmooth(g, TEX_SLOT_HL, sx - 3, DOCK_SLOT_Y - 3, DOCK_SLOT_SIZE + 6, DOCK_SLOT_SIZE + 6);
             }
             if (eq != null) {
-                blitSmooth(g, eq.icon(), sx + 1, slotY + 1, slotSize - 2, slotSize - 2);
+                blitSmooth(g, eq.icon(), sx + 1, DOCK_SLOT_Y + 1, DOCK_SLOT_SIZE - 2, DOCK_SLOT_SIZE - 2);
             }
+            // Crisp dark keycap pill inside top-left corner of slot so gold bezels stay 100% clean
+            g.fill(sx + 1, DOCK_SLOT_Y + 1, sx + 9, DOCK_SLOT_Y + 9, 0xCC120D09);
             pose.pushPose();
-            pose.translate(sx + 2, slotY + 1, 0.0F);
-            pose.scale(0.75F, 0.75F, 1.0F);
-            g.drawString(this.font, ActiveSkillCatalog.SLOT_KEYS[i], 0, 0, 0xFFFFE59E, true);
+            pose.translate(sx + 5, DOCK_SLOT_Y + 2.2F, 0.0F);
+            pose.scale(0.62F, 0.62F, 1.0F);
+            g.drawCenteredString(this.font, ActiveSkillCatalog.SLOT_KEYS[i], 0, 0, 0xFFFFE59E);
             pose.popPose();
         }
+        // Subtle hint label to the left/right of centered dock
+        pose.pushPose();
+        pose.translate(LEFT_X + 38, DOCK_Y + 26, 0.0F);
+        pose.scale(0.62F, 0.62F, 1.0F);
+        g.drawCenteredString(this.font, "HOTBAR", 0, 0, 0xFFBFB094);
+        g.drawCenteredString(this.font, "R-CLK: CLR", 0, 11, 0xFF8C806E);
+        pose.popPose();
 
-        // 5. Right Inspector Sidebar
+        // 5. Right Inspector Sidebar (exact native 393x640 aspect ratio!)
         renderInspector(g, vmx, vmy);
 
         pose.popPose();
@@ -424,24 +499,21 @@ public class ActiveSkillScreen extends Screen {
         boolean maxed = lvl >= ActiveSkillCatalog.MAX_SKILL_LEVEL;
         boolean canUp = PlayerActiveSkillData.canClientUpgrade(sel.id());
 
-        // Top Icon inside Inspector square socket
-        blitSmooth(g, sel.icon(), INSP_X + 60, INSP_Y + 23, 36, 36);
+        // Exact measured icon socket inside inspector_panel.png (center 196.5, 112 -> virtual +79, +45)
+        blitSmooth(g, sel.icon(), INSP_X + 64, INSP_Y + 30, 30, 30);
 
         var pose = g.pose();
-        // Title & line/rank badge
-        g.drawCenteredString(this.font, trimName(sel.displayName(), 130), INSP_X + INSP_W / 2, INSP_Y + 74, 0xFFFFE7A3);
+        g.drawCenteredString(this.font, trimName(sel.displayName(), 126), INSP_X + INSP_W / 2, INSP_Y + 76, 0xFFFFE7A3);
         pose.pushPose();
-        pose.translate(INSP_X + INSP_W / 2, INSP_Y + 86, 0.0F);
-        pose.scale(0.72F, 0.72F, 1.0F);
+        pose.translate(INSP_X + INSP_W / 2, INSP_Y + 87, 0.0F);
+        pose.scale(0.68F, 0.68F, 1.0F);
         g.drawCenteredString(this.font, line.getDisplayName().toUpperCase() + " • RANK " + ROMAN[rank], 0, 0, line.getColor());
         pose.popPose();
 
-        // Level pips centered
         for (int p = 0; p < ActiveSkillCatalog.MAX_SKILL_LEVEL; p++) {
-            blitSmooth(g, p < lvl ? TEX_PIP_ON : TEX_PIP_OFF, INSP_X + 54 + p * 10, INSP_Y + 96, 8, 8);
+            blitSmooth(g, p < lvl ? TEX_PIP_ON : TEX_PIP_OFF, INSP_X + 55 + p * 10, INSP_Y + 97, 8, 8);
         }
 
-        // Exact live stats
         double passiveCdr = PlayerSkillTreeData.getClientCooldownReduction();
         int curLvlEff = Math.max(1, lvl);
         int nextLvlEff = Math.min(ActiveSkillCatalog.MAX_SKILL_LEVEL, curLvlEff + (lvl == 0 ? 0 : 1));
@@ -450,51 +522,49 @@ public class ActiveSkillScreen extends Screen {
         int curPct = (int) Math.round(sel.damageMult(curLvlEff) * 100.0D);
         int nxtPct = (int) Math.round(sel.damageMult(nextLvlEff) * 100.0D);
 
-        int sy = INSP_Y + 111;
         pose.pushPose();
-        pose.translate(INSP_X + 18, sy, 0.0F);
-        pose.scale(0.68F, 0.68F, 1.0F);
+        pose.translate(INSP_X + 20, INSP_Y + 112, 0.0F);
+        pose.scale(0.66F, 0.66F, 1.0F);
         g.drawString(this.font, "Level: " + lvl + " / " + ActiveSkillCatalog.MAX_SKILL_LEVEL, 0, 0, 0xFFEAE0C8, false);
         if (!maxed && lvl > 0) {
-            g.drawString(this.font, String.format("DMG/Heal: %d%% -> %d%%", curPct, nxtPct), 0, 13, 0xFF9BE6A8, false);
-            g.drawString(this.font, String.format("Cooldown: %.1fs -> %.1fs", curCd, nxtCd), 0, 25, 0xFF7CC7FF, false);
+            g.drawString(this.font, String.format("DMG/Heal: %d%% -> %d%%", curPct, nxtPct), 0, 12, 0xFF9BE6A8, false);
+            g.drawString(this.font, String.format("Cooldown: %.1fs -> %.1fs", curCd, nxtCd), 0, 24, 0xFF7CC7FF, false);
         } else {
-            g.drawString(this.font, String.format("DMG/Heal: %d%%", curPct), 0, 13, 0xFF9BE6A8, false);
-            g.drawString(this.font, String.format("Cooldown: %.1fs", curCd), 0, 25, 0xFF7CC7FF, false);
+            g.drawString(this.font, String.format("DMG/Heal: %d%%", curPct), 0, 12, 0xFF9BE6A8, false);
+            g.drawString(this.font, String.format("Cooldown: %.1fs", curCd), 0, 24, 0xFF7CC7FF, false);
         }
         String costStr = sel.id().startsWith("bv_") ? "HP Cost (Blood Pact)" : ("Mana: " + sel.manaCost());
         if (sel.maxCharges() > 1) costStr += " | x" + sel.maxCharges();
-        g.drawString(this.font, costStr, 0, 37, sel.id().startsWith("bv_") ? 0xFFFF8888 : 0xFF8CD5FF, false);
+        g.drawString(this.font, costStr, 0, 36, sel.id().startsWith("bv_") ? 0xFFFF8888 : 0xFF8CD5FF, false);
         if (!rankOpen) {
-            g.drawString(this.font, "Rank Locked: " + linePts + "/" + req + " pt", 0, 49, 0xFFFF8A80, false);
+            g.drawString(this.font, "Rank Locked: " + linePts + "/" + req + " pt", 0, 48, 0xFFFF8A80, false);
         }
         pose.popPose();
 
-        // Description wrapped nicely
-        List<FormattedCharSequence> lines = this.font.split(Component.literal(sel.description()), 168);
+        List<FormattedCharSequence> lines = this.font.split(Component.literal(sel.description()), 172);
         pose.pushPose();
-        pose.translate(INSP_X + 18, INSP_Y + 157, 0.0F);
-        pose.scale(0.66F, 0.66F, 1.0F);
+        pose.translate(INSP_X + 20, INSP_Y + 157, 0.0F);
+        pose.scale(0.64F, 0.64F, 1.0F);
         int maxLines = Math.min(7, lines.size());
         for (int i = 0; i < maxLines; i++) {
             g.drawString(this.font, lines.get(i), 0, i * 10, 0xFFCDBFA8, false);
         }
         pose.popPose();
 
-        // Bottom 2 Action Buttons inside Inspector sockets
-        int b1x = INSP_X + 13;
-        int b2x = INSP_X + 80;
-        int by = INSP_Y + 225;
-        int bw = 63;
-        int bh = 21;
+        // Exact measured bottom 2 button sockets inside inspector_panel.png (x=[46..184] & [208..346], y=[550..607])
+        int b1x = INSP_X + 21;
+        int b2x = INSP_X + 86;
+        int by = INSP_Y + 223;
+        int bw = 51;
+        int bh = 19;
 
         boolean h1 = vmx >= b1x && vmx <= b1x + bw && vmy >= by && vmy <= by + bh;
         blitSmooth(g, canUp ? TEX_BTN_UPGRADE : TEX_BTN_DISABLED, b1x, by, bw, bh);
         if (h1 && canUp) g.fill(b1x + 2, by + 2, b1x + bw - 2, by + bh - 2, 0x22FFFFFF);
-        String upLabel = maxed ? "MAXED" : (!rankOpen ? "LOCKED" : (lvl == 0 ? "UNLOCK 1" : "UPGRD 1"));
+        String upLabel = maxed ? "MAXED" : (!rankOpen ? "LOCKED" : (lvl == 0 ? "UNLOCK" : "UPGRADE"));
         pose.pushPose();
-        pose.translate(b1x + bw * 0.5F, by + 7.5F, 0.0F);
-        pose.scale(0.72F, 0.72F, 1.0F);
+        pose.translate(b1x + bw * 0.5F, by + 6.5F, 0.0F);
+        pose.scale(0.62F, 0.62F, 1.0F);
         g.drawCenteredString(this.font, upLabel, 0, 0, canUp ? 0xFFFFF4D6 : 0xFF9A958E);
         pose.popPose();
 
@@ -503,16 +573,16 @@ public class ActiveSkillScreen extends Screen {
         blitSmooth(g, canEquip ? (equipMode ? TEX_BTN_UPGRADE : TEX_BTN_EQUIP) : TEX_BTN_DISABLED, b2x, by, bw, bh);
         if (h2 && canEquip) g.fill(b2x + 2, by + 2, b2x + bw - 2, by + bh - 2, 0x22FFFFFF);
         pose.pushPose();
-        pose.translate(b2x + bw * 0.5F, by + 7.5F, 0.0F);
-        pose.scale(0.72F, 0.72F, 1.0F);
+        pose.translate(b2x + bw * 0.5F, by + 6.5F, 0.0F);
+        pose.scale(0.62F, 0.62F, 1.0F);
         g.drawCenteredString(this.font, equipMode ? "PICK KEY" : "EQUIP", 0, 0, canEquip ? 0xFFFFEED0 : 0xFF9A958E);
         pose.popPose();
     }
 
     private String trimName(String name, int maxPx) {
-        if (this.font.width(name) * 0.68F <= maxPx) return name;
+        if (this.font.width(name) * 0.64F <= maxPx) return name;
         String s = name;
-        while (s.length() > 3 && this.font.width(s + "..") * 0.68F > maxPx) {
+        while (s.length() > 3 && this.font.width(s + "..") * 0.64F > maxPx) {
             s = s.substring(0, s.length() - 1);
         }
         return s + "..";
@@ -524,8 +594,8 @@ public class ActiveSkillScreen extends Screen {
         double vmx = (mouseX - ox) / uiScale;
         double vmy = (mouseY - oy) / uiScale;
 
-        // Close X button (far top-right of header_bar)
-        if (vmx >= VW - 32 && vmx <= VW - 4 && vmy >= 4 && vmy <= 32) {
+        // Close square X button
+        if (vmx >= VW - 30 && vmx <= VW - 6 && vmy >= 6 && vmy <= 30) {
             this.onClose();
             return true;
         }
@@ -555,9 +625,9 @@ public class ActiveSkillScreen extends Screen {
         }
 
         // Tree Cards inside canvas viewport
-        if (vmx >= LEFT_X + 5 && vmx <= LEFT_X + LEFT_W - 18 && vmy >= CANVAS_Y + 5 && vmy <= CANVAS_Y + CANVAS_H - 5) {
+        if (vmx >= LEFT_X + 6 && vmx <= LEFT_X + LEFT_W - 18 && vmy >= CANVAS_Y + 6 && vmy <= CANVAS_Y + CANVAS_H - 6) {
             double localX = vmx - LEFT_X;
-            double localY = vmy - (CANVAS_Y + 5 - scrollY);
+            double localY = vmy - (CANVAS_Y + 6 - scrollY);
             for (CardRect cr : layoutCards) {
                 if (localX >= cr.x && localX <= cr.x + cr.w && localY >= cr.y && localY <= cr.y + cr.h) {
                     this.selectedSkillId = cr.entry.id();
@@ -567,15 +637,11 @@ public class ActiveSkillScreen extends Screen {
             }
         }
 
-        // Hotkey Dock Q/E/R/T/G (exact measured slot centers)
-        int slotSize = 26;
-        int[] slotCenters = { 52, 116, 181, 245, 310 };
-        int slotY = DOCK_Y + 9;
+        // Hotkey Dock Q/E/R/T/G (exact aspect-locked slots)
         for (int i = 0; i < ActiveSkillCatalog.SLOT_COUNT; i++) {
-            int sx = LEFT_X + slotCenters[i] - slotSize / 2;
-            if (vmx >= sx - 2 && vmx <= sx + slotSize + 2 && vmy >= slotY - 2 && vmy <= slotY + slotSize + 2) {
+            int sx = DOCK_X + DOCK_SLOT_CENTERS[i] - DOCK_SLOT_SIZE / 2;
+            if (vmx >= sx - 2 && vmx <= sx + DOCK_SLOT_SIZE + 2 && vmy >= DOCK_SLOT_Y - 2 && vmy <= DOCK_SLOT_Y + DOCK_SLOT_SIZE + 2) {
                 if (button == 1) {
-                    // Right-click unequips slot
                     EpicFightNetworkManager.sendToServer(new CPEquipActiveSkill(i, ""));
                     return true;
                 }
@@ -588,11 +654,11 @@ public class ActiveSkillScreen extends Screen {
         }
 
         // Inspector Buttons
-        int b1x = INSP_X + 13;
-        int b2x = INSP_X + 80;
-        int by = INSP_Y + 225;
-        int bw = 63;
-        int bh = 21;
+        int b1x = INSP_X + 21;
+        int b2x = INSP_X + 86;
+        int by = INSP_Y + 223;
+        int bw = 51;
+        int bh = 19;
         if (vmx >= b1x && vmx <= b1x + bw && vmy >= by && vmy <= by + bh) {
             if (PlayerActiveSkillData.canClientUpgrade(this.selectedSkillId)) {
                 EpicFightNetworkManager.sendToServer(new CPUnlockActiveSkill(this.selectedSkillId));
