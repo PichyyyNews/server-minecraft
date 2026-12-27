@@ -616,9 +616,9 @@ public class PassiveSkillTreeScreen extends Screen {
         int infoH = 62;
         RenderSystem.enableBlend();
         drawNineSlice(guiGraphics, UI_INFO_PANEL, 8, 8, infoW, infoH, 512, 207, 56, 56, 18);
-        guiGraphics.drawString(this.font, "PASSIVE SKILL TREE", 22, 18, 0xFFF2D69A, true);
-        guiGraphics.drawString(this.font, ptText, 22, 32, remainingPoints > 0 ? 0xFF8BE28B : (this.pendingNodes.isEmpty() ? 0xFFCDBBA9 : 0xFFF2C94C), true);
-        guiGraphics.drawString(this.font, allocText, 22, 46, 0xFFB09E8B, true);
+        guiGraphics.drawString(this.font, "PASSIVE SKILL TREE", 22, 19, 0xFFF2D69A, true);
+        guiGraphics.drawString(this.font, ptText, 22, 34, remainingPoints > 0 ? 0xFF8BE28B : (this.pendingNodes.isEmpty() ? 0xFFCDBBA9 : 0xFFF2C94C), true);
+        guiGraphics.drawString(this.font, allocText, 22, 48, 0xFFB09E8B, true);
 
         // Ornate Status (C) shortcut button directly underneath info panel
         boolean statusHover = isInside(mouseX, mouseY, this.statusBtnX, this.statusBtnY, this.statusBtnW, this.statusBtnH);

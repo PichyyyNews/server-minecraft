@@ -42,14 +42,25 @@ import java.util.Set;
  */
 @EventBusSubscriber(modid = EpicFightMod.MODID, value = Dist.CLIENT)
 public class PlayerStatusScreen extends Screen {
+    private static final ResourceLocation STATUS_FRAME = EpicFightMod.identifier("textures/gui/status/status_frame.png");
     private static final ResourceLocation RUNE_STR = EpicFightMod.identifier("textures/gui/status/rune_str.png");
     private static final ResourceLocation RUNE_VIT = EpicFightMod.identifier("textures/gui/status/rune_vit.png");
     private static final ResourceLocation RUNE_AGI = EpicFightMod.identifier("textures/gui/status/rune_agi.png");
     private static final ResourceLocation RUNE_INT = EpicFightMod.identifier("textures/gui/status/rune_int.png");
 
-    private static final int WIN_W = 414;
-    private static final int WIN_H = 252;
-    private static final int CLOSE_SIZE = 18;
+    // Matched pixel-accurately to status_frame.png (840x480 -> 420x240, exact 2:1 scale)
+    private static final int WIN_W = 420;
+    private static final int WIN_H = 240;
+    private static final int CLOSE_W = 16;
+    private static final int CLOSE_H = 16;
+    private static final int SKILL_BTN_X = 205;
+    private static final int SKILL_BTN_Y = 210;
+    private static final int SKILL_BTN_W = 81;
+    private static final int SKILL_BTN_H = 16;
+    private static final int CLOSE_BTN_BOTTOM_X = 299;
+    private static final int CLOSE_BTN_BOTTOM_Y = 210;
+    private static final int CLOSE_BTN_BOTTOM_W = 58;
+    private static final int CLOSE_BTN_BOTTOM_H = 16;
 
     private static final int COLOR_TITLE = 0xFFF2D69A;
     private static final int COLOR_LABEL = 0xFFD9C7B4;
@@ -61,6 +72,8 @@ public class PlayerStatusScreen extends Screen {
     private boolean draggingPortrait = false;
     private int portraitX, portraitY, portraitW, portraitH;
     private int closeBtnX, closeBtnY;
+    private int skillBtnX, skillBtnY;
+    private int bottomCloseBtnX, bottomCloseBtnY;
     private final long openTimeNanos = System.nanoTime();
 
     // Hitboxes for clicking Rune Stones to jump straight to that branch
@@ -103,25 +116,7 @@ public class PlayerStatusScreen extends Screen {
     @Override
     protected void init() {
         super.init();
-        int x0 = (this.width - WIN_W) / 2;
-        int y0 = (this.height - WIN_H) / 2;
-        int btnY = y0 + WIN_H - 28;
-
-        this.addRenderableWidget(
-                Button.builder(Component.literal("Skill Tree (K)"), b -> {
-                            if (this.minecraft != null) {
-                                this.minecraft.setScreen(new PassiveSkillTreeScreen());
-                            }
-                        })
-                        .bounds(x0 + WIN_W - 222, btnY, 126, 20)
-                        .build()
-        );
-
-        this.addRenderableWidget(
-                Button.builder(Component.literal("Close (C)"), b -> this.onClose())
-                        .bounds(x0 + WIN_W - 90, btnY, 78, 20)
-                        .build()
-        );
+        // Bottom Skill Tree (K) and Close (C) buttons are baked into status_frame.png
     }
 
     @Override
@@ -135,28 +130,35 @@ public class PlayerStatusScreen extends Screen {
         int x0 = (this.width - WIN_W) / 2;
         int y0 = (this.height - WIN_H) / 2;
 
-        // Main container panel using sliced resource-pack brown theme
-        g.fill(x0 + 3, y0 + 3, x0 + WIN_W + 3, y0 + WIN_H + 3, 0x88000000);
-        RpgGuiTheme.drawPanel(g, x0, y0, WIN_W, WIN_H);
+        // Drop shadow + ornate baked-in RPG Status frame (840x480 -> 420x240)
+        g.fill(x0 + 4, y0 + 4, x0 + WIN_W + 4, y0 + WIN_H + 4, 0x88000000);
+        RenderSystem.enableBlend();
+        RenderSystem.setShaderTexture(0, STATUS_FRAME);
+        RenderSystem.texParameter(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, org.lwjgl.opengl.GL11.GL_TEXTURE_MIN_FILTER, org.lwjgl.opengl.GL11.GL_LINEAR);
+        RenderSystem.texParameter(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, org.lwjgl.opengl.GL11.GL_TEXTURE_MAG_FILTER, org.lwjgl.opengl.GL11.GL_LINEAR);
+        RenderSystem.texParameter(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, org.lwjgl.opengl.GL11.GL_TEXTURE_WRAP_S, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
+        RenderSystem.texParameter(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, org.lwjgl.opengl.GL11.GL_TEXTURE_WRAP_T, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
+        g.blit(STATUS_FRAME, x0, y0, 0.0F, 0.0F, WIN_W, WIN_H, WIN_W, WIN_H);
+        RenderSystem.disableBlend();
 
-        // Header strip
-        g.fill(x0 + 4, y0 + 4, x0 + WIN_W - 4, y0 + 24, 0x44000000);
-        g.fill(x0 + 4, y0 + 24, x0 + WIN_W - 4, y0 + 25, COLOR_DARK_LINE);
-        g.drawString(this.font, "CHARACTER STATUS", x0 + 12, y0 + 10, COLOR_TITLE, true);
+        // Title centered cleanly inside top-left ornate bronze banner (x=[30,112], y=[4,17])
+        drawScaledCentered(g, "STATUS", x0 + 71, y0 + 8, COLOR_TITLE, 0.86F);
 
-        this.closeBtnX = x0 + WIN_W - CLOSE_SIZE - 6;
-        this.closeBtnY = y0 + 5;
-        RpgGuiTheme.drawCloseIcon(g, this.closeBtnX, this.closeBtnY, CLOSE_SIZE);
+        // Hover hitbox aligned directly over baked-in top-right gold 'X' button (x=[402,418], y=[2,18])
+        this.closeBtnX = x0 + 402;
+        this.closeBtnY = y0 + 2;
+        if (inside(mouseX, mouseY, this.closeBtnX, this.closeBtnY, CLOSE_W, CLOSE_H)) {
+            g.renderOutline(this.closeBtnX, this.closeBtnY, CLOSE_W, CLOSE_H, 0xFFF2C94C);
+        }
 
         LocalPlayer player = Minecraft.getInstance().player;
         Set<String> allocated = PlayerSkillTreeData.getClientAllocatedNodes();
         int skillPoints = PlayerSkillTreeData.getClientSkillPoints();
 
-        // Count nodes & bonuses per branch from Passive Skill Tree
+        // Count nodes per branch from Passive Skill Tree
         Map<SkillTreeBranch, Integer> branchCounts = new EnumMap<>(SkillTreeBranch.class);
         for (SkillTreeBranch b : RUNE_BRANCHES) branchCounts.put(b, 0);
         int totalInvested = 0;
-        double bonusAtk = 0, bonusCritDmg = 0, bonusHp = 0, bonusArmor = 0, bonusCritRate = 0, bonusAtkSpd = 0, bonusSpell = 0, bonusManaCd = 0;
 
         for (String id : allocated) {
             if (PassiveSkillTree.START_NODE_ID.equals(id)) continue;
@@ -167,116 +169,98 @@ public class PlayerStatusScreen extends Screen {
                 branchCounts.put(br, branchCounts.get(br) + 1);
                 totalInvested++;
             }
-            switch (node.getStatType()) {
-                case ATTACK_DAMAGE -> bonusAtk += node.getAmount();
-                case CRIT_DAMAGE -> bonusCritDmg += node.getAmount();
-                case MAX_HEALTH -> bonusHp += node.getAmount();
-                case ARMOR -> bonusArmor += node.getAmount();
-                case CRIT_RATE -> bonusCritRate += node.getAmount();
-                case ATTACK_SPEED -> bonusAtkSpd += node.getAmount();
-                case SPELL_POWER -> bonusSpell += node.getAmount();
-                case MANA_COOLDOWN -> bonusManaCd += node.getAmount();
-                default -> {}
-            }
         }
 
-        // --- LEFT COLUMN: Live 3D Player Display Entity + Identity ---
-        int leftX = x0 + 12;
-        int leftY = y0 + 32;
-        int leftW = 128;
-        this.portraitX = leftX + 6;
-        this.portraitY = leftY + 6;
-        this.portraitW = leftW - 12;
-        this.portraitH = 140;
-
-        RpgGuiTheme.drawSlot(g, leftX, leftY, leftW, WIN_H - 44);
-        RpgGuiTheme.drawSlot(g, this.portraitX, this.portraitY, this.portraitW, this.portraitH);
+        // --- LEFT COLUMN: Live 3D Player Display Entity + Identity plaque ---
+        this.portraitX = x0 + 21;
+        this.portraitY = y0 + 38;
+        this.portraitW = 101;
+        this.portraitH = 152;
 
         if (player != null) {
             renderPlayerPortrait(g, this.portraitX + 2, this.portraitY + 2, this.portraitW - 4, this.portraitH - 4, this.previewYaw, player);
         }
 
-        String dragHint = "Drag to Rotate";
-        drawScaledCentered(g, dragHint, leftX + leftW / 2, this.portraitY + this.portraitH - 10, 0xAAFFFFFF, 0.65F);
-
+        // Archetype badge tucked softly inside top edge of portrait cavity
         if (player != null) {
+            drawScaledCentered(g, resolveArchetype(branchCounts, totalInvested), this.portraitX + this.portraitW / 2, this.portraitY + 5, 0xCCF2D69A, 0.62F);
+        }
+        drawScaledCentered(g, "Drag to Rotate", this.portraitX + this.portraitW / 2, this.portraitY + this.portraitH - 9, 0x88D9C7B4, 0.56F);
+
+        // Identity nameplate (x=[20,123], y=[200,222])
+        if (player != null) {
+            int nameCx = x0 + 72;
             String name = player.getName().getString();
             CharacterRace race = CharacterRace.fromSkinTone(PlayerCharacterData.getClientSkinTone(player.getUUID()));
-            g.drawCenteredString(this.font, name, leftX + leftW / 2, this.portraitY + this.portraitH + 7, COLOR_TITLE);
-            drawScaledCentered(g, "Race: " + race.getDisplayName() + "  •  Lv. " + player.experienceLevel, leftX + leftW / 2, this.portraitY + this.portraitH + 20, COLOR_LABEL, 0.78F);
-            drawScaledCentered(g, "Skill Points: " + skillPoints, leftX + leftW / 2, this.portraitY + this.portraitH + 32, skillPoints > 0 ? COLOR_GOOD : COLOR_MUTED, 0.80F);
-            drawScaledCentered(g, "Build: " + resolveArchetype(branchCounts, totalInvested), leftX + leftW / 2, this.portraitY + this.portraitH + 44, COLOR_TITLE, 0.76F);
+            drawScaledCentered(g, name, nameCx, y0 + 203, COLOR_TITLE, 0.78F);
+            String meta = race.getDisplayName() + " • Lv." + player.experienceLevel + " • " + skillPoints + " pt";
+            drawScaledCentered(g, meta, nameCx, y0 + 213, skillPoints > 0 ? COLOR_GOOD : COLOR_LABEL, 0.56F);
         }
 
-        // --- RIGHT COLUMN: 2x2 Rune Stone Resonance Cards ---
-        int rightX = leftX + leftW + 10;
-        int rightW = WIN_W - 12 - (rightX - x0);
-        int cardGap = 6;
-        int cardW = (rightW - cardGap) / 2;
-        int cardH = 62;
+        // Subtle total allocated count tucked cleanly above right affinity cards
+        String totalLabel = totalInvested + " node" + (totalInvested == 1 ? "" : "s");
+        drawScaledLeft(g, totalLabel, x0 + 404 - Math.round(this.font.width(totalLabel) * 0.62F), y0 + 24, COLOR_MUTED, 0.62F);
 
-        g.drawString(this.font, "SKILL TREE AFFINITY", rightX, y0 + 31, COLOR_TITLE, true);
-        String totalLabel = totalInvested + " node" + (totalInvested == 1 ? "" : "s") + " allocated";
-        g.drawString(this.font, totalLabel, rightX + rightW - this.font.width(totalLabel), y0 + 31, COLOR_MUTED, true);
+        // --- RIGHT COLUMN: 2x2 Rune Stone Resonance Cards (matched to red/green/gold/blue baked frames) ---
+        int[] cardXs = { x0 + 155, x0 + 286, x0 + 155, x0 + 286 };
+        int[] cardYs = { y0 + 32,  y0 + 32,  y0 + 90,  y0 + 90 };
+        int[] cardWs = { 121,      119,      121,      119 };
+        int cardH = 48;
 
         SkillTreeBranch hoveredBranch = null;
+        yesman.epicfight.world.skilltree.SkillTreeTotals totals = PlayerSkillTreeData.getClientTotals();
         for (int i = 0; i < 4; i++) {
             SkillTreeBranch branch = RUNE_BRANCHES[i];
-            int col = i % 2;
-            int row = i / 2;
-            int cx = rightX + col * (cardW + cardGap);
-            int cy = y0 + 44 + row * (cardH + cardGap);
+            int cx = cardXs[i];
+            int cy = cardYs[i];
+            int cw = cardWs[i];
             this.runeCardBounds[i][0] = cx;
             this.runeCardBounds[i][1] = cy;
-            this.runeCardBounds[i][2] = cardW;
+            this.runeCardBounds[i][2] = cw;
             this.runeCardBounds[i][3] = cardH;
 
             int count = branchCounts.getOrDefault(branch, 0);
             float ratio = totalInvested > 0 ? (count / (float) totalInvested) : 0.0F;
             int pct = Math.round(ratio * 100.0F);
-            boolean hovered = inside(mouseX, mouseY, cx, cy, cardW, cardH);
+            boolean hovered = inside(mouseX, mouseY, cx, cy, cw, cardH);
             if (hovered) hoveredBranch = branch;
 
-            RpgGuiTheme.drawSlot(g, cx, cy, cardW, cardH);
             int brColor = branch.getColor();
-            if (count > 0) {
-                int tintA = Math.round((0x1E + 0x18 * pulse) * Math.max(0.35F, ratio));
-                g.fillGradient(cx + 2, cy + 2, cx + cardW - 2, cy + cardH - 2, (tintA << 24) | (brColor & 0x00FFFFFF), 0x00000000);
-            }
             if (hovered) {
-                g.renderOutline(cx, cy, cardW, cardH, brColor);
+                g.renderOutline(cx, cy, cw, cardH, brColor);
             }
 
-            // Rune Stone icon
-            int runeSize = 42;
-            int rx = cx + 6;
-            int ry = cy + (cardH - runeSize) / 2;
-            float bright = count > 0 ? (0.90F + 0.14F * pulse) : (hovered ? 0.72F : 0.44F);
+            // Rune Stone icon centered cleanly inside baked-in square socket on left of card
+            int runeSize = 26;
+            int rx = cx + 12;
+            int ry = cy + 11;
+            float bright = count > 0 ? (0.92F + 0.14F * pulse) : (hovered ? 0.78F : 0.52F);
             RenderSystem.enableBlend();
+            RenderSystem.setShaderTexture(0, RUNE_TEXTURES[i]);
+            RenderSystem.texParameter(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, org.lwjgl.opengl.GL11.GL_TEXTURE_MIN_FILTER, org.lwjgl.opengl.GL11.GL_LINEAR);
+            RenderSystem.texParameter(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, org.lwjgl.opengl.GL11.GL_TEXTURE_MAG_FILTER, org.lwjgl.opengl.GL11.GL_LINEAR);
             RenderSystem.setShaderColor(bright, bright, bright, 1.0F);
             g.blit(RUNE_TEXTURES[i], rx, ry, 0.0F, 0.0F, runeSize, runeSize, runeSize, runeSize);
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
             RenderSystem.disableBlend();
 
-            // Branch name + count + affinity bar + stat bonus summary
-            int tx = rx + runeSize + 5;
-            g.drawString(this.font, branch.getDisplayName(), tx, cy + 8, brColor, true);
-            String ptsText = count + " pt" + (count == 1 ? "" : "s");
-            drawScaledLeft(g, ptsText + " (" + pct + "%)", tx, cy + 20, count > 0 ? COLOR_LABEL : COLOR_MUTED, 0.76F);
+            // Branch title + point count & affinity bar on right side
+            int tx = cx + 48;
+            drawScaledLeft(g, branch.getDisplayName(), tx, cy + 9, brColor, 0.72F);
+            String ptsText = count + " (" + pct + "%)";
+            drawScaledLeft(g, ptsText, cx + cw - 8 - Math.round(this.font.width(ptsText) * 0.58F), cy + 10, count > 0 ? COLOR_LABEL : COLOR_MUTED, 0.58F);
 
-            // Affinity progress bar
+            // Affinity progress bar snugly inside upper baked-in horizontal track
             int barX = tx;
-            int barY = cy + 31;
-            int barW = cx + cardW - 8 - barX;
-            g.fill(barX, barY, barX + barW, barY + 5, 0xFF1A1310);
+            int barY = cy + 19;
+            int barW = cx + cw - 8 - barX;
+            g.fill(barX, barY, barX + barW, barY + 4, 0xCC120D0B);
             if (ratio > 0.0F) {
                 int fillW = Math.max(2, Math.round(barW * ratio));
-                g.fill(barX, barY, barX + fillW, barY + 5, brColor);
+                g.fill(barX, barY, barX + fillW, barY + 4, brColor);
             }
-            g.renderOutline(barX, barY, barW, 5, COLOR_DARK_LINE);
 
-            // Short branch stat lines (hybrid Flat + % from SkillTreeTotals)
-            yesman.epicfight.world.skilltree.SkillTreeTotals totals = PlayerSkillTreeData.getClientTotals();
+            // Short branch stat lines snugly inside lower baked-in track
             String line1, line2;
             switch (branch) {
                 case STR -> {
@@ -293,17 +277,14 @@ public class PlayerStatusScreen extends Screen {
                 }
                 default -> {
                     line1 = "MAG +" + fmt(totals.flatMagicDamage()) + " (+" + fmtPct(totals.magicDamagePercent()) + ")";
-                    line2 = "SP +" + fmtPct(totals.spellPower()) + " • CDR +" + fmtPct(totals.cooldownReduction()) + " • +" + Math.round(totals.flatMaxMana()) + " MP";
+                    line2 = "SP +" + fmtPct(totals.spellPower()) + " CDR +" + fmtPct(totals.cooldownReduction());
                 }
             }
-            drawScaledLeft(g, line1, tx, cy + 40, count > 0 ? 0xFFF0E4D4 : COLOR_MUTED, 0.70F);
-            drawScaledLeft(g, line2, tx, cy + 49, count > 0 ? 0xFFF0E4D4 : COLOR_MUTED, 0.70F);
+            drawScaledLeft(g, line1, tx, cy + 27, count > 0 ? 0xFFF0E4D4 : COLOR_MUTED, 0.56F);
+            drawScaledLeft(g, line2, tx, cy + 35, count > 0 ? 0xFFF0E4D4 : COLOR_MUTED, 0.56F);
         }
 
-        // --- BOTTOM RIGHT: Live Total Combat Stats ---
-        int statY = y0 + 44 + 2 * (cardH + cardGap) + 4;
-        int statH = 58;
-        RpgGuiTheme.drawSlot(g, rightX, statY, rightW, statH);
+        // --- BOTTOM RIGHT: 3x3 Live Total Combat Stats table (x=[155,240,324,407], y=[149,167,184,201]) ---
         if (player != null) {
             double curHp = player.getHealth();
             double maxHp = player.getMaxHealth();
@@ -317,24 +298,45 @@ public class PlayerStatusScreen extends Screen {
             double critRate = Math.min(100.0, PlayerSkillTreeData.getCritRate(player) * 100.0);
             double critDmg = PlayerSkillTreeData.getCritMultiplier(player) * 100.0;
 
-            int col1 = rightX + 8;
-            int col2 = rightX + rightW / 3 + 4;
-            int col3 = rightX + (rightW * 2) / 3 + 2;
+            int c0 = x0 + 197;
+            int c1 = x0 + 282;
+            int c2 = x0 + 365;
+            int r0 = y0 + 155;
+            int r1 = y0 + 173;
+            int r2 = y0 + 190;
 
-            drawScaledLeft(g, "HP: " + Math.round(curHp) + "/" + Math.round(maxHp), col1, statY + 8, 0xFFFF8787, 0.80F);
-            drawScaledLeft(g, "ATK: " + String.format("%.1f", atk), col2, statY + 8, COLOR_TITLE, 0.80F);
-            drawScaledLeft(g, "ARM: " + fmt(armor) + " (" + Math.round(dr) + "%)", col3, statY + 8, 0xFF8CE99A, 0.80F);
+            drawScaledCentered(g, "HP: " + Math.round(curHp) + "/" + Math.round(maxHp), c0, r0, 0xFFFF8787, 0.72F);
+            drawScaledCentered(g, "ATK: " + String.format("%.1f", atk), c1, r0, COLOR_TITLE, 0.72F);
+            drawScaledCentered(g, "ARM: " + fmt(armor) + " (" + Math.round(dr) + "%)", c2, r0, 0xFF8CE99A, 0.72F);
 
-            drawScaledLeft(g, "CRIT: " + String.format("%.1f%%", critRate), col1, statY + 24, 0xFFFFE066, 0.80F);
-            drawScaledLeft(g, "CRIT DMG: " + Math.round(critDmg) + "%", col2, statY + 24, 0xFFFFA94D, 0.80F);
-            drawScaledLeft(g, "SPD: " + String.format("%.2f", atkSpd), col3, statY + 24, 0xFF7DD3FC, 0.80F);
+            drawScaledCentered(g, "CRIT: " + String.format("%.1f%%", critRate), c0, r1, 0xFFFFE066, 0.72F);
+            drawScaledCentered(g, "CDMG: " + Math.round(critDmg) + "%", c1, r1, 0xFFFFA94D, 0.72F);
+            drawScaledCentered(g, "SPD: " + String.format("%.2f", atkSpd), c2, r1, 0xFF7DD3FC, 0.72F);
 
-            drawScaledLeft(g, "MAG: " + String.format("%.1f", magEff), col1, statY + 40, 0xFF5CC8FF, 0.80F);
-            drawScaledLeft(g, "SPELL: +" + String.format("%.1f%%", spellPct), col2, statY + 40, 0xFFC084FC, 0.80F);
-            drawScaledLeft(g, "CDR: " + Math.round(PlayerSkillTreeData.getCooldownReduction(player) * 100.0) + "%", col3, statY + 40, 0xFFA5D8FF, 0.80F);
+            drawScaledCentered(g, "MAG: " + String.format("%.1f", magEff), c0, r2, 0xFF5CC8FF, 0.72F);
+            drawScaledCentered(g, "SPELL: +" + String.format("%.1f%%", spellPct), c1, r2, 0xFFC084FC, 0.72F);
+            drawScaledCentered(g, "CDR: " + Math.round(PlayerSkillTreeData.getCooldownReduction(player) * 100.0) + "%", c2, r2, 0xFFA5D8FF, 0.72F);
         }
 
-        // Render vanilla Minecraft Button widgets (auto-adapts to active resource pack!)
+        // --- BOTTOM BUTTONS overlaid directly on baked-in Gold & Iron buttons ---
+        this.skillBtnX = x0 + SKILL_BTN_X;
+        this.skillBtnY = y0 + SKILL_BTN_Y;
+        boolean skillHover = inside(mouseX, mouseY, this.skillBtnX, this.skillBtnY, SKILL_BTN_W, SKILL_BTN_H);
+        if (skillHover) {
+            g.fill(this.skillBtnX + 1, this.skillBtnY + 1, this.skillBtnX + SKILL_BTN_W - 1, this.skillBtnY + SKILL_BTN_H - 1, 0x26FFE066);
+            g.renderOutline(this.skillBtnX, this.skillBtnY, SKILL_BTN_W, SKILL_BTN_H, 0xFFF2C94C);
+        }
+        drawScaledCentered(g, "Skill Tree (K)", this.skillBtnX + SKILL_BTN_W / 2, this.skillBtnY + 5, skillHover ? 0xFFFFFFFF : 0xFF281A08, 0.72F);
+
+        this.bottomCloseBtnX = x0 + CLOSE_BTN_BOTTOM_X;
+        this.bottomCloseBtnY = y0 + CLOSE_BTN_BOTTOM_Y;
+        boolean closeHover = inside(mouseX, mouseY, this.bottomCloseBtnX, this.bottomCloseBtnY, CLOSE_BTN_BOTTOM_W, CLOSE_BTN_BOTTOM_H);
+        if (closeHover) {
+            g.fill(this.bottomCloseBtnX + 1, this.bottomCloseBtnY + 1, this.bottomCloseBtnX + CLOSE_BTN_BOTTOM_W - 1, this.bottomCloseBtnY + CLOSE_BTN_BOTTOM_H - 1, 0x22FFFFFF);
+            g.renderOutline(this.bottomCloseBtnX, this.bottomCloseBtnY, CLOSE_BTN_BOTTOM_W, CLOSE_BTN_BOTTOM_H, COLOR_TITLE);
+        }
+        drawScaledCentered(g, "Close (C)", this.bottomCloseBtnX + CLOSE_BTN_BOTTOM_W / 2, this.bottomCloseBtnY + 5, closeHover ? 0xFFF2D69A : COLOR_LABEL, 0.72F);
+
         super.render(g, mouseX, mouseY, partialTick);
 
         if (hoveredBranch != null) {
@@ -408,7 +410,7 @@ public class PlayerStatusScreen extends Screen {
         float anchorY = scTop + scH - 16.0F;
 
         g.enableScissor(scLeft, scTop, scLeft + scW, scTop + scH);
-        InventoryScreen.renderEntityInInventory(g, centerX, anchorY, 48.0F, new Vector3f(0.0F, 0.0F, 0.0F), pose, cam, player);
+        InventoryScreen.renderEntityInInventory(g, centerX, anchorY, 50.0F, new Vector3f(0.0F, 0.0F, 0.0F), pose, cam, player);
         g.disableScissor();
 
         player.yBodyRot = prevBody;
@@ -451,9 +453,17 @@ public class PlayerStatusScreen extends Screen {
             return true;
         }
         if (button == 0) {
-            if (inside(mouseX, mouseY, this.closeBtnX, this.closeBtnY, CLOSE_SIZE, CLOSE_SIZE)) {
+            if (inside(mouseX, mouseY, this.closeBtnX, this.closeBtnY, CLOSE_W, CLOSE_H)
+                    || inside(mouseX, mouseY, this.bottomCloseBtnX, this.bottomCloseBtnY, CLOSE_BTN_BOTTOM_W, CLOSE_BTN_BOTTOM_H)) {
                 Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F, 0.6F));
                 this.onClose();
+                return true;
+            }
+            if (inside(mouseX, mouseY, this.skillBtnX, this.skillBtnY, SKILL_BTN_W, SKILL_BTN_H)) {
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F, 0.6F));
+                if (this.minecraft != null) {
+                    this.minecraft.setScreen(new PassiveSkillTreeScreen());
+                }
                 return true;
             }
             if (inside(mouseX, mouseY, this.portraitX, this.portraitY, this.portraitW, this.portraitH)) {

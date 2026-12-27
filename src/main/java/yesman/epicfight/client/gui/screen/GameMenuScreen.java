@@ -225,9 +225,9 @@ public class GameMenuScreen extends Screen {
                     drawScaledLeft(g, tile.keyHint, tx + TILE_W - bw - 4, ty + 4, hovered ? COLOR_SELECTED : COLOR_MUTED, bs);
                 }
 
-                // Label centered cleanly inside lower wood plate strip (plaque mid ≈ ty + 61)
+                // Label centered cleanly inside lower wood plate strip (plaque mid ≈ ty + 62)
                 int textColor = !tile.enabled ? 0xFF8A7D72 : (hovered ? COLOR_TITLE : COLOR_LABEL);
-                drawScaledCentered(g, tile.label, tx + TILE_W / 2, ty + 58, textColor, 0.78F);
+                drawScaledCentered(g, tile.label, tx + TILE_W / 2, ty + 59, textColor, 0.78F);
             }
         }
 

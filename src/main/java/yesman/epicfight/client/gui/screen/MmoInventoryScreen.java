@@ -107,8 +107,8 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
         g.blit(INV_FRAME, x0, y0, 0.0F, 0.0F, this.imageWidth, this.imageHeight, this.imageWidth, this.imageHeight);
         RenderSystem.disableBlend();
 
-        // Title inside top-left ornate bronze banner
-        drawScaledLeft(g, "INVENTORY", x0 + 18, y0 + 13, COLOR_TITLE, 0.85F);
+        // Title centered cleanly inside top-left ornate bronze banner (x=[5,91], y=[6,19])
+        drawScaledCentered(g, "INVENTORY", x0 + 48, y0 + 10, COLOR_TITLE, 0.82F);
 
         // Hover hitbox over baked-in top-right gold 'X' button
         this.closeBtnX = x0 + 205;
@@ -163,9 +163,9 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
 
         // --- INNER LEFT: Main Weapon Showcase Slot (locked hand slot 0) ---
         if (!this.menu.slots.get(MmoInventoryMenu.IDX_WEAPON).hasItem()) {
-            drawGhostIcon(g, ICON_SWORD, x0 + MmoInventoryMenu.WEAPON_X, y0 + MmoInventoryMenu.WEAPON_Y, 0.52F);
+            drawGhostIcon(g, ICON_SWORD, x0 + MmoInventoryMenu.WEAPON_X, y0 + MmoInventoryMenu.WEAPON_Y, 0.78F);
         }
-        drawScaledCentered(g, "MAIN", wepFrameX + 15, wepFrameY + 8, COLOR_GOLD, 0.54F);
+        drawScaledCentered(g, "MAIN", wepFrameX + 15, wepFrameY + 11, COLOR_GOLD, 0.56F);
 
         // --- INNER RIGHT: Off-Hand / Shield Showcase Slot (slot 40) ---
         ItemStack mainWep = this.menu.slots.get(MmoInventoryMenu.IDX_WEAPON).getItem();
@@ -175,9 +175,9 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
                     x0 + MmoInventoryMenu.OFFHAND_X + 16, y0 + MmoInventoryMenu.OFFHAND_Y + 16, 0x66401515);
             drawScaledCentered(g, "2H", x0 + MmoInventoryMenu.OFFHAND_X + 8, y0 + MmoInventoryMenu.OFFHAND_Y + 5, 0xCCFF7777, 0.65F);
         } else if (!this.menu.slots.get(MmoInventoryMenu.IDX_OFFHAND).hasItem()) {
-            drawGhostIcon(g, ICON_SHIELD, x0 + MmoInventoryMenu.OFFHAND_X, y0 + MmoInventoryMenu.OFFHAND_Y, 0.52F);
+            drawGhostIcon(g, ICON_SHIELD, x0 + MmoInventoryMenu.OFFHAND_X, y0 + MmoInventoryMenu.OFFHAND_Y, 0.78F);
         }
-        drawScaledCentered(g, offLocked2H ? "LOCKED" : "OFF", offFrameX + 15, offFrameY + 8, offLocked2H ? 0xCCFF8888 : COLOR_LABEL, 0.54F);
+        drawScaledCentered(g, offLocked2H ? "LOCKED" : "OFF", offFrameX + 15, offFrameY + 11, offLocked2H ? 0xCCFF8888 : COLOR_LABEL, 0.56F);
 
         // --- SPLIT LEFT ARMOR (Helmet, Leggings) & RIGHT ARMOR (Chestplate, Boots) ---
         drawEquipSlotBg(g, x0 + MmoInventoryMenu.HELMET_X - 1, y0 + MmoInventoryMenu.HELMET_Y - 1, MmoInventoryMenu.IDX_HELMET, ICON_HELMET);
@@ -199,18 +199,18 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
             g.renderOutline(sx - 1, sy - 1, ss + 2, ss + 2, sheathed ? 0xCCF2C94C : 0xAAD9C7B4);
         }
         drawTintedIcon(g, ICON_SWORD, sx, sy,
-                hasGear ? (sheathed ? 0.65F : 0.95F) : 0.42F,
-                hasGear ? (sheathed ? 0.60F : 0.85F) : 0.38F,
-                hasGear ? (sheathed ? 0.55F : 0.55F) : 0.35F,
-                hasGear ? (sheathed ? 0.62F : 0.92F) : 0.42F);
-        drawScaledLeft(g, "Z", sx + 1, sy + 1, hasGear ? (sheathed ? 0xAA9E8C7A : 0xCCF2C94C) : 0x66807060, 0.56F);
+                hasGear ? (sheathed ? 0.72F : 1.0F) : 0.62F,
+                hasGear ? (sheathed ? 0.68F : 0.94F) : 0.56F,
+                hasGear ? (sheathed ? 0.60F : 0.75F) : 0.48F,
+                hasGear ? (sheathed ? 0.78F : 0.96F) : 0.65F);
+        drawScaledLeft(g, "Z", sx + 1, sy + 1, hasGear ? (sheathed ? 0xAA9E8C7A : 0xCCF2C94C) : 0x88807060, 0.56F);
 
         // --- QUICK FLASK / CONSUMABLE 3-SLOT ROW (keys 1, 2, 3) ---
         for (int i = 0; i < 3; i++) {
             int qx = x0 + MmoInventoryMenu.QUICK_COLS[i];
             int qy = y0 + MmoInventoryMenu.QUICK_Y;
             if (!this.menu.slots.get(MmoInventoryMenu.IDX_QUICK_START + i).hasItem()) {
-                drawGhostIcon(g, ICON_POTION, qx, qy, 0.50F);
+                drawGhostIcon(g, ICON_POTION, qx, qy, 0.72F);
             }
             drawScaledLeft(g, String.valueOf(i + 1), qx + 1, qy + 1, 0xCCF2D69A, 0.56F);
         }
@@ -225,27 +225,27 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
             g.renderOutline(dx - 1, dy - 1, dw + 2, dh + 2, 0x88CC5555);
         }
         drawTintedIcon(g, ICON_TRASH, dx, dy,
-                carrying ? 1.0F : (dropHover ? 0.90F : 0.65F),
-                carrying ? (dropHover ? 0.42F : 0.55F) : (dropHover ? 0.45F : 0.35F),
-                carrying ? (dropHover ? 0.42F : 0.55F) : (dropHover ? 0.45F : 0.35F),
-                carrying ? 0.96F : (dropHover ? 0.90F : 0.55F));
+                carrying ? 1.0F : (dropHover ? 1.0F : 0.90F),
+                carrying ? (dropHover ? 0.45F : 0.62F) : (dropHover ? 0.55F : 0.50F),
+                carrying ? (dropHover ? 0.45F : 0.62F) : (dropHover ? 0.55F : 0.48F),
+                carrying ? 0.98F : (dropHover ? 0.95F : 0.78F));
     }
 
     private void drawEquipSlotBg(GuiGraphics g, int x, int y, int menuSlotIdx, ResourceLocation icon) {
         if (!this.menu.slots.get(menuSlotIdx).hasItem()) {
-            drawGhostIcon(g, icon, x + 1, y + 1, 0.48F);
+            drawGhostIcon(g, icon, x + 1, y + 1, 0.76F);
         }
     }
 
     private void drawAccessoryPlaceholder(GuiGraphics g, int x, int y, ResourceLocation icon, int mouseX, int mouseY) {
-        drawGhostIcon(g, icon, x + 1, y + 1, 0.48F);
+        drawGhostIcon(g, icon, x + 1, y + 1, 0.72F);
         if (inside(mouseX, mouseY, x, y, 18, 18)) {
             g.renderOutline(x, y, 18, 18, 0x88D9C7B4);
         }
     }
 
     private static void drawGhostIcon(GuiGraphics g, ResourceLocation icon, int x, int y, float alpha) {
-        drawTintedIcon(g, icon, x, y, 0.88F, 0.80F, 0.72F, alpha);
+        drawTintedIcon(g, icon, x, y, 1.0F, 0.94F, 0.86F, alpha);
     }
 
     private static void drawTintedIcon(GuiGraphics g, ResourceLocation icon, int x, int y, float r, float gr, float b, float alpha) {
@@ -254,6 +254,11 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
 
     private static void drawTintedIcon(GuiGraphics g, ResourceLocation icon, int x, int y, int w, int h, float r, float gr, float b, float alpha) {
         RenderSystem.enableBlend();
+        RenderSystem.setShaderTexture(0, icon);
+        RenderSystem.texParameter(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, org.lwjgl.opengl.GL11.GL_TEXTURE_MIN_FILTER, org.lwjgl.opengl.GL11.GL_LINEAR);
+        RenderSystem.texParameter(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, org.lwjgl.opengl.GL11.GL_TEXTURE_MAG_FILTER, org.lwjgl.opengl.GL11.GL_LINEAR);
+        RenderSystem.texParameter(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, org.lwjgl.opengl.GL11.GL_TEXTURE_WRAP_S, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
+        RenderSystem.texParameter(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, org.lwjgl.opengl.GL11.GL_TEXTURE_WRAP_T, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
         RenderSystem.setShaderColor(r, gr, b, alpha);
         g.blit(icon, x, y, 0.0F, 0.0F, w, h, w, h);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
