@@ -44,13 +44,7 @@ public class PassiveResetConfirmScreen extends Screen {
 
     private int getRefundCount() {
         Set<String> allocated = PlayerSkillTreeData.getClientAllocatedNodes();
-        int refund = 0;
-        for (String id : allocated) {
-            if (!PassiveSkillTree.START_NODE_ID.equals(id) && PassiveSkillTree.getNode(id) != null) {
-                refund++;
-            }
-        }
-        return refund;
+        return PlayerSkillTreeData.getSpentPoints(allocated);
     }
 
     @Override

@@ -405,6 +405,7 @@
   "item.epicfight.mortis_innate.tooltip2": "Upon unleashing a basic attack, press [%s] to deliver a devastating melee strike and reset your combo.",
   "item.epicfight.mortis_innate.tooltip3": "When the stack reaches its zenith, the power of twin arrows is bestowed upon you.",
   "item.epicfight.passive_reset_scroll": "Passive Reset Scroll",
+  "item.epicfight.skill_reset_scroll": "Skill Reset Scroll",
   "block.epicfight.training_dummy": "Training Dummy",
   "entity.epicfight.training_dummy": "Training Dummy",
 

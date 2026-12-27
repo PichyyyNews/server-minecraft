@@ -30,6 +30,7 @@ public final class EpicFightCreativeTabs {
 							|| item == EpicFightItems.SKILLBOOK
 							|| item == EpicFightItems.APPEARANCE_TICKET
 							|| item == EpicFightItems.PASSIVE_RESET_SCROLL
+							|| item == EpicFightItems.SKILL_RESET_SCROLL
 							|| item == EpicFightItems.TRAINING_DUMMY
 							|| item == EpicFightItems.STARTER_SWORD
 							|| item == EpicFightItems.STARTER_GREATSWORD
@@ -73,6 +74,7 @@ public final class EpicFightCreativeTabs {
 			.displayItems((params, output) -> {
 				output.accept(EpicFightItems.APPEARANCE_TICKET.get());
 				output.accept(EpicFightItems.PASSIVE_RESET_SCROLL.get());
+				output.accept(EpicFightItems.SKILL_RESET_SCROLL.get());
 				output.accept(EpicFightItems.HEALTH_POTION_1.get());
 				output.accept(EpicFightItems.HEALTH_POTION_2.get());
 				output.accept(EpicFightItems.HEALTH_POTION_3.get());

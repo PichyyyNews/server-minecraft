@@ -51,6 +51,7 @@ public interface ManagedCustomPacketPayload extends CustomPacketPayload {
 	CustomPacketPayload.Type<CPAllocateSkillNode> SERVER_BOUND_ALLOCATE_SKILL_NODE = registerPayloadType(CPAllocateSkillNode.class, EpicFightMod.MODID, "server_bound_allocate_skill_node");
 	CustomPacketPayload.Type<CPAllocateSkillNodes> SERVER_BOUND_ALLOCATE_SKILL_NODES = registerPayloadType(CPAllocateSkillNodes.class, EpicFightMod.MODID, "server_bound_allocate_skill_nodes");
 	CustomPacketPayload.Type<CPResetSkillTree> SERVER_BOUND_RESET_SKILL_TREE = registerPayloadType(CPResetSkillTree.class, EpicFightMod.MODID, "server_bound_reset_skill_tree");
+	CustomPacketPayload.Type<CPResetActiveSkills> SERVER_BOUND_RESET_ACTIVE_SKILLS = registerPayloadType(CPResetActiveSkills.class, EpicFightMod.MODID, "server_bound_reset_active_skills");
 	CustomPacketPayload.Type<CPOpenMmoInventory> SERVER_BOUND_OPEN_MMO_INVENTORY = registerPayloadType(CPOpenMmoInventory.class, EpicFightMod.MODID, "server_bound_open_mmo_inventory");
 	CustomPacketPayload.Type<CPUseQuickSlot> SERVER_BOUND_USE_QUICK_SLOT = registerPayloadType(CPUseQuickSlot.class, EpicFightMod.MODID, "server_bound_use_quick_slot");
 	CustomPacketPayload.Type<CPPickupNearestItem> SERVER_BOUND_PICKUP_NEAREST_ITEM = registerPayloadType(CPPickupNearestItem.class, EpicFightMod.MODID, "server_bound_pickup_nearest_item");

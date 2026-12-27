@@ -197,6 +197,31 @@ public final class PlayerActiveSkillData {
         return unlockOrUpgradeSkill(player, skillId);
     }
 
+    /** Total Active Skill Points spent across all unlocked skills (1 pt per level). */
+    public static int getSpentPoints(Player player) {
+        int spent = 0;
+        for (String id : getUnlocked(player)) {
+            spent += getSkillLevel(player, id);
+        }
+        return spent;
+    }
+
+    /** Resets all Active Skills, levels, hotbar slots, and cooldowns, refunding every spent point. */
+    public static int resetAllSkills(Player player) {
+        int refunded = getSpentPoints(player);
+        CompoundTag tag = getOrCreateTag(player);
+        tag.putInt(TAG_POINTS, Math.max(0, tag.getInt(TAG_POINTS) + refunded));
+        tag.put(TAG_UNLOCKED, new ListTag());
+        tag.put(TAG_LEVELS, new CompoundTag());
+        ListTag slots = new ListTag();
+        for (int i = 0; i < ActiveSkillCatalog.SLOT_COUNT; i++) {
+            slots.add(StringTag.valueOf(""));
+        }
+        tag.put(TAG_SLOTS, slots);
+        clearServerCooldowns(player.getUUID());
+        return refunded;
+    }
+
     public static boolean equipSkill(Player player, int slot, String skillId) {
         if (slot < 0 || slot >= ActiveSkillCatalog.SLOT_COUNT) return false;
         String safeId = skillId == null ? "" : skillId;
@@ -411,6 +436,14 @@ public final class PlayerActiveSkillData {
 
     public static int getClientPoints() {
         return clientPoints;
+    }
+
+    public static int getClientSpentPoints() {
+        int spent = 0;
+        for (String id : clientUnlocked) {
+            spent += getClientSkillLevel(id);
+        }
+        return spent;
     }
 
     public static float getClientMana() {

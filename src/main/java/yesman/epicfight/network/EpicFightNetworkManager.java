@@ -199,6 +199,11 @@ public class EpicFightNetworkManager {
 	    		, yesman.epicfight.network.client.CPResetSkillTree::handle
 	    	)
 	    	.playToServer(
+	    		  ManagedCustomPacketPayload.SERVER_BOUND_RESET_ACTIVE_SKILLS
+	    		, yesman.epicfight.network.client.CPResetActiveSkills.STREAM_CODEC
+	    		, yesman.epicfight.network.client.CPResetActiveSkills::handle
+	    	)
+	    	.playToServer(
 	    		  ManagedCustomPacketPayload.SERVER_BOUND_OPEN_MMO_INVENTORY
 	    		, yesman.epicfight.network.client.CPOpenMmoInventory.STREAM_CODEC
 	    		, yesman.epicfight.network.client.CPOpenMmoInventory::handle
