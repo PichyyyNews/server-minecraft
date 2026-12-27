@@ -491,67 +491,85 @@ public final class AwakenedArcherVfxManager {
         }
     }
 
-    /** 3. Blasting Combo (Rare) — 4-stage combo: stages 1-3 roll-dash & shot; stage 4 leap, mid-air charge, explosive slam! */
+    /** 3. Blasting Combo (Rare) — 3-charge combo: shots 1-3 roll-dash & fire; the 3rd press automatically chains into the leaping explosive arrow slam finisher! */
     public static void castBlastingCombo(ServerPlayer player, ServerLevel level) {
         long now = level.getGameTime();
         UUID id = player.getUUID();
         int stage = BLASTING_EXPIRE.getOrDefault(id, 0L) > now ? BLASTING_STAGE.getOrDefault(id, 0) : 0;
+        if (stage > 2) stage = 0;
         BLASTING_EXPIRE.put(id, now + 200L);
 
         Vec3 dir = aimOrBodyDir(player);
         alignBodyYaw(player, dir);
         float yaw = yawFromDir(dir);
         Vec3 pos = player.position();
+        Vec3 side = new Vec3(-dir.z, 0.0D, dir.x); // horizontal strafe left
 
-        if (stage < 3) {
-            BLASTING_STAGE.put(id, stage + 1);
-            vfxFlipbook(level, "quick_dash_vfx", stage == 1 ? "side_roll" : "back_roll",
-                    snapFloor(level, player, pos.x, pos.y, pos.z), yaw, 0.85F, 0.45F, 1.0F, 8, 1);
-            playSound(level, pos.x, pos.y, pos.z, "arrow_shoot_whoosh", 0.70F, 1.0F + stage * 0.08F);
-
-            schedule(4, () -> {
-                if (!player.isAlive()) return;
-                Vec3 f = aimOrBodyDir(player);
-                alignBodyYaw(player, f);
-                Vec3 eye = player.position().add(0.0D, 1.32D, 0.0D);
-                float vyaw = yawFromDir(f);
-                playBowShotRecoil(player);
-                vfx(level, "vfx_awakened_arrow_impact", "impact", eye.add(f.scale(1.45D)), vyaw, 0.68F, 0.42F, 1.4F, true);
-                playSound(level, eye.x, eye.y, eye.z, "arrow_shoot", 0.75F, 0.92F + level.random.nextFloat() * 0.18F);
-                spawnArrowProjectile(level, player, eye, f, 1.75D, 2.15D,
-                        "shoot", 0.64F, 0.85D, false, 30, true,
-                        t -> applyDamage(level, player, t, 0.95D, 0.18D, 0.10D, eye, false),
-                        null, null);
-            });
+        // Real roll-dash impulse matching each combo stage
+        if (stage == 1) {
+            player.setDeltaMovement(side.x * 0.52D, 0.14D, side.z * 0.52D);
         } else {
-            // Stage 4 Finisher: Jump back + mid-air bow charge + explosive arrow + rubble impact
-            BLASTING_STAGE.put(id, 0);
-            vfxFlipbook(level, "quick_dash_vfx", "jump", snapFloor(level, player, pos.x, pos.y, pos.z), yaw, 0.90F, 0.50F, 1.0F, 8, 1);
-            player.setDeltaMovement(-dir.x * 0.42D, 0.38D, -dir.z * 0.42D);
-            player.hurtMarked = true;
-            playSound(level, pos.x, pos.y, pos.z, "charge", 0.80F, 1.0F);
-            long aimToken = playBowAimCharge(player, 14);
+            player.setDeltaMovement(-dir.x * 0.46D, 0.14D, -dir.z * 0.46D);
+        }
+        player.hurtMarked = true;
 
-            schedule(4, () -> {
+        vfxFlipbook(level, "quick_dash_vfx", stage == 1 ? "side_roll" : "back_roll",
+                snapFloor(level, player, pos.x, pos.y, pos.z), yaw, 0.85F, 0.45F, 1.0F, 8, 1);
+        playSound(level, pos.x, pos.y, pos.z, "arrow_shoot_whoosh", 0.70F, 1.0F + stage * 0.08F);
+
+        // Fire roll-dash arrow (stage 0, 1, or 2)
+        schedule(3, () -> {
+            if (!player.isAlive()) return;
+            Vec3 f = aimOrBodyDir(player);
+            alignBodyYaw(player, f);
+            Vec3 eye = player.position().add(0.0D, 1.32D, 0.0D);
+            float vyaw = yawFromDir(f);
+            playBowShotRecoil(player);
+            vfx(level, "vfx_awakened_arrow_impact", "impact", eye.add(f.scale(1.45D)), vyaw, 0.68F, 0.42F, 1.4F, true);
+            playSound(level, eye.x, eye.y, eye.z, "arrow_shoot", 0.75F, 0.92F + level.random.nextFloat() * 0.18F);
+            spawnArrowProjectile(level, player, eye, f, 1.75D, 2.15D,
+                    "shoot", 0.64F, 0.85D, false, 30, true,
+                    t -> applyDamage(level, player, t, 0.95D, 0.18D, 0.10D, eye, false),
+                    null, null);
+        });
+
+        if (stage < 2) {
+            BLASTING_STAGE.put(id, stage + 1);
+        } else {
+            // 3rd press automatically chains into Stage 4 Finisher: leap back + mid-air bow charge + explosive arrow slam!
+            BLASTING_STAGE.put(id, 0);
+            schedule(8, () -> {
                 if (!player.isAlive()) return;
-                // h_vfx_first_hit_impact is already authored at y=+16u (+1.0 block), z=-24u forward
-                vfxAttached(level, "vfx_shot_charging", "charging_and_shoot", player, 0.15D, 0.85F, 0.88F, 1.5F, true);
-            });
-            schedule(12, () -> {
-                if (!player.isAlive()) return;
-                SkillPhaseAnimator.stopToIdle(player, aimToken, 0.08F);
-                Vec3 f = aimOrBodyDir(player);
-                alignBodyYaw(player, f);
-                Vec3 eye = player.position().add(0.0D, 1.38D, 0.0D);
-                playSound(level, eye.x, eye.y, eye.z, "charge_shot", 0.88F, 1.0F);
-                playBowShotRecoil(player);
-                player.setDeltaMovement(-f.x * 0.45D, 0.08D, -f.z * 0.45D);
+                Vec3 finDir = aimOrBodyDir(player);
+                alignBodyYaw(player, finDir);
+                float finYaw = yawFromDir(finDir);
+                Vec3 finPos = player.position();
+                vfxFlipbook(level, "quick_dash_vfx", "jump", snapFloor(level, player, finPos.x, finPos.y, finPos.z), finYaw, 0.90F, 0.50F, 1.0F, 8, 1);
+                player.setDeltaMovement(-finDir.x * 0.44D, 0.40D, -finDir.z * 0.44D);
                 player.hurtMarked = true;
-                spawnArrowProjectile(level, player, eye, f, 1.95D, 2.25D,
-                        "shoot_shaking", 0.82F, 1.1D, false, 32, true,
-                        t -> explodeBlastingFinisher(level, player, t.position(), eye),
-                        null,
-                        hit -> explodeBlastingFinisher(level, player, hit, eye));
+                playSound(level, finPos.x, finPos.y, finPos.z, "charge", 0.80F, 1.0F);
+                long aimToken = playBowAimCharge(player, 14);
+
+                schedule(4, () -> {
+                    if (!player.isAlive()) return;
+                    vfxAttached(level, "vfx_shot_charging", "charging_and_shoot", player, 0.15D, 0.85F, 0.88F, 1.5F, true);
+                });
+                schedule(12, () -> {
+                    if (!player.isAlive()) return;
+                    SkillPhaseAnimator.stopToIdle(player, aimToken, 0.08F);
+                    Vec3 f = aimOrBodyDir(player);
+                    alignBodyYaw(player, f);
+                    Vec3 eye = player.position().add(0.0D, 1.38D, 0.0D);
+                    playSound(level, eye.x, eye.y, eye.z, "charge_shot", 0.88F, 1.0F);
+                    playBowShotRecoil(player);
+                    player.setDeltaMovement(-f.x * 0.45D, 0.08D, -f.z * 0.45D);
+                    player.hurtMarked = true;
+                    spawnArrowProjectile(level, player, eye, f, 1.95D, 2.25D,
+                            "shoot_shaking", 0.82F, 1.1D, false, 32, true,
+                            t -> explodeBlastingFinisher(level, player, t.position(), eye),
+                            null,
+                            hit -> explodeBlastingFinisher(level, player, hit, eye));
+                });
             });
         }
     }

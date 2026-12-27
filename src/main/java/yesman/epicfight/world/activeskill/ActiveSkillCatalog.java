@@ -130,7 +130,7 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("am_cryo_prison", "Summon an ice prison ahead that freezes foes with Frost (3s) in crystal cages and shatters for bonus damage.");
         DESCRIPTIONS.put("am_thunder_strike", "Call down a triple-layered lightning pillar 8 blocks ahead with ground crack and rubbles.");
         DESCRIPTIONS.put("aa_evasive_shot", "Back-roll with smoke flipbook while firing 3 rapid twin-arrow volleys ahead.");
-        DESCRIPTIONS.put("aa_blasting_combo", "4-stage bow combo: 3 roll-dash shots, ending with a leaping explosive arrow slam that applies Burn (3s).");
+        DESCRIPTIONS.put("aa_blasting_combo", "3-charge bow combo: 3 roll-dash shots; the 3rd press chains automatically into a leaping explosive arrow slam that applies Burn (3s).");
 
         // ---- EPIC (15) ----
         DESCRIPTIONS.put("battojutsu", "Draw and swing cleanly before unleashing crimson slash & echo impacts.");
