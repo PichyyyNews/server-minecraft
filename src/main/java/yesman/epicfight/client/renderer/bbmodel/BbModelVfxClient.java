@@ -160,12 +160,8 @@ public final class BbModelVfxClient {
                     vx, vy, vz, accelPerTick));
         }
         if (modelPath != null) {
-            if (modelPath.contains("awakened_mage/fireball.bbmodel")) {
-                PhotonVfxCompat.startFireballFlight(effectKey, x, y + yOffset, z);
-            } else if (modelPath.contains("photon_fireball_explosion")
-                    || (modelPath.contains("awakened_mage/fireball_explosion") && "animation".equals(animation))) {
-                PhotonVfxCompat.spawnFireballExplosion(x, y + yOffset, z);
-            }
+            boolean hasVel = vx != 0.0F || vy != 0.0F || vz != 0.0F;
+            PhotonVfxCompat.onVfxPlay(modelPath, animation, effectKey, x, y + yOffset, z, hasVel);
         }
     }
 

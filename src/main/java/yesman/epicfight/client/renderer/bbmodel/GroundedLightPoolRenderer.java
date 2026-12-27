@@ -583,8 +583,12 @@ public final class GroundedLightPoolRenderer {
         }
 
         if (shaderOn) {
-            // If Photon is handling Fireball VFX, skip the redundant 2D floor ring for fireball/explosion!
-            if (PhotonVfxCompat.isAvailable() && (modelPath.contains("fireball"))) {
+            // Photon 2 now handles radiant rings, sparks, ribbons & dynamic lights for all 6 skill packs;
+            // keep only the grounded contact shadow when Photon is active so visuals never double-stack!
+            if (PhotonVfxCompat.isAvailable() && (modelPath.contains("fireball")
+                    || modelPath.contains("awakened_")
+                    || modelPath.contains("bloodmoon_vampire")
+                    || modelPath.startsWith("ma_vfx/"))) {
                 return;
             }
             // Shader-Native VFX mode: skip 2D flat disc glow/mist (which shader bloom turns into solid plates),

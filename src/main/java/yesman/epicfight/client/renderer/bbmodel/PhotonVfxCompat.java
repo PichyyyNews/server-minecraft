@@ -26,10 +26,17 @@ public final class PhotonVfxCompat {
     public static void stopFireballFlight(String effectKey) {
         if (!isAvailable() || effectKey == null || effectKey.isEmpty()) return;
         PhotonFireballVfx.stopFlight(effectKey);
+        PhotonSkillVfx.stopFlight(effectKey);
     }
 
     public static void spawnFireballExplosion(double x, double y, double z) {
         if (!isAvailable()) return;
         PhotonFireballVfx.spawnExplosion(x, y, z);
+    }
+
+    public static void onVfxPlay(String modelPath, String animation, String effectKey,
+                                 double x, double y, double z, boolean hasVelocity) {
+        if (!isAvailable()) return;
+        PhotonSkillVfx.onVfxPlay(modelPath, animation, effectKey, x, y, z, hasVelocity);
     }
 }
