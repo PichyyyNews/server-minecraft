@@ -782,9 +782,6 @@ public final class AwakenedArcherVfxManager {
             playSound(level, eye.x, eye.y, eye.z, "strong_arrow", 0.92F, 0.95F);
             shake(level, eye, 0.14F, 0.20F);
 
-            player.setDeltaMovement(-f.x * 0.90D, 0.10D, -f.z * 0.90D);
-            player.hurtMarked = true;
-
             String key = "aa_sod_" + (NEXT_KEY_ID++);
             Vec3 vel = f.scale(2.25D);
             // Note: arrow_destruction already has an internal 1.7x scale keyframe, so 0.80F -> ~1.36x sleek beam
