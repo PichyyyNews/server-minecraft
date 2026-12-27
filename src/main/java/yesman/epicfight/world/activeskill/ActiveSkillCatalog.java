@@ -103,7 +103,7 @@ public final class ActiveSkillCatalog {
         // ---- COMMON (12) ----
         DESCRIPTIONS.put("step", "Quick directional dash with wind trail and brief i-frame (0.35s). Stores 3 charges.");
         DESCRIPTIONS.put("roll", "Full evasive roll with ground smoke and extended i-frame (0.45s). Stores 3 charges.");
-        DESCRIPTIONS.put("sword_dash", "Unified melee lunge slash with wind trail and sweeping arc hit.");
+        DESCRIPTIONS.put("sword_dash", "Radiant lunge slash with golden wave sweep (Hybrid AD/MAG).");
         DESCRIPTIONS.put("ma_evasion", "Sidestep backward with wind aura to evade danger.");
         DESCRIPTIONS.put("ma_double_strike", "Unleash a quick 2-hit martial punch combo of fire and wind.");
         DESCRIPTIONS.put("ac_sacred_combo", "4-stage holy combo: twin mace swings, bash, and healing ground smash.");
@@ -115,8 +115,8 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("aa_ambush", "Enter Ambush state (8s) with an emerald gale aura. All bow shots fire Awakened Arrow models (+25% dmg, +50% on first hit).");
 
         // ---- RARE (15) ----
-        DESCRIPTIONS.put("phantom_ascent", "Vault high into the air with a double-jump wind ring and fall protection.");
-        DESCRIPTIONS.put("demolition_leap", "Launch forward and crash down, shattering the earth with Stun (0.8s).");
+        DESCRIPTIONS.put("phantom_ascent", "High agile double-jump vault with wind ring and fall protection.");
+        DESCRIPTIONS.put("demolition_leap", "Rocket-leap forward and trigger earthquake slam on landing with Stun (0.9s).");
         DESCRIPTIONS.put("ma_agile_strike", "Lightning-fast spinning kick with cyan shockwave trail.");
         DESCRIPTIONS.put("ma_uppercut", "Rising fiery uppercut that launches enemies upward.");
         DESCRIPTIONS.put("ac_divine_revelation", "Send a radiant golden wave forward that harms foes and heals allies.");
@@ -133,9 +133,9 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("aa_blasting_combo", "4-stage bow combo: 3 roll-dash shots, ending with a leaping explosive arrow slam.");
 
         // ---- EPIC (15) ----
-        DESCRIPTIONS.put("battojutsu", "Instantaneous iaijutsu flash-cut followed by a delayed razor echo slash.");
-        DESCRIPTIONS.put("grasping_spire", "2-stage spear combo: pulls foes inward, then thrusts deeply with Slow.");
-        DESCRIPTIONS.put("blade_rush", "3-hit high-speed dashing barrage slashing back and forth.");
+        DESCRIPTIONS.put("battojutsu", "Bloodmoon flash-draw cut followed by crimson echo impacts on hit foes.");
+        DESCRIPTIONS.put("grasping_spire", "Frost inhale pulls enemies in, then erupts a triple ice lance with Freeze (1s).");
+        DESCRIPTIONS.put("blade_rush", "3-stage crimson dashing slash barrage with impact bursts.");
         DESCRIPTIONS.put("ma_diving_strike", "Plunge down from above in flames, shattering the ground on impact.");
         DESCRIPTIONS.put("ma_deadly_squash", "Colossal flaming slam crushing foes with heavy shockwaves.");
         DESCRIPTIONS.put("ac_cruciform_judgement", "Hurl a golden X-wave that detonates into a stunning holy blast.");
@@ -150,9 +150,9 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("aa_volley_of_arrows", "Close rapid burst followed by a wide 5-arrow piercing fan that inflicts Long Stun (2s).");
 
         // ---- LEGENDARY (13) ----
-        DESCRIPTIONS.put("the_guillotine", "Colossal overhead execution cleave (+30% below 35% HP) with Long Stun (1.5s).");
-        DESCRIPTIONS.put("tsunami", "Advancing wave that knocks foes back and Slows (+30% in water/rain).");
-        DESCRIPTIONS.put("wrathful_lighting", "Melee-centered lightning storm striking in a ring around you with Long Stun (1.5s).");
+        DESCRIPTIONS.put("the_guillotine", "Bloodmoon overhead execute cleave (+35% below 35% HP) with Long Stun (1.5s).");
+        DESCRIPTIONS.put("tsunami", "Wide 3-lane rolling glacial wave (+30% in water/rain) with knockback & Slow.");
+        DESCRIPTIONS.put("wrathful_lighting", "Drops triple-layer thunder strikes directly onto the 3 nearest enemies with Stun (1.5s).");
         DESCRIPTIONS.put("ma_multi_strike", "Vanish into a blazing barrage of rapid fire-and-wind punches.");
         DESCRIPTIONS.put("ac_sanctuary_beam", "Summon a giant pillar of light (7s) healing allies and slowing enemies.");
         DESCRIPTIONS.put("ac_divine_cathedral", "Summon a holy cross for 10s. Every 0.7s it radiates light, heals nearby allies, and grants Resistance.");
