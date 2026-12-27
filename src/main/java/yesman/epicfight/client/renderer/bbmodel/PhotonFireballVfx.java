@@ -237,6 +237,7 @@ public final class PhotonFireballVfx {
         stopFlight(effectKey);
 
         FXRuntime runtime = getOrBuildFlightFx().createRuntime();
+        runtime.getRoot().updatePos(new org.joml.Vector3f((float) x, (float) y, (float) z));
         Vector3d lastPos = new Vector3d(x, y, z);
         IEffectExecutor executor = new IEffectExecutor() {
             @Override
@@ -245,12 +246,23 @@ public final class PhotonFireballVfx {
             }
 
             @Override
-            public boolean sampleRootWorldPose(IFXObject fxObject, float partialTick, Vector3d outPos, Quaternionf outRot) {
-                if (!BbModelVfxClient.getLivePosition(effectKey, lastPos)) {
-                    outPos.set(lastPos);
-                } else {
-                    outPos.set(lastPos);
+            public void updateFXObjectTick(IFXObject fxObject) {
+                if (fxObject == runtime.getRoot() && BbModelVfxClient.getLivePosition(effectKey, lastPos)) {
+                    fxObject.updatePos(new org.joml.Vector3f((float) lastPos.x, (float) lastPos.y, (float) lastPos.z));
                 }
+            }
+
+            @Override
+            public void updateFXObjectFrame(IFXObject fxObject, float partialTick) {
+                if (fxObject == runtime.getRoot() && BbModelVfxClient.getLivePosition(effectKey, lastPos)) {
+                    fxObject.updatePos(new org.joml.Vector3f((float) lastPos.x, (float) lastPos.y, (float) lastPos.z));
+                }
+            }
+
+            @Override
+            public boolean sampleRootWorldPose(IFXObject fxObject, float partialTick, Vector3d outPos, Quaternionf outRot) {
+                BbModelVfxClient.getLivePosition(effectKey, lastPos);
+                outPos.set(lastPos);
                 outRot.identity();
                 return true;
             }
@@ -272,6 +284,7 @@ public final class PhotonFireballVfx {
         if (level == null) return;
 
         FXRuntime runtime = getOrBuildExplosionFx().createRuntime();
+        runtime.getRoot().updatePos(new org.joml.Vector3f((float) x, (float) y, (float) z));
         IEffectExecutor executor = new IEffectExecutor() {
             @Override
             public Level getLevel() {
