@@ -366,13 +366,18 @@ public final class BloodmoonVampireVfxManager {
         Vec3 right = new Vec3(-fwd.z, 0.0D, fwd.x);
         float yaw = player.getYRot();
         Vec3 origin = SkillGrounding.playerFloor(level, player);
-        sendBbVfx(level, "vfx_bloodborne_needle.bbmodel", "spawn", origin, 1.65D, yaw, 1.1F, 0.60F, 1.0F, player.getId());
+        // Play throw animation FIRST; spawn floating needles briefly after windup starts (t=5)
+        schedule(5, () -> {
+            if (player.isAlive()) {
+                sendBbVfx(level, "vfx_bloodborne_needle.bbmodel", "spawn", player.position(), 1.65D, player.getYRot(), 1.1F, 0.60F, 1.0F, player.getId());
+            }
+        });
 
-        // 5 needles fanning slightly out in a smooth advancing flight (no teleporting gaps!)
+        // 5 needles fire AFTER the slash/throw animation reaches release (~t=11..19)!
         double[] latOffsets = { -0.55D, -0.25D, 0.0D, 0.25D, 0.55D };
         for (int n = 0; n < latOffsets.length; n++) {
             final double lat = latOffsets[n];
-            final int launchAt = 2 + n * 2;
+            final int launchAt = 11 + n * 2;
             schedule(launchAt, () -> {
                 if (!player.isAlive()) return;
                 level.playSound(null, origin.x, origin.y + 1.3D, origin.z, SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 0.55F, 1.45F);
@@ -406,7 +411,7 @@ public final class BloodmoonVampireVfxManager {
                 }
             });
         }
-        schedule(22, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+        schedule(28, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
     }
 
     /** 4. Bloodborne Grimoire (Epic): Open hovering spellbook above right shoulder + crisp straight S/M/B blood spikes + 35% lifesteal. */
@@ -492,7 +497,7 @@ public final class BloodmoonVampireVfxManager {
                         player.position(), 1.35D, player.getYRot(), 0.48F, 1.5F, 1.0F, player.getId(), true, spinKey);
             }
         });
-        schedule(22, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+        schedule(28, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
     }
 
     /** 6. Bloodmoon Combo (Legendary): Synced 3-stage combo (RUSHING_TEMPO1 -> GRASPING_SPIRAL_FIRST -> THE_GUILLOTINE). */

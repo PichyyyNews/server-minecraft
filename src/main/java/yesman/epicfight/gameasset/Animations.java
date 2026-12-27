@@ -180,11 +180,9 @@ public class Animations {
     public static AnimationAccessor<ActionAnimation> MIXAMO_BV_SCYTHE;
     public static AnimationAccessor<ActionAnimation> MIXAMO_BV_NEEDLES;
     public static AnimationAccessor<ActionAnimation> MIXAMO_VICIOUS_STRIKE;
+    public static AnimationAccessor<ActionAnimation> MORTIS_BOW_AUTO1;
     public static AnimationAccessor<ActionAnimation> MORTIS_BOW_AUTO2;
     public static AnimationAccessor<ActionAnimation> MORTIS_BOW_AUTO3;
-    public static AnimationAccessor<ActionAnimation> MORTIS_BOW_DASH;
-    public static AnimationAccessor<ActionAnimation> MORTIS_BOW_JUMP;
-    public static AnimationAccessor<ActionAnimation> MORTIS_BOW_ELBOW2;
     public static AnimationAccessor<MirrorAnimation> BIPED_BLOCK;
     public static AnimationAccessor<DodgeAnimation> BIPED_ROLL_FORWARD;
     public static AnimationAccessor<DodgeAnimation> BIPED_ROLL_BACKWARD;
@@ -858,15 +856,11 @@ public class Animations {
         MIXAMO_VICIOUS_STRIKE = builder.nextAccessor("biped/mmo/mixamo_vicious_strike", (accessor) ->
             new ActionAnimation(0.08F, accessor, Armatures.BIPED)
                 .addProperty(ActionAnimationProperty.STOP_MOVEMENT, true));
+        MORTIS_BOW_AUTO1 = builder.nextAccessor("biped/mmo/mortis_bow_auto1", (accessor) ->
+            new ActionAnimation(0.06F, accessor, Armatures.BIPED));
         MORTIS_BOW_AUTO2 = builder.nextAccessor("biped/mmo/mortis_bow_auto2", (accessor) ->
             new ActionAnimation(0.06F, accessor, Armatures.BIPED));
         MORTIS_BOW_AUTO3 = builder.nextAccessor("biped/mmo/mortis_bow_auto3", (accessor) ->
-            new ActionAnimation(0.06F, accessor, Armatures.BIPED));
-        MORTIS_BOW_DASH = builder.nextAccessor("biped/mmo/mortis_bow_dash", (accessor) ->
-            new ActionAnimation(0.06F, accessor, Armatures.BIPED));
-        MORTIS_BOW_JUMP = builder.nextAccessor("biped/mmo/mortis_bow_jump", (accessor) ->
-            new ActionAnimation(0.06F, accessor, Armatures.BIPED));
-        MORTIS_BOW_ELBOW2 = builder.nextAccessor("biped/mmo/mortis_elbow2", (accessor) ->
             new ActionAnimation(0.06F, accessor, Armatures.BIPED));
 
         BIPED_DEMOLITION_LEAP_CHARGING = builder.nextAccessor("biped/skill/demolition_leap_charge", (accessor) ->

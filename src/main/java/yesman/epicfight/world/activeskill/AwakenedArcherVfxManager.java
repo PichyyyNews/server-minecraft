@@ -465,7 +465,7 @@ public final class AwakenedArcherVfxManager {
         playSound(level, start.x, start.y, start.z, "arrow_shoot_whoosh", 0.80F, 1.05F);
         ServerPlayerPatch esPatch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
         if (esPatch != null) {
-            esPatch.playAnimationSynchronized(Animations.MORTIS_BOW_DASH, 0.05F);
+            esPatch.playAnimationSynchronized(Animations.MORTIS_BOW_AUTO1, 0.05F);
         }
 
         player.setDeltaMovement(-dir.x * 0.92D, 0.30D, -dir.z * 0.92D);
@@ -522,7 +522,7 @@ public final class AwakenedArcherVfxManager {
         playSound(level, pos.x, pos.y, pos.z, "arrow_shoot_whoosh", 0.70F, 1.0F + stage * 0.08F);
         ServerPlayerPatch bcPatch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
         if (bcPatch != null) {
-            bcPatch.playAnimationSynchronized(stage == 0 ? Animations.MORTIS_BOW_DASH
+            bcPatch.playAnimationSynchronized(stage == 0 ? Animations.MORTIS_BOW_AUTO1
                     : (stage == 1 ? Animations.MORTIS_BOW_AUTO2 : Animations.MORTIS_BOW_AUTO3), 0.05F);
         }
 
@@ -559,7 +559,7 @@ public final class AwakenedArcherVfxManager {
                 playSound(level, finPos.x, finPos.y, finPos.z, "charge", 0.80F, 1.0F);
                 ServerPlayerPatch finPatch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
                 if (finPatch != null) {
-                    finPatch.playAnimationSynchronized(Animations.MORTIS_BOW_JUMP, 0.05F);
+                    finPatch.playAnimationSynchronized(Animations.MORTIS_BOW_AUTO1, 0.05F);
                 }
 
                 schedule(4, () -> {
@@ -728,7 +728,7 @@ public final class AwakenedArcherVfxManager {
         vfx(level, "piercing_skyfall", "firing_multiple_arrows", start.add(0.0D, 1.15D, 0.0D), yaw, 0.72F, 1.1F, 1.0F, true);
         ServerPlayerPatch psPatch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
         if (psPatch != null) {
-            psPatch.playAnimationSynchronized(Animations.MORTIS_BOW_JUMP, 0.06F);
+            psPatch.playAnimationSynchronized(Animations.MORTIS_BOW_AUTO1, 0.06F);
         }
         for (int i = 0; i < 6; i++) {
             schedule(i * 2, () -> playSound(level, player.getX(), player.getY(), player.getZ(), "arrow_shoot", 0.60F, 0.95F + level.random.nextFloat() * 0.2F));
