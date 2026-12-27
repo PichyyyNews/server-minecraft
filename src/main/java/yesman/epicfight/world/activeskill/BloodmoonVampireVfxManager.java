@@ -99,7 +99,7 @@ public final class BloodmoonVampireVfxManager {
         if (player.level() instanceof ServerLevel sl) {
             sl.playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.HONEY_DRINK, SoundSource.PLAYERS, 0.55F, 0.65F);
-            sendPhoton(sl, "buff_blood", player.position().add(0.0D, 1.0D, 0.0D));
+            sendPhoton(sl, "buff_blood", player.position(), player.getId());
         }
         return true;
     }
@@ -110,10 +110,14 @@ public final class BloodmoonVampireVfxManager {
     }
 
     private static void sendPhoton(ServerLevel level, String spec, Vec3 pos) {
+        sendPhoton(level, spec, pos, -1);
+    }
+
+    private static void sendPhoton(ServerLevel level, String spec, Vec3 pos, int followEntityId) {
         SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
                 "ma_vfx/photon_" + spec, "photon",
                 pos.x, pos.y, pos.z, 0.0D,
-                0.0F, 1.0F, 0.2F, 1.0F, -1
+                0.0F, 1.0F, 0.2F, 1.0F, followEntityId
         );
         for (ServerPlayer viewer : level.players()) {
             if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= SYNC_RADIUS_SQ) {

@@ -211,10 +211,14 @@ public final class AwakenedArcherVfxManager {
     }
 
     private static void sendPhoton(ServerLevel level, String spec, Vec3 pos) {
+        sendPhoton(level, spec, pos, -1);
+    }
+
+    private static void sendPhoton(ServerLevel level, String spec, Vec3 pos, int followEntityId) {
         broadcast(level, pos, new SPPlayBbModelVfx(
                 "ma_vfx/photon_" + spec, "photon",
                 pos.x, pos.y, pos.z, 0.0D,
-                0.0F, 1.0F, 0.2F, 1.0F, -1
+                0.0F, 1.0F, 0.2F, 1.0F, followEntityId
         ));
     }
 
@@ -420,9 +424,9 @@ public final class AwakenedArcherVfxManager {
         playSound(level, pos.x, pos.y, pos.z, "first_hit", 0.82F, 1.12F);
         playSound(level, pos.x, pos.y, pos.z, "arrow_shoot_whoosh", 0.55F, 1.25F);
         vfxAttached(level, "vfx_first_hit_impact", "animation", player, 1.05D, 0.90F, 0.65F, 1.15F, true);
-        // Opening emerald gale ring & buff aura via Photon 2
-        sendPhoton(level, "ring_emerald", pos.add(0.0D, 0.2D, 0.0D));
-        sendPhoton(level, "buff_emerald", pos.add(0.0D, 1.0D, 0.0D));
+        // Opening emerald gale ring & buff aura via Photon 2 (anchored to follow the archer!)
+        sendPhoton(level, "ring_emerald", pos.add(0.0D, 0.06D, 0.0D), player.getId());
+        sendPhoton(level, "buff_emerald", pos, player.getId());
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal("✦ Ambush Active (8s)").withStyle(net.minecraft.ChatFormatting.GREEN), true);
     }
 
@@ -591,10 +595,10 @@ public final class AwakenedArcherVfxManager {
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.65F, 0.85F);
             for (int r = 0; r < 6; r++) {
                 double rad = 2.4D - r * 0.34D;
-                schedule(r, () -> {
-                    if (!player.isAlive()) return;
-                    spawnDustSphere(level, player.position().add(0.0D, 1.1D, 0.0D), rad, 18, DUST_CHARGE_FIRE);
-                });
+            schedule(r, () -> {
+                if (!player.isAlive()) return;
+                sendPhoton(level, "charge_fire", player.position().add(0.0D, 0.08D, 0.0D), player.getId());
+            });
             }
         });
 
@@ -737,7 +741,7 @@ public final class AwakenedArcherVfxManager {
             double rad = 3.0D - i * 0.40D;
             schedule(i * 4, () -> {
                 if (!player.isAlive()) return;
-                spawnDustSphere(level, player.position().add(0.0D, 1.2D, 0.0D), rad, 18, DUST_SOD_CHARGE);
+                sendPhoton(level, "charge_emerald", player.position().add(0.0D, 0.08D, 0.0D), player.getId());
             });
         }
 
@@ -833,7 +837,7 @@ public final class AwakenedArcherVfxManager {
                 if (now >= entry.getValue()) {
                     ait.remove();
                     playSound(sl, sp.getX(), sp.getY() + 1.0D, sp.getZ(), "arrow_shoot_whoosh", 0.35F, 1.45F);
-                    sendPhoton(sl, "aura_emerald", sp.position().add(0.0D, 1.0D, 0.0D));
+                    sendPhoton(sl, "aura_emerald", sp.position().add(0.0D, 1.0D, 0.0D), sp.getId());
                     sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("Ambush ended").withStyle(net.minecraft.ChatFormatting.GRAY), true);
                     continue;
                 }

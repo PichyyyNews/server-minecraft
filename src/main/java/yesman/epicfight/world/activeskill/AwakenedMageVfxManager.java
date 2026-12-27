@@ -111,11 +111,11 @@ public final class AwakenedMageVfxManager {
                 if (isHoly) {
                     sl.playSound(null, player.getX(), player.getY() + 1.0D, player.getZ(),
                             SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.70F, 1.25F);
-                    sendPhoton(sl, "buff_holy", player.position().add(0.0D, 1.0D, 0.0D));
+                    sendPhoton(sl, "buff_holy", player.position(), player.getId());
                 } else {
                     sl.playSound(null, player.getX(), player.getY() + 1.0D, player.getZ(),
                             SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.55F, 1.15F);
-                    sendPhoton(sl, "buff_fire", player.position().add(0.0D, 1.0D, 0.0D));
+                    sendPhoton(sl, "buff_fire", player.position(), player.getId());
                 }
             }
             return true;
@@ -436,10 +436,14 @@ public final class AwakenedMageVfxManager {
     }
 
     private static void sendPhoton(ServerLevel level, String spec, Vec3 pos) {
+        sendPhoton(level, spec, pos, -1);
+    }
+
+    private static void sendPhoton(ServerLevel level, String spec, Vec3 pos, int followEntityId) {
         broadcast(level, pos, new SPPlayBbModelVfx(
                 "ma_vfx/photon_" + spec, "photon",
                 pos.x, pos.y, pos.z, 0.0D,
-                0.0F, 1.0F, 0.2F, 1.0F, -1
+                0.0F, 1.0F, 0.2F, 1.0F, followEntityId
         ));
     }
 
@@ -667,7 +671,7 @@ public final class AwakenedMageVfxManager {
         MANA_BARRIER_UNTIL.put(player.getUUID(), level.getGameTime() + 300L);
         level.playSound(null, player.getX(), player.getY() + 1.0D, player.getZ(),
                 SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.85F, 1.35F);
-        sendPhoton(level, "buff_arcane", player.position().add(0.0D, 1.05D, 0.0D));
+        sendPhoton(level, "buff_arcane", player.position(), player.getId());
     }
 
     /** 2. Fireball (Common): Smooth horizontal fireball straight forward from player chest + Burn explosion. */

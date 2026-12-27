@@ -35,8 +35,8 @@ public final class PhotonVfxCompat {
     }
 
     public static void onVfxPlay(String modelPath, String animation, String effectKey,
-                                 double x, double y, double z, boolean hasVelocity) {
+                                 double x, double y, double z, boolean hasVelocity, int followEntityId) {
         if (!isAvailable()) return;
-        PhotonSkillVfx.onVfxPlay(modelPath, animation, effectKey, x, y, z, hasVelocity);
+        PhotonSkillVfx.onVfxPlay(modelPath, animation, effectKey, x, y, z, hasVelocity, followEntityId);
     }
 }

@@ -47,6 +47,7 @@ public final class PhotonFireballVfx {
     private static final ResourceLocation TEX_RIBBON = ResourceLocation.fromNamespaceAndPath("photon", "textures/kila/gradient_linear.png");
     private static final ResourceLocation TEX_RING = ResourceLocation.fromNamespaceAndPath("photon", "textures/kila/ring.png");
     private static final ResourceLocation TEX_SPARK = ResourceLocation.fromNamespaceAndPath("photon", "textures/kila/spark.png");
+    private static final ResourceLocation TEX_SOFT = ResourceLocation.fromNamespaceAndPath("photon", "textures/kila/soft_circle.png");
 
     private static FX flightFx;
     private static FX explosionFx;
@@ -249,26 +250,26 @@ public final class PhotonFireballVfx {
         sparkCfg.setSimulationSpace(ParticleConfig.Space.World);
         sparkCfg.setStartLifetime(new RandomConstant(18, 32));
         sparkCfg.setStartSpeed(new RandomConstant(0.45F, 1.15F));
-        sparkCfg.setStartSize(new NumberFunction3(new RandomConstant(0.10F, 0.22F), new RandomConstant(0.10F, 0.22F), NumberFunction.constant(0.16F)));
+        sparkCfg.setStartSize(new NumberFunction3(new RandomConstant(0.26F, 0.52F), new RandomConstant(0.26F, 0.52F), NumberFunction.constant(0.38F)));
         sparkCfg.setGravityModifier(NumberFunction.constant(0.42F));
-        sparkCfg.setStartColor(NumberFunction.color(0xEEFFD060));
+        sparkCfg.setStartColor(NumberFunction.color(0xF5FFD870));
         sparkCfg.setMaxParticles(110);
         sparkCfg.emission.setEnable(true);
         sparkCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
         EmissionSetting.Burst sparkBurst = new EmissionSetting.Burst();
         sparkBurst.time = 0.0F;
-        sparkBurst.setCount(NumberFunction.constant(90));
+        sparkBurst.setCount(NumberFunction.constant(80));
         sparkCfg.emission.setBursts(List.of(sparkBurst));
         Hemisphere sparkShape = new Hemisphere();
-        sparkShape.setRadius(0.25F);
+        sparkShape.setRadius(0.30F);
         sparkCfg.shape.setEnable(true);
         sparkCfg.shape.setShape(sparkShape);
         sparkCfg.colorOverLifetime.setEnable(true);
-        sparkCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0xEEFFE088, 0xBBFF6A14, 0x00FF1800)));
+        sparkCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0xFFFFE598, 0xCCFF6A14, 0x00FF1800)));
         sparkCfg.renderer.setRenderMode(ParticleRendererSetting.Mode.StretchedBillboard);
-        sparkCfg.renderer.setVelocityScale(0.45F);
-        sparkCfg.renderer.setLengthScale(2.1F);
-        sparkCfg.renderer.setMaterials(List.of(additiveMat(TEX_SPARK, 1.05F)));
+        sparkCfg.renderer.setVelocityScale(0.55F);
+        sparkCfg.renderer.setLengthScale(2.6F);
+        sparkCfg.renderer.setMaterials(List.of(additiveMat(TEX_SPARK, 1.22F)));
         sparkCfg.physics.setEnable(true);
         sparkCfg.physics.setGravity(NumberFunction.constant(0.08F));
         sparkCfg.physics.setHasCollision(true);
@@ -288,8 +289,33 @@ public final class PhotonFireballVfx {
         light.config.setIntensity(NumberFunction.constant(2.4F));
         light.config.setRange(NumberFunction.constant(16.0F));
 
+        // 6. Grounded HORIZONTAL floor glow pool (anchors explosion firmly to the terrain!)
+        ParticleConfig floorCfg = new ParticleConfig();
+        floorCfg.setLooping(false);
+        floorCfg.setDuration(26);
+        floorCfg.setSimulationSpace(ParticleConfig.Space.World);
+        floorCfg.setStartLifetime(NumberFunction.constant(22));
+        floorCfg.setStartSpeed(NumberFunction.constant(0.0F));
+        floorCfg.setStartSize(new NumberFunction3(3.6F, 3.6F, 3.6F));
+        floorCfg.setStartColor(NumberFunction.color(0x80FF7818));
+        floorCfg.setMaxParticles(2);
+        floorCfg.emission.setEnable(true);
+        floorCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
+        EmissionSetting.Burst fgb = new EmissionSetting.Burst();
+        fgb.time = 0.0F;
+        fgb.setCount(NumberFunction.constant(1));
+        floorCfg.emission.setBursts(List.of(fgb));
+        floorCfg.sizeOverLifetime.setEnable(true);
+        Curve fgExp = linearCurve(0.0F, 2.2F, 0.7F, 1.9F);
+        floorCfg.sizeOverLifetime.setSize(new NumberFunction3(fgExp, fgExp, fgExp));
+        floorCfg.colorOverLifetime.setEnable(true);
+        floorCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0x88FFBB44, 0x50FF5508, 0x00220500)));
+        floorCfg.renderer.setRenderMode(ParticleRendererSetting.Mode.Horizontal);
+        floorCfg.renderer.setMaterials(List.of(additiveMat(TEX_SOFT, 0.85F)));
+        ParticleEmitter floorGlow = new ParticleEmitter(floorCfg);
+
         FX fx = new FX();
-        FXData data = new FXData(List.of(flash, shockwave, halos, sparks, light));
+        FXData data = new FXData(List.of(floorGlow, flash, shockwave, halos, sparks, light));
         fx.getFxData().objects().addAll(data.objects());
         explosionFx = fx;
         return explosionFx;
