@@ -46,23 +46,27 @@ import java.util.Set;
 
 @EventBusSubscriber(modid = EpicFightMod.MODID, value = Dist.CLIENT)
 public class PassiveSkillTreeScreen extends Screen {
-    private static final ResourceLocation BG_STONE = ResourceLocation.withDefaultNamespace("textures/block/deepslate.png");
-    private static final ResourceLocation[] DEEPSLATE_ORES = {
-            ResourceLocation.withDefaultNamespace("textures/block/deepslate_coal_ore.png"),
-            ResourceLocation.withDefaultNamespace("textures/block/deepslate_iron_ore.png"),
-            ResourceLocation.withDefaultNamespace("textures/block/deepslate_copper_ore.png"),
-            ResourceLocation.withDefaultNamespace("textures/block/deepslate_gold_ore.png"),
-            ResourceLocation.withDefaultNamespace("textures/block/deepslate_redstone_ore.png"),
-            ResourceLocation.withDefaultNamespace("textures/block/deepslate_lapis_ore.png"),
-            ResourceLocation.withDefaultNamespace("textures/block/deepslate_diamond_ore.png"),
-            ResourceLocation.withDefaultNamespace("textures/block/deepslate_emerald_ore.png")
-    };
+    private static final ResourceLocation CANVAS_BG = EpicFightMod.identifier("textures/gui/skilltree/ui/canvas_bg.png");
+    private static final ResourceLocation UI_INFO_PANEL = EpicFightMod.identifier("textures/gui/skilltree/ui/info_panel.png");
+    private static final ResourceLocation UI_HINT_BAR = EpicFightMod.identifier("textures/gui/skilltree/ui/hint_bar.png");
+    private static final ResourceLocation UI_CONFIRM_BAR = EpicFightMod.identifier("textures/gui/skilltree/ui/confirm_bar.png");
+    private static final ResourceLocation UI_BTN_GOLD = EpicFightMod.identifier("textures/gui/skilltree/ui/btn_gold.png");
+    private static final ResourceLocation UI_BTN_BRONZE = EpicFightMod.identifier("textures/gui/skilltree/ui/btn_bronze.png");
+    private static final ResourceLocation UI_TOOLTIP_FRAME = EpicFightMod.identifier("textures/gui/skilltree/ui/tooltip_frame.png");
+    private static final ResourceLocation UI_NODE_SMALL = EpicFightMod.identifier("textures/gui/skilltree/ui/node_small.png");
+    private static final ResourceLocation UI_NODE_MEDIUM = EpicFightMod.identifier("textures/gui/skilltree/ui/node_medium.png");
+    private static final ResourceLocation UI_NODE_LARGE = EpicFightMod.identifier("textures/gui/skilltree/ui/node_large.png");
+    private static final ResourceLocation UI_NODE_KEYSTONE = EpicFightMod.identifier("textures/gui/skilltree/ui/node_keystone.png");
+    private static final ResourceLocation UI_GEM_STR = EpicFightMod.identifier("textures/gui/skilltree/ui/gem_str.png");
+    private static final ResourceLocation UI_GEM_AGI = EpicFightMod.identifier("textures/gui/skilltree/ui/gem_agi.png");
+    private static final ResourceLocation UI_GEM_INT = EpicFightMod.identifier("textures/gui/skilltree/ui/gem_int.png");
+    private static final ResourceLocation UI_GEM_VIT = EpicFightMod.identifier("textures/gui/skilltree/ui/gem_vit.png");
     private static final ResourceLocation REDSTONE_LINE = ResourceLocation.withDefaultNamespace("textures/block/redstone_dust_line0.png");
     private static final ResourceLocation REDSTONE_DOT = ResourceLocation.withDefaultNamespace("textures/block/redstone_dust_dot.png");
-    private static final ResourceLocation CORE_GEM = EpicFightMod.identifier("textures/gui/skilltree/core_gem.png");
+    private static final ResourceLocation CORE_GEM = EpicFightMod.identifier("textures/gui/skilltree/ui/core_gem.png");
 
     private static final int WIRE_THICKNESS = 14;
-    private static final int CORE_GEM_HALF = 64;
+    private static final int CORE_GEM_HALF = 72;
     private static final int AMBIENT_DUST_COUNT = 28;
     private static final int AMBIENT_MIST_COUNT = 10;
 
@@ -96,10 +100,6 @@ public class PassiveSkillTreeScreen extends Screen {
     private final Map<String, List<CachedEdge>> edgesByNode = new HashMap<>();
     private final int totalSelectable;
 
-    // Reusable per-frame ore tile buckets to avoid GC churn
-    @SuppressWarnings("unchecked")
-    private final List<int[]>[] oreBuckets = new ArrayList[DEEPSLATE_ORES.length];
-
     // Pending plan (RPG preview + confirm flow)
     private final LinkedHashSet<String> pendingNodes = new LinkedHashSet<>();
     private final List<ClickBurst> activeBursts = new ArrayList<>();
@@ -110,11 +110,10 @@ public class PassiveSkillTreeScreen extends Screen {
     private final Set<String> hoverPathNodes = new HashSet<>();
     private int hoverPathCost = 0;
 
-    // Confirm bar widgets (vanilla Minecraft Buttons so resource packs restyle them!)
-    private Button confirmBtn;
-    private Button cancelBtn;
-    private int confirmBtnX, confirmBtnY, confirmBtnW = 86, confirmBtnH = 20;
-    private int cancelBtnX, cancelBtnY, cancelBtnW = 72, cancelBtnH = 20;
+    // Confirm bar & Status button bounds (drawn with custom sliced ornate button sprites!)
+    private int confirmBtnX, confirmBtnY, confirmBtnW = 86, confirmBtnH = 24;
+    private int cancelBtnX, cancelBtnY, cancelBtnW = 76, cancelBtnH = 24;
+    private int statusBtnX = 8, statusBtnY = 76, statusBtnW = 84, statusBtnH = 24;
     private boolean confirmBarVisible = false;
 
     // Pre-allocated ambient cave dust & soft drifting mist (zero per-frame GC churn!)
@@ -141,9 +140,6 @@ public class PassiveSkillTreeScreen extends Screen {
 
     public PassiveSkillTreeScreen() {
         super(Component.literal("Passive Skill Tree"));
-        for (int i = 0; i < DEEPSLATE_ORES.length; i++) {
-            this.oreBuckets[i] = new ArrayList<>();
-        }
         int selectable = 0;
         for (PassiveNode node : PassiveSkillTree.getAllNodes()) {
             if (!PassiveSkillTree.START_NODE_ID.equals(node.getId())) {
@@ -232,38 +228,15 @@ public class PassiveSkillTreeScreen extends Screen {
     @Override
     protected void init() {
         super.init();
-        int barW = 204;
-        int barH = 48;
+        int barW = 216;
         int bx = this.width / 2 - barW / 2;
-        int by = this.height - 76;
-        this.confirmBtnX = bx + 16;
-        this.confirmBtnY = by + 20;
-        this.cancelBtnX = bx + barW - this.cancelBtnW - 16;
-        this.cancelBtnY = by + 20;
-
-        this.confirmBtn = this.addRenderableWidget(
-                Button.builder(Component.literal("Confirm"), b -> confirmPending())
-                        .bounds(this.confirmBtnX, this.confirmBtnY, this.confirmBtnW, this.confirmBtnH)
-                        .build()
-        );
-        this.cancelBtn = this.addRenderableWidget(
-                Button.builder(Component.literal("Cancel"), b -> cancelPending())
-                        .bounds(this.cancelBtnX, this.cancelBtnY, this.cancelBtnW, this.cancelBtnH)
-                        .build()
-        );
-        this.confirmBtn.visible = !this.pendingNodes.isEmpty();
-        this.cancelBtn.visible = !this.pendingNodes.isEmpty();
-
-        // Quick shortcut button to open Character Status Screen (matches active resource pack!)
-        this.addRenderableWidget(
-                Button.builder(Component.literal("Status (C)"), b -> {
-                            if (this.minecraft != null) {
-                                this.minecraft.setScreen(new PlayerStatusScreen());
-                            }
-                        })
-                        .bounds(8, 68, 82, 20)
-                        .build()
-        );
+        int by = this.height - 86;
+        this.confirmBtnX = bx + 20;
+        this.confirmBtnY = by + 23;
+        this.cancelBtnX = bx + barW - this.cancelBtnW - 20;
+        this.cancelBtnY = by + 23;
+        this.statusBtnX = 8;
+        this.statusBtnY = 76;
     }
 
     @Override
@@ -488,55 +461,38 @@ public class PassiveSkillTreeScreen extends Screen {
         renderClickBursts(mat, time);
         RenderSystem.disableBlend();
 
-        // 3. Pass A: batch ALL diamond backings & outer gold/shadow diamonds in ONE GPU draw call
+        // 3. Pass A: subtle soft state glow halos behind visible nodes (no flat harsh diamonds!)
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder dbb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        boolean hasDiamonds = false;
+        BufferBuilder auraNodeBb = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        boolean hasNodeGlow = false;
         for (PassiveNode node : visibleNodes) {
-            boolean isCore = PassiveSkillTree.START_NODE_ID.equals(node.getId());
-            if (isCore) continue; // Core uses the custom uploaded Core Gem centerpiece
-            int half = node.getTier().getHalfSize();
+            if (PassiveSkillTree.START_NODE_ID.equals(node.getId())) continue;
             boolean isAllocated = allocated.contains(node.getId());
             boolean isPending = this.pendingNodes.contains(node.getId());
-            boolean isAdjacent = isAdjacentToActive(node.getId(), allocated);
-            boolean isAvailable = isAdjacent && remainingPoints > 0;
+            boolean isAvailable = isAdjacentToActive(node.getId(), allocated) && remainingPoints > 0;
             boolean isPathNode = this.hoverPathNodes.contains(node.getId());
             boolean isHovered = node == hoveredNode;
-            int nx = Math.round(node.getX());
-            int ny = Math.round(node.getY());
-            int borderCol = resolveBorderColor(node, isHovered, isAllocated, isPending, isAvailable, isPathNode, slowPulse);
-
-            if (node.getTier() == PassiveNode.Tier.LARGE) {
-                emitDiamond(dbb, mat, nx, ny, half + 11, 0x99000000);
-                if (isAllocated || isPending || isAvailable) {
-                    int glowCol = isPending ? 0x88FFF0A0 : (isAllocated ? ((0x66 << 24) | (node.getBranch().getColor() & 0x00FFFFFF)) : ((int) (0x44 + 0x33 * slowPulse) << 24) | 0x00FFE066);
-                    emitDiamond(dbb, mat, nx, ny, half + 14, glowCol);
-                }
-                emitDiamond(dbb, mat, nx, ny, half + 8, borderCol);
-                emitDiamond(dbb, mat, nx, ny, half + 5, 0xFF131620);
-                hasDiamonds = true;
-            } else if (node.getTier() == PassiveNode.Tier.SMALL) {
-                emitDiamond(dbb, mat, nx + 1, ny + 2, half + 5, 0x88000000);
-                if (isAllocated || isPending || isAvailable || isPathNode) {
-                    int glowR = half + (isPending || isAvailable ? 8 : 7);
-                    int glowCol = isPending ? 0xAAFFF0A0 : (isPathNode ? 0x99FFFFFF : (isAllocated ? ((0x55 << 24) | (node.getBranch().getColor() & 0x00FFFFFF)) : ((int) (0x40 + 0x35 * slowPulse) << 24) | 0x00FFE066));
-                    emitDiamond(dbb, mat, nx, ny, glowR, glowCol);
-                }
-                emitDiamond(dbb, mat, nx, ny, half + 4, borderCol);
-                emitDiamond(dbb, mat, nx, ny, half + 2, 0xFF0E1016);
-                hasDiamonds = true;
-            }
+            if (!isAllocated && !isPending && !isAvailable && !isPathNode && !isHovered) continue;
+            int half = node.getTier().getHalfSize();
+            float glowRad = half + (node.isKeystone() ? 32.0F : (node.getTier() == PassiveNode.Tier.LARGE ? 24.0F : 16.0F));
+            int gCol = isPending ? 0xFF38BDF8 : (isPathNode ? 0xFFFFF5B8 : (isAllocated ? node.getBranch().getColor() : 0xFFFFD866));
+            float ga = isPending ? (0.46F * slowPulse + 0.16F) : (isHovered ? 0.45F : (isAllocated ? 0.36F * pulse : (0.20F + 0.16F * slowPulse)));
+            float gr = ((gCol >> 16) & 0xFF) / 255.0F;
+            float gg = ((gCol >> 8) & 0xFF) / 255.0F;
+            float gb = (gCol & 0xFF) / 255.0F;
+            emitRadialAura(auraNodeBb, mat, node.getX(), node.getY(), glowRad, gr, gg, gb, ga);
+            hasNodeGlow = true;
         }
-        if (hasDiamonds) {
-            BufferUploader.drawWithShader(dbb.buildOrThrow());
+        if (hasNodeGlow) {
+            BufferUploader.drawWithShader(auraNodeBb.buildOrThrow());
         } else {
-            dbb.build();
+            auraNodeBb.build();
         }
         RenderSystem.disableBlend();
 
-        // 4. Pass B: inner octagon/square frames, custom Core Gem, and node icons
+        // 4. Pass B: crisp sliced ornate node socket frames, custom Core Gem, and dead-centered node icons
         for (PassiveNode node : visibleNodes) {
             boolean isCore = PassiveSkillTree.START_NODE_ID.equals(node.getId());
             int half = isCore ? CORE_GEM_HALF : node.getTier().getHalfSize();
@@ -548,7 +504,6 @@ public class PassiveSkillTreeScreen extends Screen {
             boolean isHovered = node == hoveredNode;
             int nx = Math.round(node.getX());
             int ny = Math.round(node.getY());
-            int borderCol = resolveBorderColor(node, isHovered, isAllocated, isPending, isAvailable, isPathNode, slowPulse);
 
             if (isCore) {
                 float gemScale = isHovered ? 1.06F : 1.0F + 0.018F * Mth.sin(time * 2.5F);
@@ -562,36 +517,67 @@ public class PassiveSkillTreeScreen extends Screen {
                 continue;
             }
 
-            if (node.getTier() == PassiveNode.Tier.LARGE) {
-                int rimCol = isHovered ? 0xFFFFFFFF : (isPending ? 0xFF38BDF8 : (isAllocated ? 0xFFFFE57F : (isAvailable ? 0xFFFFD43B : 0xFFE6C200)));
-                drawOctagonFrame(guiGraphics, nx, ny, half + 4, rimCol, 0xFF141822);
-                drawOctagonFrame(guiGraphics, nx, ny, half + 2, borderCol, 0xFF0E1016);
-                int rv = isAllocated ? 0xFFFFF0A0 : (isPending ? 0xFF38BDF8 : 0xFFE6C200);
-                guiGraphics.fill(nx - half - 5, ny - half - 5, nx - half - 1, ny - half - 1, rv);
-                guiGraphics.fill(nx + half + 1, ny - half - 5, nx + half + 5, ny - half - 1, rv);
-                guiGraphics.fill(nx - half - 5, ny + half + 1, nx - half - 1, ny + half + 5, rv);
-                guiGraphics.fill(nx + half + 1, ny + half + 1, nx + half + 5, ny + half + 5, rv);
+            // Pick matching ornate socket sprite & exact visual scale
+            ResourceLocation frameTex;
+            int frameW, frameH, iconSize, iconOffsetY;
+            if (node.isKeystone()) {
+                frameTex = UI_NODE_KEYSTONE;
+                frameW = Math.round(half * 3.15F);
+                frameH = Math.round(frameW * (176.0F / 192.0F));
+                iconSize = Math.round(half * 1.48F);
+                iconOffsetY = Math.round(frameH * 0.025F);
+            } else if (node.getTier() == PassiveNode.Tier.LARGE) {
+                frameTex = UI_NODE_LARGE;
+                frameW = Math.round(half * 2.85F);
+                frameH = frameW;
+                iconSize = Math.round(half * 1.56F);
+                iconOffsetY = Math.round(frameH * 0.020F);
             } else if (node.getTier() == PassiveNode.Tier.MEDIUM) {
-                drawOctagonFrame(guiGraphics, nx + 2, ny + 2, half + 3, 0x88000000, 0x88000000);
-                drawOctagonFrame(guiGraphics, nx, ny, half + 3, borderCol, 0xFF10141D);
-                guiGraphics.renderOutline(nx - half - 1, ny - half - 1, (half + 1) * 2, (half + 1) * 2,
-                        (isAllocated || isPending) ? borderCol : (isAvailable ? 0xFFE6C200 : 0xFF2B3548));
-                int notch = isAllocated ? 0xFFFFFFFF : (isPending ? 0xFF38BDF8 : (isAvailable ? 0xFFFFE066 : 0xFF5A6882));
-                guiGraphics.fill(nx - 2, ny - half - 4, nx + 2, ny - half - 2, notch);
-                guiGraphics.fill(nx - 2, ny + half + 2, nx + 2, ny + half + 4, notch);
-                guiGraphics.fill(nx - half - 4, ny - 2, nx - half - 2, ny + 2, notch);
-                guiGraphics.fill(nx + half + 2, ny - 2, nx + half + 4, ny + 2, notch);
+                frameTex = UI_NODE_MEDIUM;
+                frameW = Math.round(half * 2.95F);
+                frameH = frameW;
+                iconSize = Math.round(half * 1.42F);
+                iconOffsetY = Math.round(frameH * 0.018F);
             } else {
-                guiGraphics.fill(nx - half, ny - half, nx + half, ny + half, 0xFF0D1016);
+                frameTex = UI_NODE_SMALL;
+                frameW = Math.round(half * 2.72F);
+                frameH = frameW;
+                iconSize = Math.round(half * 1.42F);
+                iconOffsetY = Math.round(frameH * 0.012F);
             }
 
+            // Tint bronze filigree frame subtly to communicate state clearly
+            float fr, fg, fb;
+            if (isHovered) {
+                fr = 1.18F; fg = 1.14F; fb = 1.05F;
+            } else if (isPending) {
+                fr = Mth.lerp(slowPulse, 1.05F, 0.55F);
+                fg = Mth.lerp(slowPulse, 0.96F, 1.08F);
+                fb = Mth.lerp(slowPulse, 0.58F, 1.22F);
+            } else if (isAllocated) {
+                int bc = node.getBranch().getColor();
+                fr = 0.85F + 0.30F * (((bc >> 16) & 0xFF) / 255.0F);
+                fg = 0.85F + 0.30F * (((bc >> 8) & 0xFF) / 255.0F);
+                fb = 0.85F + 0.30F * ((bc & 0xFF) / 255.0F);
+            } else if (isAvailable || isPathNode) {
+                fr = 1.04F; fg = 0.96F; fb = 0.72F;
+            } else {
+                fr = 0.62F; fg = 0.58F; fb = 0.54F;
+            }
+
+            RenderSystem.enableBlend();
+            RenderSystem.setShaderColor(Math.min(1.0F, fr), Math.min(1.0F, fg), Math.min(1.0F, fb), 1.0F);
+            guiGraphics.blit(frameTex, nx - frameW / 2, ny - frameH / 2, 0.0F, 0.0F, frameW, frameH, frameW, frameH);
+            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+
             if (node.getIcon() != null) {
-                float bright = isAllocated ? 1.05F : (isPending ? 1.0F : (isAvailable ? 0.90F : (isHovered || isPathNode ? 0.88F : 0.44F)));
+                float bright = isAllocated ? 1.0F : (isPending ? 1.0F : (isAvailable ? 0.92F : (isHovered || isPathNode ? 0.88F : 0.48F)));
                 RenderSystem.setShaderColor(bright, bright, bright, 1.0F);
-                int iconHalf = node.getTier() == PassiveNode.Tier.SMALL ? half - 2 : half;
-                guiGraphics.blit(node.getIcon(), nx - iconHalf, ny - iconHalf, 0.0F, 0.0F, iconHalf * 2, iconHalf * 2, iconHalf * 2, iconHalf * 2);
+                guiGraphics.blit(node.getIcon(), nx - iconSize / 2, ny - iconSize / 2 + iconOffsetY,
+                        0.0F, 0.0F, iconSize, iconSize, iconSize, iconSize);
                 RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
             }
+            RenderSystem.disableBlend();
         }
 
         // Branch & sub-theme labels
@@ -614,7 +600,7 @@ public class PassiveSkillTreeScreen extends Screen {
         guiGraphics.flush();
         renderAmbientDust(guiGraphics.pose().last().pose(), time);
 
-        // 5. Top-left HUD info card + Branch Legend
+        // 5. Top-left HUD Info Card (ornate antique-gold bronze frame) + Status shortcut button
         int unlocked = 0;
         for (String id : allocated) {
             if (!PassiveSkillTree.START_NODE_ID.equals(id) && PassiveSkillTree.getNode(id) != null) {
@@ -625,56 +611,77 @@ public class PassiveSkillTreeScreen extends Screen {
                 ? "Skill Points: " + totalPoints
                 : "Points: " + remainingPoints + "  (-" + getPendingCost() + " pending)";
         String allocText = "Allocated: " + unlocked + " / " + this.totalSelectable;
-        int infoW = Math.max(180, Math.max(this.font.width("PASSIVE SKILL TREE"), Math.max(this.font.width(ptText), this.font.width(allocText))) + 20);
-        guiGraphics.fill(10, 10, 8 + infoW + 2, 66, 0x77000000);
-        RpgGuiTheme.drawPanel(guiGraphics, 8, 8, infoW, 56);
-        guiGraphics.drawString(this.font, "PASSIVE SKILL TREE", 17, 16, 0xFFF2D69A, true);
-        guiGraphics.drawString(this.font, ptText, 17, 30, remainingPoints > 0 ? 0xFF8BE28B : (this.pendingNodes.isEmpty() ? 0xFFCDBBA9 : 0xFFF2C94C), true);
-        guiGraphics.drawString(this.font, allocText, 17, 44, 0xFFB09E8B, true);
+        int infoW = Math.max(176, Math.max(this.font.width("PASSIVE SKILL TREE"), Math.max(this.font.width(ptText), this.font.width(allocText))) + 28);
+        int infoH = 62;
+        RenderSystem.enableBlend();
+        guiGraphics.blit(UI_INFO_PANEL, 8, 8, 0.0F, 0.0F, infoW, infoH, infoW, infoH);
+        guiGraphics.drawString(this.font, "PASSIVE SKILL TREE", 22, 18, 0xFFF2D69A, true);
+        guiGraphics.drawString(this.font, ptText, 22, 32, remainingPoints > 0 ? 0xFF8BE28B : (this.pendingNodes.isEmpty() ? 0xFFCDBBA9 : 0xFFF2C94C), true);
+        guiGraphics.drawString(this.font, allocText, 22, 46, 0xFFB09E8B, true);
 
-        int legendW = Math.max(96, this.font.width("AGI (Yellow)") + 30);
+        // Ornate Status (C) shortcut button directly underneath info panel
+        boolean statusHover = isInside(mouseX, mouseY, this.statusBtnX, this.statusBtnY, this.statusBtnW, this.statusBtnH);
+        RenderSystem.setShaderColor(statusHover ? 1.15F : 1.0F, statusHover ? 1.12F : 1.0F, statusHover ? 1.05F : 1.0F, 1.0F);
+        guiGraphics.blit(UI_BTN_BRONZE, this.statusBtnX, this.statusBtnY, 0.0F, 0.0F, this.statusBtnW, this.statusBtnH, this.statusBtnW, this.statusBtnH);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        guiGraphics.drawCenteredString(this.font, "Status (C)", this.statusBtnX + this.statusBtnW / 2, this.statusBtnY + 8, statusHover ? 0xFFF2D69A : 0xFFD9C7B4);
+
+        // Top-right Branch Legend with sliced octagonal colored gems
+        int legendW = Math.max(106, this.font.width("AGI (Yellow)") + 38);
+        int legendH = 82;
         int lx = this.width - legendW - 8;
-        guiGraphics.fill(lx + 2, 10, lx + legendW + 2, 76, 0x77000000);
-        RpgGuiTheme.drawPanel(guiGraphics, lx, 8, legendW, 66);
-        drawLegendRow(guiGraphics, lx + 9, 16, SkillTreeBranch.STR, "STR (Red)");
-        drawLegendRow(guiGraphics, lx + 9, 30, SkillTreeBranch.AGI, "AGI (Yellow)");
-        drawLegendRow(guiGraphics, lx + 9, 44, SkillTreeBranch.INT, "INT (Blue)");
-        drawLegendRow(guiGraphics, lx + 9, 58, SkillTreeBranch.VIT, "VIT (Green)");
+        guiGraphics.blit(UI_TOOLTIP_FRAME, lx, 8, 0.0F, 0.0F, legendW, legendH, legendW, legendH);
+        drawLegendRow(guiGraphics, lx + 12, 18, UI_GEM_STR, "STR (Red)");
+        drawLegendRow(guiGraphics, lx + 12, 33, UI_GEM_AGI, "AGI (Yellow)");
+        drawLegendRow(guiGraphics, lx + 12, 48, UI_GEM_INT, "INT (Blue)");
+        drawLegendRow(guiGraphics, lx + 12, 63, UI_GEM_VIT, "VIT (Green)");
 
-        // 6. Floating Confirm / Cancel bar when nodes are pending
+        // 6. Floating ornate Confirm / Cancel action bar when nodes are pending
         this.confirmBarVisible = !this.pendingNodes.isEmpty();
-        if (this.confirmBtn != null) this.confirmBtn.visible = this.confirmBarVisible;
-        if (this.cancelBtn != null) this.cancelBtn.visible = this.confirmBarVisible;
         if (this.confirmBarVisible) {
-            renderConfirmBar(guiGraphics, remainingPoints);
+            renderConfirmBar(guiGraphics, remainingPoints, mouseX, mouseY);
         }
 
-        // Bottom controls hint (auto-sized to text width so it never overflows!)
+        // Bottom-left slim bronze controls hint bar
         String hintText = "Click: Queue  |  Drag: Pan  |  Scroll: Zoom  |  Enter: Confirm  |  K: Close";
-        int hintW = this.font.width(hintText) + 18;
-        RpgGuiTheme.drawPanel(guiGraphics, 8, this.height - 25, hintW, 20);
-        guiGraphics.drawString(this.font, hintText, 17, this.height - 19, 0xFFD9C7B4, true);
+        int hintW = Math.max(240, this.font.width(hintText) + 32);
+        int hintH = 26;
+        guiGraphics.blit(UI_HINT_BAR, 8, this.height - hintH - 6, 0.0F, 0.0F, hintW, hintH, hintW, hintH);
+        guiGraphics.drawString(this.font, hintText, 24, this.height - hintH + 3, 0xFFD9C7B4, true);
+        RenderSystem.disableBlend();
 
-        // Render vanilla Minecraft Buttons (Confirm / Cancel) before tooltips
         super.render(guiGraphics, mouseX, mouseY, partialTick);
 
-        // 7. Branch-colored tooltip on top of resource-pack RPG panel
+        // 7. Ornate filigree tooltip card
         if (hoveredNode != null) {
             drawEpicFightTooltip(guiGraphics, hoveredNode, allocated, remainingPoints, mouseX, mouseY);
         }
     }
 
-    private void renderConfirmBar(GuiGraphics g, int remainingPoints) {
-        int barW = 204;
-        int barH = 48;
+    private void renderConfirmBar(GuiGraphics g, int remainingPoints, int mouseX, int mouseY) {
+        int barW = 216;
+        int barH = 56;
         int bx = this.width / 2 - barW / 2;
-        int by = this.height - 76;
+        int by = this.height - 86;
 
-        g.fill(bx + 2, by + 2, bx + barW + 2, by + barH + 2, 0x88000000);
-        RpgGuiTheme.drawPanel(g, bx, by, barW, barH);
+        RenderSystem.enableBlend();
+        g.blit(UI_CONFIRM_BAR, bx, by, 0.0F, 0.0F, barW, barH, barW, barH);
 
         String header = "Pending: " + this.pendingNodes.size() + " node" + (this.pendingNodes.size() == 1 ? "" : "s") + "  |  Left: " + remainingPoints + " pt";
-        g.drawCenteredString(this.font, header, this.width / 2, by + 7, 0xFFF2D69A);
+        g.drawCenteredString(this.font, header, this.width / 2, by + 10, 0xFFF2D69A);
+
+        boolean hoverConfirm = isInside(mouseX, mouseY, this.confirmBtnX, this.confirmBtnY, this.confirmBtnW, this.confirmBtnH);
+        boolean hoverCancel = isInside(mouseX, mouseY, this.cancelBtnX, this.cancelBtnY, this.cancelBtnW, this.cancelBtnH);
+
+        RenderSystem.setShaderColor(hoverConfirm ? 1.15F : 1.0F, hoverConfirm ? 1.12F : 1.0F, hoverConfirm ? 1.05F : 1.0F, 1.0F);
+        g.blit(UI_BTN_GOLD, this.confirmBtnX, this.confirmBtnY, 0.0F, 0.0F, this.confirmBtnW, this.confirmBtnH, this.confirmBtnW, this.confirmBtnH);
+        RenderSystem.setShaderColor(hoverCancel ? 1.15F : 1.0F, hoverCancel ? 1.12F : 1.0F, hoverCancel ? 1.05F : 1.0F, 1.0F);
+        g.blit(UI_BTN_BRONZE, this.cancelBtnX, this.cancelBtnY, 0.0F, 0.0F, this.cancelBtnW, this.cancelBtnH, this.cancelBtnW, this.cancelBtnH);
+        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        RenderSystem.disableBlend();
+
+        g.drawCenteredString(this.font, "Confirm", this.confirmBtnX + this.confirmBtnW / 2, this.confirmBtnY + 8, hoverConfirm ? 0xFFFFFFFF : 0xFF281A08);
+        g.drawCenteredString(this.font, "Cancel", this.cancelBtnX + this.cancelBtnW / 2, this.cancelBtnY + 8, hoverCancel ? 0xFFF2D69A : 0xFFD9C7B4);
     }
 
     private static int resolveBorderColor(PassiveNode node, boolean isHovered, boolean isAllocated, boolean isPending, boolean isAvailable, boolean isPathNode, float slowPulse) {
@@ -700,85 +707,32 @@ public class PassiveSkillTreeScreen extends Screen {
     }
 
     private void renderStoneBackground(GuiGraphics guiGraphics, float centerX, float centerY, float invZoom) {
-        final float worldTile = 64.0F;
-        final float worldCell = worldTile * 6.0F;
+        final float worldTile = 512.0F;
         float wMinX = -centerX * invZoom;
         float wMaxX = (this.width - centerX) * invZoom;
         float wMinY = -centerY * invZoom;
         float wMaxY = (this.height - centerY) * invZoom;
 
-        // 1) Draw base deepslate as ONE single world-locked repeating quad (4 vertices at ANY zoom!)
+        // World-locked seamless carved slate & bronze celestial rings canvas (1 single quad!)
         Matrix4f screenMat = guiGraphics.pose().last().pose();
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0, BG_STONE);
+        RenderSystem.setShaderTexture(0, CANVAS_BG);
         RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
         RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_REPEAT);
         float u0 = wMinX / worldTile;
         float u1 = wMaxX / worldTile;
         float v0 = wMinY / worldTile;
         float v1 = wMaxY / worldTile;
-        int baseR = 107, baseG = 112, baseB = 122; // matches seamless deepslate shade (0.42, 0.44, 0.48)
+        int tint = 215; // slight atmospheric dim so vibrant branch wires & gems pop cleanly
         BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        bb.addVertex(screenMat, 0.0F, this.height, 0.0F).setUv(u0, v1).setColor(baseR, baseG, baseB, 255);
-        bb.addVertex(screenMat, this.width, this.height, 0.0F).setUv(u1, v1).setColor(baseR, baseG, baseB, 255);
-        bb.addVertex(screenMat, this.width, 0.0F, 0.0F).setUv(u1, v0).setColor(baseR, baseG, baseB, 255);
-        bb.addVertex(screenMat, 0.0F, 0.0F, 0.0F).setUv(u0, v0).setColor(baseR, baseG, baseB, 255);
+        bb.addVertex(screenMat, 0.0F, this.height, 0.0F).setUv(u0, v1).setColor(tint, tint, tint, 255);
+        bb.addVertex(screenMat, this.width, this.height, 0.0F).setUv(u1, v1).setColor(tint, tint, tint, 255);
+        bb.addVertex(screenMat, this.width, 0.0F, 0.0F).setUv(u1, v0).setColor(tint, tint, tint, 255);
+        bb.addVertex(screenMat, 0.0F, 0.0F, 0.0F).setUv(u0, v0).setColor(tint, tint, tint, 255);
         BufferUploader.drawWithShader(bb.buildOrThrow());
 
-        // 2) Iterate ONLY visible 6x6 world cells and bucket ore tiles locked to exact world coords
-        for (List<int[]> bucket : this.oreBuckets) {
-            bucket.clear();
-        }
-        int minCx = Mth.floor(wMinX / worldCell) - 1;
-        int maxCx = Mth.floor(wMaxX / worldCell) + 1;
-        int minCy = Mth.floor(wMinY / worldCell) - 1;
-        int maxCy = Mth.floor(wMaxY / worldCell) + 1;
-
-        for (int cy = minCy; cy <= maxCy; cy++) {
-            for (int cx = minCx; cx <= maxCx; cx++) {
-                int h = tileHash(cx, cy, 9137);
-                if ((h & 0xFF) > 108) continue;
-                int vcx = cx * 6 + ((h >>> 8) & 3) + 1;
-                int vcy = cy * 6 + ((h >>> 12) & 3) + 1;
-                int roll = (h >>> 16) % 100;
-                int oreIdx = roll < 24 ? 0 : (roll < 46 ? 1 : (roll < 62 ? 2 : (roll < 74 ? 3 : (roll < 84 ? 4 : (roll < 91 ? 5 : (roll < 97 ? 6 : 7))))));
-                for (int dy = -1; dy <= 1; dy++) {
-                    for (int dx = -1; dx <= 1; dx++) {
-                        if (dx * dx + dy * dy > 2) continue;
-                        int tx = vcx + dx;
-                        int ty = vcy + dy;
-                        if ((Math.abs(dx) + Math.abs(dy) >= 2) && (tileHash(tx, ty, 331) & 1) == 0) continue;
-                        this.oreBuckets[oreIdx].add(new int[]{ tx, ty });
-                    }
-                }
-            }
-        }
-
-        // Draw ore veins in world space with exact same tint so ores blend seamlessly with deepslate
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(centerX, centerY, 0.0F);
-        guiGraphics.pose().scale(this.zoom, this.zoom, 1.0F);
-        Matrix4f worldMat = guiGraphics.pose().last().pose();
-
-        for (int i = 0; i < DEEPSLATE_ORES.length; i++) {
-            List<int[]> bucket = this.oreBuckets[i];
-            if (bucket.isEmpty()) continue;
-            RenderSystem.setShaderTexture(0, DEEPSLATE_ORES[i]);
-            BufferBuilder obb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-            for (int[] t : bucket) {
-                float px = t[0] * worldTile;
-                float py = t[1] * worldTile;
-                obb.addVertex(worldMat, px, py + worldTile, 0.0F).setUv(0.0F, 1.0F).setColor(baseR, baseG, baseB, 255);
-                obb.addVertex(worldMat, px + worldTile, py + worldTile, 0.0F).setUv(1.0F, 1.0F).setColor(baseR, baseG, baseB, 255);
-                obb.addVertex(worldMat, px + worldTile, py, 0.0F).setUv(1.0F, 0.0F).setColor(baseR, baseG, baseB, 255);
-                obb.addVertex(worldMat, px, py, 0.0F).setUv(0.0F, 0.0F).setColor(baseR, baseG, baseB, 255);
-            }
-            BufferUploader.drawWithShader(obb.buildOrThrow());
-        }
-        guiGraphics.pose().popPose();
-
-        guiGraphics.fillGradient(0, 0, this.width, 64, 0x88000000, 0x00000000);
-        guiGraphics.fillGradient(0, this.height - 64, this.width, this.height, 0x00000000, 0x88000000);
+        guiGraphics.fillGradient(0, 0, this.width, 72, 0x99000000, 0x00000000);
+        guiGraphics.fillGradient(0, this.height - 72, this.width, this.height, 0x00000000, 0x99000000);
     }
 
     private void renderBatchedRedstoneWires(Matrix4f mat, Set<String> allocated, float pulse, float slowPulse, float viewMinX, float viewMaxX, float viewMinY, float viewMaxY) {
@@ -1188,8 +1142,8 @@ public class PassiveSkillTreeScreen extends Screen {
                 ? this.font.split(Component.literal(ksDesc), 210)
                 : List.of();
 
-        int cardW = Math.max(ksWrapped.isEmpty() ? 158 : 226, Math.max(Math.max(titleW, branchW), Math.max(statW, statusW)));
-        int cardH = (statLine != null ? 64 : 50) + extraLines.size() * 11 + (ksWrapped.isEmpty() ? 0 : ksWrapped.size() * 10 + 6);
+        int cardW = Math.max(ksWrapped.isEmpty() ? 174 : 240, Math.max(Math.max(titleW, branchW), Math.max(statW, statusW)) + 14);
+        int cardH = (statLine != null ? 74 : 60) + extraLines.size() * 11 + (ksWrapped.isEmpty() ? 0 : ksWrapped.size() * 10 + 6);
 
         int tx = mouseX + 14;
         int ty = mouseY - 12;
@@ -1201,56 +1155,51 @@ public class PassiveSkillTreeScreen extends Screen {
         g.pose().pushPose();
         g.pose().translate(0.0F, 0.0F, 400.0F);
 
-        g.fill(tx + 2, ty + 2, tx + cardW + 3, ty + cardH + 3, 0x88000000);
-        RpgGuiTheme.drawPanel(g, tx, ty, cardW, cardH);
-        int headerTint = (0x3A << 24) | (branchColor & 0x00FFFFFF);
-        g.fillGradient(tx + 3, ty + 3, tx + cardW - 3, ty + 22, headerTint, 0x00000000);
+        RenderSystem.enableBlend();
+        g.blit(UI_TOOLTIP_FRAME, tx, ty, 0.0F, 0.0F, cardW, cardH, cardW, cardH);
+        RenderSystem.disableBlend();
+        int headerTint = (0x36 << 24) | (branchColor & 0x00FFFFFF);
+        g.fillGradient(tx + 8, ty + 8, tx + cardW - 8, ty + 28, headerTint, 0x00000000);
 
-        g.renderOutline(tx, ty, cardW, cardH, branchColor);
-        g.fill(tx, ty, tx + 3, ty + 3, branchColor);
-        g.fill(tx + cardW - 3, ty, tx + cardW, ty + 3, branchColor);
-        g.fill(tx, ty + cardH - 3, tx + 3, ty + cardH, branchColor);
-        g.fill(tx + cardW - 3, ty + cardH - 3, tx + cardW, ty + cardH, branchColor);
-
-        g.drawString(this.font, node.getName(), tx + 7, ty + 7, branchColor, true);
-        int pillX = tx + cardW - pillW - 6;
-        g.fill(pillX, ty + 6, pillX + pillW, ty + 16, (0x44 << 24) | (tierColor & 0x00FFFFFF));
-        g.renderOutline(pillX, ty + 6, pillW, 10, tierColor);
+        g.drawString(this.font, node.getName(), tx + 13, ty + 12, branchColor, true);
+        int pillX = tx + cardW - pillW - 12;
+        g.fill(pillX, ty + 11, pillX + pillW, ty + 21, (0x44 << 24) | (tierColor & 0x00FFFFFF));
+        g.renderOutline(pillX, ty + 11, pillW, 10, tierColor);
         g.pose().pushPose();
-        g.pose().translate(pillX + 4, ty + 8, 0.0F);
+        g.pose().translate(pillX + 4, ty + 13, 0.0F);
         g.pose().scale(0.68F, 0.68F, 1.0F);
         g.drawString(this.font, tierLabel, 0, 0, tierColor, true);
         g.pose().popPose();
 
-        g.fill(tx + 6, ty + 20, tx + cardW - 6, ty + 21, (0x66 << 24) | (branchColor & 0x00FFFFFF));
+        g.fill(tx + 12, ty + 25, tx + cardW - 12, ty + 26, (0x66 << 24) | (branchColor & 0x00FFFFFF));
 
-        g.fill(tx + 7, ty + 26, tx + 13, ty + 32, branchColor);
-        g.drawString(this.font, node.getBranch().getDisplayName() + " Branch", tx + 17, ty + 25, 0xFFD8E0F0, true);
+        g.fill(tx + 13, ty + 31, tx + 19, ty + 37, branchColor);
+        g.drawString(this.font, node.getBranch().getDisplayName() + " Branch", tx + 23, ty + 30, 0xFFD8E0F0, true);
 
-        int footerY = ty + 38;
+        int footerY = ty + 43;
         if (statLine != null) {
             int br = Math.min(255, ((branchColor >> 16) & 0xFF) + 70);
             int bg = Math.min(255, ((branchColor >> 8) & 0xFF) + 70);
             int bb = Math.min(255, (branchColor & 0xFF) + 70);
             int brightBranch = (0xFF << 24) | (br << 16) | (bg << 8) | bb;
-            g.drawString(this.font, statLine, tx + 7, ty + 37, brightBranch, true);
-            footerY = ty + 50;
+            g.drawString(this.font, statLine, tx + 13, ty + 42, brightBranch, true);
+            footerY = ty + 55;
         }
         for (int i = 0; i < extraLines.size(); i++) {
-            g.drawString(this.font, extraLines.get(i), tx + 7, footerY - 1, extraColors.get(i), true);
+            g.drawString(this.font, extraLines.get(i), tx + 13, footerY - 1, extraColors.get(i), true);
             footerY += 11;
         }
         if (!ksWrapped.isEmpty()) {
             footerY += 2;
             for (net.minecraft.util.FormattedCharSequence ksLine : ksWrapped) {
-                g.drawString(this.font, ksLine, tx + 7, footerY, 0xFFFFE6A8, true);
+                g.drawString(this.font, ksLine, tx + 13, footerY, 0xFFFFE6A8, true);
                 footerY += 10;
             }
             footerY += 2;
         }
 
         g.pose().pushPose();
-        g.pose().translate(tx + 7, footerY, 0.0F);
+        g.pose().translate(tx + 13, footerY, 0.0F);
         g.pose().scale(0.78F, 0.78F, 1.0F);
         g.drawString(this.font, statusText, 0, 0, statusColor, true);
         g.pose().popPose();
@@ -1284,10 +1233,9 @@ public class PassiveSkillTreeScreen extends Screen {
         g.drawCenteredString(this.font, label, x, y - 4, color);
     }
 
-    private void drawLegendRow(GuiGraphics g, int x, int y, SkillTreeBranch branch, String label) {
-        g.renderOutline(x - 1, y, 9, 9, 0xFF281E1A);
-        g.fill(x, y + 1, x + 7, y + 8, branch.getColor());
-        g.drawString(this.font, label, x + 12, y, 0xFFD9C7B4, true);
+    private void drawLegendRow(GuiGraphics g, int x, int y, ResourceLocation gemTex, String label) {
+        g.blit(gemTex, x, y - 2, 0.0F, 0.0F, 12, 12, 12, 12);
+        g.drawString(this.font, label, x + 16, y, 0xFFE6D6C2, true);
     }
 
     private static int statColor(SkillTreeStatType stat) {
@@ -1332,6 +1280,25 @@ public class PassiveSkillTreeScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0) {
+            if (isInside(mouseX, mouseY, this.statusBtnX, this.statusBtnY, this.statusBtnW, this.statusBtnH)) {
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F, 0.6F));
+                if (this.minecraft != null) {
+                    this.minecraft.setScreen(new PlayerStatusScreen());
+                }
+                return true;
+            }
+            if (this.confirmBarVisible) {
+                if (isInside(mouseX, mouseY, this.confirmBtnX, this.confirmBtnY, this.confirmBtnW, this.confirmBtnH)) {
+                    confirmPending();
+                    return true;
+                }
+                if (isInside(mouseX, mouseY, this.cancelBtnX, this.cancelBtnY, this.cancelBtnW, this.cancelBtnH)) {
+                    cancelPending();
+                    return true;
+                }
+            }
+        }
         if (super.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
