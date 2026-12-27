@@ -626,15 +626,15 @@ public class PassiveSkillTreeScreen extends Screen {
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         guiGraphics.drawCenteredString(this.font, "Status (C)", this.statusBtnX + this.statusBtnW / 2, this.statusBtnY + 8, statusHover ? 0xFFF2D69A : 0xFFD9C7B4);
 
-        // Top-right Branch Legend with sliced octagonal colored gems
-        int legendW = Math.max(106, this.font.width("AGI (Yellow)") + 38);
-        int legendH = 82;
+        // Top-right Branch Legend with sliced octagonal colored gems (balanced padding!)
+        int legendW = Math.max(114, this.font.width("AGI (Yellow)") + 42);
+        int legendH = 92;
         int lx = this.width - legendW - 8;
         guiGraphics.blit(UI_TOOLTIP_FRAME, lx, 8, 0.0F, 0.0F, legendW, legendH, legendW, legendH);
-        drawLegendRow(guiGraphics, lx + 12, 18, UI_GEM_STR, "STR (Red)");
-        drawLegendRow(guiGraphics, lx + 12, 33, UI_GEM_AGI, "AGI (Yellow)");
-        drawLegendRow(guiGraphics, lx + 12, 48, UI_GEM_INT, "INT (Blue)");
-        drawLegendRow(guiGraphics, lx + 12, 63, UI_GEM_VIT, "VIT (Green)");
+        drawLegendRow(guiGraphics, lx + 14, 24, UI_GEM_STR, "STR (Red)");
+        drawLegendRow(guiGraphics, lx + 14, 40, UI_GEM_AGI, "AGI (Yellow)");
+        drawLegendRow(guiGraphics, lx + 14, 56, UI_GEM_INT, "INT (Blue)");
+        drawLegendRow(guiGraphics, lx + 14, 72, UI_GEM_VIT, "VIT (Green)");
 
         // 6. Floating ornate Confirm / Cancel action bar when nodes are pending
         this.confirmBarVisible = !this.pendingNodes.isEmpty();
