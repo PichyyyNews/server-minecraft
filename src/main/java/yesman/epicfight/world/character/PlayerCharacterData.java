@@ -137,6 +137,13 @@ public final class PlayerCharacterData {
         getOrCreateTag(player).putBoolean(TAG_HIDE_HELMET, hide);
     }
 
+    /** Resets character appearance back to default uncustomized state (triggers CharacterCreationScreen). */
+    public static void reset(Player player) {
+        player.getPersistentData().remove(TAG_ROOT);
+        getOrCreateTag(player);
+        applyHeight(player);
+    }
+
     public static void setAppearance(Player player, SkinTone tone, FaceStyle face, EyeColor eyeColor, HairStyle hair, HairColor hairColor, FacialHairStyle facialHair, CharacterHeight height, OutfitColor shirtColor, OutfitColor pantsColor, OutfitColor shoesColor) {
         CharacterHeight resolvedHeight = CharacterRace.fromSkinTone(tone).resolveHeight(height);
         CompoundTag tag = getOrCreateTag(player);

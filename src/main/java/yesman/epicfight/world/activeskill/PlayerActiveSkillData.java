@@ -84,6 +84,20 @@ public final class PlayerActiveSkillData {
         tag.putInt(TAG_POINTS, Math.max(0, tag.getInt(TAG_POINTS) + amount));
     }
 
+    public static void setPoints(Player player, int amount) {
+        getOrCreateTag(player).putInt(TAG_POINTS, Math.max(0, amount));
+    }
+
+    /** Wipes all Active Skills, slots, cooldowns, resets points to starter 1, mana to full, and tracked level to 0. */
+    public static void hardReset(Player player) {
+        player.getPersistentData().remove(TAG_ROOT);
+        CompoundTag tag = getOrCreateTag(player);
+        tag.putInt(TAG_POINTS, 1);
+        tag.putInt(TAG_LAST_LEVEL, 0);
+        tag.putFloat(TAG_MANA, DEFAULT_MAX_MANA);
+        clearServerCooldowns(player.getUUID());
+    }
+
     public static int getLastTrackedLevel(Player player) {
         return getOrCreateTag(player).getInt(TAG_LAST_LEVEL);
     }

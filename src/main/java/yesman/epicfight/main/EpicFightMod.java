@@ -83,6 +83,7 @@ import yesman.epicfight.platform.neoforge.client.NeoForgeClientModPlatform;
 import yesman.epicfight.registry.EpicFightRegistries;
 import yesman.epicfight.registry.entries.*;
 import yesman.epicfight.server.commands.AnimatorCommand;
+import yesman.epicfight.server.commands.MmoAdminCommand;
 import yesman.epicfight.server.commands.PlayerModeCommand;
 import yesman.epicfight.server.commands.PlayerSkillCommand;
 import yesman.epicfight.server.commands.PlayerStaminaCommand;
@@ -308,6 +309,7 @@ public class EpicFightMod {
 		PlayerSkillCommand.register(event.getDispatcher());
 		PlayerStaminaCommand.register(event.getDispatcher());
 		AnimatorCommand.register(event.getDispatcher());
+		MmoAdminCommand.register(event.getDispatcher());
     }
 
 	public void addPackFindersEvent(AddPackFindersEvent event) {

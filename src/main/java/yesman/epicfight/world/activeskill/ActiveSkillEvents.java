@@ -61,6 +61,20 @@ public final class ActiveSkillEvents {
         PENDING_CHAINS.put(uuid, new PendingChain(chain, 1, Math.max(6, firstAnimTicks)));
     }
 
+    public static void clearPlayerRuntime(ServerPlayer sp) {
+        UUID uuid = sp.getUUID();
+        sp.setNoGravity(false);
+        ActiveSkillDamage.clearPlayer(uuid);
+        PlayerActiveSkillData.clearServerCooldowns(uuid);
+        MartialArtistVfxManager.clearPlayerLocks(uuid);
+        AwakenedWarriorVfxManager.clearPlayer(uuid);
+        AwakenedMageVfxManager.clearPlayer(uuid);
+        AwakenedArcherVfxManager.clearPlayer(uuid);
+        yesman.epicfight.mmo.bow.EFBowAnimations.setBowAim(uuid, false, 0.0F, 0.0F);
+        SkillPhaseAnimator.clear(uuid);
+        PENDING_CHAINS.remove(uuid);
+    }
+
     @SubscribeEvent
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {

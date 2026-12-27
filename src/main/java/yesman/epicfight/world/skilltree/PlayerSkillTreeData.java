@@ -87,6 +87,23 @@ public final class PlayerSkillTreeData {
         tag.putInt(TAG_POINTS, Math.max(0, tag.getInt(TAG_POINTS) + amount));
     }
 
+    public static void setSkillPoints(Player player, int amount) {
+        getOrCreateTag(player).putInt(TAG_POINTS, Math.max(0, amount));
+    }
+
+    /** Wipes all allocated Passive Tree nodes, zeroes points, and resets tracked XP level to 0. */
+    public static void hardReset(Player player) {
+        player.getPersistentData().remove(TAG_ROOT);
+        CompoundTag tag = getOrCreateTag(player);
+        tag.putInt(TAG_POINTS, 0);
+        tag.putInt(TAG_LAST_LEVEL, 0);
+        invalidate(player.getUUID());
+        applyAttributes(player, 0);
+        if (player.getHealth() > player.getMaxHealth()) {
+            player.setHealth(player.getMaxHealth());
+        }
+    }
+
     public static int getLastTrackedLevel(Player player) {
         return getOrCreateTag(player).getInt(TAG_LAST_LEVEL);
     }
