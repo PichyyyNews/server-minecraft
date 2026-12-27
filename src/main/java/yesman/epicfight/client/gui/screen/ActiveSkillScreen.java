@@ -571,6 +571,15 @@ public class ActiveSkillScreen extends Screen {
 
         pose.popPose();
         super.render(g, mouseX, mouseY, partialTick);
+
+        // 5. League-of-Legends style rich floating tooltip on Card/Dock hover or [Shift]
+        Entry tipEntry = findHoveredSkill(vmx, vmy);
+        if (tipEntry == null && Screen.hasShiftDown()) {
+            tipEntry = ActiveSkillCatalog.get(this.selectedSkillId);
+        }
+        if (tipEntry != null && !panningCanvas && !draggingVScroll && !draggingHScroll) {
+            renderLolSkillTooltip(g, tipEntry, mouseX, mouseY);
+        }
     }
 
     private static void drawBrassSeamH(GuiGraphics g, int x0, int x1, int y) {
@@ -863,57 +872,89 @@ public class ActiveSkillScreen extends Screen {
         boolean maxed = lvl >= ActiveSkillCatalog.MAX_SKILL_LEVEL;
         boolean canUp = PlayerActiveSkillData.canClientUpgrade(sel.id());
 
+        ActiveSkillTooltipData.SkillSpec spec = ActiveSkillTooltipData.get(sel.id());
+        ActiveSkillTooltipData.PlayerStats stats = ActiveSkillTooltipData.PlayerStats.capture();
+
         // Centered icon inside diamond bezel (+64, +30, 30x30)
         blitSmooth(g, sel.icon(), this.inspX + 64, INSP_Y + 30, 30, 30);
 
         var pose = g.pose();
         // Title safely INSIDE the dark slate interior (slate top rim is at +73!)
-        g.drawCenteredString(this.font, trimName(sel.displayName(), 126), this.inspX + INSP_W / 2, INSP_Y + 82, 0xFFFFE7A3);
+        g.drawCenteredString(this.font, trimName(sel.displayName(), 126), this.inspX + INSP_W / 2, INSP_Y + 79, 0xFFFFE7A3);
         pose.pushPose();
-        pose.translate(this.inspX + INSP_W / 2, INSP_Y + 94, 0.0F);
-        pose.scale(0.66F, 0.66F, 1.0F);
-        g.drawCenteredString(this.font, line.getDisplayName().toUpperCase() + " • RANK " + ROMAN[rank], 0, 0, line.getColor());
+        pose.translate(this.inspX + INSP_W / 2, INSP_Y + 90, 0.0F);
+        pose.scale(0.62F, 0.62F, 1.0F);
+        g.drawCenteredString(this.font, line.getDisplayName().toUpperCase() + " • RANK " + ROMAN[rank] + " • Lv." + lvl + "/5", 0, 0, line.getColor());
         pose.popPose();
 
         for (int p = 0; p < ActiveSkillCatalog.MAX_SKILL_LEVEL; p++) {
-            blitSmooth(g, p < lvl ? TEX_PIP_ON : TEX_PIP_OFF, this.inspX + 55 + p * 10, INSP_Y + 104, 8, 8);
+            blitSmooth(g, p < lvl ? TEX_PIP_ON : TEX_PIP_OFF, this.inspX + 55 + p * 10, INSP_Y + 99, 8, 8);
         }
+
+        // Color-coded Damage Kind badge + Delivery Type right under pips
+        int tagY = INSP_Y + 110;
+        String kindLabel = spec.kind().label;
+        int kindW = Math.round(this.font.width(kindLabel) * 0.56F) + 6;
+        int kindX = this.inspX + 16;
+        g.fill(kindX, tagY, kindX + kindW, tagY + 9, spec.kind().bg);
+        g.renderOutline(kindX, tagY, kindW, 9, spec.kind().color);
+        pose.pushPose();
+        pose.translate(kindX + kindW * 0.5F, tagY + 2.0F, 0.0F);
+        pose.scale(0.56F, 0.56F, 1.0F);
+        g.drawCenteredString(this.font, kindLabel, 0, 0, spec.kind().color);
+        pose.popPose();
+
+        pose.pushPose();
+        pose.translate(kindX + kindW + 4, tagY + 2.0F, 0.0F);
+        pose.scale(0.56F, 0.56F, 1.0F);
+        g.drawString(this.font, trimName(spec.delivery(), Math.max(40, (INSP_W - 34 - kindW))), 0, 0, 0xFFEAE0C8, false);
+        pose.popPose();
 
         double passiveCdr = PlayerSkillTreeData.getClientCooldownReduction();
         int curLvlEff = Math.max(1, lvl);
         int nextLvlEff = Math.min(ActiveSkillCatalog.MAX_SKILL_LEVEL, curLvlEff + (lvl == 0 ? 0 : 1));
         float curCd = sel.cooldownTicks(passiveCdr, curLvlEff) / 20.0F;
         float nxtCd = sel.cooldownTicks(passiveCdr, nextLvlEff) / 20.0F;
-        int curPct = (int) Math.round(sel.damageMult(curLvlEff) * 100.0D);
-        int nxtPct = (int) Math.round(sel.damageMult(nextLvlEff) * 100.0D);
 
+        // Compact Stat Strip: CD | Cost | Range (or Rank Lock)
         pose.pushPose();
-        pose.translate(this.inspX + 18, INSP_Y + 118, 0.0F);
-        pose.scale(0.65F, 0.65F, 1.0F);
-        g.drawString(this.font, "Level: " + lvl + " / " + ActiveSkillCatalog.MAX_SKILL_LEVEL, 0, 0, 0xFFEAE0C8, false);
-        if (!maxed && lvl > 0) {
-            g.drawString(this.font, String.format("DMG/Heal: %d%% -> %d%%", curPct, nxtPct), 0, 12, 0xFF9BE6A8, false);
-            g.drawString(this.font, String.format("Cooldown: %.1fs -> %.1fs", curCd, nxtCd), 0, 24, 0xFF7CC7FF, false);
-        } else {
-            g.drawString(this.font, String.format("DMG/Heal: %d%%", curPct), 0, 12, 0xFF9BE6A8, false);
-            g.drawString(this.font, String.format("Cooldown: %.1fs", curCd), 0, 24, 0xFF7CC7FF, false);
-        }
-        String costStr = sel.id().startsWith("bv_") ? "HP Cost (Blood Pact)" : ("Mana: " + sel.manaCost());
-        if (sel.maxCharges() > 1) costStr += " | x" + sel.maxCharges();
-        g.drawString(this.font, costStr, 0, 36, sel.id().startsWith("bv_") ? 0xFFFF8888 : 0xFF8CD5FF, false);
+        pose.translate(this.inspX + 16, INSP_Y + 122, 0.0F);
+        pose.scale(0.58F, 0.58F, 1.0F);
+        String cdStr = (!maxed && lvl > 0) ? String.format("CD %.1fs->%.1fs", curCd, nxtCd) : String.format("CD %.1fs", curCd);
+        String costStr = ActiveSkillTooltipData.formatCostShort(sel.manaCost(), spec.hpCostPct(), sel.maxCharges());
+        g.drawString(this.font, cdStr, 0, 0, 0xFF7CC7FF, false);
+        int cdPx = this.font.width(cdStr);
+        g.drawString(this.font, " • ", cdPx, 0, 0xFF6B655C, false);
+        g.drawString(this.font, costStr, cdPx + this.font.width(" • "), 0, ActiveSkillTooltipData.costColor(spec.hpCostPct()), false);
+
         if (!rankOpen) {
-            g.drawString(this.font, "Rank Locked: " + linePts + "/" + req + " pt", 0, 48, 0xFFFF8A80, false);
+            g.drawString(this.font, "Locked: " + linePts + "/" + req + " pt in " + line.getDisplayName(), 0, 11, 0xFFFF8A80, false);
+        } else {
+            String rangeLine = spec.rangeText() + (spec.aimable() ? " • Hold Aim" : "");
+            g.drawString(this.font, rangeLine, 0, 11, 0xFFCDBB96, false);
         }
         pose.popPose();
 
-        List<FormattedCharSequence> lines = this.font.split(Component.literal(sel.description()), 176);
+        // Thin brass divider inside slate
+        g.fill(this.inspX + 16, INSP_Y + 136, this.inspX + INSP_W - 16, INSP_Y + 137, 0xFF4A3B27);
+
+        // Rich color-coded live description
+        Component richBody = ActiveSkillTooltipData.formatBody(spec.bodyTemplate(), stats, sel.damageMult(curLvlEff), false);
+        List<FormattedCharSequence> lines = this.font.split(richBody, 214);
         pose.pushPose();
-        pose.translate(this.inspX + 18, INSP_Y + 162, 0.0F);
-        pose.scale(0.63F, 0.63F, 1.0F);
-        int maxLines = Math.min(7, lines.size());
+        pose.translate(this.inspX + 16, INSP_Y + 140, 0.0F);
+        pose.scale(0.58F, 0.58F, 1.0F);
+        int maxLines = Math.min(10, lines.size());
         for (int i = 0; i < maxLines; i++) {
-            g.drawString(this.font, lines.get(i), 0, i * 10, 0xFFCDBFA8, false);
+            g.drawString(this.font, lines.get(i), 0, i * 10, 0xFFDAD2C2, false);
         }
+        pose.popPose();
+
+        // Subtle LoL prompt inside bottom of slate
+        pose.pushPose();
+        pose.translate(this.inspX + INSP_W * 0.5F, INSP_Y + 209, 0.0F);
+        pose.scale(0.54F, 0.54F, 1.0F);
+        g.drawCenteredString(this.font, "Hover Card / Hold [Shift] = Full Info", 0, 0, Screen.hasShiftDown() ? 0xFFFFE59E : 0xFF8C8272);
         pose.popPose();
 
         // Bottom 2 buttons aligned cleanly inside recessed bronze slots
@@ -941,6 +982,250 @@ public class ActiveSkillScreen extends Screen {
         pose.translate(b2x + bw * 0.5F, by + 6.5F, 0.0F);
         pose.scale(0.62F, 0.62F, 1.0F);
         g.drawCenteredString(this.font, equipMode ? "PICK KEY" : "EQUIP", 0, 0, canEquip ? 0xFFFFEED0 : 0xFF9A958E);
+        pose.popPose();
+    }
+
+    private Entry findHoveredSkill(double vmx, double vmy) {
+        if (insideTreeView(vmx, vmy)) {
+            double wx = (vmx - viewX() + this.panX) / this.canvasZoom;
+            double wy = (vmy - viewY() + this.panY) / this.canvasZoom;
+            for (CardRect cr : layoutCards) {
+                if (wx >= cr.x && wx <= cr.x + cr.w && wy >= cr.y && wy <= cr.y + cr.h) {
+                    return cr.entry;
+                }
+            }
+        }
+        for (int i = 0; i < ActiveSkillCatalog.SLOT_COUNT; i++) {
+            int slotX = this.dockX + DOCK_SLOT_CENTERS[i] - DOCK_SLOT_SIZE / 2;
+            if (vmx >= slotX && vmx <= slotX + DOCK_SLOT_SIZE && vmy >= DOCK_SLOT_Y && vmy <= DOCK_SLOT_Y + DOCK_SLOT_SIZE) {
+                String eqId = PlayerActiveSkillData.getClientSlotSkill(i);
+                return ActiveSkillCatalog.get(eqId);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Renders a League-of-Legends-inspired floating ability tooltip with:
+     * - Icon, Title, Key/Rank, Cooldown & Cost right-aligned
+     * - Color-coded Damage Kind, Delivery Type, Range & Effect badges
+     * - Live calculated damage/heal numbers WITH exact scaling formulas (P / R / M / Target HP)
+     * - Italic mechanics note + [Lv.1 / Lv.2 / Lv.3 / Lv.4 / Lv.5] progression brackets.
+     */
+    private void renderLolSkillTooltip(GuiGraphics g, Entry entry, int mouseX, int mouseY) {
+        ActiveSkillTooltipData.SkillSpec spec = ActiveSkillTooltipData.get(entry.id());
+        ActiveSkillTooltipData.PlayerStats stats = ActiveSkillTooltipData.PlayerStats.capture();
+
+        int lvl = PlayerActiveSkillData.getClientSkillLevel(entry.id());
+        int effLvl = Math.max(1, lvl);
+        SkillLine line = ActiveSkillCatalog.lineOf(entry.id());
+        int rank = ActiveSkillCatalog.rankOf(entry.id());
+        boolean rankOpen = PlayerActiveSkillData.isClientRankUnlocked(line, rank);
+        int req = ActiveSkillCatalog.RANK_POINT_REQ[Math.min(4, Math.max(1, rank))];
+        int linePts = PlayerActiveSkillData.getClientLinePoints(line);
+        double passiveCdr = PlayerSkillTreeData.getClientCooldownReduction();
+        int eqSlot = PlayerActiveSkillData.findClientEquippedSlot(entry.id());
+
+        final int boxW = 276;
+        final int pad = 9;
+        final int innerW = boxW - pad * 2;
+        final float bodyScale = 0.80F;
+        final int bodyWrapW = Math.round(innerW / bodyScale);
+
+        Component richBody = ActiveSkillTooltipData.formatBody(spec.bodyTemplate(), stats, entry.damageMult(effLvl), true);
+        List<FormattedCharSequence> bodyLines = this.font.split(richBody, bodyWrapW);
+        List<FormattedCharSequence> noteLines = spec.mechanicsNote().isEmpty()
+                ? List.of()
+                : this.font.split(ActiveSkillTooltipData.italicNote(spec.mechanicsNote()), bodyWrapW);
+
+        // Compute badge strip height (wrapping badges cleanly across innerW)
+        List<String> allPills = new ArrayList<>();
+        allPills.add(spec.kind().label);
+        allPills.add(spec.delivery());
+        allPills.addAll(spec.badges());
+        int pillRows = 1;
+        int curPillX = 0;
+        for (String pill : allPills) {
+            int pw = Math.round(this.font.width(pill) * 0.68F) + 8;
+            if (curPillX > 0 && curPillX + pw > innerW) {
+                pillRows++;
+                curPillX = 0;
+            }
+            curPillX += pw + 4;
+        }
+
+        String[] pwrVals = new String[ActiveSkillCatalog.MAX_SKILL_LEVEL];
+        String[] cdVals = new String[ActiveSkillCatalog.MAX_SKILL_LEVEL];
+        for (int i = 0; i < ActiveSkillCatalog.MAX_SKILL_LEVEL; i++) {
+            pwrVals[i] = Math.round(entry.damageMult(i + 1) * 100.0D) + "%";
+            cdVals[i] = String.format("%.1fs", entry.cooldownTicks(passiveCdr, i + 1) / 20.0F);
+        }
+        Component pwrLine = ActiveSkillTooltipData.buildLevelBracketLine("Scaling:", effLvl, pwrVals);
+        Component cdLine = ActiveSkillTooltipData.buildLevelBracketLine("Cooldown:", effLvl, cdVals);
+
+        int headerH = 26;
+        int pillsH = pillRows * 12 + 2;
+        int rangeH = 11;
+        int bodyH = bodyLines.size() * 9 + 4;
+        int noteH = noteLines.isEmpty() ? 0 : (noteLines.size() * 9 + 5);
+        int footerH = 22 + (rankOpen ? 0 : 10);
+        int boxH = pad + headerH + 4 + pillsH + rangeH + 6 + bodyH + noteH + 6 + footerH + pad;
+
+        int bx = mouseX + 14;
+        if (bx + boxW > this.width - 6) {
+            bx = mouseX - boxW - 14;
+        }
+        bx = Math.max(6, Math.min(this.width - boxW - 6, bx));
+        int by = mouseY - 12;
+        if (by + boxH > this.height - 6) {
+            by = this.height - boxH - 6;
+        }
+        by = Math.max(6, by);
+
+        var pose = g.pose();
+        pose.pushPose();
+        pose.translate(0.0F, 0.0F, 350.0F);
+
+        // Drop shadow + League-of-Legends dark obsidian frame with double gold border
+        g.fill(bx + 3, by + 3, bx + boxW + 3, by + boxH + 3, 0x99000000);
+        g.fill(bx, by, bx + boxW, by + boxH, 0xF50B0F14);
+        g.renderOutline(bx, by, boxW, boxH, 0xFF9E7B3A);
+        g.renderOutline(bx + 1, by + 1, boxW - 2, boxH - 2, 0xFF2B2318);
+
+        int y = by + pad;
+        // Header left: Icon + Title + Class/Rank/Level
+        g.fill(bx + pad - 1, y - 1, bx + pad + 23, y + 23, 0xFF1A1510);
+        g.renderOutline(bx + pad - 1, y - 1, 24, 24, 0xFF8C6B32);
+        blitSmooth(g, entry.icon(), bx + pad, y, 22, 22);
+
+        String titlePrefix = eqSlot >= 0 ? ("[" + ActiveSkillCatalog.SLOT_KEYS[eqSlot] + "] ") : "";
+        g.drawString(this.font, titlePrefix + entry.displayName(), bx + pad + 28, y + 1, 0xFFFFE7A3, true);
+
+        pose.pushPose();
+        pose.translate(bx + pad + 28, y + 13, 0.0F);
+        pose.scale(0.72F, 0.72F, 1.0F);
+        String sub = line.getDisplayName().toUpperCase() + " • RANK " + ROMAN[rank] + " • Level " + lvl + " / 5";
+        g.drawString(this.font, sub, 0, 0, line.getColor(), false);
+        pose.popPose();
+
+        // Header right: Cooldown + Cost
+        String cdTop = String.format("%.1fs CD", entry.cooldownTicks(passiveCdr, effLvl) / 20.0F);
+        String costTop = ActiveSkillTooltipData.formatCostShort(entry.manaCost(), spec.hpCostPct(), entry.maxCharges());
+        pose.pushPose();
+        pose.translate(bx + boxW - pad, y + 2, 0.0F);
+        pose.scale(0.76F, 0.76F, 1.0F);
+        g.drawString(this.font, cdTop, -this.font.width(cdTop), 0, 0xFFEAE2D2, false);
+        g.drawString(this.font, costTop, -this.font.width(costTop), 12, ActiveSkillTooltipData.costColor(spec.hpCostPct()), false);
+        pose.popPose();
+
+        y += headerH + 4;
+
+        // Pill Strip: Damage Kind + Delivery + Effect Tags
+        int px = bx + pad;
+        for (int idx = 0; idx < allPills.size(); idx++) {
+            String pill = allPills.get(idx);
+            int pw = Math.round(this.font.width(pill) * 0.68F) + 8;
+            if (px > bx + pad && px + pw > bx + boxW - pad) {
+                px = bx + pad;
+                y += 12;
+            }
+            int bgCol;
+            int bdCol;
+            int txCol;
+            if (idx == 0) {
+                bgCol = spec.kind().bg;
+                bdCol = spec.kind().color;
+                txCol = spec.kind().color;
+            } else if (idx == 1) {
+                bgCol = 0xFF1D1A16;
+                bdCol = 0xFF7D6B4E;
+                txCol = 0xFFF2E6CE;
+            } else if (pill.contains("STUN") || pill.contains("FREEZE") || pill.contains("HOLD")) {
+                bgCol = 0xFF2B2210;
+                bdCol = 0xFFB8923A;
+                txCol = 0xFFFFD97D;
+            } else if (pill.contains("BURN")) {
+                bgCol = 0xFF2E1610;
+                bdCol = 0xFFB85432;
+                txCol = 0xFFFF8C66;
+            } else if (pill.contains("FROST") || pill.contains("SLOW")) {
+                bgCol = 0xFF102530;
+                bdCol = 0xFF4298B5;
+                txCol = 0xFF8BE8FF;
+            } else if (pill.contains("HP COST") || pill.contains("LIFESTEAL") || pill.contains("EXECUTE")) {
+                bgCol = 0xFF2D1218;
+                bdCol = 0xFFB84054;
+                txCol = 0xFFFF7A8C;
+            } else if (pill.contains("HEAL") || pill.contains("RESIST") || pill.contains("ABSORB") || pill.contains("SHIELD") || pill.contains("BLOCK")) {
+                bgCol = 0xFF12291A;
+                bdCol = 0xFF4B9E68;
+                txCol = 0xFF8BE8A8;
+            } else {
+                bgCol = 0xFF181C22;
+                bdCol = 0xFF4C5664;
+                txCol = 0xFFC8D2DC;
+            }
+            g.fill(px, y, px + pw, y + 10, bgCol);
+            g.renderOutline(px, y, pw, 10, bdCol);
+            pose.pushPose();
+            pose.translate(px + pw * 0.5F, y + 2.2F, 0.0F);
+            pose.scale(0.68F, 0.68F, 1.0F);
+            g.drawCenteredString(this.font, pill, 0, 0, txCol);
+            pose.popPose();
+            px += pw + 4;
+        }
+        y += 14;
+
+        // Range / Area line
+        pose.pushPose();
+        pose.translate(bx + pad, y, 0.0F);
+        pose.scale(0.72F, 0.72F, 1.0F);
+        g.drawString(this.font, "Range / Area: ", 0, 0, 0xFF8F887D, false);
+        g.drawString(this.font, spec.rangeText(), this.font.width("Range / Area: "), 0, 0xFFD9C7A3, false);
+        pose.popPose();
+        y += rangeH;
+
+        // Gold divider
+        g.fill(bx + pad, y, bx + boxW - pad, y + 1, 0xFF544329);
+        y += 5;
+
+        // Rich body with live damage + scaling formulas
+        pose.pushPose();
+        pose.translate(bx + pad, y, 0.0F);
+        pose.scale(bodyScale, bodyScale, 1.0F);
+        for (int i = 0; i < bodyLines.size(); i++) {
+            g.drawString(this.font, bodyLines.get(i), 0, i * 11, ActiveSkillTooltipData.COL_BODY, false);
+        }
+        pose.popPose();
+        y += bodyH;
+
+        // Italic mechanics note
+        if (!noteLines.isEmpty()) {
+            y += 2;
+            pose.pushPose();
+            pose.translate(bx + pad, y, 0.0F);
+            pose.scale(bodyScale, bodyScale, 1.0F);
+            for (int i = 0; i < noteLines.size(); i++) {
+                g.drawString(this.font, noteLines.get(i), 0, i * 11, 0xFF9C9488, false);
+            }
+            pose.popPose();
+            y += noteH - 2;
+        }
+
+        // Bottom divider + LoL Level Progression Brackets
+        g.fill(bx + pad, y, bx + boxW - pad, y + 1, 0xFF423726);
+        y += 5;
+
+        pose.pushPose();
+        pose.translate(bx + pad, y, 0.0F);
+        pose.scale(0.75F, 0.75F, 1.0F);
+        g.drawString(this.font, pwrLine, 0, 0, 0xFFDAD2C2, false);
+        g.drawString(this.font, cdLine, 0, 12, 0xFFDAD2C2, false);
+        if (!rankOpen) {
+            g.drawString(this.font, "Rank Locked: requires " + req + " pts in " + line.getDisplayName() + " (" + linePts + "/" + req + ")", 0, 24, 0xFFFF8A80, false);
+        }
+        pose.popPose();
+
         pose.popPose();
     }
 
