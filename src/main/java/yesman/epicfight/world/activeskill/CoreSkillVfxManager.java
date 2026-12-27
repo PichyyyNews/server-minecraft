@@ -68,7 +68,6 @@ public final class CoreSkillVfxManager {
         final ServerLevel level;
         final float yaw;
         int age = 0;
-        boolean playedFallAnim = false;
 
         GroundSlamTracker(ServerPlayer player, ServerLevel level, float yaw) {
             this.player = player;
@@ -82,7 +81,7 @@ public final class CoreSkillVfxManager {
         final ServerLevel level;
         final Vec3 center;
         final double radius = 10.0D; // 20-block diameter
-        int ticksLeft = 280;         // 14 seconds total
+        int ticksLeft = 240;         // 12 seconds total
         int age = 0;
         final Map<UUID, Integer> exposureTicks = new HashMap<>();
         final Set<UUID> frozenOnce = new HashSet<>();
@@ -135,21 +134,11 @@ public final class CoreSkillVfxManager {
                     it.remove();
                     continue;
                 }
-                // Phase 2: falling dive pose right as the player tips downward!
-                if (!tr.playedFallAnim && tr.age >= 4 && tr.player.getDeltaMovement().y < -0.05D) {
-                    tr.playedFallAnim = true;
-                    ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(tr.player, ServerPlayerPatch.class);
-                    if (patch != null) {
-                        patch.playAnimationSynchronized(Animations.GREATSWORD_AIR_SLASH, 0.0F);
-                    }
-                }
                 if ((tr.age >= 7 && tr.player.onGround()) || tr.age >= 34) {
                     it.remove();
-                    // Phase 3: crisp heavy landing impact pose!
-                    ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(tr.player, ServerPlayerPatch.class);
-                    if (patch != null) {
-                        patch.playAnimationSynchronized(Animations.METEOR_SLAM, 0.0F);
-                    }
+                    // Stop forward motion cleanly on impact — NO root-motion sword slash or teleport!
+                    tr.player.setDeltaMovement(0.0D, 0.0D, 0.0D);
+                    tr.player.hurtMarked = true;
                     triggerDemolitionImpact(tr.player, tr.level, tr.yaw);
                 }
             }
@@ -165,28 +154,37 @@ public final class CoreSkillVfxManager {
                     it.remove();
                     continue;
                 }
-                // Dense blizzard snow + low rolling frost mist across the entire 20-block arena
+                // Gentle snow particles across the 20-block zone
                 if (dom.age % 2 == 0) {
-                    for (int i = 0; i < 16; i++) {
+                    for (int i = 0; i < 14; i++) {
                         double ang = dom.level.random.nextDouble() * Math.PI * 2.0D;
                         double dist = Math.sqrt(dom.level.random.nextDouble()) * dom.radius;
                         double px = dom.center.x + Math.cos(ang) * dist;
                         double pz = dom.center.z + Math.sin(ang) * dist;
-                        double py = dom.center.y + 1.2D + dom.level.random.nextDouble() * 5.0D;
-                        dom.level.sendParticles(ParticleTypes.SNOWFLAKE, px, py, pz, 1, 0.14D, -0.09D, 0.14D, 0.02D);
-                    }
-                    for (int i = 0; i < 4; i++) {
-                        double ang = dom.level.random.nextDouble() * Math.PI * 2.0D;
-                        double dist = Math.sqrt(dom.level.random.nextDouble()) * dom.radius;
-                        double px = dom.center.x + Math.cos(ang) * dist;
-                        double pz = dom.center.z + Math.sin(ang) * dist;
-                        dom.level.sendParticles(ParticleTypes.CLOUD, px, dom.center.y + 0.18D, pz, 1, 0.35D, 0.04D, 0.35D, 0.005D);
+                        double py = dom.center.y + 1.2D + dom.level.random.nextDouble() * 4.5D;
+                        dom.level.sendParticles(ParticleTypes.SNOWFLAKE, px, py, pz, 1, 0.12D, -0.09D, 0.12D, 0.02D);
                     }
                 }
-                // Swirling frost mist burst every 3 seconds
-                if (dom.age % 60 == 0) {
-                    float spinYaw = (dom.age * 3.0F) % 360.0F;
-                    playSingle(dom.level, MAGE + "hailpiercer_inhale_breath.bbmodel", "animation", dom.center, 0.06D, spinYaw, 1.35F, 1.4F, 0.9F, -1);
+                // Every 10 ticks (0.5s): randomly erupt 2 curved glacial pillars with non-rotating frost patches underneath!
+                if (dom.age % 10 == 0) {
+                    for (int k = 0; k < 2; k++) {
+                        double ang = dom.level.random.nextDouble() * Math.PI * 2.0D;
+                        double dist = 1.8D + dom.level.random.nextDouble() * (dom.radius - 2.2D);
+                        Vec3 pillarPos = SkillGrounding.floor(dom.level, dom.center.add(Math.cos(ang) * dist, 0.0D, Math.sin(ang) * dist));
+                        float pyaw = dom.level.random.nextFloat() * 360.0F;
+                        // Curved ice pillar + flat non-rotating ice patch right underneath!
+                        playSingle(dom.level, MAGE + "glacial_domain_floor.bbmodel", "domain", pillarPos.add(0.0D, 0.03D, 0.0D), 0.0D, pyaw, 0.85F, 2.8F, 1.0F, -1);
+                        playSingle(dom.level, MAGE + "glacial_spike.bbmodel", "animation", pillarPos, 0.0D, pyaw, 1.08F + dom.level.random.nextFloat() * 0.25F, 2.2F, 0.85F, -1);
+                        dom.level.playSound(null, pillarPos.x, pillarPos.y, pillarPos.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.45F, 0.85F + dom.level.random.nextFloat() * 0.3F);
+
+                        // Instant burst damage to enemies standing near this erupting pillar (exclude owner!)
+                        AABB pBox = new AABB(pillarPos.x - 2.6D, pillarPos.y - 1.2D, pillarPos.z - 2.6D, pillarPos.x + 2.6D, pillarPos.y + 3.2D, pillarPos.z + 2.6D);
+                        for (LivingEntity e : dom.level.getEntitiesOfClass(LivingEntity.class, pBox, t -> t != dom.owner && t.isAlive())) {
+                            e.hurt(dom.owner.damageSources().magic(), ActiveSkillDamage.spell(dom.owner, 0.65D));
+                            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
+                            e.setTicksFrozen(Math.max(e.getTicksFrozen(), 70));
+                        }
+                    }
                 }
                 // Every 1s (20 ticks): slow & frost-damage every entity inside EXCEPT owner; freeze after 10s (200 ticks)
                 if (dom.age % 20 == 0) {
@@ -488,35 +486,17 @@ public final class CoreSkillVfxManager {
         });
     }
 
-    /** Glacial Domain (formerly tsunami) — full rework: crisp center sigil + 12 outer glacial ice pillars forming a 20-block Blizzard Arena! */
+    /** Glacial Domain (formerly tsunami) — randomly erupts curved glacial pillars around the 20-block zone with static frost patches underneath! */
     public static void castTsunami(ServerPlayer player, ServerLevel level) {
         Vec3 center = SkillGrounding.playerFloor(level, player);
-        float baseYaw = player.getYRot();
-
-        // Crisp natural-scale center frost sigil (NOT stretched blurry 5x!) + swirling mist
-        playSingle(level, MAGE + "glacial_domain_floor.bbmodel", "domain", center.add(0.0D, 0.04D, 0.0D), 0.0D, baseYaw, 2.0F, 14.0F, 1.0F, -1);
-        playSingle(level, MAGE + "hailpiercer_inhale_breath.bbmodel", "animation", center, 0.06D, baseYaw, 1.45F, 1.5F, 0.9F, -1);
-
-        // 12 outer crystalline ice pillars ringing the 10-block radius (20-block diameter arena!)
-        for (int i = 0; i < 12; i++) {
-            final int idx = i;
-            double ang = Math.toRadians(i * 30.0D);
-            float faceYaw = (float) Math.toDegrees(-ang) + 90.0F;
-            Vec3 pillarPos = SkillGrounding.floor(level, center.add(Math.cos(ang) * 9.8D, 0.0D, Math.sin(ang) * 9.8D));
-            int d = 1 + (idx % 4);
-            schedule(d, () -> playSingle(level, MAGE + "glacial_spike.bbmodel", "animation", pillarPos, 0.0D, faceYaw, 1.35F, 13.5F, 0.14F, -1));
-        }
-
-        // 4 inner cardinal hailpiercer crystal accents (r = 5.2 blocks)
-        String[] iceAnims = { "ice_spike_o", "ice_spike", "ice_spike2" };
+        // Opening burst: 4 curved ice pillars around caster with flat static ice underneath
         for (int i = 0; i < 4; i++) {
-            final int idx = i;
-            double ang = Math.toRadians(45.0D + i * 90.0D);
-            float faceYaw = (float) Math.toDegrees(-ang);
-            Vec3 innerPos = SkillGrounding.floor(level, center.add(Math.cos(ang) * 5.2D, 0.0D, Math.sin(ang) * 5.2D));
-            schedule(2 + idx, () -> playSingle(level, MAGE + "hailpiercer.bbmodel", iceAnims[idx % 3], innerPos, 0.04D, faceYaw, 0.92F, 13.0F, 0.15F, -1));
+            double ang = Math.toRadians(player.getYRot() + i * 90.0D);
+            Vec3 pPos = SkillGrounding.floor(level, center.add(Math.cos(ang) * 3.4D, 0.0D, Math.sin(ang) * 3.4D));
+            float pyaw = (float) Math.toDegrees(-ang);
+            playSingle(level, MAGE + "glacial_domain_floor.bbmodel", "domain", pPos.add(0.0D, 0.03D, 0.0D), 0.0D, pyaw, 0.90F, 2.8F, 1.0F, -1);
+            playSingle(level, MAGE + "glacial_spike.bbmodel", "animation", pPos, 0.0D, pyaw, 1.15F, 2.2F, 0.85F, -1);
         }
-
         level.playSound(null, center.x, center.y, center.z, SoundEvents.POWDER_SNOW_PLACE, SoundSource.PLAYERS, 1.2F, 0.58F);
         level.playSound(null, center.x, center.y, center.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0F, 0.72F);
         DOMAINS.add(new GlacialDomain(player, level, center));
