@@ -749,9 +749,9 @@ public class ActiveSkillScreen extends Screen {
             draw3SliceH(g, TEX_DIVIDER, divX, Math.round(ry) - 2, divW, 6, 0, 0, 512, 24, 24, 6, 512, 24);
             if (rank > 1) {
                 for (ColumnInfo col : columns) {
-                    int linePts = PlayerActiveSkillData.getClientLinePoints(col.line);
+                    int prevPts = PlayerActiveSkillData.getClientLinePointsBelowRank(col.line, rank);
                     boolean open = PlayerActiveSkillData.isClientRankUnlocked(col.line, rank);
-                    String badge = open ? (linePts + "/" + req) : (req + "pt");
+                    String badge = prevPts + "/" + req;
                     int bw = Math.max(24, Math.round(this.font.width(badge) * 0.58F) + 8);
                     int bx = Math.round(col.cx) - bw / 2;
                     int by = Math.round(ry) - 4;
@@ -874,7 +874,7 @@ public class ActiveSkillScreen extends Screen {
         int rank = ActiveSkillCatalog.rankOf(sel.id());
         boolean rankOpen = PlayerActiveSkillData.isClientRankUnlocked(line, rank);
         int req = ActiveSkillCatalog.RANK_POINT_REQ[Math.min(4, Math.max(1, rank))];
-        int linePts = PlayerActiveSkillData.getClientLinePoints(line);
+        int linePts = PlayerActiveSkillData.getClientLinePointsBelowRank(line, rank);
         boolean maxed = lvl >= ActiveSkillCatalog.MAX_SKILL_LEVEL;
         boolean canUp = PlayerActiveSkillData.canClientUpgrade(sel.id());
 
@@ -950,7 +950,8 @@ public class ActiveSkillScreen extends Screen {
         g.drawString(this.font, costStr, cdPx + this.font.width("  •  "), 0, ActiveSkillTooltipData.costColor(spec.hpCostPct()), false);
 
         if (!rankOpen) {
-            g.drawString(this.font, "Rank Locked: " + linePts + "/" + req + " pt in " + line.getDisplayName(), 0, 11, 0xFFFF8A80, false);
+            String priorRange = rank == 2 ? "Rank I" : ("Rank I-" + ROMAN[rank - 1]);
+            g.drawString(this.font, "Locked: " + linePts + "/" + req + " pt in " + line.getDisplayName() + " (" + priorRange + ")", 0, 11, 0xFFFF8A80, false);
         } else {
             String rangeLine = spec.rangeText() + (spec.aimable() ? "  •  Hold to Aim" : "");
             g.drawString(this.font, rangeLine, 0, 11, 0xFFCDBB96, false);
@@ -1085,7 +1086,7 @@ public class ActiveSkillScreen extends Screen {
         int rank = ActiveSkillCatalog.rankOf(entry.id());
         boolean rankOpen = PlayerActiveSkillData.isClientRankUnlocked(line, rank);
         int req = ActiveSkillCatalog.RANK_POINT_REQ[Math.min(4, Math.max(1, rank))];
-        int linePts = PlayerActiveSkillData.getClientLinePoints(line);
+        int linePts = PlayerActiveSkillData.getClientLinePointsBelowRank(line, rank);
         double passiveCdr = PlayerSkillTreeData.getClientCooldownReduction();
         int eqSlot = PlayerActiveSkillData.findClientEquippedSlot(entry.id());
 
@@ -1281,7 +1282,8 @@ public class ActiveSkillScreen extends Screen {
         g.drawString(this.font, pwrLine, 0, 0, 0xFFDAD2C2, false);
         g.drawString(this.font, cdLine, 0, 12, 0xFFDAD2C2, false);
         if (!rankOpen) {
-            g.drawString(this.font, "Rank Locked: requires " + req + " pts in " + line.getDisplayName() + " (" + linePts + "/" + req + ")", 0, 24, 0xFFFF8A80, false);
+            String priorRange = rank == 2 ? "Rank I" : ("Rank I-" + ROMAN[rank - 1]);
+            g.drawString(this.font, "Rank Locked: requires " + req + " pts in " + line.getDisplayName() + " " + priorRange + " (" + linePts + "/" + req + ")", 0, 24, 0xFFFF8A80, false);
         }
         pose.popPose();
 

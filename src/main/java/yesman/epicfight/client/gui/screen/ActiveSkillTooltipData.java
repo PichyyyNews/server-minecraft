@@ -126,12 +126,12 @@ public final class ActiveSkillTooltipData {
         put("step", DamageKind.UTILITY, "DASH • MOBILITY", "Self (WASD 8-Way)", false, 0,
                 List.of("I-FRAME 0.35s", "3 CHARGES"),
                 "Dash quickly in any WASD direction, gaining {buff:0.35s Invulnerability} (i-frame) to dodge incoming hits.",
-                "Shared Base skill — points invested here count toward ALL class rank requirements. Stores 3 charges.");
+                "Shared Base mobility skill (separate from class rank points). Stores 3 charges.");
 
         put("roll", DamageKind.UTILITY, "ROLL • MOBILITY", "Self (WASD 8-Way)", false, 0,
                 List.of("I-FRAME 0.45s", "3 CHARGES"),
                 "Perform a full directional combat roll, gaining {buff:0.45s Invulnerability} (i-frame) and covering extra distance.",
-                "Shared Base skill — points invested here count toward ALL class rank requirements. Stores 3 charges.");
+                "Shared Base mobility skill (separate from class rank points). Stores 3 charges.");
 
         // ==================== WARRIOR (11) ====================
         put("aw_bulwark_instinct", DamageKind.SUPPORT, "DEFENSIVE STANCE", "Self", false, 0,

@@ -147,9 +147,9 @@ public final class PlayerActiveSkillData {
         return out;
     }
 
-    /** Total points invested in a class line, including shared Step & Roll levels. */
+    /** Total points invested strictly inside a single class line (does NOT include shared Step/Roll). */
     public static int getLinePoints(Player player, ActiveSkillCatalog.SkillLine line) {
-        int total = getSkillLevel(player, "step") + getSkillLevel(player, "roll");
+        int total = 0;
         for (ActiveSkillCatalog.Entry e : ActiveSkillCatalog.allOrdered()) {
             if (ActiveSkillCatalog.lineOf(e.id()) == line) {
                 total += getSkillLevel(player, e.id());
@@ -158,10 +158,22 @@ public final class PlayerActiveSkillData {
         return total;
     }
 
+    /** Points invested strictly inside a class line in ranks lower than {@code targetRank}. */
+    public static int getLinePointsBelowRank(Player player, ActiveSkillCatalog.SkillLine line, int targetRank) {
+        int total = 0;
+        for (ActiveSkillCatalog.Entry e : ActiveSkillCatalog.allOrdered()) {
+            if (ActiveSkillCatalog.lineOf(e.id()) == line && ActiveSkillCatalog.rankOf(e.id()) < targetRank) {
+                total += getSkillLevel(player, e.id());
+            }
+        }
+        return total;
+    }
+
     public static boolean isRankUnlocked(Player player, ActiveSkillCatalog.SkillLine line, int rank) {
         if (rank <= 1 || line == ActiveSkillCatalog.SkillLine.SHARED) return true;
+        if (!isRankUnlocked(player, line, rank - 1)) return false;
         int req = ActiveSkillCatalog.RANK_POINT_REQ[Math.min(4, Math.max(1, rank))];
-        return getLinePoints(player, line) >= req;
+        return getLinePointsBelowRank(player, line, rank) >= req;
     }
 
     public static boolean canUpgradeSkill(Player player, String skillId) {
@@ -466,7 +478,7 @@ public final class PlayerActiveSkillData {
     }
 
     public static int getClientLinePoints(ActiveSkillCatalog.SkillLine line) {
-        int total = getClientSkillLevel("step") + getClientSkillLevel("roll");
+        int total = 0;
         for (ActiveSkillCatalog.Entry e : ActiveSkillCatalog.allOrdered()) {
             if (ActiveSkillCatalog.lineOf(e.id()) == line) {
                 total += getClientSkillLevel(e.id());
@@ -475,9 +487,20 @@ public final class PlayerActiveSkillData {
         return total;
     }
 
+    public static int getClientLinePointsBelowRank(ActiveSkillCatalog.SkillLine line, int targetRank) {
+        int total = 0;
+        for (ActiveSkillCatalog.Entry e : ActiveSkillCatalog.allOrdered()) {
+            if (ActiveSkillCatalog.lineOf(e.id()) == line && ActiveSkillCatalog.rankOf(e.id()) < targetRank) {
+                total += getClientSkillLevel(e.id());
+            }
+        }
+        return total;
+    }
+
     public static boolean isClientRankUnlocked(ActiveSkillCatalog.SkillLine line, int rank) {
         if (rank <= 1 || line == ActiveSkillCatalog.SkillLine.SHARED) return true;
-        return getClientLinePoints(line) >= ActiveSkillCatalog.RANK_POINT_REQ[Math.min(4, Math.max(1, rank))];
+        if (!isClientRankUnlocked(line, rank - 1)) return false;
+        return getClientLinePointsBelowRank(line, rank) >= ActiveSkillCatalog.RANK_POINT_REQ[Math.min(4, Math.max(1, rank))];
     }
 
     public static boolean canClientUpgrade(String skillId) {
