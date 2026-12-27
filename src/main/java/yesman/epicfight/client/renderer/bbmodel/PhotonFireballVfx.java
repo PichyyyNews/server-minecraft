@@ -54,7 +54,7 @@ public final class PhotonFireballVfx {
     /** Photon Trail samples t=0 at the oldest tail vertex and t=1 at the newest head vertex. */
     private static Curve tailToHeadTaperCurve(float headWidth) {
         return new Curve(
-                0.0F, headWidth, 0.0F, 1.0F, "Trail", "Width",
+                0.0F, headWidth, 0.0F, headWidth, "Trail", "Width",
                 new ECBCurves(0.0F, 0.0F, 0.35F, 0.14F, 0.75F, 0.72F, 1.0F, 1.0F)
         );
     }
@@ -95,7 +95,7 @@ public final class PhotonFireballVfx {
         ribbonCfg.setMaxLength(0.0F);
         ribbonCfg.setLengthFade(0.0F);
         ribbonCfg.setMinVertexDistance(0.04F);
-        ribbonCfg.setWidthOverTrail(tailToHeadTaperCurve(0.24F));
+        ribbonCfg.setWidthOverTrail(tailToHeadTaperCurve(0.28F));
         ribbonCfg.setColorOverTrail(new Gradient(new GradientColor(0x00000000, 0x66BB1800, 0xAAFF5A10, 0xCCFFAA33)));
         ribbonCfg.renderer.setMaterials(List.of(additiveMat(TEX_RIBBON, 1.18F)));
         TrailEmitter ribbon = new TrailEmitter(ribbonCfg);
