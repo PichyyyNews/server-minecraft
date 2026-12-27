@@ -66,19 +66,19 @@ public class ActiveSkillScreen extends Screen {
     private static final ResourceLocation TEX_CARD_UNLOCKED = tex("card_unlocked");
     private static final ResourceLocation TEX_CARD_MAXED = tex("card_maxed");
 
-    // Single-frame unified layout (dark slate bottom tray & footer — less wood!)
-    private static final int VH = 360;
+    // Taller balanced single-frame RPG layout (fits ~3 Ranks vertically without shrinking cards)
+    private static final int VH = 436;
     private static final int HEADER_H = 29;
     private static final int LEFT_X = 4;
     private static final int CANVAS_Y = 31;
-    private static final int CANVAS_H = 276;
+    private static final int CANVAS_H = 352;
     private static final int RANK_RAIL_W = 24;
     private static final int SCROLL_THICK = 7;
 
     // Compact Hotkey dock at EXACT native aspect ratio (512x141 = 3.631 -> 160x44 = 3.636)
     private static final int DOCK_W = 160;
     private static final int DOCK_H = 44;
-    private static final int DOCK_Y = 311;
+    private static final int DOCK_Y = 387;
     private static final int DOCK_SLOT_SIZE = 18;
     private static final int DOCK_SLOT_Y = DOCK_Y + 13;
     private static final int[] DOCK_SLOT_CENTERS = { 23, 51, 80, 108, 137 };
@@ -178,9 +178,9 @@ public class ActiveSkillScreen extends Screen {
         // Keep exact crisp compact scale based on height (never bloats elements!)
         float sy = (this.height - 24.0F) / VH;
         this.uiScale = Math.max(0.50F, Math.min(0.86F, sy));
-        // Balanced RPG width: wide enough for ~3 class columns, single flush outer frame
+        // Balanced ~1.85:1 RPG aspect ratio: taller canvas, unscaled crisp cards
         int availVw = (int) Math.floor((this.width - 28.0F) / this.uiScale);
-        this.vw = Mth.clamp(availVw, 560, 748);
+        this.vw = Mth.clamp(availVw, 560, 808);
         this.inspX = this.vw - INSP_W - 5;
         this.leftW = this.inspX - LEFT_X - 2;
         this.dockX = LEFT_X + (this.leftW - DOCK_W) / 2;
@@ -588,15 +588,46 @@ public class ActiveSkillScreen extends Screen {
         int by = INSP_Y + INSP_H + 3;
         int bw = INSP_W;
         int bh = (VH - 4) - by;
-        // Dark matte slate footer matching left hotbar tray (less wood!)
+        // Dark matte slate footer matching left hotbar tray
         drawBrassSeamH(g, bx, bx + bw, by - 2);
         g.fill(bx, by, bx + bw, by + bh, 0xFF12100E);
         g.fill(bx, by, bx + bw, by + 2, 0x44000000);
 
         var pose = g.pose();
-        int btnY = by + 13;
+
+        // Quick-Jump Class Buttons (2 columns x 3 rows) filling upper footer purposefully!
+        pose.pushPose();
+        pose.translate(bx + bw * 0.5F, by + 7, 0.0F);
+        pose.scale(0.58F, 0.58F, 1.0F);
+        g.drawCenteredString(this.font, "JUMP TO CLASS", 0, 0, 0xFFBFB094);
+        pose.popPose();
+
+        int jGap = 5;
+        int jW = (bw - 20 - jGap) / 2;
+        int jH = 16;
+        int jX0 = bx + 10;
+        int jY0 = by + 16;
+        for (int i = 0; i < columns.size(); i++) {
+            ColumnInfo col = columns.get(i);
+            int colIdx = i % 2;
+            int rowIdx = i / 2;
+            int jx = jX0 + colIdx * (jW + jGap);
+            int jy = jY0 + rowIdx * (jH + 4);
+            boolean hoverJ = vmx >= jx && vmx <= jx + jW && vmy >= jy && vmy <= jy + jH;
+            int linePts = PlayerActiveSkillData.getClientLinePoints(col.line);
+            g.fill(jx, jy, jx + jW, jy + jH, hoverJ ? 0xFF282018 : (linePts > 0 ? 0xFF1D1813 : 0xFF161310));
+            g.renderOutline(jx, jy, jW, jH, hoverJ ? 0xFFFFD87A : (linePts > 0 ? 0xFF7B6135 : 0xFF3E3327));
+            pose.pushPose();
+            pose.translate(jx + jW * 0.5F, jy + 5.5F, 0.0F);
+            pose.scale(0.58F, 0.58F, 1.0F);
+            String label = col.line.getDisplayName().toUpperCase() + (linePts > 0 ? " " + linePts : "");
+            g.drawCenteredString(this.font, label, 0, 0, col.line.getColor());
+            pose.popPose();
+        }
+
+        // View Controls (CENTER & - / % / +) in lower footer aligned cleanly with Hotkey Dock
+        int btnY = by + bh - 43;
         int btnH = 18;
-        // CENTER button (left)
         int cX = bx + 12;
         int cW = 64;
         boolean hCenter = vmx >= cX && vmx <= cX + cW && vmy >= btnY && vmy <= btnY + btnH;
@@ -608,7 +639,6 @@ public class ActiveSkillScreen extends Screen {
         g.drawCenteredString(this.font, "CENTER", 0, 0, 0xFFFFE59E);
         pose.popPose();
 
-        // Zoom - / % / + controls (right)
         int zMinusX = bx + 82;
         int zPlusX = bx + 126;
         int zBtnW = 20;
@@ -953,10 +983,27 @@ public class ActiveSkillScreen extends Screen {
             return true;
         }
 
-        // View Control Box buttons under Inspector (flush footer)
+        // View Control Box & Quick-Jump Class buttons under Inspector
         int bx = this.inspX;
         int by = INSP_Y + INSP_H + 3;
-        int btnY = by + 13;
+        int bw = INSP_W;
+        int bh = (VH - 4) - by;
+        int jGap = 5;
+        int jW = (bw - 20 - jGap) / 2;
+        int jH = 16;
+        int jX0 = bx + 10;
+        int jY0 = by + 16;
+        for (int i = 0; i < columns.size(); i++) {
+            int colIdx = i % 2;
+            int rowIdx = i / 2;
+            int jx = jX0 + colIdx * (jW + jGap);
+            int jy = jY0 + rowIdx * (jH + 4);
+            if (vmx >= jx && vmx <= jx + jW && vmy >= jy && vmy <= jy + jH) {
+                centerOnColumn(columns.get(i));
+                return true;
+            }
+        }
+        int btnY = by + bh - 43;
         if (vmx >= bx + 12 && vmx <= bx + 76 && vmy >= btnY && vmy <= btnY + 18) {
             centerCameraOnBase();
             return true;
@@ -1021,15 +1068,15 @@ public class ActiveSkillScreen extends Screen {
         int b1x = this.inspX + 20;
         int b2x = this.inspX + 86;
         int insBy = INSP_Y + 223;
-        int bw = 52;
-        int bh = 19;
-        if (vmx >= b1x && vmx <= b1x + bw && vmy >= insBy && vmy <= insBy + bh) {
+        int insBw = 52;
+        int insBh = 19;
+        if (vmx >= b1x && vmx <= b1x + insBw && vmy >= insBy && vmy <= insBy + insBh) {
             if (PlayerActiveSkillData.canClientUpgrade(this.selectedSkillId)) {
                 EpicFightNetworkManager.sendToServer(new CPUnlockActiveSkill(this.selectedSkillId));
             }
             return true;
         }
-        if (vmx >= b2x && vmx <= b2x + bw && vmy >= insBy && vmy <= insBy + bh) {
+        if (vmx >= b2x && vmx <= b2x + insBw && vmy >= insBy && vmy <= insBy + insBh) {
             if (PlayerActiveSkillData.isClientUnlocked(this.selectedSkillId)) {
                 this.equipMode = !this.equipMode;
             }
