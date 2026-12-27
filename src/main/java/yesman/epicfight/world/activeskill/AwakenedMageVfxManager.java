@@ -646,8 +646,9 @@ public final class AwakenedMageVfxManager {
         if (modelFile != null && !modelFile.isEmpty()) {
             key = nextKey("proj");
             float durSec = (maxTicks + 6) / 20.0F;
+            String fullPath = modelFile.startsWith("ma_vfx/") ? modelFile : (BASE + modelFile);
             broadcast(level, start, new SPPlayBbModelVfx(
-                    BASE + modelFile, anim,
+                    fullPath, anim,
                     start.x, start.y, start.z, 0.0D,
                     yaw, scale, durSec, 1.0F,
                     -1, 0, 1, "", -1.0F, false, key,
@@ -740,7 +741,7 @@ public final class AwakenedMageVfxManager {
                 Vec3 dir = fwd.scale(Math.cos(rad)).add(left.scale(Math.sin(rad))).normalize();
                 launchSmoothProjectile(level, player, origin, dir.scale(1.15D), 1.0D, yaw,
                         9.0D, 0.85D, 14,
-                        "", "", 1.0F,
+                        "ma_vfx/trail_glacial_spike", "trail", 1.0F,
                         false, true, false, true, impact -> {
                             List<LivingEntity> hit = damageArea(level, player, impact, 2.4D, 2.2D, 3,
                                     ActiveSkillDamage.spell(player, 0.85D), 0.12D, 0.08D);
@@ -1235,7 +1236,7 @@ public final class AwakenedMageVfxManager {
             shake(level, start, 22.0D, 1.25F, 0.24F);
             launchSmoothProjectile(level, player, start, aimDir.scale(1.25D), 1.0D, castYaw,
                     18.0D, 2.0D, 22,
-                    "", "", 1.0F,
+                    "ma_vfx/trail_fireblast", "trail", 1.0F,
                     false, false, true, true, impact -> {
                         spawnFireballExplosion(level, impact.add(0.0D, 0.25D, 0.0D), castYaw, 1.25F);
                         List<LivingEntity> hit = damageArea(level, player, impact, 4.5D, 3.0D, 7,

@@ -391,7 +391,8 @@ public final class AwakenedArcherVfxManager {
                     BASE + "vfx_awakened_arrow.bbmodel", animState,
                     visStart.x, visStart.y, visStart.z, 0.0D,
                     yaw, scale, maxTicks / 20.0F, 1.0F, -1,
-                    0, 1, "", -1.0F, true, key
+                    0, 1, "", -1.0F, true, key,
+                    (float) vel.x, (float) vel.y, (float) vel.z, 1.0F
             ));
         }
         synchronized (PROJECTILES) {

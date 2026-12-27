@@ -228,6 +228,7 @@ public final class GroundedLightPoolRenderer {
 
     /** Matches every imported pack .bbmodel to its elemental grounding profile (returns null for non-pack / excluded). */
     private static Profile profileFor(String path) {
+        if (path == null || path.startsWith("ma_vfx/trail_")) return null;
         if (path.contains("bbmodels/awakened_archer/")) {
             if (path.contains("vfx_shot_of_destruction")) {
                 return new Profile(3.5F, 200, 255, 110, 115, 16, 26, 12, 68, true, 2.5F, true, true, 2.0F, 74, true, 2.4F, true);

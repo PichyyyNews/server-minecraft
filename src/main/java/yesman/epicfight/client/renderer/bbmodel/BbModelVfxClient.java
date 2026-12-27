@@ -206,6 +206,7 @@ public final class BbModelVfxClient {
             synchronized (ACTIVE) {
                 ACTIVE.clear();
             }
+            ProjectileTrailRenderer.clear();
             return;
         }
 
@@ -224,17 +225,21 @@ public final class BbModelVfxClient {
             snapshot = new ArrayList<>(ACTIVE);
         }
 
-        if (snapshot.isEmpty()) {
-            // Still draw persistent scorch/frost/blood/holy after-glow decals even after models finish!
-            GroundedLightPoolRenderer.renderPersistentDecals(event.getPoseStack(), mc.renderBuffers().bufferSource(), event.getCamera());
-            mc.renderBuffers().bufferSource().endBatch();
-            return;
-        }
-
         Vec3 cam = event.getCamera().getPosition();
         PoseStack ps = event.getPoseStack();
         MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true);
+
+        // Always track flying vanilla bow arrows so they get feathered wind trails too!
+        ProjectileTrailRenderer.trackVanillaArrows(mc, partial, cam, now);
+
+        if (snapshot.isEmpty()) {
+            // Still draw persistent decals and fading projectile/arrow ribbon trails even after models finish!
+            GroundedLightPoolRenderer.renderPersistentDecals(ps, buf, event.getCamera());
+            ProjectileTrailRenderer.renderAll(ps, buf, cam, now);
+            buf.endBatch();
+            return;
+        }
 
         // Precompute transforms & frame indices once so both passes stay perfectly aligned
         int count = snapshot.size();
@@ -357,6 +362,14 @@ public final class BbModelVfxClient {
             elapsedArr[i] = animElapsed;
             brArr[i] = brightness;
             hideArr[i] = hideBone;
+
+            // Record 144Hz ribbon trail samples for flying skill projectiles & feathered arrows
+            boolean hasVel = inst.vx != 0.0F || inst.vy != 0.0F || inst.vz != 0.0F;
+            ProjectileTrailRenderer.TrailStyle trailStyle = ProjectileTrailRenderer.resolveForBbModel(firstPath, inst.animation, hasVel);
+            if (trailStyle != null) {
+                String trailKey = !inst.effectKey.isEmpty() ? inst.effectKey : ("bb_" + System.identityHashCode(inst));
+                ProjectileTrailRenderer.recordSample(trailKey, trailStyle, px, py, pz, now);
+            }
         }
 
         RenderSystem.enableDepthTest();
@@ -403,7 +416,7 @@ public final class BbModelVfxClient {
         }
         buf.endBatch();
 
-        // Pass 3: Grounded light pools, contact shadows, mist, rings, persistent decals & bouncing sparks (all 5 packs!)
+        // Pass 3: Grounded light pools, decals & native 3D projectile/arrow ribbon trails
         GroundedLightPoolRenderer.renderPersistentDecals(ps, buf, event.getCamera());
         for (int i = 0; i < count; i++) {
             if (!isVfxOnlyArr[i] && baseModels[i] == null) continue;
@@ -417,6 +430,7 @@ public final class BbModelVfxClient {
                     elapsedArr[i], brArr[i]
             );
         }
+        ProjectileTrailRenderer.renderAll(ps, buf, cam, now);
         buf.endBatch();
     }
 }

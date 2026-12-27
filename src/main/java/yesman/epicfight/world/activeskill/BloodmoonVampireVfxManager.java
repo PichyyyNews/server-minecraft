@@ -132,6 +132,20 @@ public final class BloodmoonVampireVfxManager {
         }
     }
 
+    private static void sendBbVfxProjectile(ServerLevel level, String modelFile, String anim, Vec3 pos,
+                                            float yaw, float scale, float durationSec, String key, Vec3 velPerTick) {
+        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
+                BASE + modelFile, anim, pos.x, pos.y, pos.z, 0.0D, yaw, scale,
+                durationSec, 1.0F, -1, 0, 1, "", -1.0F, true, key,
+                (float) velPerTick.x, (float) velPerTick.y, (float) velPerTick.z, 1.0F
+        );
+        for (ServerPlayer viewer : level.players()) {
+            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= SYNC_RADIUS_SQ) {
+                EpicFightNetworkManager.sendToPlayer(pkt, viewer);
+            }
+        }
+    }
+
     private static void stopBbVfx(ServerLevel level, String key, Vec3 pos) {
         if (key == null || key.isEmpty()) return;
         SPStopBbModelVfx pkt = new SPStopBbModelVfx(key);
@@ -365,14 +379,16 @@ public final class BloodmoonVampireVfxManager {
                     SkillPhaseAnimator.playPhase(player, token, Animations.DAGGER_AUTO1, 0.04F);
                 }
                 level.playSound(null, origin.x, origin.y + 1.3D, origin.z, SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 0.55F, 1.45F);
+                String needleKey = "bv_needle:" + player.getUUID() + ":" + level.getGameTime() + ":" + launchAt;
+                Vec3 nStart = origin.add(0.0D, 1.25D, 0.0D).add(fwd.scale(1.2D)).add(right.scale(lat));
+                Vec3 nVel = fwd.scale(1.45D).add(right.scale(lat * 0.06D));
+                sendBbVfxProjectile(level, "vfx_bloodborne_needle.bbmodel", "shooting", nStart, yaw, 1.25F, 0.55F, needleKey, nVel);
                 Set<UUID> hitOnce = new HashSet<>();
                 for (int step = 1; step <= 8; step++) {
                     final int s = step;
                     schedule(step, () -> {
                         if (!player.isAlive()) return;
                         Vec3 p = origin.add(fwd.scale(s * 1.45D)).add(right.scale(lat * (1.0D + s * 0.06D)));
-                        sendBbVfx(level, "vfx_bloodborne_needle.bbmodel", "shooting",
-                                p, 1.25D, yaw, 1.25F, 0.14F, 1.0F, -1, false, "");
                         emit(level, BLOOD_DUST, p.x, p.y + 1.25D, p.z, 2, 0.04D, 0.04D, 0.04D, 0.0D);
 
                         AABB box = new AABB(p.x - 1.2D, p.y - 0.5D, p.z - 1.2D, p.x + 1.2D, p.y + 2.4D, p.z + 1.2D);
