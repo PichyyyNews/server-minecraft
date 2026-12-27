@@ -757,7 +757,11 @@ public final class AwakenedArcherVfxManager {
         // Exact ModelEngine animation name typo "chrage" (2.35s); allef_partical sits at y=+21u (+1.31 blocks) already
         vfxAttached(level, "vfx_shot_of_destruction", "chrage", player, 0.05D, 0.78F, 1.95F, 1.20F, true);
         playSound(level, start.x, start.y, start.z, "charge", 0.85F, 0.72F);
-        long aimToken = playBowAimCharge(player, 32);
+        // Mixamo Shooting Arrow (synced so full draw releases at exact tick 30 / 1.50s!)
+        ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+        if (patch != null) {
+            patch.playAnimationSynchronized(Animations.MIXAMO_SHOOTING_ARROW_SOD, 0.08F);
+        }
 
         for (int i = 0; i < 6; i++) {
             double rad = 3.0D - i * 0.40D;
@@ -770,14 +774,12 @@ public final class AwakenedArcherVfxManager {
         // Fire destruction beam arrow at tick 30
         schedule(30, () -> {
             if (!player.isAlive()) return;
-            SkillPhaseAnimator.stopToIdle(player, aimToken, 0.08F);
             Vec3 f = aimOrBodyDir(player);
             alignBodyYaw(player, f);
             Vec3 eye = player.position().add(0.0D, 1.35D, 0.0D);
             Vec3 visStart = eye.add(f.scale(1.95D));
             float vyaw = yawFromDir(f);
             playSound(level, eye.x, eye.y, eye.z, "strong_arrow", 0.92F, 0.95F);
-            playBowShotRecoil(player);
             shake(level, eye, 0.14F, 0.20F);
 
             player.setDeltaMovement(-f.x * 0.90D, 0.10D, -f.z * 0.90D);
