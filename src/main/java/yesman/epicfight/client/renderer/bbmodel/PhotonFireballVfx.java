@@ -170,7 +170,7 @@ public final class PhotonFireballVfx {
         flashCfg.setStartLifetime(NumberFunction.constant(12));
         flashCfg.setStartSpeed(NumberFunction.constant(0.0F));
         flashCfg.setStartSize(new NumberFunction3(1.6F, 1.6F, 1.6F));
-        flashCfg.setStartColor(NumberFunction.color(0xFFFFF4C8));
+        flashCfg.setStartColor(NumberFunction.color(0x99FFD870));
         flashCfg.setMaxParticles(4);
         flashCfg.emission.setEnable(true);
         flashCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
@@ -182,8 +182,8 @@ public final class PhotonFireballVfx {
         Curve flashExpand = linearCurve(0.0F, 4.0F, 0.6F, 3.6F);
         flashCfg.sizeOverLifetime.setSize(new NumberFunction3(flashExpand, flashExpand, flashExpand));
         flashCfg.colorOverLifetime.setEnable(true);
-        flashCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0xFFFFF4C8, 0xCCFF7A18, 0x00FF2200)));
-        flashCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, 1.37F)));
+        flashCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0x99FFD870, 0x66FF6610, 0x00FF2200)));
+        flashCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, 0.78F)));
         ParticleEmitter flash = new ParticleEmitter(flashCfg);
 
         // 2. Expanding Luminous Shockwave Ring
@@ -194,7 +194,7 @@ public final class PhotonFireballVfx {
         ringCfg.setStartLifetime(NumberFunction.constant(12));
         ringCfg.setStartSpeed(NumberFunction.constant(0.0F));
         ringCfg.setStartSize(new NumberFunction3(1.0F, 1.0F, 1.0F));
-        ringCfg.setStartColor(NumberFunction.color(0xCCFFBB44));
+        ringCfg.setStartColor(NumberFunction.color(0xAAFFBB44));
         ringCfg.setMaxParticles(4);
         ringCfg.emission.setEnable(true);
         ringCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
@@ -206,25 +206,25 @@ public final class PhotonFireballVfx {
         Curve ringExpand = linearCurve(0.0F, 6.5F, 0.8F, 5.8F);
         ringCfg.sizeOverLifetime.setSize(new NumberFunction3(ringExpand, ringExpand, ringExpand));
         ringCfg.colorOverLifetime.setEnable(true);
-        ringCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0xCCFFCC55, 0x77FF5500, 0x00000000)));
-        ringCfg.renderer.setMaterials(List.of(additiveMat(TEX_RING, 1.16F)));
+        ringCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0xAAFFBB44, 0x55FF4400, 0x00000000)));
+        ringCfg.renderer.setMaterials(List.of(additiveMat(TEX_RING, 0.88F)));
         ParticleEmitter shockwave = new ParticleEmitter(ringCfg);
 
-        // 3. Outward Bursting Light Orbs (34 radiant orbs bursting outward)
+        // 3. Outward Bursting Light Orbs (20 radiant orbs, controlled alpha so center doesn't blow out)
         ParticleConfig haloCfg = new ParticleConfig();
         haloCfg.setLooping(false);
         haloCfg.setDuration(30);
         haloCfg.setSimulationSpace(ParticleConfig.Space.World);
         haloCfg.setStartLifetime(new RandomConstant(12, 22));
         haloCfg.setStartSpeed(new RandomConstant(0.25F, 0.85F));
-        haloCfg.setStartSize(new NumberFunction3(new RandomConstant(0.55F, 1.15F), new RandomConstant(0.55F, 1.15F), NumberFunction.constant(0.85F)));
-        haloCfg.setStartColor(NumberFunction.color(0xCCFF9428));
-        haloCfg.setMaxParticles(48);
+        haloCfg.setStartSize(new NumberFunction3(new RandomConstant(0.55F, 1.10F), new RandomConstant(0.55F, 1.10F), NumberFunction.constant(0.80F)));
+        haloCfg.setStartColor(NumberFunction.color(0x77FF8820));
+        haloCfg.setMaxParticles(32);
         haloCfg.emission.setEnable(true);
         haloCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
         EmissionSetting.Burst haloBurst = new EmissionSetting.Burst();
         haloBurst.time = 0.0F;
-        haloBurst.setCount(NumberFunction.constant(34));
+        haloBurst.setCount(NumberFunction.constant(20));
         haloCfg.emission.setBursts(List.of(haloBurst));
         Sphere haloShape = new Sphere();
         haloShape.setRadius(0.22F);
@@ -234,8 +234,8 @@ public final class PhotonFireballVfx {
         Curve orbShrink = linearCurve(0.0F, 1.5F, 1.3F, 0.15F);
         haloCfg.sizeOverLifetime.setSize(new NumberFunction3(orbShrink, orbShrink, orbShrink));
         haloCfg.colorOverLifetime.setEnable(true);
-        haloCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0xDDFFD866, 0x99FF550A, 0x00220500)));
-        haloCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, 1.10F)));
+        haloCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0x77FFD055, 0x44FF550A, 0x00220500)));
+        haloCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, 0.68F)));
         ParticleEmitter halos = new ParticleEmitter(haloCfg);
 
         // 4. Epic Shower of Glowing Sparks (90 sparks arcing outward & raining down)
@@ -247,7 +247,7 @@ public final class PhotonFireballVfx {
         sparkCfg.setStartSpeed(new RandomConstant(0.45F, 1.15F));
         sparkCfg.setStartSize(new NumberFunction3(new RandomConstant(0.10F, 0.22F), new RandomConstant(0.10F, 0.22F), NumberFunction.constant(0.16F)));
         sparkCfg.setGravityModifier(NumberFunction.constant(0.42F));
-        sparkCfg.setStartColor(NumberFunction.color(0xFFFFD870));
+        sparkCfg.setStartColor(NumberFunction.color(0xEEFFD060));
         sparkCfg.setMaxParticles(110);
         sparkCfg.emission.setEnable(true);
         sparkCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
@@ -260,8 +260,8 @@ public final class PhotonFireballVfx {
         sparkCfg.shape.setEnable(true);
         sparkCfg.shape.setShape(sparkShape);
         sparkCfg.colorOverLifetime.setEnable(true);
-        sparkCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0xFFFFEBA8, 0xDDFF7A18, 0x00FF1800)));
-        sparkCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, 1.32F)));
+        sparkCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0xEEFFE088, 0xBBFF6A14, 0x00FF1800)));
+        sparkCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, 1.05F)));
         ParticleEmitter sparks = new ParticleEmitter(sparkCfg);
 
         // 5. Dynamic Explosion Flash Light
@@ -270,7 +270,7 @@ public final class PhotonFireballVfx {
         light.config.setLooping(false);
         light.config.setLifetime(22);
         light.config.setColor(NumberFunction.color(0xFFFF7A20));
-        light.config.setIntensity(NumberFunction.constant(3.36F));
+        light.config.setIntensity(NumberFunction.constant(2.4F));
         light.config.setRange(NumberFunction.constant(16.0F));
 
         FX fx = new FX();
