@@ -66,19 +66,19 @@ public class ActiveSkillScreen extends Screen {
     private static final ResourceLocation TEX_CARD_UNLOCKED = tex("card_unlocked");
     private static final ResourceLocation TEX_CARD_MAXED = tex("card_maxed");
 
-    // Single-frame unified layout (NO nested double/triple frames!)
-    private static final int VH = 368;
+    // Single-frame unified layout (dark slate bottom tray & footer — less wood!)
+    private static final int VH = 360;
     private static final int HEADER_H = 29;
     private static final int LEFT_X = 4;
     private static final int CANVAS_Y = 31;
-    private static final int CANVAS_H = 283;
+    private static final int CANVAS_H = 276;
     private static final int RANK_RAIL_W = 24;
     private static final int SCROLL_THICK = 7;
 
     // Compact Hotkey dock at EXACT native aspect ratio (512x141 = 3.631 -> 160x44 = 3.636)
     private static final int DOCK_W = 160;
     private static final int DOCK_H = 44;
-    private static final int DOCK_Y = 318;
+    private static final int DOCK_Y = 311;
     private static final int DOCK_SLOT_SIZE = 18;
     private static final int DOCK_SLOT_Y = DOCK_Y + 13;
     private static final int[] DOCK_SLOT_CENTERS = { 23, 51, 80, 108, 137 };
@@ -86,7 +86,7 @@ public class ActiveSkillScreen extends Screen {
     // Inspector EXACT native aspect ratio (393x640 = 0.614 -> 158x258)
     private static final int INSP_W = 158;
     private static final int INSP_H = 258;
-    private static final int INSP_Y = 32;
+    private static final int INSP_Y = 31;
 
     // Unified 2D tree world geometry (exact card aspect 264x84 = 3.143 -> 94x30 = 3.133)
     private static final int CARD_W = 94;
@@ -520,11 +520,12 @@ public class ActiveSkillScreen extends Screen {
         g.fill(vSbX, hSbY, vSbX + SCROLL_THICK, hSbY + SCROLL_THICK, 0xFF2B2219);
         g.fill(vSbX + 2, hSbY + 2, vSbX + SCROLL_THICK - 2, hSbY + SCROLL_THICK - 2, 0xFF8C6B32);
 
-        // Clean horizontal brass seam between Canvas and Bottom Hotbar Tray (NO second 9-slice frame!)
+        // Clean horizontal brass seam between Canvas and Bottom Hotbar Tray
         drawBrassSeamH(g, LEFT_X, LEFT_X + this.leftW, CANVAS_Y + CANVAS_H);
-        // Subtle dark-oak tray wood behind Hotbar Dock
-        drawSeamlessHeaderWood(g, LEFT_X, CANVAS_Y + CANVAS_H + 2, this.leftW, VH - 4 - (CANVAS_Y + CANVAS_H + 2));
-        g.fill(LEFT_X, CANVAS_Y + CANVAS_H + 2, LEFT_X + this.leftW, VH - 4, 0x55080604);
+        // Dark matte stone slate behind Hotbar Dock (less wood — lets oak dock pop!)
+        int trayY = CANVAS_Y + CANVAS_H + 2;
+        g.fill(LEFT_X, trayY, LEFT_X + this.leftW, VH - 4, 0xFF12100E);
+        g.fill(LEFT_X, trayY, LEFT_X + this.leftW, trayY + 2, 0x44000000);
 
         // Clean vertical brass seam dividing Canvas+Dock from Right Inspector Sidebar
         drawBrassSeamV(g, LEFT_X + this.leftW, HEADER_H, VH - 4);
@@ -587,13 +588,13 @@ public class ActiveSkillScreen extends Screen {
         int by = INSP_Y + INSP_H + 3;
         int bw = INSP_W;
         int bh = (VH - 4) - by;
-        // Seamless dark-oak footer matching bottom tray (NO redundant frame_9slice!)
+        // Dark matte slate footer matching left hotbar tray (less wood!)
         drawBrassSeamH(g, bx, bx + bw, by - 2);
-        drawSeamlessHeaderWood(g, bx, by, bw, bh);
-        g.fill(bx, by, bx + bw, by + bh, 0x55080604);
+        g.fill(bx, by, bx + bw, by + bh, 0xFF12100E);
+        g.fill(bx, by, bx + bw, by + 2, 0x44000000);
 
         var pose = g.pose();
-        int btnY = by + 18;
+        int btnY = by + 13;
         int btnH = 18;
         // CENTER button (left)
         int cX = bx + 12;
@@ -955,7 +956,7 @@ public class ActiveSkillScreen extends Screen {
         // View Control Box buttons under Inspector (flush footer)
         int bx = this.inspX;
         int by = INSP_Y + INSP_H + 3;
-        int btnY = by + 18;
+        int btnY = by + 13;
         if (vmx >= bx + 12 && vmx <= bx + 76 && vmy >= btnY && vmy <= btnY + 18) {
             centerCameraOnBase();
             return true;
