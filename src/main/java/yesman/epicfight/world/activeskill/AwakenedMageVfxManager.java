@@ -694,8 +694,8 @@ public final class AwakenedMageVfxManager {
 
     private static void castFireballInternal(ServerPlayer player, ServerLevel level, float yaw, Vec3 dir) {
         long token = SkillPhaseAnimator.begin(player);
-        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_MAGE_FIREBALL, 0.05F);
-        schedule(12, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+        SkillPhaseAnimator.playPhase(player, token, Animations.MIXAMO_FIREBALL, 0.05F);
+        schedule(22, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
 
         Vec3 start = new Vec3(player.getX(), player.getY() + 1.35D, player.getZ()).add(dir.scale(1.0D));
         playSound(level, start.x, start.y, start.z, "fire_ball", 0.78F, 0.9F + level.random.nextFloat() * 0.2F);
@@ -1051,8 +1051,8 @@ public final class AwakenedMageVfxManager {
     /** 6. Cryo Prison (Rare): Ground ice prison straight ahead (8.5 blocks) + encasing cages + shatter. */
     public static void castCryoPrison(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
-        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_MAGE_CRYO_PRISON, 0.06F);
-        schedule(18, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+        SkillPhaseAnimator.playPhase(player, token, Animations.MIXAMO_CRYO_PRISON, 0.08F);
+        schedule(46, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
 
         float yaw = player.getYRot();
         Vec3 target = forwardGroundPoint(level, player, 8.5D);
@@ -1082,7 +1082,7 @@ public final class AwakenedMageVfxManager {
     /** 7. Hailpiercer (Epic): Frost inhale at player floor (already extends 0..7.7m ahead) + 3 ice spike waves. */
     public static void castHailpiercer(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
-        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_MAGE_HAILPIERCER, 0.08F);
+        SkillPhaseAnimator.playPhase(player, token, Animations.MIXAMO_HAILPIERCER, 0.08F);
 
         float yaw = player.getYRot();
         Vec3 fwd = flatForward(yaw);
@@ -1136,7 +1136,7 @@ public final class AwakenedMageVfxManager {
                 sendBbVfx(level, "hailpiercer.bbmodel", "ice_spike2", p2, 0.05D, yaw, 1.0F, 2.15F, 1.0F, -1);
             });
             schedule(31, () -> playSound(level, baseFloor.x, baseFloor.y, baseFloor.z, "ice_break", 0.75F, 1.0F));
-            schedule(16, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
+            schedule(34, () -> SkillPhaseAnimator.stopToIdle(player, token, SkillPhaseAnimator.IDLE_CUTOFF_TRANSITION));
         });
     }
 
@@ -1164,7 +1164,7 @@ public final class AwakenedMageVfxManager {
 
     private static void castBlazingBarrageInternal(ServerPlayer player, ServerLevel level, float castYaw, Vec3 aimDir) {
         long token = SkillPhaseAnimator.begin(player);
-        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_MAGE_BLAZING_BARRAGE, 0.08F);
+        SkillPhaseAnimator.playPhase(player, token, Animations.MIXAMO_BLAZING_BARRAGE, 0.08F);
 
         // Root caster firmly in place until Blazing Barrage finishes (t=67 ticks): no MOVEMENT_SLOWDOWN so FOV never zooms!
         int rootTicks = 67;

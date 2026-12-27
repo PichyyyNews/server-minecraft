@@ -173,6 +173,10 @@ public class Animations {
     public static AnimationAccessor<ActionAnimation> MIXAMO_SWING_TO_LAND_IMPACT;
     public static AnimationAccessor<ActionAnimation> MIXAMO_SHOOTING_ARROW;
     public static AnimationAccessor<ActionAnimation> MIXAMO_SHOOTING_ARROW_SOD;
+    public static AnimationAccessor<ActionAnimation> MIXAMO_HAILPIERCER;
+    public static AnimationAccessor<ActionAnimation> MIXAMO_FIREBALL;
+    public static AnimationAccessor<ActionAnimation> MIXAMO_BLAZING_BARRAGE;
+    public static AnimationAccessor<ActionAnimation> MIXAMO_CRYO_PRISON;
     public static AnimationAccessor<MirrorAnimation> BIPED_BLOCK;
     public static AnimationAccessor<DodgeAnimation> BIPED_ROLL_FORWARD;
     public static AnimationAccessor<DodgeAnimation> BIPED_ROLL_BACKWARD;
@@ -826,6 +830,17 @@ public class Animations {
             new ActionAnimation(0.12F, accessor, Armatures.BIPED)
                 .addProperty(ActionAnimationProperty.STOP_MOVEMENT, true));
         MIXAMO_SHOOTING_ARROW_SOD = builder.nextAccessor("biped/mmo/mixamo_shooting_arrow_sod", (accessor) ->
+            new ActionAnimation(0.10F, accessor, Armatures.BIPED)
+                .addProperty(ActionAnimationProperty.STOP_MOVEMENT, true));
+        MIXAMO_HAILPIERCER = builder.nextAccessor("biped/mmo/mixamo_hailpiercer", (accessor) ->
+            new ActionAnimation(0.10F, accessor, Armatures.BIPED)
+                .addProperty(ActionAnimationProperty.STOP_MOVEMENT, true));
+        MIXAMO_FIREBALL = builder.nextAccessor("biped/mmo/mixamo_fireball", (accessor) ->
+            new ActionAnimation(0.06F, accessor, Armatures.BIPED));
+        MIXAMO_BLAZING_BARRAGE = builder.nextAccessor("biped/mmo/mixamo_blazing_barrage", (accessor) ->
+            new ActionAnimation(0.10F, accessor, Armatures.BIPED)
+                .addProperty(ActionAnimationProperty.STOP_MOVEMENT, true));
+        MIXAMO_CRYO_PRISON = builder.nextAccessor("biped/mmo/mixamo_cryo_prison", (accessor) ->
             new ActionAnimation(0.10F, accessor, Armatures.BIPED)
                 .addProperty(ActionAnimationProperty.STOP_MOVEMENT, true));
 
