@@ -65,8 +65,8 @@ public class PassiveSkillTreeScreen extends Screen {
     private static final ResourceLocation WIRE_JOINT = EpicFightMod.identifier("textures/gui/skilltree/ui/wire_joint.png");
     private static final ResourceLocation CORE_GEM = EpicFightMod.identifier("textures/gui/skilltree/ui/core_gem.png");
 
-    private static final int WIRE_THICKNESS = 18;
-    private static final float WIRE_TILE_LEN = 36.0F;
+    private static final int WIRE_THICKNESS = 6;
+    private static final float WIRE_TILE_LEN = 12.0F;
     private static final int CORE_GEM_HALF = 72;
     private static final int AMBIENT_DUST_COUNT = 28;
     private static final int AMBIENT_MIST_COUNT = 10;
@@ -581,11 +581,11 @@ public class PassiveSkillTreeScreen extends Screen {
             RenderSystem.disableBlend();
         }
 
-        // Branch & sub-theme labels
-        drawBranchLabel(guiGraphics, "STR", 0, -110, SkillTreeBranch.STR.getColor());
-        drawBranchLabel(guiGraphics, "VIT", 0, 110, SkillTreeBranch.VIT.getColor());
-        drawBranchLabel(guiGraphics, "AGI", 114, 0, SkillTreeBranch.AGI.getColor());
-        drawBranchLabel(guiGraphics, "INT", -114, 0, SkillTreeBranch.INT.getColor());
+        // Branch & sub-theme labels (nudged slightly off the cardinal conduit wires)
+        drawBranchLabel(guiGraphics, "STR", 22, -110, SkillTreeBranch.STR.getColor());
+        drawBranchLabel(guiGraphics, "VIT", 22, 110, SkillTreeBranch.VIT.getColor());
+        drawBranchLabel(guiGraphics, "AGI", 114, -14, SkillTreeBranch.AGI.getColor());
+        drawBranchLabel(guiGraphics, "INT", -114, -14, SkillTreeBranch.INT.getColor());
         drawBranchLabel(guiGraphics, "Crit Dmg", -200, -490, 0xFFFF8787);
         drawBranchLabel(guiGraphics, "Atk Dmg", 200, -490, 0xFFFF8787);
         drawBranchLabel(guiGraphics, "Armor", -200, 490, 0xFF8CE99A);
@@ -800,7 +800,7 @@ public class PassiveSkillTreeScreen extends Screen {
                 a = 215;
             }
 
-            float thickness = onHoverPath ? (WIRE_THICKNESS * 1.3F) : ((aEff && bEff) ? (WIRE_THICKNESS * 1.12F) : WIRE_THICKNESS);
+            float thickness = onHoverPath ? (WIRE_THICKNESS * 1.25F) : ((aEff && bEff) ? (WIRE_THICKNESS * 1.08F) : WIRE_THICKNESS);
             emitEdgeWire(lineBuf, dots, mat, x0, y0, x1, y1, thickness, r, g, b, a);
             hasLines = true;
         }
@@ -818,7 +818,7 @@ public class PassiveSkillTreeScreen extends Screen {
             RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
             BufferBuilder dotBuf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
             for (float[] d : dots) {
-                float cx = d[0], cy = d[1], h = d[6] * 0.72F;
+                float cx = d[0], cy = d[1], h = d[6] * 0.54F;
                 int r = (int) d[2], g = (int) d[3], b = (int) d[4], a = (int) d[5];
                 dotBuf.addVertex(mat, cx - h, cy + h, 0.0F).setUv(0.0F, 1.0F).setColor(r, g, b, a);
                 dotBuf.addVertex(mat, cx + h, cy + h, 0.0F).setUv(1.0F, 1.0F).setColor(r, g, b, a);
@@ -834,10 +834,10 @@ public class PassiveSkillTreeScreen extends Screen {
                                      float thickness, int r, int g, int b, int a) {
         float dx = Math.abs(x1 - x0);
         float dy = Math.abs(y1 - y0);
-        if (dx < 1.0F) {
-            emitVerticalWire(lineBuf, mat, x0, Math.min(y0, y1), Math.max(y0, y1), thickness, r, g, b, a);
-        } else if (dy < 1.0F) {
-            emitHorizontalWire(lineBuf, mat, Math.min(x0, x1), Math.max(x0, x1), y0, thickness, r, g, b, a);
+        if (dx < 5.0F) {
+            emitVerticalWire(lineBuf, mat, (x0 + x1) * 0.5F, Math.min(y0, y1), Math.max(y0, y1), thickness, r, g, b, a);
+        } else if (dy < 5.0F) {
+            emitHorizontalWire(lineBuf, mat, Math.min(x0, x1), Math.max(x0, x1), (y0 + y1) * 0.5F, thickness, r, g, b, a);
         } else if (dx >= dy) {
             float midX = (x0 + x1) * 0.5F;
             emitHorizontalWire(lineBuf, mat, Math.min(x0, midX), Math.max(x0, midX), y0, thickness, r, g, b, a);
