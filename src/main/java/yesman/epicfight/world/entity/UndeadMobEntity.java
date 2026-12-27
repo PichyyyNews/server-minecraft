@@ -70,7 +70,18 @@ public class UndeadMobEntity extends Monster {
     }
 
     public Variant getVariant() {
-        return this.variant;
+        if (this.variant != null) {
+            return this.variant;
+        }
+        // Safe during EntityEvent.EntityConstructing fired inside super(entityType, level) before field assignment!
+        EntityType<?> type = this.getType();
+        if (type == yesman.epicfight.registry.entries.EpicFightEntityTypes.FERAL_GHOUL.get()) {
+            return Variant.GHOUL;
+        }
+        if (type == yesman.epicfight.registry.entries.EpicFightEntityTypes.WRETCHED_CRAWLER.get()) {
+            return Variant.CRAWLER;
+        }
+        return Variant.SHAMBLER;
     }
 
     public static AttributeSupplier.Builder createShamblerAttributes() {
