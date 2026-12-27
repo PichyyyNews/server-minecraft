@@ -770,8 +770,8 @@ public final class AwakenedArcherVfxManager {
 
     /** 7. Shot of Destruction (Legendary) — clean draw charge + piercing beam arrow carving rubble trail + gentle shake! */
     public static void castShotOfDestruction(ServerPlayer player, ServerLevel level) {
-        Vec3 dir = aimOrBodyDir(player);
-        alignBodyYaw(player, dir);
+        final Vec3 castDir = aimOrBodyDir(player);
+        alignBodyYaw(player, castDir);
         Vec3 start = player.position();
 
         // Exact ModelEngine animation name typo "chrage" (2.35s); allef_partical sits at y=+21u (+1.31 blocks) already
@@ -791,10 +791,10 @@ public final class AwakenedArcherVfxManager {
             });
         }
 
-        // Fire destruction beam arrow at tick 30
+        // Fire destruction beam arrow at tick 30 along the EXACT initial castDir matching the animation!
         schedule(30, () -> {
             if (!player.isAlive()) return;
-            Vec3 f = aimOrBodyDir(player);
+            Vec3 f = castDir;
             alignBodyYaw(player, f);
             Vec3 eye = player.position().add(0.0D, 1.35D, 0.0D);
             Vec3 visStart = eye.add(f.scale(1.95D));
