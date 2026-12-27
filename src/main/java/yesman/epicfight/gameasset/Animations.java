@@ -190,6 +190,8 @@ public class Animations {
     public static AnimationAccessor<AttackAnimation> UNDEAD_ATTACK;
     public static AnimationAccessor<AttackAnimation> UNDEAD_NECK_BITE;
     public static AnimationAccessor<AttackAnimation> UNDEAD_BITING_ATTACK;
+    public static AnimationAccessor<AttackAnimation> UNDEAD_CRAWLER_ATTACK;
+    public static AnimationAccessor<AttackAnimation> UNDEAD_GHOUL_ATTACK;
     public static AnimationAccessor<LongHitAnimation> UNDEAD_DEATH;
     public static AnimationAccessor<LongHitAnimation> UNDEAD_DYING;
     public static AnimationAccessor<ActionAnimation> MORTIS_BOW_AUTO1;
@@ -902,6 +904,12 @@ public class Animations {
         UNDEAD_BITING_ATTACK = builder.nextAccessor("biped/mmo/undead/undead_biting_attack", (accessor) ->
             new AttackAnimation(0.08F, 0.35F, 0.45F, 0.95F, 1.25F, ColliderPreset.VEX_CHARGE, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
                 .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 2.00F));
+        UNDEAD_CRAWLER_ATTACK = builder.nextAccessor("biped/mmo/undead/undead_crawler_attack", (accessor) ->
+            new AttackAnimation(0.08F, 0.22F, 0.28F, 0.62F, 0.88F, ColliderPreset.VEX_CHARGE, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
+                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 1.25F));
+        UNDEAD_GHOUL_ATTACK = builder.nextAccessor("biped/mmo/undead/undead_ghoul_attack", (accessor) ->
+            new AttackAnimation(0.08F, 0.72F, 0.88F, 1.35F, 1.72F, ColliderPreset.DUAL_SWORD_DASH, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
+                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 2.25F));
         UNDEAD_DEATH = builder.nextAccessor("biped/mmo/undead/undead_death", (accessor) ->
             new LongHitAnimation(0.12F, accessor, Armatures.BIPED));
         UNDEAD_DYING = builder.nextAccessor("biped/mmo/undead/undead_dying", (accessor) ->

@@ -188,6 +188,58 @@ public class UndeadMobEntity extends Monster {
     }
 
     @Override
+    public void aiStep() {
+        super.aiStep();
+        if (this.level().isClientSide() || !this.isAlive()) {
+            return;
+        }
+        // Soft crowd separation so multiple Undead fan out cleanly around the player and NEVER stack into one blob!
+        AABB sepBox = this.getBoundingBox().inflate(0.75D, 0.35D, 0.75D);
+        double pushX = 0.0D;
+        double pushZ = 0.0D;
+        final double minSep = 1.05D;
+        for (UndeadMobEntity other : this.level().getEntitiesOfClass(UndeadMobEntity.class, sepBox,
+                e -> e != this && e.isAlive())) {
+            double dx = this.getX() - other.getX();
+            double dz = this.getZ() - other.getZ();
+            double distSq = dx * dx + dz * dz;
+            if (distSq < minSep * minSep) {
+                double dist = Math.sqrt(distSq);
+                if (dist < 0.01D) {
+                    double ang = (this.getId() * 1.6180339D) * Math.PI * 2.0D;
+                    dx = Math.cos(ang);
+                    dz = Math.sin(ang);
+                    dist = 1.0D;
+                }
+                double strength = (minSep - dist) * 0.14D;
+                pushX += (dx / dist) * strength;
+                pushZ += (dz / dist) * strength;
+            }
+        }
+        // Also prevent walking directly inside the target player's body
+        LivingEntity target = this.getTarget();
+        if (target != null && target.isAlive()) {
+            double dx = this.getX() - target.getX();
+            double dz = this.getZ() - target.getZ();
+            double distSq = dx * dx + dz * dz;
+            if (distSq < 0.85D * 0.85D && distSq > 1.0E-4D) {
+                double dist = Math.sqrt(distSq);
+                double strength = (0.85D - dist) * 0.16D;
+                pushX += (dx / dist) * strength;
+                pushZ += (dz / dist) * strength;
+            }
+        }
+        if (pushX != 0.0D || pushZ != 0.0D) {
+            double len = Math.hypot(pushX, pushZ);
+            if (len > 0.22D) {
+                pushX = pushX / len * 0.22D;
+                pushZ = pushZ / len * 0.22D;
+            }
+            this.push(pushX, 0.0D, pushZ);
+        }
+    }
+
+    @Override
     protected SoundEvent getAmbientSound() {
         return SoundEvents.ZOMBIE_AMBIENT;
     }

@@ -48,28 +48,22 @@ public class UndeadMobPatch extends HumanoidMobPatch<UndeadMobEntity> {
             .newBehaviorSeries(
                     BehaviorSeries.<HumanoidMobPatch<?>>builder().weight(100.0F).canBeInterrupted(true).looping(true)
                             .nextBehavior(Behavior.<HumanoidMobPatch<?>>builder()
-                                    .animationBehavior(Animations.UNDEAD_ATTACK)
-                                    .withinEyeHeight().withinDistance(0.0D, 1.70D))
-                            .nextBehavior(Behavior.<HumanoidMobPatch<?>>builder()
-                                    .animationBehavior(Animations.ZOMBIE_ATTACK1)
+                                    .animationBehavior(Animations.UNDEAD_GHOUL_ATTACK)
                                     .withinEyeHeight().withinDistance(0.0D, 1.70D))
             )
             .newBehaviorSeries(
-                    BehaviorSeries.<HumanoidMobPatch<?>>builder().weight(90.0F).canBeInterrupted(false).looping(false).cooldown(80)
+                    BehaviorSeries.<HumanoidMobPatch<?>>builder().weight(75.0F).canBeInterrupted(false).looping(false).cooldown(90)
                             .nextBehavior(Behavior.<HumanoidMobPatch<?>>builder()
                                     .animationBehavior(Animations.UNDEAD_NECK_BITE)
-                                    .withinEyeHeight().withinDistance(0.0D, 2.15D))
+                                    .withinEyeHeight().withinDistance(0.0D, 1.85D))
             );
 
     private static final CombatBehaviors.Builder<HumanoidMobPatch<?>> CRAWLER_COMBAT = CombatBehaviors.<HumanoidMobPatch<?>>builder()
             .newBehaviorSeries(
                     BehaviorSeries.<HumanoidMobPatch<?>>builder().weight(100.0F).canBeInterrupted(true).looping(true)
                             .nextBehavior(Behavior.<HumanoidMobPatch<?>>builder()
-                                    .animationBehavior(Animations.UNDEAD_ATTACK)
-                                    .withinEyeHeight().withinDistance(0.0D, 1.55D))
-                            .nextBehavior(Behavior.<HumanoidMobPatch<?>>builder()
-                                    .animationBehavior(Animations.ZOMBIE_ATTACK3)
-                                    .withinEyeHeight().withinDistance(0.0D, 1.55D))
+                                    .animationBehavior(Animations.UNDEAD_CRAWLER_ATTACK)
+                                    .withinEyeHeight().withinDistance(0.0D, 1.65D))
             );
 
     private boolean lungedThisAnim = false;
@@ -166,22 +160,24 @@ public class UndeadMobPatch extends HumanoidMobPatch<UndeadMobEntity> {
             }
         }
 
-        // Apply crisp forward lunge step as the strike swings so in-place Mixamo attacks always reach the target!
-        if (!this.lungedThisAnim && elapsed >= 0.30F) {
+        // Controlled distance-aware step-in: ONLY step forward if target is beyond 1.30m,
+        // and brake smoothly inside 1.15m so mobs NEVER overshoot past the player!
+        Vec3 diff = target.position().subtract(this.original.position());
+        double dist = Math.hypot(diff.x, diff.z);
+        if (dist <= 1.15D) {
+            Vec3 vel = this.original.getDeltaMovement();
+            this.original.setDeltaMovement(vel.x * 0.25D, vel.y, vel.z * 0.25D);
             this.lungedThisAnim = true;
-            Vec3 diff = target.position().subtract(this.original.position());
-            double dist = Math.hypot(diff.x, diff.z);
-            if (dist > 0.45D && dist < 4.5D) {
+        } else if (!this.lungedThisAnim && elapsed >= 0.25F) {
+            this.lungedThisAnim = true;
+            if (dist > 1.30D && dist < 3.6D) {
                 double nx = diff.x / dist;
                 double nz = diff.z / dist;
+                double gap = dist - 1.10D;
                 boolean isBite = curAnim.equals(Animations.UNDEAD_NECK_BITE);
-                double lungePower = switch (this.original.getVariant()) {
-                    case SHAMBLER -> isBite ? 0.56D : 0.40D;
-                    case GHOUL -> isBite ? 0.68D : 0.50D;
-                    case CRAWLER -> 0.52D;
-                };
-                double hopY = (this.original.getVariant() == UndeadMobEntity.Variant.GHOUL && isBite) ? 0.20D : 0.06D;
-                this.original.setDeltaMovement(nx * lungePower, Math.max(this.original.getDeltaMovement().y, hopY), nz * lungePower);
+                double maxStep = isBite ? 0.30D : 0.22D;
+                double stepPower = Math.min(maxStep, gap * 0.26D);
+                this.original.setDeltaMovement(nx * stepPower, this.original.getDeltaMovement().y, nz * stepPower);
                 this.original.hurtMarked = true;
             }
         }
