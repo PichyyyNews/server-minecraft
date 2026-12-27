@@ -894,10 +894,11 @@ public class PassiveSkillTreeScreen extends Screen {
         float ny = (dx / len) * half;
         float vEnd = len / WIRE_TILE_LEN;
 
+        // Match Minecraft GUI front-face winding (Y-down screen space) so quads are never backface-culled!
         lineBuf.addVertex(mat, x0 - nx, y0 - ny, 0.0F).setUv(0.0F, 0.0F).setColor(r, g, b, a);
-        lineBuf.addVertex(mat, x1 - nx, y1 - ny, 0.0F).setUv(0.0F, vEnd).setColor(r, g, b, a);
-        lineBuf.addVertex(mat, x1 + nx, y1 + ny, 0.0F).setUv(1.0F, vEnd).setColor(r, g, b, a);
         lineBuf.addVertex(mat, x0 + nx, y0 + ny, 0.0F).setUv(1.0F, 0.0F).setColor(r, g, b, a);
+        lineBuf.addVertex(mat, x1 + nx, y1 + ny, 0.0F).setUv(1.0F, vEnd).setColor(r, g, b, a);
+        lineBuf.addVertex(mat, x1 - nx, y1 - ny, 0.0F).setUv(0.0F, vEnd).setColor(r, g, b, a);
     }
 
     private static void emitVerticalWire(BufferBuilder bb, Matrix4f mat, float x, float yMin, float yMax, float thickness, int r, int g, int b, int a) {
