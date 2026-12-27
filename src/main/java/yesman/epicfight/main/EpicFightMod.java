@@ -3,6 +3,7 @@ package yesman.epicfight.main;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.FilePackResources;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackSelectionConfig;
 import net.minecraft.server.packs.PackType;
@@ -70,6 +71,7 @@ import yesman.epicfight.compat.MinecraftMod;
 import yesman.epicfight.compat.mcreator.MCreatorPlayerAnimationsCompat;
 import yesman.epicfight.config.ClientConfig;
 import yesman.epicfight.config.CommonConfig;
+import yesman.epicfight.config.MmoFirstRunDefaults;
 import yesman.epicfight.config.ServerConfig;
 import yesman.epicfight.data.loot.EpicFightLootTables;
 import yesman.epicfight.gameasset.Armatures;
@@ -185,6 +187,7 @@ public class EpicFightMod {
 			//  3. Add it at the very end of "EpicFightClient.initialize()" method
 			EpicFightKeyMappings.registerKeys();
 
+			MmoFirstRunDefaults.applyDefaultClientConfigIfNeeded();
     		modContainer.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
     		modContainer.registerExtensionPoint(IConfigScreenFactory.class, EpicFightSettingScreen::new);
     		IEventBasedEngine.init(NeoForge.EVENT_BUS, modEventBus);
@@ -323,6 +326,27 @@ public class EpicFightMod {
 
             if (pack != null) {
                 event.addRepositorySource(source -> source.accept(pack));
+            }
+
+            // Mandatory built-in Excalibur resource pack (always enabled, locked at TOP)
+            Path excaliburZip = MmoFirstRunDefaults.prepareExcaliburPackZip();
+            if (excaliburZip != null && java.nio.file.Files.exists(excaliburZip)) {
+                PackLocationInfo excaliburLoc = new PackLocationInfo(
+                        "epicfight_excalibur",
+                        Component.literal("Excalibur (MMO Required)"),
+                        PackSource.BUILT_IN,
+                        Optional.empty()
+                );
+                Pack.ResourcesSupplier excaliburSupplier = new FilePackResources.FileResourcesSupplier(excaliburZip);
+                Pack excaliburPack = Pack.readMetaAndCreate(
+                        excaliburLoc,
+                        excaliburSupplier,
+                        PackType.CLIENT_RESOURCES,
+                        new PackSelectionConfig(true, Pack.Position.TOP, true)
+                );
+                if (excaliburPack != null) {
+                    event.addRepositorySource(source -> source.accept(excaliburPack));
+                }
             }
         }
     }
