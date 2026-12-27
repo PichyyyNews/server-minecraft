@@ -49,12 +49,20 @@ public class UndeadMobEntity extends Monster {
     }
 
     private final Variant variant;
-    private long nextScreamTick = 0L;
+    private yesman.epicfight.world.entity.ai.goal.UndeadTacticalCombatGoal tacticalGoal;
 
     public UndeadMobEntity(EntityType<? extends UndeadMobEntity> entityType, Level level, Variant variant) {
         super(entityType, level);
         this.variant = variant;
         this.xpReward = variant == Variant.SHAMBLER ? 12 : (variant == Variant.GHOUL ? 10 : 8);
+    }
+
+    public void setTacticalGoal(yesman.epicfight.world.entity.ai.goal.UndeadTacticalCombatGoal goal) {
+        this.tacticalGoal = goal;
+    }
+
+    public boolean isActivelyPressuring() {
+        return this.tacticalGoal != null && this.tacticalGoal.isCommittingAttack();
     }
 
     public static UndeadMobEntity createShambler(EntityType<UndeadMobEntity> type, Level level) {
@@ -125,35 +133,12 @@ public class UndeadMobEntity extends Monster {
     }
 
     @Override
-    public void setTarget(LivingEntity target) {
-        boolean newlyAggroed = target != null && this.getTarget() == null;
-        super.setTarget(target);
-
-        if (newlyAggroed && this.variant == Variant.SHAMBLER && !this.level().isClientSide()
-                && this.level() instanceof ServerLevel sl) {
-            long now = sl.getGameTime();
-            if (now >= this.nextScreamTick) {
-                this.nextScreamTick = now + 400L; // 20s cooldown
-                UndeadMobPatch patch = EpicFightCapabilities.getEntityPatch(this, UndeadMobPatch.class);
-                if (patch != null && !patch.getEntityState().inaction()) {
-                    patch.playAnimationSynchronized(Animations.UNDEAD_SCREAM, 0.08F);
-                    this.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 120, 1, false, false));
-                    sl.playSound(null, this.getX(), this.getY(), this.getZ(),
-                            SoundEvents.ZOMBIE_AMBIENT, SoundSource.HOSTILE, 1.35F, 0.55F);
-                    sl.sendParticles(ParticleTypes.SMOKE, this.getX(), this.getY() + 1.5D, this.getZ(),
-                            10, 0.35D, 0.25D, 0.35D, 0.03D);
-                    // Alert nearby undead within 12 blocks and enrage them!
-                    AABB alertBox = this.getBoundingBox().inflate(12.0D, 4.0D, 12.0D);
-                    for (UndeadMobEntity ally : sl.getEntitiesOfClass(UndeadMobEntity.class, alertBox,
-                            e -> e != this && e.isAlive())) {
-                        if (ally.getTarget() == null) {
-                            ally.setTarget(target);
-                        }
-                        ally.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 0, false, false));
-                    }
-                }
-            }
+    public boolean hurt(DamageSource source, float amount) {
+        boolean damaged = super.hurt(source, amount);
+        if (damaged && !this.level().isClientSide() && this.tacticalGoal != null) {
+            this.tacticalGoal.onDamaged();
         }
+        return damaged;
     }
 
     @Override

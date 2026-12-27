@@ -18,41 +18,41 @@ import yesman.epicfight.world.entity.ai.goal.AnimatedAttackGoal;
 import yesman.epicfight.world.entity.ai.goal.CombatBehaviors;
 import yesman.epicfight.world.entity.ai.goal.CombatBehaviors.Behavior;
 import yesman.epicfight.world.entity.ai.goal.CombatBehaviors.BehaviorSeries;
-import yesman.epicfight.world.entity.ai.goal.TargetChasingGoal;
+import yesman.epicfight.world.entity.ai.goal.UndeadTacticalCombatGoal;
 
 /**
- * Aggressive Epic Fight skeletal patch for the 3 custom MMO Undead variants:
- * - Tight melee trigger ranges + forward lunge impulses during attacks so strikes connect reliably!
- * - High chase speed modifiers so all 3 actively pressure players in Open PvPvE.
- * - Crawler & Ghoul use real springing lunge-claw / bite attacks (never stationary ground-eating loops!).
+ * Tactical Epic Fight skeletal patch for the 3 custom MMO Undead variants:
+ * - Realistic attack cooldowns & Souls-like Tactical AI (Approach / Circle-Strafe / Retreat / Intimidate / Commit)
+ * - Grounded prone/crouched attack & death animations for Crawler and Ghoul (NEVER stand up to attack or die!)
  */
 public class UndeadMobPatch extends HumanoidMobPatch<UndeadMobEntity> {
     private static final CombatBehaviors.Builder<HumanoidMobPatch<?>> SHAMBLER_COMBAT = CombatBehaviors.<HumanoidMobPatch<?>>builder()
             .newBehaviorSeries(
-                    BehaviorSeries.<HumanoidMobPatch<?>>builder().weight(100.0F).canBeInterrupted(true).looping(true)
+                    BehaviorSeries.<HumanoidMobPatch<?>>builder().weight(100.0F).canBeInterrupted(true).looping(false).cooldown(36)
                             .nextBehavior(Behavior.<HumanoidMobPatch<?>>builder()
                                     .animationBehavior(Animations.UNDEAD_ATTACK)
                                     .withinEyeHeight().withinDistance(0.0D, 1.75D))
                             .nextBehavior(Behavior.<HumanoidMobPatch<?>>builder()
                                     .animationBehavior(Animations.ZOMBIE_ATTACK2)
+                                    .randomChance(0.45F)
                                     .withinEyeHeight().withinDistance(0.0D, 1.75D))
             )
             .newBehaviorSeries(
-                    BehaviorSeries.<HumanoidMobPatch<?>>builder().weight(75.0F).canBeInterrupted(false).looping(false).cooldown(100)
+                    BehaviorSeries.<HumanoidMobPatch<?>>builder().weight(70.0F).canBeInterrupted(false).looping(false).cooldown(130)
                             .nextBehavior(Behavior.<HumanoidMobPatch<?>>builder()
                                     .animationBehavior(Animations.UNDEAD_NECK_BITE)
-                                    .withinEyeHeight().withinDistance(0.0D, 1.95D))
+                                    .withinEyeHeight().withinDistance(0.0D, 1.90D))
             );
 
     private static final CombatBehaviors.Builder<HumanoidMobPatch<?>> GHOUL_COMBAT = CombatBehaviors.<HumanoidMobPatch<?>>builder()
             .newBehaviorSeries(
-                    BehaviorSeries.<HumanoidMobPatch<?>>builder().weight(100.0F).canBeInterrupted(true).looping(true)
+                    BehaviorSeries.<HumanoidMobPatch<?>>builder().weight(100.0F).canBeInterrupted(true).looping(false).cooldown(30)
                             .nextBehavior(Behavior.<HumanoidMobPatch<?>>builder()
                                     .animationBehavior(Animations.UNDEAD_GHOUL_ATTACK)
                                     .withinEyeHeight().withinDistance(0.0D, 1.70D))
             )
             .newBehaviorSeries(
-                    BehaviorSeries.<HumanoidMobPatch<?>>builder().weight(75.0F).canBeInterrupted(false).looping(false).cooldown(90)
+                    BehaviorSeries.<HumanoidMobPatch<?>>builder().weight(70.0F).canBeInterrupted(false).looping(false).cooldown(110)
                             .nextBehavior(Behavior.<HumanoidMobPatch<?>>builder()
                                     .animationBehavior(Animations.UNDEAD_NECK_BITE)
                                     .withinEyeHeight().withinDistance(0.0D, 1.85D))
@@ -60,7 +60,7 @@ public class UndeadMobPatch extends HumanoidMobPatch<UndeadMobEntity> {
 
     private static final CombatBehaviors.Builder<HumanoidMobPatch<?>> CRAWLER_COMBAT = CombatBehaviors.<HumanoidMobPatch<?>>builder()
             .newBehaviorSeries(
-                    BehaviorSeries.<HumanoidMobPatch<?>>builder().weight(100.0F).canBeInterrupted(true).looping(true)
+                    BehaviorSeries.<HumanoidMobPatch<?>>builder().weight(100.0F).canBeInterrupted(true).looping(false).cooldown(40)
                             .nextBehavior(Behavior.<HumanoidMobPatch<?>>builder()
                                     .animationBehavior(Animations.UNDEAD_CRAWLER_ATTACK)
                                     .withinEyeHeight().withinDistance(0.0D, 1.65D))
@@ -86,13 +86,30 @@ public class UndeadMobPatch extends HumanoidMobPatch<UndeadMobEntity> {
     public void setAIAsInfantry(boolean holdingRangedWeapon) {
         CombatBehaviors.Builder<HumanoidMobPatch<?>> builder = this.getHoldingItemWeaponMotionBuilder();
         if (builder != null) {
-            double chaseMult = switch (this.original.getVariant()) {
-                case SHAMBLER -> 1.25D;
-                case GHOUL -> 1.32D;
-                case CRAWLER -> 1.22D;
+            double chaseMult;
+            double strafeSpeed;
+            switch (this.original.getVariant()) {
+                case SHAMBLER -> { chaseMult = 1.22D; strafeSpeed = 0.65D; }
+                case GHOUL -> { chaseMult = 1.30D; strafeSpeed = 0.82D; }
+                default -> { chaseMult = 1.18D; strafeSpeed = 0.55D; }
+            }
+            UndeadTacticalCombatGoal tacticalGoal = new UndeadTacticalCombatGoal(this, this.getOriginal(), chaseMult, strafeSpeed);
+            this.original.setTacticalGoal(tacticalGoal);
+
+            // Gate AnimatedAttackGoal by Tactical AI permission so mobs circle/retreat/taunt cleanly instead of spamming!
+            AnimatedAttackGoal<HumanoidMobPatch<?>> gatedAttackGoal = new AnimatedAttackGoal<>(this, builder.build(this)) {
+                @Override
+                public void tick() {
+                    if (tacticalGoal.isAllowingAttack() || this.combatBehaviors.hasActivatedMove()) {
+                        super.tick();
+                    } else {
+                        this.combatBehaviors.tick();
+                    }
+                }
             };
-            this.original.goalSelector.addGoal(0, new AnimatedAttackGoal<>(this, builder.build(this)));
-            this.original.goalSelector.addGoal(1, new TargetChasingGoal(this, this.getOriginal(), chaseMult, true));
+
+            this.original.goalSelector.addGoal(0, gatedAttackGoal);
+            this.original.goalSelector.addGoal(1, tacticalGoal);
         }
     }
 
@@ -110,13 +127,13 @@ public class UndeadMobPatch extends HumanoidMobPatch<UndeadMobEntity> {
                 animator.addLivingAnimation(LivingMotions.IDLE, Animations.UNDEAD_BITING_IDLE);
                 animator.addLivingAnimation(LivingMotions.WALK, Animations.UNDEAD_RUNNING_CRAWL);
                 animator.addLivingAnimation(LivingMotions.CHASE, Animations.UNDEAD_RUNNING_CRAWL);
-                animator.addLivingAnimation(LivingMotions.DEATH, Animations.UNDEAD_DYING);
+                animator.addLivingAnimation(LivingMotions.DEATH, Animations.UNDEAD_GHOUL_DEATH);
             }
             case CRAWLER -> {
                 animator.addLivingAnimation(LivingMotions.IDLE, Animations.UNDEAD_BITING_IDLE);
                 animator.addLivingAnimation(LivingMotions.WALK, Animations.UNDEAD_CRAWL);
                 animator.addLivingAnimation(LivingMotions.CHASE, Animations.UNDEAD_CRAWL);
-                animator.addLivingAnimation(LivingMotions.DEATH, Animations.UNDEAD_DYING);
+                animator.addLivingAnimation(LivingMotions.DEATH, Animations.UNDEAD_CRAWLER_DEATH);
             }
         }
         animator.addLivingAnimation(LivingMotions.FALL, Animations.BIPED_FALL);
@@ -148,7 +165,6 @@ public class UndeadMobPatch extends HumanoidMobPatch<UndeadMobEntity> {
         }
 
         float elapsed = player.getElapsedTime();
-        // Smoothly face target during windup so players have to genuinely dodge rather than sidestepping casually
         if (elapsed < 0.70F) {
             Vec3 toTarget = target.position().subtract(this.original.position());
             double horiz = Math.hypot(toTarget.x, toTarget.z);

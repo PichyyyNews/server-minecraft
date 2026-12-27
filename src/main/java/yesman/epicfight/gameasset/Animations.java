@@ -194,6 +194,8 @@ public class Animations {
     public static AnimationAccessor<AttackAnimation> UNDEAD_GHOUL_ATTACK;
     public static AnimationAccessor<LongHitAnimation> UNDEAD_DEATH;
     public static AnimationAccessor<LongHitAnimation> UNDEAD_DYING;
+    public static AnimationAccessor<LongHitAnimation> UNDEAD_CRAWLER_DEATH;
+    public static AnimationAccessor<LongHitAnimation> UNDEAD_GHOUL_DEATH;
     public static AnimationAccessor<ActionAnimation> MORTIS_BOW_AUTO1;
     public static AnimationAccessor<ActionAnimation> MORTIS_BOW_AUTO2;
     public static AnimationAccessor<ActionAnimation> MORTIS_BOW_AUTO3;
@@ -896,24 +898,28 @@ public class Animations {
                 .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 1.75F));
         UNDEAD_ATTACK = builder.nextAccessor("biped/mmo/undead/undead_attack", (accessor) ->
             new AttackAnimation(0.08F, 0.75F, 0.90F, 1.35F, 1.75F, ColliderPreset.DUAL_SWORD_DASH, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
-                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 2.15F));
+                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 1.65F));
         UNDEAD_NECK_BITE = builder.nextAccessor("biped/mmo/undead/undead_neck_bite", (accessor) ->
             new AttackAnimation(0.08F, 0.55F, 0.68F, 1.35F, 1.95F, ColliderPreset.DUAL_SWORD_DASH, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
                 .addProperty(AttackPhaseProperty.DAMAGE_MODIFIER, ValueModifier.multiplier(1.55F))
-                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 2.25F));
+                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 1.80F));
         UNDEAD_BITING_ATTACK = builder.nextAccessor("biped/mmo/undead/undead_biting_attack", (accessor) ->
             new AttackAnimation(0.08F, 0.35F, 0.45F, 0.95F, 1.25F, ColliderPreset.VEX_CHARGE, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
-                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 2.00F));
+                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 1.60F));
         UNDEAD_CRAWLER_ATTACK = builder.nextAccessor("biped/mmo/undead/undead_crawler_attack", (accessor) ->
             new AttackAnimation(0.08F, 0.22F, 0.28F, 0.62F, 0.88F, ColliderPreset.VEX_CHARGE, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
-                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 1.25F));
+                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 1.10F));
         UNDEAD_GHOUL_ATTACK = builder.nextAccessor("biped/mmo/undead/undead_ghoul_attack", (accessor) ->
             new AttackAnimation(0.08F, 0.72F, 0.88F, 1.35F, 1.72F, ColliderPreset.DUAL_SWORD_DASH, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
-                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 2.25F));
+                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 1.85F));
         UNDEAD_DEATH = builder.nextAccessor("biped/mmo/undead/undead_death", (accessor) ->
             new LongHitAnimation(0.12F, accessor, Armatures.BIPED));
         UNDEAD_DYING = builder.nextAccessor("biped/mmo/undead/undead_dying", (accessor) ->
             new LongHitAnimation(0.12F, accessor, Armatures.BIPED));
+        UNDEAD_CRAWLER_DEATH = builder.nextAccessor("biped/mmo/undead/undead_crawler_death", (accessor) ->
+            new LongHitAnimation(0.10F, accessor, Armatures.BIPED));
+        UNDEAD_GHOUL_DEATH = builder.nextAccessor("biped/mmo/undead/undead_ghoul_death", (accessor) ->
+            new LongHitAnimation(0.10F, accessor, Armatures.BIPED));
 
         BIPED_DEMOLITION_LEAP_CHARGING = builder.nextAccessor("biped/skill/demolition_leap_charge", (accessor) ->
             new ActionAnimation(0.15F, accessor, Armatures.BIPED)
