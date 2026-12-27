@@ -83,10 +83,13 @@ public class ActiveSkillScreen extends Screen {
     private static final int DOCK_SLOT_Y = DOCK_Y + 13;
     private static final int[] DOCK_SLOT_CENTERS = { 23, 51, 80, 108, 137 };
 
-    // Inspector EXACT native aspect ratio (393x640 = 0.614 -> 158x258)
-    private static final int INSP_W = 158;
-    private static final int INSP_H = 258;
+    // Clean spacious single-column Inspector (no nested wood-in-slate borders!)
+    private static final int INSP_W = 196;
+    private static final int INSP_H = 276;
     private static final int INSP_Y = 31;
+    private static final int INSP_BTN_Y = INSP_Y + INSP_H - 28;
+    private static final int INSP_BTN_W = 84;
+    private static final int INSP_BTN_H = 20;
 
     // Unified 2D tree world geometry (exact card aspect 264x84 = 3.143 -> 94x30 = 3.133)
     private static final int CARD_W = 94;
@@ -178,9 +181,9 @@ public class ActiveSkillScreen extends Screen {
         // Keep exact crisp compact scale based on height (never bloats elements!)
         float sy = (this.height - 24.0F) / VH;
         this.uiScale = Math.max(0.50F, Math.min(0.86F, sy));
-        // Balanced ~1.85:1 RPG aspect ratio: taller canvas, unscaled crisp cards
+        // Balanced ~1.95:1 RPG aspect ratio: taller canvas + spacious Inspector
         int availVw = (int) Math.floor((this.width - 28.0F) / this.uiScale);
-        this.vw = Mth.clamp(availVw, 560, 808);
+        this.vw = Mth.clamp(availVw, 590, 846);
         this.inspX = this.vw - INSP_W - 5;
         this.leftW = this.inspX - LEFT_X - 2;
         this.dockX = LEFT_X + (this.leftW - DOCK_W) / 2;
@@ -635,10 +638,10 @@ public class ActiveSkillScreen extends Screen {
         }
 
         // View Controls (CENTER & - / % / +) in lower footer aligned cleanly with Hotkey Dock
-        int btnY = by + bh - 43;
+        int btnY = by + bh - 40;
         int btnH = 18;
-        int cX = bx + 12;
-        int cW = 64;
+        int cX = bx + 10;
+        int cW = 78;
         boolean hCenter = vmx >= cX && vmx <= cX + cW && vmy >= btnY && vmy <= btnY + btnH;
         blitSmooth(g, TEX_BTN_EQUIP, cX, btnY, cW, btnH);
         if (hCenter) g.fill(cX + 2, btnY + 2, cX + cW - 2, btnY + btnH - 2, 0x22FFD87A);
@@ -648,9 +651,9 @@ public class ActiveSkillScreen extends Screen {
         g.drawCenteredString(this.font, "CENTER", 0, 0, 0xFFFFE59E);
         pose.popPose();
 
-        int zMinusX = bx + 82;
-        int zPlusX = bx + 126;
         int zBtnW = 20;
+        int zMinusX = bx + 98;
+        int zPlusX = bx + bw - 10 - zBtnW;
         boolean hMinus = vmx >= zMinusX && vmx <= zMinusX + zBtnW && vmy >= btnY && vmy <= btnY + btnH;
         boolean hPlus = vmx >= zPlusX && vmx <= zPlusX + zBtnW && vmy >= btnY && vmy <= btnY + btnH;
         blitSmooth(g, TEX_BTN_EQUIP, zMinusX, btnY, zBtnW, btnH);
@@ -663,12 +666,12 @@ public class ActiveSkillScreen extends Screen {
 
         pose.pushPose();
         pose.translate((zMinusX + zBtnW + zPlusX) * 0.5F, btnY + 6.2F, 0.0F);
-        pose.scale(0.58F, 0.58F, 1.0F);
+        pose.scale(0.60F, 0.60F, 1.0F);
         g.drawCenteredString(this.font, Math.round(this.canvasZoom * 100.0F) + "%", 0, 0, 0xFFD9C59E);
         pose.popPose();
 
         pose.pushPose();
-        pose.translate(bx + bw * 0.5F, by + bh - 14, 0.0F);
+        pose.translate(bx + bw * 0.5F, by + bh - 13, 0.0F);
         pose.scale(0.56F, 0.56F, 1.0F);
         g.drawCenteredString(this.font, "WHEEL: SCROLL  •  CTRL+WHEEL: ZOOM", 0, 0, 0xFF8F8370);
         pose.popPose();
@@ -858,7 +861,10 @@ public class ActiveSkillScreen extends Screen {
     }
 
     private void renderInspector(GuiGraphics g, double vmx, double vmy) {
-        blitSmooth(g, TEX_INSPECTOR, this.inspX, INSP_Y, INSP_W, INSP_H);
+        // Clean flat matte obsidian sidebar — NO nested wood/slate double frames!
+        g.fill(this.inspX, INSP_Y, this.inspX + INSP_W, INSP_Y + INSP_H, 0xFF14110E);
+        g.fill(this.inspX, INSP_Y, this.inspX + INSP_W, INSP_Y + 46, 0xFF191511);
+
         Entry sel = ActiveSkillCatalog.get(this.selectedSkillId);
         if (sel == null) sel = ActiveSkillCatalog.get("step");
         if (sel == null) return;
@@ -875,114 +881,171 @@ public class ActiveSkillScreen extends Screen {
         ActiveSkillTooltipData.SkillSpec spec = ActiveSkillTooltipData.get(sel.id());
         ActiveSkillTooltipData.PlayerStats stats = ActiveSkillTooltipData.PlayerStats.capture();
 
-        // Centered icon inside diamond bezel (+64, +30, 30x30)
-        blitSmooth(g, sel.icon(), this.inspX + 64, INSP_Y + 30, 30, 30);
-
+        final int pad = 10;
+        final int contentX = this.inspX + pad;
+        final int contentW = INSP_W - pad * 2; // 176px full readable width!
         var pose = g.pose();
-        // Title safely INSIDE the dark slate interior (slate top rim is at +73!)
-        g.drawCenteredString(this.font, trimName(sel.displayName(), 126), this.inspX + INSP_W / 2, INSP_Y + 79, 0xFFFFE7A3);
+
+        // Compact LoL-style Header: 32x32 icon left + Name / Class / Pips right
+        int iconX = contentX;
+        int iconY = INSP_Y + 7;
+        g.fill(iconX - 1, iconY - 1, iconX + 33, iconY + 33, 0xFF0C0A08);
+        g.renderOutline(iconX - 1, iconY - 1, 34, 34, 0xFF7D6335);
+        blitSmooth(g, sel.icon(), iconX, iconY, 32, 32);
+
+        int titleX = iconX + 39;
+        int titleMaxW = contentW - 39;
         pose.pushPose();
-        pose.translate(this.inspX + INSP_W / 2, INSP_Y + 90, 0.0F);
-        pose.scale(0.62F, 0.62F, 1.0F);
-        g.drawCenteredString(this.font, line.getDisplayName().toUpperCase() + " • RANK " + ROMAN[rank] + " • Lv." + lvl + "/5", 0, 0, line.getColor());
+        pose.translate(titleX, INSP_Y + 8, 0.0F);
+        pose.scale(0.86F, 0.86F, 1.0F);
+        g.drawString(this.font, trimNameScaled(sel.displayName(), titleMaxW, 0.86F), 0, 0, 0xFFFFE7A3, true);
+        pose.popPose();
+
+        pose.pushPose();
+        pose.translate(titleX, INSP_Y + 20, 0.0F);
+        pose.scale(0.64F, 0.64F, 1.0F);
+        g.drawString(this.font, line.getDisplayName().toUpperCase() + " • RANK " + ROMAN[rank] + " • Lv." + lvl + "/5", 0, 0, line.getColor(), false);
         pose.popPose();
 
         for (int p = 0; p < ActiveSkillCatalog.MAX_SKILL_LEVEL; p++) {
-            blitSmooth(g, p < lvl ? TEX_PIP_ON : TEX_PIP_OFF, this.inspX + 55 + p * 10, INSP_Y + 99, 8, 8);
+            blitSmooth(g, p < lvl ? TEX_PIP_ON : TEX_PIP_OFF, titleX + p * 10, INSP_Y + 30, 8, 8);
         }
 
-        // Color-coded Damage Kind badge + Delivery Type right under pips
-        int tagY = INSP_Y + 110;
+        // Subtle header divider
+        g.fill(this.inspX, INSP_Y + 46, this.inspX + INSP_W, INSP_Y + 47, 0xFF3A2F20);
+
+        // Clean Type Tag Chip (subtle fill, NO noisy bright border) + Delivery Type
+        int y = INSP_Y + 52;
         String kindLabel = spec.kind().label;
-        int kindW = Math.round(this.font.width(kindLabel) * 0.56F) + 6;
-        int kindX = this.inspX + 16;
-        g.fill(kindX, tagY, kindX + kindW, tagY + 9, spec.kind().bg);
-        g.renderOutline(kindX, tagY, kindW, 9, spec.kind().color);
+        int kindW = Math.round(this.font.width(kindLabel) * 0.60F) + 8;
+        g.fill(contentX, y, contentX + kindW, y + 10, spec.kind().bg);
         pose.pushPose();
-        pose.translate(kindX + kindW * 0.5F, tagY + 2.0F, 0.0F);
-        pose.scale(0.56F, 0.56F, 1.0F);
+        pose.translate(contentX + kindW * 0.5F, y + 2.4F, 0.0F);
+        pose.scale(0.60F, 0.60F, 1.0F);
         g.drawCenteredString(this.font, kindLabel, 0, 0, spec.kind().color);
         pose.popPose();
 
         pose.pushPose();
-        pose.translate(kindX + kindW + 4, tagY + 2.0F, 0.0F);
-        pose.scale(0.56F, 0.56F, 1.0F);
-        g.drawString(this.font, trimName(spec.delivery(), Math.max(40, (INSP_W - 34 - kindW))), 0, 0, 0xFFEAE0C8, false);
+        pose.translate(contentX + kindW + 6, y + 2.4F, 0.0F);
+        pose.scale(0.62F, 0.62F, 1.0F);
+        g.drawString(this.font, trimNameScaled(spec.delivery(), contentW - kindW - 6, 0.62F), 0, 0, 0xFFEFE6D5, false);
         pose.popPose();
 
+        // Compact Stat Strip: Cooldown • Cost + Range/Lock
         double passiveCdr = PlayerSkillTreeData.getClientCooldownReduction();
         int curLvlEff = Math.max(1, lvl);
         int nextLvlEff = Math.min(ActiveSkillCatalog.MAX_SKILL_LEVEL, curLvlEff + (lvl == 0 ? 0 : 1));
         float curCd = sel.cooldownTicks(passiveCdr, curLvlEff) / 20.0F;
         float nxtCd = sel.cooldownTicks(passiveCdr, nextLvlEff) / 20.0F;
 
-        // Compact Stat Strip: CD | Cost | Range (or Rank Lock)
+        y += 15;
         pose.pushPose();
-        pose.translate(this.inspX + 16, INSP_Y + 122, 0.0F);
-        pose.scale(0.58F, 0.58F, 1.0F);
-        String cdStr = (!maxed && lvl > 0) ? String.format("CD %.1fs->%.1fs", curCd, nxtCd) : String.format("CD %.1fs", curCd);
+        pose.translate(contentX, y, 0.0F);
+        pose.scale(0.65F, 0.65F, 1.0F);
+        String cdStr = (!maxed && lvl > 0) ? String.format("CD %.1fs -> %.1fs", curCd, nxtCd) : String.format("CD %.1fs", curCd);
         String costStr = ActiveSkillTooltipData.formatCostShort(sel.manaCost(), spec.hpCostPct(), sel.maxCharges());
         g.drawString(this.font, cdStr, 0, 0, 0xFF7CC7FF, false);
         int cdPx = this.font.width(cdStr);
-        g.drawString(this.font, " • ", cdPx, 0, 0xFF6B655C, false);
-        g.drawString(this.font, costStr, cdPx + this.font.width(" • "), 0, ActiveSkillTooltipData.costColor(spec.hpCostPct()), false);
+        g.drawString(this.font, "  •  ", cdPx, 0, 0xFF5D564C, false);
+        g.drawString(this.font, costStr, cdPx + this.font.width("  •  "), 0, ActiveSkillTooltipData.costColor(spec.hpCostPct()), false);
 
         if (!rankOpen) {
-            g.drawString(this.font, "Locked: " + linePts + "/" + req + " pt in " + line.getDisplayName(), 0, 11, 0xFFFF8A80, false);
+            g.drawString(this.font, "Rank Locked: " + linePts + "/" + req + " pt in " + line.getDisplayName(), 0, 11, 0xFFFF8A80, false);
         } else {
-            String rangeLine = spec.rangeText() + (spec.aimable() ? " • Hold Aim" : "");
+            String rangeLine = spec.rangeText() + (spec.aimable() ? "  •  Hold to Aim" : "");
             g.drawString(this.font, rangeLine, 0, 11, 0xFFCDBB96, false);
         }
         pose.popPose();
 
-        // Thin brass divider inside slate
-        g.fill(this.inspX + 16, INSP_Y + 136, this.inspX + INSP_W - 16, INSP_Y + 137, 0xFF4A3B27);
+        // Thin divider strictly inside padding
+        y += 19;
+        g.fill(contentX, y, contentX + contentW, y + 1, 0xFF3A2F20);
+        y += 5;
 
-        // Rich color-coded live description
-        Component richBody = ActiveSkillTooltipData.formatBody(spec.bodyTemplate(), stats, sel.damageMult(curLvlEff), false);
-        List<FormattedCharSequence> lines = this.font.split(richBody, 214);
+        // Spacious, crisp color-coded LoL description (0.68F scale across full 176px width!)
+        final float bodyScale = 0.68F;
+        final int bodyWrapW = Math.round(contentW / bodyScale);
+        Component richBody = ActiveSkillTooltipData.formatBody(spec.bodyTemplate(), stats, sel.damageMult(curLvlEff), Screen.hasShiftDown());
+        List<FormattedCharSequence> lines = this.font.split(richBody, bodyWrapW);
+
+        int maxBodyBottom = INSP_Y + 204;
+        int lineStep = 8; // 11 * 0.68 = 7.48px -> 8px crisp rhythm
+        int drawnY = y;
         pose.pushPose();
-        pose.translate(this.inspX + 16, INSP_Y + 140, 0.0F);
-        pose.scale(0.58F, 0.58F, 1.0F);
-        int maxLines = Math.min(10, lines.size());
-        for (int i = 0; i < maxLines; i++) {
-            g.drawString(this.font, lines.get(i), 0, i * 10, 0xFFDAD2C2, false);
+        pose.translate(contentX, y, 0.0F);
+        pose.scale(bodyScale, bodyScale, 1.0F);
+        for (int i = 0; i < lines.size(); i++) {
+            if (drawnY + lineStep > maxBodyBottom) break;
+            g.drawString(this.font, lines.get(i), 0, Math.round((drawnY - y) / bodyScale), ActiveSkillTooltipData.COL_BODY, false);
+            drawnY += lineStep;
         }
         pose.popPose();
 
-        // Subtle LoL prompt inside bottom of slate
+        // Italic Mechanics Note right below body when room permits
+        if (!spec.mechanicsNote().isEmpty() && drawnY + 12 <= maxBodyBottom) {
+            int noteStart = drawnY + 4;
+            List<FormattedCharSequence> noteLines = this.font.split(ActiveSkillTooltipData.italicNote(spec.mechanicsNote()), Math.round(contentW / 0.62F));
+            pose.pushPose();
+            pose.translate(contentX, noteStart, 0.0F);
+            pose.scale(0.62F, 0.62F, 1.0F);
+            for (int i = 0; i < noteLines.size(); i++) {
+                if (noteStart + (i + 1) * 7 > maxBodyBottom) break;
+                g.drawString(this.font, noteLines.get(i), 0, i * 11, 0xFF9C9488, false);
+            }
+            pose.popPose();
+        }
+
+        // LoL Level Progression Bracket Footer directly inside Inspector!
+        int scaleDivY = INSP_Y + 208;
+        g.fill(contentX, scaleDivY, contentX + contentW, scaleDivY + 1, 0xFF332A1E);
+
+        String[] pwrVals = new String[ActiveSkillCatalog.MAX_SKILL_LEVEL];
+        String[] cdVals = new String[ActiveSkillCatalog.MAX_SKILL_LEVEL];
+        for (int i = 0; i < ActiveSkillCatalog.MAX_SKILL_LEVEL; i++) {
+            pwrVals[i] = Math.round(sel.damageMult(i + 1) * 100.0D) + "%";
+            cdVals[i] = String.format("%.1fs", sel.cooldownTicks(passiveCdr, i + 1) / 20.0F);
+        }
         pose.pushPose();
-        pose.translate(this.inspX + INSP_W * 0.5F, INSP_Y + 209, 0.0F);
-        pose.scale(0.54F, 0.54F, 1.0F);
-        g.drawCenteredString(this.font, "Hover Card / Hold [Shift] = Full Info", 0, 0, Screen.hasShiftDown() ? 0xFFFFE59E : 0xFF8C8272);
+        pose.translate(contentX, scaleDivY + 5, 0.0F);
+        pose.scale(0.60F, 0.60F, 1.0F);
+        g.drawString(this.font, ActiveSkillTooltipData.buildLevelBracketLine("Power:", curLvlEff, pwrVals), 0, 0, 0xFFDAD2C2, false);
+        g.drawString(this.font, ActiveSkillTooltipData.buildLevelBracketLine("CD:", curLvlEff, cdVals), 0, 11, 0xFFDAD2C2, false);
+        g.drawString(this.font, Screen.hasShiftDown() ? "Showing formulas [Shift]" : "Hold [Shift] or Hover Card for formulas", 0, 23, Screen.hasShiftDown() ? 0xFFFFE59E : 0xFF7B7366, false);
         pose.popPose();
 
-        // Bottom 2 buttons aligned cleanly inside recessed bronze slots
-        int b1x = this.inspX + 20;
-        int b2x = this.inspX + 86;
-        int by = INSP_Y + 223;
-        int bw = 52;
-        int bh = 19;
+        // Bottom 2 clean symmetric buttons (84x20 each)
+        int b1x = contentX;
+        int b2x = contentX + INSP_BTN_W + 8;
+        int by = INSP_BTN_Y;
 
-        boolean h1 = vmx >= b1x && vmx <= b1x + bw && vmy >= by && vmy <= by + bh;
-        blitSmooth(g, canUp ? TEX_BTN_UPGRADE : TEX_BTN_DISABLED, b1x, by, bw, bh);
-        if (h1 && canUp) g.fill(b1x + 2, by + 2, b1x + bw - 2, by + bh - 2, 0x22FFFFFF);
+        boolean h1 = vmx >= b1x && vmx <= b1x + INSP_BTN_W && vmy >= by && vmy <= by + INSP_BTN_H;
+        blitSmooth(g, canUp ? TEX_BTN_UPGRADE : TEX_BTN_DISABLED, b1x, by, INSP_BTN_W, INSP_BTN_H);
+        if (h1 && canUp) g.fill(b1x + 2, by + 2, b1x + INSP_BTN_W - 2, by + INSP_BTN_H - 2, 0x22FFFFFF);
         String upLabel = maxed ? "MAXED" : (!rankOpen ? "LOCKED" : (lvl == 0 ? "UNLOCK" : "UPGRADE"));
         pose.pushPose();
-        pose.translate(b1x + bw * 0.5F, by + 6.5F, 0.0F);
-        pose.scale(0.62F, 0.62F, 1.0F);
+        pose.translate(b1x + INSP_BTN_W * 0.5F, by + 6.8F, 0.0F);
+        pose.scale(0.66F, 0.66F, 1.0F);
         g.drawCenteredString(this.font, upLabel, 0, 0, canUp ? 0xFFFFF4D6 : 0xFF9A958E);
         pose.popPose();
 
         boolean canEquip = lvl > 0;
-        boolean h2 = vmx >= b2x && vmx <= b2x + bw && vmy >= by && vmy <= by + bh;
-        blitSmooth(g, canEquip ? (equipMode ? TEX_BTN_UPGRADE : TEX_BTN_EQUIP) : TEX_BTN_DISABLED, b2x, by, bw, bh);
-        if (h2 && canEquip) g.fill(b2x + 2, by + 2, b2x + bw - 2, by + bh - 2, 0x22FFFFFF);
+        boolean h2 = vmx >= b2x && vmx <= b2x + INSP_BTN_W && vmy >= by && vmy <= by + INSP_BTN_H;
+        blitSmooth(g, canEquip ? (equipMode ? TEX_BTN_UPGRADE : TEX_BTN_EQUIP) : TEX_BTN_DISABLED, b2x, by, INSP_BTN_W, INSP_BTN_H);
+        if (h2 && canEquip) g.fill(b2x + 2, by + 2, b2x + INSP_BTN_W - 2, by + INSP_BTN_H - 2, 0x22FFFFFF);
         pose.pushPose();
-        pose.translate(b2x + bw * 0.5F, by + 6.5F, 0.0F);
-        pose.scale(0.62F, 0.62F, 1.0F);
+        pose.translate(b2x + INSP_BTN_W * 0.5F, by + 6.8F, 0.0F);
+        pose.scale(0.66F, 0.66F, 1.0F);
         g.drawCenteredString(this.font, equipMode ? "PICK KEY" : "EQUIP", 0, 0, canEquip ? 0xFFFFEED0 : 0xFF9A958E);
         pose.popPose();
+    }
+
+    private String trimNameScaled(String name, int maxPx, float scale) {
+        if (this.font.width(name) * scale <= maxPx) return name;
+        String s = name;
+        while (s.length() > 3 && this.font.width(s + "..") * scale > maxPx) {
+            s = s.substring(0, s.length() - 1);
+        }
+        return s + "..";
     }
 
     private Entry findHoveredSkill(double vmx, double vmy) {
@@ -1086,16 +1149,13 @@ public class ActiveSkillScreen extends Screen {
         pose.pushPose();
         pose.translate(0.0F, 0.0F, 350.0F);
 
-        // Drop shadow + League-of-Legends dark obsidian frame with double gold border
+        // Drop shadow + single crisp LoL dark obsidian frame (no double borders)
         g.fill(bx + 3, by + 3, bx + boxW + 3, by + boxH + 3, 0x99000000);
         g.fill(bx, by, bx + boxW, by + boxH, 0xF50B0F14);
-        g.renderOutline(bx, by, boxW, boxH, 0xFF9E7B3A);
-        g.renderOutline(bx + 1, by + 1, boxW - 2, boxH - 2, 0xFF2B2318);
+        g.renderOutline(bx, by, boxW, boxH, 0xFF8C6B32);
 
         int y = by + pad;
         // Header left: Icon + Title + Class/Rank/Level
-        g.fill(bx + pad - 1, y - 1, bx + pad + 23, y + 23, 0xFF1A1510);
-        g.renderOutline(bx + pad - 1, y - 1, 24, 24, 0xFF8C6B32);
         blitSmooth(g, entry.icon(), bx + pad, y, 22, 22);
 
         String titlePrefix = eqSlot >= 0 ? ("[" + ActiveSkillCatalog.SLOT_KEYS[eqSlot] + "] ") : "";
@@ -1166,7 +1226,6 @@ public class ActiveSkillScreen extends Screen {
                 txCol = 0xFFC8D2DC;
             }
             g.fill(px, y, px + pw, y + 10, bgCol);
-            g.renderOutline(px, y, pw, 10, bdCol);
             pose.pushPose();
             pose.translate(px + pw * 0.5F, y + 2.2F, 0.0F);
             pose.scale(0.68F, 0.68F, 1.0F);
@@ -1288,16 +1347,19 @@ public class ActiveSkillScreen extends Screen {
                 return true;
             }
         }
-        int btnY = by + bh - 43;
-        if (vmx >= bx + 12 && vmx <= bx + 76 && vmy >= btnY && vmy <= btnY + 18) {
+        int btnY = by + bh - 40;
+        if (vmx >= bx + 10 && vmx <= bx + 88 && vmy >= btnY && vmy <= btnY + 18) {
             centerCameraOnBase();
             return true;
         }
-        if (vmx >= bx + 82 && vmx <= bx + 102 && vmy >= btnY && vmy <= btnY + 18) {
+        int zBtnW = 20;
+        int zMinusX = bx + 98;
+        int zPlusX = bx + bw - 10 - zBtnW;
+        if (vmx >= zMinusX && vmx <= zMinusX + zBtnW && vmy >= btnY && vmy <= btnY + 18) {
             adjustZoomAtCenter(-0.15F);
             return true;
         }
-        if (vmx >= bx + 126 && vmx <= bx + 146 && vmy >= btnY && vmy <= btnY + 18) {
+        if (vmx >= zPlusX && vmx <= zPlusX + zBtnW && vmy >= btnY && vmy <= btnY + 18) {
             adjustZoomAtCenter(0.15F);
             return true;
         }
@@ -1350,11 +1412,11 @@ public class ActiveSkillScreen extends Screen {
         }
 
         // Inspector Buttons
-        int b1x = this.inspX + 20;
-        int b2x = this.inspX + 86;
-        int insBy = INSP_Y + 223;
-        int insBw = 52;
-        int insBh = 19;
+        int b1x = this.inspX + 10;
+        int b2x = this.inspX + 10 + INSP_BTN_W + 8;
+        int insBy = INSP_BTN_Y;
+        int insBw = INSP_BTN_W;
+        int insBh = INSP_BTN_H;
         if (vmx >= b1x && vmx <= b1x + insBw && vmy >= insBy && vmy <= insBy + insBh) {
             if (PlayerActiveSkillData.canClientUpgrade(this.selectedSkillId)) {
                 EpicFightNetworkManager.sendToServer(new CPUnlockActiveSkill(this.selectedSkillId));
