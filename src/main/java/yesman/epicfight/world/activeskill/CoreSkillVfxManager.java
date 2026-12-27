@@ -49,6 +49,7 @@ import java.util.UUID;
 @EventBusSubscriber(modid = EpicFightMod.MODID)
 public final class CoreSkillVfxManager {
     private static final String ARCHER = "bbmodels/awakened_archer/";
+    private static final String CLERIC = "bbmodels/awakened_cleric/";
     private static final String MAGE = "bbmodels/awakened_mage/";
     private static final String VAMPIRE = "bbmodels/bloodmoon_vampire/";
 
@@ -134,8 +135,8 @@ public final class CoreSkillVfxManager {
                     it.remove();
                     continue;
                 }
-                // Play falling slam animation right as the player tips downward at the apex!
-                if (!tr.playedFallAnim && tr.age >= 5 && tr.player.getDeltaMovement().y < -0.08D) {
+                // Phase 2: falling dive pose right as the player tips downward!
+                if (!tr.playedFallAnim && tr.age >= 4 && tr.player.getDeltaMovement().y < -0.05D) {
                     tr.playedFallAnim = true;
                     ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(tr.player, ServerPlayerPatch.class);
                     if (patch != null) {
@@ -144,6 +145,11 @@ public final class CoreSkillVfxManager {
                 }
                 if ((tr.age >= 7 && tr.player.onGround()) || tr.age >= 34) {
                     it.remove();
+                    // Phase 3: crisp heavy landing impact pose!
+                    ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(tr.player, ServerPlayerPatch.class);
+                    if (patch != null) {
+                        patch.playAnimationSynchronized(Animations.METEOR_SLAM, 0.0F);
+                    }
                     triggerDemolitionImpact(tr.player, tr.level, tr.yaw);
                 }
             }
@@ -159,16 +165,28 @@ public final class CoreSkillVfxManager {
                     it.remove();
                     continue;
                 }
-                // Falling snow particles drifting gently across the entire 20-block area
+                // Dense blizzard snow + low rolling frost mist across the entire 20-block arena
                 if (dom.age % 2 == 0) {
-                    for (int i = 0; i < 10; i++) {
+                    for (int i = 0; i < 16; i++) {
                         double ang = dom.level.random.nextDouble() * Math.PI * 2.0D;
                         double dist = Math.sqrt(dom.level.random.nextDouble()) * dom.radius;
                         double px = dom.center.x + Math.cos(ang) * dist;
                         double pz = dom.center.z + Math.sin(ang) * dist;
-                        double py = dom.center.y + 1.5D + dom.level.random.nextDouble() * 4.5D;
-                        dom.level.sendParticles(ParticleTypes.SNOWFLAKE, px, py, pz, 1, 0.1D, -0.08D, 0.1D, 0.02D);
+                        double py = dom.center.y + 1.2D + dom.level.random.nextDouble() * 5.0D;
+                        dom.level.sendParticles(ParticleTypes.SNOWFLAKE, px, py, pz, 1, 0.14D, -0.09D, 0.14D, 0.02D);
                     }
+                    for (int i = 0; i < 4; i++) {
+                        double ang = dom.level.random.nextDouble() * Math.PI * 2.0D;
+                        double dist = Math.sqrt(dom.level.random.nextDouble()) * dom.radius;
+                        double px = dom.center.x + Math.cos(ang) * dist;
+                        double pz = dom.center.z + Math.sin(ang) * dist;
+                        dom.level.sendParticles(ParticleTypes.CLOUD, px, dom.center.y + 0.18D, pz, 1, 0.35D, 0.04D, 0.35D, 0.005D);
+                    }
+                }
+                // Swirling frost mist burst every 3 seconds
+                if (dom.age % 60 == 0) {
+                    float spinYaw = (dom.age * 3.0F) % 360.0F;
+                    playSingle(dom.level, MAGE + "hailpiercer_inhale_breath.bbmodel", "animation", dom.center, 0.06D, spinYaw, 1.35F, 1.4F, 0.9F, -1);
                 }
                 // Every 1s (20 ticks): slow & frost-damage every entity inside EXCEPT owner; freeze after 10s (200 ticks)
                 if (dom.age % 20 == 0) {
@@ -406,37 +424,41 @@ public final class CoreSkillVfxManager {
         }
     }
 
-    /** Blade Rush — pure Bloodmoon 3-stage crimson dashing slash flurry. */
+    /** Vanguard Charge (formerly blade_rush) — Tank shield-dash: golden dome shield + Resistance II + Absorption + knockback/Stun! */
     public static void castBladeRush(ServerPlayer player, ServerLevel level) {
-        String[] slashAnims = { "left-right-diag", "right-left-diag", "bigslash2" };
-        double[] ratios = { 0.80D, 0.80D, 1.35D };
-        int[] delays = { 0, 8, 16 };
+        float yaw = player.getYRot();
+        Vec3 fwd = horizontalForward(yaw);
 
-        for (int i = 0; i < 3; i++) {
-            final int stage = i;
-            Runnable step = () -> {
+        // Tank defensive aura: Resistance II (5s) + Absorption II (+8 HP shield for 5s) + orbiting divine shield dome!
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 1));
+        player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 1));
+        playSingle(level, CLERIC + "bell_of_absolution_vfx_shield.bbmodel", "divine_shield", player.position(), 0.0D, yaw, 1.05F, 5.0F, 1.0F, player.getId());
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1.1F, 0.85F);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.45F, 1.25F);
+
+        launchPlayer(player, new Vec3(fwd.x * 0.96D, 0.10D, fwd.z * 0.96D));
+
+        Set<UUID> hit = new HashSet<>();
+        for (int t = 1; t <= 8; t += 2) {
+            final boolean isEnd = (t == 7);
+            schedule(t, () -> {
                 if (!player.isAlive() || player.level() != level) return;
-                float yaw = player.getYRot();
-                Vec3 fwd = horizontalForward(yaw);
-                launchPlayer(player, new Vec3(fwd.x * (stage == 2 ? 0.58D : 0.82D), 0.08D, fwd.z * (stage == 2 ? 0.58D : 0.82D)));
-                player.invulnerableTime = Math.max(player.invulnerableTime, 6);
-
-                Vec3 p = player.position().add(fwd.scale(2.0D));
-                playSingle(level, VAMPIRE + "vfx_bloodmoon_dash.bbmodel", "skill", player.position(), 0.2D, yaw, 0.92F, 0.50F, 1.15F, player.getId());
-                playFlipbook(level, VAMPIRE + "vfx_bloodmoon_slash", 8, slashAnims[stage], p.add(0.0D, 1.05D, 0.0D), 0.0D, yaw, stage == 2 ? 1.38F : 1.12F, 0.65F, 1.15F, 1, -1);
-                level.playSound(null, p.x, p.y, p.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.95F, 0.95F + stage * 0.15F);
-
-                AABB box = new AABB(p.x - 2.8D, p.y - 1.2D, p.z - 2.8D, p.x + 2.8D, p.y + 2.6D, p.z + 2.8D);
-                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, t -> t != player && t.isAlive())) {
-                    e.hurt(player.damageSources().playerAttack(player), ActiveSkillDamage.melee(player, ratios[stage]));
-                    playFlipbook(level, VAMPIRE + "vfx_blood_impact", 7, "skill", e.position().add(0.0D, 1.0D, 0.0D), 0.0D, yaw, 0.85F, 0.55F, 1.15F, 1, -1);
+                Vec3 pos = player.position().add(fwd.scale(1.1D));
+                AABB box = new AABB(pos.x - 2.3D, pos.y - 1.0D, pos.z - 2.3D, pos.x + 2.3D, pos.y + 2.5D, pos.z + 2.3D);
+                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box, en -> en != player && en.isAlive())) {
+                    if (hit.add(e.getUUID())) {
+                        e.hurt(player.damageSources().playerAttack(player), ActiveSkillDamage.melee(player, 1.15D));
+                        e.push(fwd.x * 0.85D, 0.30D, fwd.z * 0.85D);
+                        e.hurtMarked = true;
+                        SkillCrowdControl.applyStun(e, StunType.SHORT, 20);
+                    }
                 }
-            };
-            if (delays[i] == 0) {
-                step.run();
-            } else {
-                schedule(delays[i], step);
-            }
+                if (isEnd) {
+                    Vec3 floor = SkillGrounding.playerFloor(level, player);
+                    playFlipbook(level, CLERIC + "sacred_combo_vfx", 8, "holy_ground_smash", floor, 0.05D, yaw, 0.95F, 0.85F, 1.0F, 1, -1);
+                    level.playSound(null, floor.x, floor.y, floor.z, SoundEvents.IRON_GOLEM_ATTACK, SoundSource.PLAYERS, 0.9F, 0.85F);
+                }
+            });
         }
     }
 
@@ -466,13 +488,37 @@ public final class CoreSkillVfxManager {
         });
     }
 
-    /** Glacial Domain (formerly tsunami) — 20-block cryo-prison frost floor with snow particles, Slow/DoT, and 10s solid Freeze! */
+    /** Glacial Domain (formerly tsunami) — full rework: crisp center sigil + 12 outer glacial ice pillars forming a 20-block Blizzard Arena! */
     public static void castTsunami(ServerPlayer player, ServerLevel level) {
         Vec3 center = SkillGrounding.playerFloor(level, player);
-        // glacial_domain_floor.bbmodel is a pure flat 4x4 plane from cryo_prison_f.png -> scale 5.0F = EXACT 20x20 blocks!
-        playSingle(level, MAGE + "glacial_domain_floor.bbmodel", "domain", center.add(0.0D, 0.04D, 0.0D), 0.0D, 0.0F, 5.0F, 14.0F, 1.0F, -1);
-        level.playSound(null, center.x, center.y, center.z, SoundEvents.POWDER_SNOW_PLACE, SoundSource.PLAYERS, 1.2F, 0.60F);
-        level.playSound(null, center.x, center.y, center.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.85F, 0.75F);
+        float baseYaw = player.getYRot();
+
+        // Crisp natural-scale center frost sigil (NOT stretched blurry 5x!) + swirling mist
+        playSingle(level, MAGE + "glacial_domain_floor.bbmodel", "domain", center.add(0.0D, 0.04D, 0.0D), 0.0D, baseYaw, 2.0F, 14.0F, 1.0F, -1);
+        playSingle(level, MAGE + "hailpiercer_inhale_breath.bbmodel", "animation", center, 0.06D, baseYaw, 1.45F, 1.5F, 0.9F, -1);
+
+        // 12 outer crystalline ice pillars ringing the 10-block radius (20-block diameter arena!)
+        for (int i = 0; i < 12; i++) {
+            final int idx = i;
+            double ang = Math.toRadians(i * 30.0D);
+            float faceYaw = (float) Math.toDegrees(-ang) + 90.0F;
+            Vec3 pillarPos = SkillGrounding.floor(level, center.add(Math.cos(ang) * 9.8D, 0.0D, Math.sin(ang) * 9.8D));
+            int d = 1 + (idx % 4);
+            schedule(d, () -> playSingle(level, MAGE + "glacial_spike.bbmodel", "animation", pillarPos, 0.0D, faceYaw, 1.35F, 13.5F, 0.14F, -1));
+        }
+
+        // 4 inner cardinal hailpiercer crystal accents (r = 5.2 blocks)
+        String[] iceAnims = { "ice_spike_o", "ice_spike", "ice_spike2" };
+        for (int i = 0; i < 4; i++) {
+            final int idx = i;
+            double ang = Math.toRadians(45.0D + i * 90.0D);
+            float faceYaw = (float) Math.toDegrees(-ang);
+            Vec3 innerPos = SkillGrounding.floor(level, center.add(Math.cos(ang) * 5.2D, 0.0D, Math.sin(ang) * 5.2D));
+            schedule(2 + idx, () -> playSingle(level, MAGE + "hailpiercer.bbmodel", iceAnims[idx % 3], innerPos, 0.04D, faceYaw, 0.92F, 13.0F, 0.15F, -1));
+        }
+
+        level.playSound(null, center.x, center.y, center.z, SoundEvents.POWDER_SNOW_PLACE, SoundSource.PLAYERS, 1.2F, 0.58F);
+        level.playSound(null, center.x, center.y, center.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0F, 0.72F);
         DOMAINS.add(new GlacialDomain(player, level, center));
     }
 

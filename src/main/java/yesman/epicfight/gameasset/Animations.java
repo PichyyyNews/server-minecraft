@@ -2436,9 +2436,6 @@ public class Animations {
                     DamageSource dmgSource = new DamageSource(e.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.LIGHTNING_BOLT), entitypatch.getOriginal());
                     EpicFightDamageSource damageSource = attackAnimation.getEpicFightDamageSource(dmgSource, entitypatch, e, phase).setUsedItem(entitypatch.getOriginal().getItemInHand(InteractionHand.MAIN_HAND));
                     e.hurt(damageSource, total);
-                    e.thunderHit(level, lightningbolt);
-
-                    level.addFreshEntity(lightningbolt);
                 }
 
                 if (count > 0) {

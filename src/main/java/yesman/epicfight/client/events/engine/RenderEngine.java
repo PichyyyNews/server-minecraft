@@ -397,6 +397,12 @@ public class RenderEngine implements IEventBasedEngine {
             return;
         }
 
+        // Completely hide invisible players (body, armor, weapons, cape, hair) during Multi Strike / invisibility
+        if (livingentity instanceof net.minecraft.world.entity.player.Player && livingentity.isInvisible()) {
+            event.setCanceled(true);
+            return;
+        }
+
         if (this.hasRendererFor(livingentity)) {
             LivingEntityPatch<?> entitypatch = EpicFightCapabilities.getEntityPatch(livingentity, LivingEntityPatch.class);
             float originalYRot = 0.0F;

@@ -135,7 +135,7 @@ public final class ActiveSkillCatalog {
         // ---- EPIC (15) ----
         DESCRIPTIONS.put("battojutsu", "Draw and swing cleanly before unleashing crimson slash & echo impacts.");
         DESCRIPTIONS.put("grasping_spire", "Unleash 4 advancing fiery uppercut bursts straight ahead, launching enemies upward.");
-        DESCRIPTIONS.put("blade_rush", "3-stage crimson dashing slash barrage with impact bursts.");
+        DESCRIPTIONS.put("blade_rush", "Tank shield-dash: raise a golden dome shield (Resistance II + Absorption 5s) and plow through foes with Stun (1s).");
         DESCRIPTIONS.put("ma_diving_strike", "Plunge down from above in flames, shattering the ground on impact.");
         DESCRIPTIONS.put("ma_deadly_squash", "Colossal flaming slam crushing foes with heavy shockwaves.");
         DESCRIPTIONS.put("ac_cruciform_judgement", "Hurl a golden X-wave that detonates into a stunning holy blast.");
@@ -151,7 +151,7 @@ public final class ActiveSkillCatalog {
 
         // ---- LEGENDARY (13) ----
         DESCRIPTIONS.put("the_guillotine", "Bloodmoon overhead execute cleave (+35% below 35% HP) with Long Stun (1.5s).");
-        DESCRIPTIONS.put("tsunami", "Create a 20-block frost domain (14s) with falling snow. Slows & damages foes; 10s inside freezes them solid.");
+        DESCRIPTIONS.put("tsunami", "20-block Blizzard Arena (14s) ringed with 12 glacial pillars & swirling frost mist. Slows & damages foes; 10s inside freezes solid.");
         DESCRIPTIONS.put("wrathful_lighting", "Calls clean thunder strikes onto up to 3 distinct nearest enemies with Long Stun (1.5s).");
         DESCRIPTIONS.put("ma_multi_strike", "Vanish into a blazing barrage of rapid fire-and-wind punches.");
         DESCRIPTIONS.put("ac_sanctuary_beam", "Summon a giant pillar of light (7s) healing allies and slowing enemies.");
@@ -198,15 +198,14 @@ public final class ActiveSkillCatalog {
         reg("am_cryo_prison", "Cryo Prison", Tier.RARE, 28, 180, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
         reg("am_thunder_strike", "Thunder Strike", Tier.RARE, 22, 100, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
         reg("aa_evasive_shot", "Evasive Shot", Tier.RARE, 18, 120, () -> EFBowAnimations.BOW_AUTO1);
-        reg("aa_blasting_combo", "Blasting Combo", Tier.RARE, 20, 100, () -> EFBowAnimations.BOW_AUTO1);
+        regCharged("aa_blasting_combo", "Blasting Combo", Tier.RARE, 20, 100, 3, () -> EFBowAnimations.BOW_AUTO1);
 
         // ==================== EPIC (Tier 3 — 3 pts) ====================
         reg("battojutsu", "Battojutsu", Tier.EPIC, 32, 180, () -> Animations.BATTOJUTSU);
         // Full authentic multi-stage Epic Fight follow-up combos!
         regChain("grasping_spire", "Rising Rush", Tier.EPIC, 30, 170,
                 List.of(() -> Animations.FIST_AIR_SLASH, () -> Animations.FIST_AUTO2));
-        regChain("blade_rush", "Blade Rush", Tier.EPIC, 36, 220,
-                List.of(() -> Animations.BLADE_RUSH_COMBO1, () -> Animations.BLADE_RUSH_COMBO2, () -> Animations.BLADE_RUSH_COMBO3));
+        reg("blade_rush", "Vanguard Charge", Tier.EPIC, 32, 200, () -> Animations.SWORD_DASH);
         reg("ma_diving_strike", "Diving Strike", Tier.EPIC, 28, 170, () -> Animations.GREATSWORD_AIR_SLASH);
         reg("ma_deadly_squash", "Deadly Squash", Tier.EPIC, 34, 220, () -> Animations.THE_GUILLOTINE);
         reg("ac_cruciform_judgement", "Cruciform Judgement", Tier.EPIC, 32, 200, () -> Animations.THE_GUILLOTINE);
@@ -225,10 +224,10 @@ public final class ActiveSkillCatalog {
         // ==================== LEGENDARY (Tier 4 — 4 pts) ====================
         reg("the_guillotine", "The Guillotine", Tier.LEGENDARY, 42, 260, () -> Animations.THE_GUILLOTINE);
         reg("tsunami", "Glacial Domain", Tier.LEGENDARY, 46, 300, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
-        reg("wrathful_lighting", "Wrathful Lightning", Tier.LEGENDARY, 50, 340, () -> Animations.WRATHFUL_LIGHTING);
+        reg("wrathful_lighting", "Wrathful Lightning", Tier.LEGENDARY, 50, 340, () -> Animations.SWORD_AUTO3);
         regChain("ma_multi_strike", "Multi Strike", Tier.LEGENDARY, 46, 300,
                 List.of(() -> Animations.FIST_AUTO1, () -> Animations.FIST_AUTO2, () -> Animations.FIST_AUTO3));
-        reg("ac_sanctuary_beam", "Sanctuary Beam", Tier.LEGENDARY, 44, 280, () -> Animations.WRATHFUL_LIGHTING);
+        reg("ac_sanctuary_beam", "Sanctuary Beam", Tier.LEGENDARY, 44, 280, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
         reg("ac_divine_cathedral", "Divine Cathedral", Tier.LEGENDARY, 52, 360, () -> Animations.TSUNAMI);
         regChain("bv_bloodmoon_combo", "Bloodmoon Combo", Tier.LEGENDARY, 0, 240,
                 List.of(() -> Animations.BLADE_RUSH_COMBO1, () -> Animations.BLADE_RUSH_COMBO2, () -> Animations.BLADE_RUSH_COMBO3));

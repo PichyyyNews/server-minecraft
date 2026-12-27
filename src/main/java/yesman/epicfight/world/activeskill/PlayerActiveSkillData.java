@@ -305,7 +305,7 @@ public final class PlayerActiveSkillData {
             } else {
                 clientCooldowns[slot] = entry.cooldownTicks(cdr);
                 clientMaxCooldowns[slot] = entry.cooldownTicks(cdr);
-                clientCastDelays[slot] = CHARGED_CAST_DELAY_TICKS;
+                clientCastDelays[slot] = "aa_blasting_combo".equals(entry.id()) ? 0 : CHARGED_CAST_DELAY_TICKS;
             }
         } else {
             clientCooldowns[slot] = entry.cooldownTicks(cdr);

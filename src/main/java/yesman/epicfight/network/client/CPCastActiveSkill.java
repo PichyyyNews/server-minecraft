@@ -173,9 +173,9 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
                     cds[this.slot] = entry.fullLockoutTicks(cdr);
                     delays[this.slot] = 0;
                 } else {
-                    // Reset recharge timer (with CDR) and apply 0.5s anti-spam delay between casts
+                    // Reset recharge timer (with CDR) and apply anti-spam delay (skip for rapid-fire Blasting Combo)
                     cds[this.slot] = entry.cooldownTicks(cdr);
-                    delays[this.slot] = PlayerActiveSkillData.CHARGED_CAST_DELAY_TICKS;
+                    delays[this.slot] = "aa_blasting_combo".equals(entry.id()) ? 0 : PlayerActiveSkillData.CHARGED_CAST_DELAY_TICKS;
                 }
             } else {
                 cds[this.slot] = entry.cooldownTicks(cdr);
