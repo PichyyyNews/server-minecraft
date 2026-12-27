@@ -889,19 +889,19 @@ public class Animations {
         UNDEAD_BITING_IDLE = builder.nextAccessor("biped/mmo/undead/undead_biting_loop", (accessor) ->
             new StaticAnimation(true, accessor, Armatures.BIPED));
         UNDEAD_SCREAM = builder.nextAccessor("biped/mmo/undead/undead_scream", (accessor) ->
-            new ActionAnimation(0.12F, accessor, Armatures.BIPED)
+            new ActionAnimation(0.10F, accessor, Armatures.BIPED)
                 .addProperty(ActionAnimationProperty.STOP_MOVEMENT, true)
-                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 1.35F));
+                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 1.75F));
         UNDEAD_ATTACK = builder.nextAccessor("biped/mmo/undead/undead_attack", (accessor) ->
-            new AttackAnimation(0.12F, 0.85F, 0.95F, 1.35F, 2.05F, ColliderPreset.FIST, Armatures.BIPED.get().toolR, accessor, Armatures.BIPED)
-                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 1.65F));
+            new AttackAnimation(0.08F, 0.75F, 0.90F, 1.35F, 1.75F, ColliderPreset.DUAL_SWORD_DASH, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
+                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 2.15F));
         UNDEAD_NECK_BITE = builder.nextAccessor("biped/mmo/undead/undead_neck_bite", (accessor) ->
-            new AttackAnimation(0.12F, 0.65F, 0.75F, 1.35F, 2.55F, ColliderPreset.HEAD, Armatures.BIPED.get().head, accessor, Armatures.BIPED)
-                .addProperty(AttackPhaseProperty.DAMAGE_MODIFIER, ValueModifier.multiplier(1.45F))
-                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 1.85F));
+            new AttackAnimation(0.08F, 0.55F, 0.68F, 1.35F, 1.95F, ColliderPreset.DUAL_SWORD_DASH, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
+                .addProperty(AttackPhaseProperty.DAMAGE_MODIFIER, ValueModifier.multiplier(1.55F))
+                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 2.25F));
         UNDEAD_BITING_ATTACK = builder.nextAccessor("biped/mmo/undead/undead_biting_attack", (accessor) ->
-            new AttackAnimation(0.10F, 0.45F, 0.50F, 0.90F, 1.35F, ColliderPreset.HEAD, Armatures.BIPED.get().head, accessor, Armatures.BIPED)
-                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 1.55F));
+            new AttackAnimation(0.08F, 0.35F, 0.45F, 0.95F, 1.25F, ColliderPreset.VEX_CHARGE, Armatures.BIPED.get().rootJoint, accessor, Armatures.BIPED)
+                .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 2.00F));
         UNDEAD_DEATH = builder.nextAccessor("biped/mmo/undead/undead_death", (accessor) ->
             new LongHitAnimation(0.12F, accessor, Armatures.BIPED));
         UNDEAD_DYING = builder.nextAccessor("biped/mmo/undead/undead_dying", (accessor) ->

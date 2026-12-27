@@ -86,32 +86,32 @@ public class UndeadMobEntity extends Monster {
 
     public static AttributeSupplier.Builder createShamblerAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 50.0D)
-                .add(Attributes.ATTACK_DAMAGE, 5.5D)
-                .add(Attributes.MOVEMENT_SPEED, 0.26D)
+                .add(Attributes.MAX_HEALTH, 55.0D)
+                .add(Attributes.ATTACK_DAMAGE, 7.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.29D)
                 .add(Attributes.ARMOR, 2.0D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.15D)
-                .add(Attributes.FOLLOW_RANGE, 24.0D);
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.20D)
+                .add(Attributes.FOLLOW_RANGE, 26.0D);
     }
 
     public static AttributeSupplier.Builder createGhoulAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 36.0D)
-                .add(Attributes.ATTACK_DAMAGE, 4.5D)
-                .add(Attributes.MOVEMENT_SPEED, 0.33D)
+                .add(Attributes.MAX_HEALTH, 40.0D)
+                .add(Attributes.ATTACK_DAMAGE, 6.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.36D)
                 .add(Attributes.ARMOR, 0.0D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.0D)
-                .add(Attributes.FOLLOW_RANGE, 28.0D);
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.10D)
+                .add(Attributes.FOLLOW_RANGE, 30.0D);
     }
 
     public static AttributeSupplier.Builder createCrawlerAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 32.0D)
-                .add(Attributes.ATTACK_DAMAGE, 4.5D)
-                .add(Attributes.MOVEMENT_SPEED, 0.18D)
+                .add(Attributes.MAX_HEALTH, 36.0D)
+                .add(Attributes.ATTACK_DAMAGE, 6.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.25D)
                 .add(Attributes.ARMOR, 1.0D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.30D)
-                .add(Attributes.FOLLOW_RANGE, 20.0D);
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.35D)
+                .add(Attributes.FOLLOW_RANGE, 24.0D);
     }
 
     @Override
@@ -136,16 +136,20 @@ public class UndeadMobEntity extends Monster {
                 this.nextScreamTick = now + 400L; // 20s cooldown
                 UndeadMobPatch patch = EpicFightCapabilities.getEntityPatch(this, UndeadMobPatch.class);
                 if (patch != null && !patch.getEntityState().inaction()) {
-                    patch.playAnimationSynchronized(Animations.UNDEAD_SCREAM, 0.10F);
+                    patch.playAnimationSynchronized(Animations.UNDEAD_SCREAM, 0.08F);
+                    this.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 120, 1, false, false));
                     sl.playSound(null, this.getX(), this.getY(), this.getZ(),
                             SoundEvents.ZOMBIE_AMBIENT, SoundSource.HOSTILE, 1.35F, 0.55F);
                     sl.sendParticles(ParticleTypes.SMOKE, this.getX(), this.getY() + 1.5D, this.getZ(),
                             10, 0.35D, 0.25D, 0.35D, 0.03D);
-                    // Alert nearby undead within 10 blocks!
-                    AABB alertBox = this.getBoundingBox().inflate(10.0D, 4.0D, 10.0D);
+                    // Alert nearby undead within 12 blocks and enrage them!
+                    AABB alertBox = this.getBoundingBox().inflate(12.0D, 4.0D, 12.0D);
                     for (UndeadMobEntity ally : sl.getEntitiesOfClass(UndeadMobEntity.class, alertBox,
-                            e -> e != this && e.isAlive() && e.getTarget() == null)) {
-                        ally.setTarget(target);
+                            e -> e != this && e.isAlive())) {
+                        if (ally.getTarget() == null) {
+                            ally.setTarget(target);
+                        }
+                        ally.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 0, false, false));
                     }
                 }
             }
@@ -169,7 +173,7 @@ public class UndeadMobEntity extends Monster {
                     && patch.getAnimator().getPlayerFor(null).getAnimation().equals(Animations.UNDEAD_NECK_BITE);
             if (isNeckBite) {
                 target.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0));
-                this.heal(4.0F);
+                this.heal(5.0F);
                 if (this.level() instanceof ServerLevel sl) {
                     sl.sendParticles(ParticleTypes.DAMAGE_INDICATOR, target.getX(), target.getY() + 1.2D, target.getZ(),
                             6, 0.25D, 0.25D, 0.25D, 0.05D);
@@ -178,7 +182,7 @@ public class UndeadMobEntity extends Monster {
         } else if (this.variant == Variant.GHOUL) {
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 0));
         } else if (this.variant == Variant.CRAWLER) {
-            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 1));
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
             target.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0));
         }
     }
