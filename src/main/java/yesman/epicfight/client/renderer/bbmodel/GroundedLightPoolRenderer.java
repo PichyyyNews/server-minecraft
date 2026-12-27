@@ -583,17 +583,21 @@ public final class GroundedLightPoolRenderer {
         }
 
         if (shaderOn) {
+            // If Photon is handling Fireball VFX, skip the redundant 2D floor ring for fireball/explosion!
+            if (PhotonVfxCompat.isAvailable() && (modelPath.contains("fireball"))) {
+                return;
+            }
             // Shader-Native VFX mode: skip 2D flat disc glow/mist (which shader bloom turns into solid plates),
-            // emit thin shockwave rim + crisp elemental surface dust motes that shader bloom lights up naturally!
+            // emit smaller thin shockwave rim + crisp elemental surface dust motes that shader bloom lights up naturally!
             if (p.ring) {
-                float ringR = p.radius * 0.65F + Math.min(p.radius * 0.90F, elapsedSec * p.ringExpandSpeed);
+                float ringR = (p.radius * 0.55F + Math.min(p.radius * 0.65F, elapsedSec * p.ringExpandSpeed)) * 0.78F;
                 float ringFade = p.ringExpandSpeed >= 2.0F
                         ? Mth.clamp(1.0F - elapsedSec / 0.85F, 0.0F, 1.0F)
                         : 0.78F;
                 drawGroundQuad(ps, buf, shaderThinRingType,
                         wx - cam.x, gy + 0.036D - cam.y, wz - cam.z,
                         ringR, Math.min(255, p.r + 35), Math.min(255, p.g + 35), Math.min(255, p.b + 35),
-                        Math.round(p.glowAlpha * 0.42F * ringFade * alpha));
+                        Math.round(p.glowAlpha * 0.36F * ringFade * alpha));
             }
             if ((mc.level.getGameTime() & 1L) == 0L && mc.level.random.nextFloat() < 0.65F) {
                 double ang = mc.level.random.nextDouble() * Math.PI * 2.0D;

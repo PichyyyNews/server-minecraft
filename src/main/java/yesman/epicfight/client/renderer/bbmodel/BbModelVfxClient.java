@@ -157,10 +157,18 @@ public final class BbModelVfxClient {
                     followEntityId, flipbookFrames, ticksPerFrame, hideBone, hideBoneAfterSec, fadeBrightness, effectKey,
                     vx, vy, vz, accelPerTick));
         }
+        if (modelPath != null) {
+            if (modelPath.contains("awakened_mage/fireball.bbmodel")) {
+                PhotonVfxCompat.startFireballFlight(effectKey, x, y + yOffset, z);
+            } else if (modelPath.contains("awakened_mage/fireball_explosion") && "animation".equals(animation)) {
+                PhotonVfxCompat.spawnFireballExplosion(x, y + yOffset, z);
+            }
+        }
     }
 
     public static void stop(String effectKey) {
         if (effectKey == null || effectKey.isEmpty()) return;
+        PhotonVfxCompat.stopFireballFlight(effectKey);
         long now = System.currentTimeMillis();
         synchronized (ACTIVE) {
             for (Instance instance : ACTIVE) {
@@ -169,6 +177,40 @@ public final class BbModelVfxClient {
                 }
             }
         }
+    }
+
+    /** Samples smooth interpolated world position of an active VFX instance (used by Photon trails/lights). */
+    public static boolean getLivePosition(String effectKey, org.joml.Vector3d out) {
+        if (effectKey == null || effectKey.isEmpty()) return false;
+        long now = System.currentTimeMillis();
+        synchronized (ACTIVE) {
+            for (Instance inst : ACTIVE) {
+                if (effectKey.equals(inst.effectKey)) {
+                    float elapsed = (now - inst.startMs) / 1000.0F;
+                    float ticks = elapsed * 20.0F;
+                    double px = inst.x, py = inst.y + inst.yOffset, pz = inst.z;
+                    if (inst.vx != 0.0D || inst.vy != 0.0D || inst.vz != 0.0D) {
+                        double travelScale;
+                        if (Math.abs(inst.accelPerTick - 1.0D) > 1.0E-4D && ticks > 0.0D) {
+                            double a = inst.accelPerTick;
+                            double fullT = Math.min(ticks, 12.0D);
+                            double geom = a * (Math.pow(a, fullT) - 1.0D) / (a - 1.0D);
+                            double extraT = Math.max(0.0D, ticks - 12.0D);
+                            double maxMul = Math.pow(a, 12.0D);
+                            travelScale = geom + extraT * maxMul;
+                        } else {
+                            travelScale = ticks;
+                        }
+                        px += inst.vx * travelScale;
+                        py += inst.vy * travelScale;
+                        pz += inst.vz * travelScale;
+                    }
+                    out.set(px, py, pz);
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** Move a live projectile VFX without recreating its model/animation. */
