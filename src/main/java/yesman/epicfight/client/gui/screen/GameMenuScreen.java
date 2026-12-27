@@ -41,15 +41,15 @@ public class GameMenuScreen extends Screen {
     private static final ResourceLocation ICON_OPTIONS = EpicFightMod.identifier("textures/gui/menu/options.png");
     private static final ResourceLocation ICON_QUIT = EpicFightMod.identifier("textures/gui/menu/quit.png");
 
-    // Matched 1:1 to menu_frame.png (600x466 -> 260x202)
+    // Matched pixel-accurately to menu_frame.png (600x466 -> 260x202)
     private static final int CARD_W = 260;
     private static final int CARD_H = 202;
-    private static final int[] TILE_COL_X = { 15, 96, 178 };
-    private static final int[] TILE_ROW_Y = { 42, 122 };
-    private static final int TILE_W = 68;
-    private static final int TILE_H = 72;
+    private static final int[] TILE_COL_X = { 12, 93, 174 };
+    private static final int[] TILE_ROW_Y = { 37, 118 };
+    private static final int TILE_W = 74;
+    private static final int TILE_H = 74;
     private static final int ICON_SIZE = 34;
-    private static final int CLOSE_SIZE = 14;
+    private static final int CLOSE_SIZE = 12;
 
     private static final int COLOR_TITLE = 0xFFF2D69A;
     private static final int COLOR_LABEL = 0xFFE6D6C2;
@@ -170,12 +170,12 @@ public class GameMenuScreen extends Screen {
         g.blit(MENU_FRAME, x0, y0, 0.0F, 0.0F, CARD_W, CARD_H, CARD_W, CARD_H);
         RenderSystem.disableBlend();
 
-        // Title inside top-left ornate banner
-        drawScaledLeft(g, "MENU", x0 + 26, y0 + 11, COLOR_TITLE, 0.90F);
+        // Title centered inside top-left ornate banner (x=[12,78], y=[10,20])
+        drawScaledCentered(g, "MENU", x0 + 45, y0 + 12, COLOR_TITLE, 0.90F);
 
-        // Transparent hover hitbox over baked-in gold 'X' button
-        this.closeBtnX = x0 + 237;
-        this.closeBtnY = y0 + 6;
+        // Hover hitbox aligned directly over baked-in gold 'X' button (x=[239,249], y=[10,20])
+        this.closeBtnX = x0 + 238;
+        this.closeBtnY = y0 + 9;
         if (inside(mouseX, mouseY, this.closeBtnX, this.closeBtnY, CLOSE_SIZE, CLOSE_SIZE)) {
             g.renderOutline(this.closeBtnX, this.closeBtnY, CLOSE_SIZE, CLOSE_SIZE, COLOR_SELECTED);
         }
@@ -203,9 +203,9 @@ public class GameMenuScreen extends Screen {
                     g.renderOutline(tx - 1, ty - 1, TILE_W + 2, TILE_H + 2, COLOR_SELECTED);
                 }
 
-                // Icon centered inside dark upper recess (y = ty + 4..ty + 44)
+                // Icon centered inside dark upper recess (cavity mid ≈ ty + 25)
                 int ix = tx + (TILE_W - ICON_SIZE) / 2;
-                int iy = ty + 6;
+                int iy = ty + 8;
                 RenderSystem.enableBlend();
                 if (!tile.enabled) {
                     RenderSystem.setShaderColor(0.55F, 0.55F, 0.58F, 0.58F);
@@ -225,9 +225,9 @@ public class GameMenuScreen extends Screen {
                     drawScaledLeft(g, tile.keyHint, tx + TILE_W - bw - 4, ty + 4, hovered ? COLOR_SELECTED : COLOR_MUTED, bs);
                 }
 
-                // Label centered cleanly inside lower wood plate strip
+                // Label centered cleanly inside lower wood plate strip (plaque mid ≈ ty + 61)
                 int textColor = !tile.enabled ? 0xFF8A7D72 : (hovered ? COLOR_TITLE : COLOR_LABEL);
-                drawScaledCentered(g, tile.label, tx + TILE_W / 2, ty + 55, textColor, 0.78F);
+                drawScaledCentered(g, tile.label, tx + TILE_W / 2, ty + 58, textColor, 0.78F);
             }
         }
 
