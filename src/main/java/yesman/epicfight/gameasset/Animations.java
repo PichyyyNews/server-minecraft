@@ -167,6 +167,7 @@ public class Animations {
     public static AnimationAccessor<LongHitAnimation> BIPED_HIT_ON_MOUNT;
     public static AnimationAccessor<LongHitAnimation> BIPED_LANDING;
     public static AnimationAccessor<KnockdownAnimation> BIPED_KNOCKDOWN;
+    public static AnimationAccessor<ActionAnimation> MIXAMO_STUNNED;
     public static AnimationAccessor<MirrorAnimation> BIPED_BLOCK;
     public static AnimationAccessor<DodgeAnimation> BIPED_ROLL_FORWARD;
     public static AnimationAccessor<DodgeAnimation> BIPED_ROLL_BACKWARD;
@@ -805,6 +806,9 @@ public class Animations {
 
         BIPED_KNOCKDOWN_WAKEUP_LEFT = builder.nextAccessor("biped/skill/knockdown_wakeup_left", (accessor) -> new DodgeAnimation(0.1F, accessor, 0.8F, 0.6F, Armatures.BIPED));
         BIPED_KNOCKDOWN_WAKEUP_RIGHT = builder.nextAccessor("biped/skill/knockdown_wakeup_right", (accessor) -> new DodgeAnimation(0.1F, accessor, 0.8F, 0.6F, Armatures.BIPED));
+        MIXAMO_STUNNED = builder.nextAccessor("biped/mmo/mixamo_stunned", (accessor) ->
+            new ActionAnimation(0.15F, accessor, Armatures.BIPED)
+                .addProperty(ActionAnimationProperty.STOP_MOVEMENT, true));
 
         BIPED_DEMOLITION_LEAP_CHARGING = builder.nextAccessor("biped/skill/demolition_leap_charge", (accessor) ->
             new ActionAnimation(0.15F, accessor, Armatures.BIPED)

@@ -20,6 +20,18 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 public class AnimatorCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(
+			Commands.literal("mmoanim").requires((commandSourceStack) -> commandSourceStack.hasPermission(2))
+				.then(Commands.literal("stunned")
+					.executes((ctx) -> playAnimation(java.util.List.of(ctx.getSource().getEntityOrException()), yesman.epicfight.gameasset.Animations.MIXAMO_STUNNED, 0.0F))
+					.then(Commands.argument("targets", EntityArgument.entities())
+						.executes((ctx) -> playAnimation(EntityArgument.getEntities(ctx, "targets"), yesman.epicfight.gameasset.Animations.MIXAMO_STUNNED, 0.0F))
+					)
+				)
+				.then(Commands.argument("animation", AnimationArgument.animation())
+					.executes((ctx) -> playAnimation(java.util.List.of(ctx.getSource().getEntityOrException()), AnimationArgument.getAnimation(ctx, "animation"), 0.0F))
+				)
+		);
+		dispatcher.register(
 			Commands.literal("epicfight")
 					.then(Commands.literal("animator").requires((commandSourceStack) -> commandSourceStack.hasPermission(2))
 							      .then(Commands.literal("play")
