@@ -165,30 +165,27 @@ public final class CoreSkillVfxManager {
                         dom.level.sendParticles(ParticleTypes.SNOWFLAKE, px, py, pz, 1, 0.12D, -0.09D, 0.12D, 0.02D);
                     }
                 }
-                // Every 10 ticks (0.5s): randomly erupt 2 curved glacial pillars with non-rotating frost patches underneath!
-                if (dom.age % 10 == 0) {
-                    for (int k = 0; k < 2; k++) {
-                        double ang = dom.level.random.nextDouble() * Math.PI * 2.0D;
-                        double dist = 1.8D + dom.level.random.nextDouble() * (dom.radius - 2.2D);
-                        Vec3 pillarPos = SkillGrounding.floor(dom.level, dom.center.add(Math.cos(ang) * dist, 0.0D, Math.sin(ang) * dist));
-                        float pyaw = dom.level.random.nextFloat() * 360.0F;
-                        // Curved hailpiercer pillar rising slowly + flat non-rotating ice patch right underneath!
-                        String iceAnim = switch (dom.level.random.nextInt(3)) {
-                            case 0 -> "ice_spike_o";
-                            case 1 -> "ice_spike";
-                            default -> "ice_spike2";
-                        };
-                        playSingle(dom.level, MAGE + "glacial_domain_floor.bbmodel", "domain", pillarPos.add(0.0D, 0.03D, 0.0D), 0.0D, pyaw, 0.90F, 4.2F, 0.65F, -1);
-                        playSingle(dom.level, MAGE + "hailpiercer.bbmodel", iceAnim, pillarPos, 0.04D, pyaw, 1.05F + dom.level.random.nextFloat() * 0.20F, 4.2F, 0.42F, -1);
-                        dom.level.playSound(null, pillarPos.x, pillarPos.y, pillarPos.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.45F, 0.85F + dom.level.random.nextFloat() * 0.3F);
+                // Every 24 ticks (1.2s): calmly erupt 1 slow-rising hailpiercer pillar with a static ice patch underneath
+                if (dom.age % 24 == 0) {
+                    double ang = dom.level.random.nextDouble() * Math.PI * 2.0D;
+                    double dist = 2.0D + dom.level.random.nextDouble() * (dom.radius - 2.4D);
+                    Vec3 pillarPos = SkillGrounding.floor(dom.level, dom.center.add(Math.cos(ang) * dist, 0.0D, Math.sin(ang) * dist));
+                    float pyaw = dom.level.random.nextFloat() * 360.0F;
+                    String iceAnim = switch (dom.level.random.nextInt(3)) {
+                        case 0 -> "ice_spike_o";
+                        case 1 -> "ice_spike";
+                        default -> "ice_spike2";
+                    };
+                    playSingle(dom.level, MAGE + "glacial_domain_floor.bbmodel", "domain", pillarPos.add(0.0D, 0.03D, 0.0D), 0.0D, pyaw, 0.90F, 5.5F, 0.50F, -1);
+                    playSingle(dom.level, MAGE + "hailpiercer.bbmodel", iceAnim, pillarPos, 0.04D, pyaw, 1.05F + dom.level.random.nextFloat() * 0.18F, 5.5F, 0.28F, -1);
+                    dom.level.playSound(null, pillarPos.x, pillarPos.y, pillarPos.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.40F, 0.85F + dom.level.random.nextFloat() * 0.25F);
 
-                        // Instant burst damage to enemies standing near this erupting pillar (exclude owner!)
-                        AABB pBox = new AABB(pillarPos.x - 2.6D, pillarPos.y - 1.2D, pillarPos.z - 2.6D, pillarPos.x + 2.6D, pillarPos.y + 3.2D, pillarPos.z + 2.6D);
-                        for (LivingEntity e : dom.level.getEntitiesOfClass(LivingEntity.class, pBox, t -> t != dom.owner && t.isAlive())) {
-                            e.hurt(dom.owner.damageSources().magic(), ActiveSkillDamage.spell(dom.owner, 0.65D));
-                            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
-                            e.setTicksFrozen(Math.max(e.getTicksFrozen(), 70));
-                        }
+                    // Instant burst damage to enemies standing near this erupting pillar (exclude owner!)
+                    AABB pBox = new AABB(pillarPos.x - 2.8D, pillarPos.y - 1.2D, pillarPos.z - 2.8D, pillarPos.x + 2.8D, pillarPos.y + 3.2D, pillarPos.z + 2.8D);
+                    for (LivingEntity e : dom.level.getEntitiesOfClass(LivingEntity.class, pBox, t -> t != dom.owner && t.isAlive())) {
+                        e.hurt(dom.owner.damageSources().magic(), ActiveSkillDamage.spell(dom.owner, 0.65D));
+                        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
+                        e.setTicksFrozen(Math.max(e.getTicksFrozen(), 70));
                     }
                 }
                 // Every 1s (20 ticks): slow & frost-damage every entity inside EXCEPT owner; freeze after 10s (200 ticks)
@@ -494,14 +491,14 @@ public final class CoreSkillVfxManager {
     /** Glacial Domain (formerly tsunami) — randomly erupts curved glacial pillars around the 20-block zone with static frost patches underneath! */
     public static void castTsunami(ServerPlayer player, ServerLevel level) {
         Vec3 center = SkillGrounding.playerFloor(level, player);
-        // Opening burst: 4 curved hailpiercer pillars rising slowly around caster with flat static ice underneath
-        String[] openAnims = { "ice_spike_o", "ice_spike", "ice_spike2", "ice_spike" };
-        for (int i = 0; i < 4; i++) {
-            double ang = Math.toRadians(player.getYRot() + i * 90.0D);
-            Vec3 pPos = SkillGrounding.floor(level, center.add(Math.cos(ang) * 3.4D, 0.0D, Math.sin(ang) * 3.4D));
+        // Opening: 2 calm opposite slow-rising hailpiercer pillars with static ice patches underneath
+        String[] openAnims = { "ice_spike_o", "ice_spike2" };
+        for (int i = 0; i < 2; i++) {
+            double ang = Math.toRadians(player.getYRot() + i * 180.0D);
+            Vec3 pPos = SkillGrounding.floor(level, center.add(Math.cos(ang) * 4.2D, 0.0D, Math.sin(ang) * 4.2D));
             float pyaw = (float) Math.toDegrees(-ang);
-            playSingle(level, MAGE + "glacial_domain_floor.bbmodel", "domain", pPos.add(0.0D, 0.03D, 0.0D), 0.0D, pyaw, 0.92F, 4.2F, 0.65F, -1);
-            playSingle(level, MAGE + "hailpiercer.bbmodel", openAnims[i], pPos, 0.04D, pyaw, 1.12F, 4.2F, 0.42F, -1);
+            playSingle(level, MAGE + "glacial_domain_floor.bbmodel", "domain", pPos.add(0.0D, 0.03D, 0.0D), 0.0D, pyaw, 0.92F, 5.5F, 0.50F, -1);
+            playSingle(level, MAGE + "hailpiercer.bbmodel", openAnims[i], pPos, 0.04D, pyaw, 1.10F, 5.5F, 0.28F, -1);
         }
         level.playSound(null, center.x, center.y, center.z, SoundEvents.POWDER_SNOW_PLACE, SoundSource.PLAYERS, 1.2F, 0.58F);
         level.playSound(null, center.x, center.y, center.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0F, 0.72F);
