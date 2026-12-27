@@ -58,10 +58,14 @@ public final class PhotonFireballVfx {
         );
     }
 
-    private static Curve linearCurve(float min, float max, float yStart, float yEnd) {
+    private static Curve linearCurve(float minBound, float maxBound, float startVal, float endVal) {
+        float lower = Math.min(startVal, endVal);
+        float upper = Math.max(startVal, endVal);
+        float y0 = startVal <= endVal ? 0.0F : 1.0F;
+        float y1 = startVal <= endVal ? 1.0F : 0.0F;
         return new Curve(
-                min, max, 0.0F, 1.0F, "Lifetime", "Scale",
-                new ECBCurves(0.0F, yStart, 0.33F, yStart + (yEnd - yStart) * 0.33F, 0.66F, yStart + (yEnd - yStart) * 0.66F, 1.0F, yEnd)
+                minBound, maxBound, lower, upper, "Lifetime", "Scale",
+                new ECBCurves(0.0F, y0, 0.33F, y0 + (y1 - y0) * 0.33F, 0.66F, y0 + (y1 - y0) * 0.66F, 1.0F, y1)
         );
     }
 
@@ -82,17 +86,17 @@ public final class PhotonFireballVfx {
     private static FX getOrBuildFlightFx() {
         if (flightFx != null) return flightFx;
 
-        // 1. Sleek Luminous Ribbon Tail (t=0 tail tip 0.0 -> t=1 fireball head 0.48, continuous & smooth)
+        // 1. Sleek Luminous Ribbon Tail (t=0 tail tip 0.0 -> t=1 fireball head 0.48, full continuous stream)
         TrailConfig ribbonCfg = new TrailConfig();
         ribbonCfg.setLooping(true);
         ribbonCfg.setDuration(100);
         ribbonCfg.setTime(14);
-        ribbonCfg.setMaxLength(5.5F);
-        ribbonCfg.setLengthFade(0.95F);
-        ribbonCfg.setMinVertexDistance(0.05F);
+        ribbonCfg.setMaxLength(0.0F);
+        ribbonCfg.setLengthFade(0.0F);
+        ribbonCfg.setMinVertexDistance(0.04F);
         ribbonCfg.setWidthOverTrail(tailToHeadTaperCurve(0.48F));
-        ribbonCfg.setColorOverTrail(new Gradient(new GradientColor(0x00000000, 0x77DD2400, 0xBBFF7A18, 0xEEFFD980)));
-        ribbonCfg.renderer.setMaterials(List.of(additiveMat(TEX_RIBBON, 1.38F)));
+        ribbonCfg.setColorOverTrail(new Gradient(new GradientColor(0x00000000, 0x88DD2400, 0xCCFF7A18, 0xEEFFD980)));
+        ribbonCfg.renderer.setMaterials(List.of(additiveMat(TEX_RIBBON, 1.45F)));
         TrailEmitter ribbon = new TrailEmitter(ribbonCfg);
 
         // 2. Core Light Aura (soft warm glow around the fireball while keeping .bbmodel texture visible)
@@ -157,15 +161,15 @@ public final class PhotonFireballVfx {
     private static FX getOrBuildExplosionFx() {
         if (explosionFx != null) return explosionFx;
 
-        // 1. Outward Expanding Core Light Flash (starts small at impact and bursts outward)
+        // 1. Outward Expanding Core Light Flash (starts at 0.7x and bursts outward to 2.8x)
         ParticleConfig flashCfg = new ParticleConfig();
         flashCfg.setLooping(false);
         flashCfg.setDuration(20);
         flashCfg.setSimulationSpace(ParticleConfig.Space.World);
-        flashCfg.setStartLifetime(NumberFunction.constant(8));
+        flashCfg.setStartLifetime(NumberFunction.constant(10));
         flashCfg.setStartSpeed(NumberFunction.constant(0.0F));
-        flashCfg.setStartSize(new NumberFunction3(1.0F, 1.0F, 1.0F));
-        flashCfg.setStartColor(NumberFunction.color(0xCCFFE8A0));
+        flashCfg.setStartSize(new NumberFunction3(1.2F, 1.2F, 1.2F));
+        flashCfg.setStartColor(NumberFunction.color(0xEEFFE8A0));
         flashCfg.setMaxParticles(4);
         flashCfg.emission.setEnable(true);
         flashCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
@@ -174,39 +178,39 @@ public final class PhotonFireballVfx {
         flashBurst.setCount(NumberFunction.constant(1));
         flashCfg.emission.setBursts(List.of(flashBurst));
         flashCfg.sizeOverLifetime.setEnable(true);
-        Curve flashExpand = linearCurve(0.6F, 2.8F, 0.0F, 1.0F);
+        Curve flashExpand = linearCurve(0.0F, 3.5F, 0.7F, 2.8F);
         flashCfg.sizeOverLifetime.setSize(new NumberFunction3(flashExpand, flashExpand, flashExpand));
         flashCfg.colorOverLifetime.setEnable(true);
-        flashCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0xDDFFF0B8, 0x99FF7A18, 0x00FF2A00)));
-        flashCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, 1.45F)));
+        flashCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0xEEFFF0B8, 0xBBFF7A18, 0x00FF2A00)));
+        flashCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, 1.65F)));
         ParticleEmitter flash = new ParticleEmitter(flashCfg);
 
-        // 2. Outward Bursting Light Orbs (fast outward velocity, tapering as they fly out)
+        // 2. Outward Bursting Light Orbs (fast outward velocity, tapering from 1.2x down to 0.2x)
         ParticleConfig haloCfg = new ParticleConfig();
         haloCfg.setLooping(false);
         haloCfg.setDuration(28);
         haloCfg.setSimulationSpace(ParticleConfig.Space.World);
         haloCfg.setStartLifetime(new RandomConstant(10, 18));
-        haloCfg.setStartSpeed(new RandomConstant(0.32F, 0.68F));
-        haloCfg.setStartSize(new NumberFunction3(new RandomConstant(0.38F, 0.72F), new RandomConstant(0.38F, 0.72F), NumberFunction.constant(0.55F)));
-        haloCfg.setStartColor(NumberFunction.color(0x99FF9428));
+        haloCfg.setStartSpeed(new RandomConstant(0.28F, 0.65F));
+        haloCfg.setStartSize(new NumberFunction3(new RandomConstant(0.45F, 0.85F), new RandomConstant(0.45F, 0.85F), NumberFunction.constant(0.65F)));
+        haloCfg.setStartColor(NumberFunction.color(0xCCFF9428));
         haloCfg.setMaxParticles(32);
         haloCfg.emission.setEnable(true);
         haloCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
         EmissionSetting.Burst haloBurst = new EmissionSetting.Burst();
         haloBurst.time = 0.0F;
-        haloBurst.setCount(NumberFunction.constant(18));
+        haloBurst.setCount(NumberFunction.constant(20));
         haloCfg.emission.setBursts(List.of(haloBurst));
         Sphere haloShape = new Sphere();
         haloShape.setRadius(0.18F);
         haloCfg.shape.setEnable(true);
         haloCfg.shape.setShape(haloShape);
         haloCfg.sizeOverLifetime.setEnable(true);
-        Curve orbShrink = linearCurve(0.18F, 1.0F, 1.0F, 0.0F);
+        Curve orbShrink = linearCurve(0.0F, 1.5F, 1.2F, 0.2F);
         haloCfg.sizeOverLifetime.setSize(new NumberFunction3(orbShrink, orbShrink, orbShrink));
         haloCfg.colorOverLifetime.setEnable(true);
-        haloCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0xAAFFD866, 0x77FF550A, 0x00220500)));
-        haloCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, 1.25F)));
+        haloCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0xCCFFD866, 0x88FF550A, 0x00220500)));
+        haloCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, 1.38F)));
         ParticleEmitter halos = new ParticleEmitter(haloCfg);
 
         // 3. High-Velocity Outward Fire Sparks (60 sparks scattering outward with gravity)
