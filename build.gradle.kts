@@ -126,6 +126,10 @@ dependencies {
 
     implementation(libs.creativeCore)
     implementation(libs.playerRevive)
+
+    // Bundle Epic Fight Extra & Sodium directly inside our single distribution JAR (Jar-in-Jar)
+    jarJar("libs:epicfight-extra:1.2.2")
+    jarJar("libs:sodium:0.6.13")
 }
 
 tasks.processResources {
