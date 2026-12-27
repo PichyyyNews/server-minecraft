@@ -182,47 +182,74 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
             }
 
             switch (entry.id()) {
-                case "steel_whirlwind" -> {
-                    patch.getAnimator().getVariables().put(EpicFightSynchedAnimationVariableKeys.CHARGING_TICKS.get(), anim, 30);
+                case "step" -> {
                     patch.playAnimationSynchronized(anim, 0.0F);
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.CoreSkillVfxManager.castStep(player, sl);
+                    }
+                }
+                case "roll" -> {
+                    patch.playAnimationSynchronized(anim, 0.0F);
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.CoreSkillVfxManager.castRoll(player, sl);
+                    }
+                }
+                case "sword_dash" -> {
+                    patch.playAnimationSynchronized(anim, 0.0F);
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.CoreSkillVfxManager.castSwordDash(player, sl);
+                    }
+                }
+                case "phantom_ascent" -> {
+                    patch.playAnimationSynchronized(anim, 0.0F);
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.CoreSkillVfxManager.castPhantomAscent(player, sl);
+                    }
+                }
+                case "demolition_leap" -> {
+                    patch.playAnimationSynchronized(anim, 0.0F);
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.CoreSkillVfxManager.castDemolitionLeap(player, sl);
+                    }
                 }
                 case "battojutsu" -> {
-                    AnimationAccessor<? extends StaticAnimation> chosen = player.isSprinting() ? Animations.BATTOJUTSU_DASH : Animations.BATTOJUTSU;
-                    patch.playAnimationSynchronized(chosen, 0.0F);
+                    patch.playAnimationSynchronized(Animations.BATTOJUTSU, 0.0F);
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.CoreSkillVfxManager.castBattojutsu(player, sl);
+                    }
+                }
+                case "grasping_spire" -> {
+                    patch.playAnimationSynchronized(anim, 0.0F);
+                    ActiveSkillEvents.queueChain(player.getUUID(), entry.chain(), 10);
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.CoreSkillVfxManager.castGraspingSpire(player, sl);
+                    }
+                }
+                case "blade_rush" -> {
+                    patch.playAnimationSynchronized(anim, 0.0F);
+                    ActiveSkillEvents.queueChain(player.getUUID(), entry.chain(), 8);
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.CoreSkillVfxManager.castBladeRush(player, sl);
+                    }
+                }
+                case "the_guillotine" -> {
+                    patch.playAnimationSynchronized(anim, 0.0F);
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.CoreSkillVfxManager.castTheGuillotine(player, sl);
+                    }
                 }
                 case "tsunami" -> {
                     AnimationAccessor<? extends StaticAnimation> chosen = player.isInWaterOrRain() ? Animations.TSUNAMI_REINFORCED : Animations.TSUNAMI;
                     patch.playAnimationSynchronized(chosen, 0.0F);
-                }
-                case "meteor_slam" -> {
-                    Vec3 look = player.getLookAngle();
-                    player.fallDistance = 0.0F;
-                    player.setDeltaMovement(look.x * 0.25D, 0.22D, look.z * 0.25D);
-                    player.hurtMarked = true;
-                    patch.playAnimationSynchronized(anim, 0.0F);
-
                     if (player.level() instanceof ServerLevel sl) {
-                        double impactX = player.getX() + look.x * 1.6D;
-                        double impactY = player.getY() + 0.1D;
-                        double impactZ = player.getZ() + look.z * 1.6D;
-                        sl.sendParticles(ParticleTypes.EXPLOSION, impactX, impactY, impactZ, 2, 0.4D, 0.1D, 0.4D, 0.0D);
-                        sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, impactX, impactY, impactZ, 12, 1.1D, 0.2D, 1.1D, 0.04D);
-                        sl.playSound(null, impactX, impactY, impactZ, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.85F, 0.85F);
-
-                        AABB area = new AABB(impactX - 3.5D, impactY - 1.5D, impactZ - 3.5D, impactX + 3.5D, impactY + 2.5D, impactZ + 3.5D);
-                        for (LivingEntity target : sl.getEntitiesOfClass(LivingEntity.class, area, e -> e != player && e.isAlive())) {
-                            target.hurt(player.damageSources().playerAttack(player), yesman.epicfight.world.activeskill.ActiveSkillDamage.melee(player, 1.35D));
-                            Vec3 push = target.position().subtract(impactX, impactY, impactZ).normalize();
-                            target.push(push.x * 0.65D, 0.35D, push.z * 0.65D);
-                            target.hurtMarked = true;
-                        }
+                        yesman.epicfight.world.activeskill.CoreSkillVfxManager.castTsunami(player, sl);
                     }
                 }
-                case "demolition_leap" -> {
-                    Vec3 look = player.getLookAngle();
-                    player.setDeltaMovement(look.x * 0.55D, 0.62D, look.z * 0.55D);
-                    player.hurtMarked = true;
+                case "wrathful_lighting" -> {
                     patch.playAnimationSynchronized(anim, 0.0F);
+                    if (player.level() instanceof ServerLevel sl) {
+                        yesman.epicfight.world.activeskill.CoreSkillVfxManager.castWrathfulLightning(player, sl);
+                    }
                 }
                 case "ma_evasion" -> {
                     patch.playAnimationSynchronized(anim, 0.0F);

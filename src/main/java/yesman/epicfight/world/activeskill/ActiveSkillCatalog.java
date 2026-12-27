@@ -101,14 +101,9 @@ public final class ActiveSkillCatalog {
 
     static {
         // ---- COMMON (12) ----
-        DESCRIPTIONS.put("step", "Quick directional dash with brief evasion. Stores up to 3 charges.");
-        DESCRIPTIONS.put("roll", "Tumble forward to dodge incoming attacks. Stores up to 3 charges.");
-        DESCRIPTIONS.put("fist_dash", "Surge forward and strike with a rapid bare-handed lunge.");
-        DESCRIPTIONS.put("tool_dash", "Close the gap quickly with a swinging utility rush.");
-        DESCRIPTIONS.put("dagger_dash", "Dart ahead for a swift piercing dagger strike.");
-        DESCRIPTIONS.put("sword_dash", "Lunge forward with a clean horizontal blade slash.");
-        DESCRIPTIONS.put("axe_dash", "Charge ahead and deliver a heavy chopping axe blow.");
-        DESCRIPTIONS.put("spear_dash", "Dash forward into an extended piercing spear thrust.");
+        DESCRIPTIONS.put("step", "Quick directional dash with wind trail and brief i-frame (0.35s). Stores 3 charges.");
+        DESCRIPTIONS.put("roll", "Full evasive roll with ground smoke and extended i-frame (0.45s). Stores 3 charges.");
+        DESCRIPTIONS.put("sword_dash", "Unified melee lunge slash with wind trail and sweeping arc hit.");
         DESCRIPTIONS.put("ma_evasion", "Sidestep backward with wind aura to evade danger.");
         DESCRIPTIONS.put("ma_double_strike", "Unleash a quick 2-hit martial punch combo of fire and wind.");
         DESCRIPTIONS.put("ac_sacred_combo", "4-stage holy combo: twin mace swings, bash, and healing ground smash.");
@@ -119,19 +114,9 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("am_glacial_spikes", "Release a 5-way fan of glacial ice spikes straight ahead that pierce and Slow foes.");
         DESCRIPTIONS.put("aa_ambush", "Enter Ambush state (8s) with an emerald gale aura. All bow shots fire Awakened Arrow models (+25% dmg, +50% on first hit).");
 
-        // ---- RARE (18) ----
-        DESCRIPTIONS.put("dagger_dual_dash", "Blink forward slicing enemies with twin crossing daggers.");
-        DESCRIPTIONS.put("sword_dual_dash", "Rush ahead executing a fluid dual-sword scissor cut.");
-        DESCRIPTIONS.put("longsword_dash", "Step in with a wide sweeping longsword cleave.");
-        DESCRIPTIONS.put("tachi_dash", "Slide forward into a graceful diagonal tachi slash.");
-        DESCRIPTIONS.put("uchigatana_dash", "Dash straight through foes with a razor-sharp katana draw.");
-        DESCRIPTIONS.put("uchigatana_sheathing_dash", "Flash forward from the sheath for a lethal iaijutsu cut.");
-        DESCRIPTIONS.put("battojutsu_dash", "High-speed unsheathing dash that cuts everything in your path.");
-        DESCRIPTIONS.put("greatsword_dash", "Sprint ahead and slam your greatsword into the ground.");
-        DESCRIPTIONS.put("sharp_stab", "Precision thrust targeting weak points for crisp pierce damage.");
-        DESCRIPTIONS.put("relentless_combo", "Flurry of swift consecutive slashes that keep foes staggered.");
-        DESCRIPTIONS.put("phantom_ascent", "Vault high into the air with an agile phantom double-jump.");
-        DESCRIPTIONS.put("demolition_leap", "Launch skyward and crash down, shattering the earth.");
+        // ---- RARE (15) ----
+        DESCRIPTIONS.put("phantom_ascent", "Vault high into the air with a double-jump wind ring and fall protection.");
+        DESCRIPTIONS.put("demolition_leap", "Launch forward and crash down, shattering the earth with Stun (0.8s).");
         DESCRIPTIONS.put("ma_agile_strike", "Lightning-fast spinning kick with cyan shockwave trail.");
         DESCRIPTIONS.put("ma_uppercut", "Rising fiery uppercut that launches enemies upward.");
         DESCRIPTIONS.put("ac_divine_revelation", "Send a radiant golden wave forward that harms foes and heals allies.");
@@ -147,16 +132,9 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("aa_evasive_shot", "Back-roll with smoke flipbook while firing 3 rapid twin-arrow volleys ahead.");
         DESCRIPTIONS.put("aa_blasting_combo", "4-stage bow combo: 3 roll-dash shots, ending with a leaping explosive arrow slam.");
 
-        // ---- EPIC (16) ----
-        DESCRIPTIONS.put("sweeping_edge", "Wide circular cleave hitting all enemies around the front arc.");
-        DESCRIPTIONS.put("dancing_edge", "Acrobatic spinning blade dance striking nearby targets.");
-        DESCRIPTIONS.put("heartpiercer", "Focused lethal thrust aimed straight through armor.");
-        DESCRIPTIONS.put("steel_whirlwind", "Whirl continuously like a cyclone of steel slashing nearby foes.");
-        DESCRIPTIONS.put("battojutsu", "Instantaneous draw-cut releasing a delayed razor slash.");
-        DESCRIPTIONS.put("grasping_spire", "2-hit spear thrust that pulls foes in and pierces deeply.");
-        DESCRIPTIONS.put("eviscerate", "2-hit brutal dagger rend designed to tear open stunned enemies.");
-        DESCRIPTIONS.put("rushing_tempo", "3-hit accelerating strike sequence building relentless momentum.");
-        DESCRIPTIONS.put("liechtenauer", "3-hit classical longsword guard-and-counter fencing chain.");
+        // ---- EPIC (15) ----
+        DESCRIPTIONS.put("battojutsu", "Instantaneous iaijutsu flash-cut followed by a delayed razor echo slash.");
+        DESCRIPTIONS.put("grasping_spire", "2-stage spear combo: pulls foes inward, then thrusts deeply with Slow.");
         DESCRIPTIONS.put("blade_rush", "3-hit high-speed dashing barrage slashing back and forth.");
         DESCRIPTIONS.put("ma_diving_strike", "Plunge down from above in flames, shattering the ground on impact.");
         DESCRIPTIONS.put("ma_deadly_squash", "Colossal flaming slam crushing foes with heavy shockwaves.");
@@ -171,11 +149,10 @@ public final class ActiveSkillCatalog {
         DESCRIPTIONS.put("aa_rapid_arrows", "Fire 4 rapid arrows, compress a fiery sphere, then launch 3 piercing orange arrows.");
         DESCRIPTIONS.put("aa_volley_of_arrows", "Close rapid burst followed by a wide 5-arrow piercing fan that inflicts Long Stun (2s).");
 
-        // ---- LEGENDARY (9) ----
-        DESCRIPTIONS.put("the_guillotine", "Colossal overhead execution cleave with devastating stagger.");
-        DESCRIPTIONS.put("meteor_slam", "Instant crushing meteor impact fracturing terrain around you.");
-        DESCRIPTIONS.put("tsunami", "Surge forward unleashing a sweeping wave that knocks foes away.");
-        DESCRIPTIONS.put("wrathful_lighting", "Call down crackling storm energy to obliterate surrounding foes.");
+        // ---- LEGENDARY (13) ----
+        DESCRIPTIONS.put("the_guillotine", "Colossal overhead execution cleave (+30% below 35% HP) with Long Stun (1.5s).");
+        DESCRIPTIONS.put("tsunami", "Advancing wave that knocks foes back and Slows (+30% in water/rain).");
+        DESCRIPTIONS.put("wrathful_lighting", "Melee-centered lightning storm striking in a ring around you with Long Stun (1.5s).");
         DESCRIPTIONS.put("ma_multi_strike", "Vanish into a blazing barrage of rapid fire-and-wind punches.");
         DESCRIPTIONS.put("ac_sanctuary_beam", "Summon a giant pillar of light (7s) healing allies and slowing enemies.");
         DESCRIPTIONS.put("ac_divine_cathedral", "Summon a holy cross for 10s. Every 0.7s it radiates light, heals nearby allies, and grants Resistance.");
@@ -192,12 +169,7 @@ public final class ActiveSkillCatalog {
         // ==================== COMMON (Tier 1 — 1 pt) ====================
         regCharged("step", "Step", Tier.COMMON, 8, 30, 3, () -> Animations.BIPED_STEP_FORWARD);
         regCharged("roll", "Roll", Tier.COMMON, 10, 30, 3, () -> Animations.BIPED_ROLL_FORWARD);
-        reg("fist_dash", "Fist Dash", Tier.COMMON, 12, 50, () -> Animations.FIST_DASH);
-        reg("tool_dash", "Tool Dash", Tier.COMMON, 12, 56, () -> Animations.TOOL_DASH);
-        reg("dagger_dash", "Dagger Dash", Tier.COMMON, 14, 54, () -> Animations.DAGGER_DASH);
-        reg("sword_dash", "Sword Dash", Tier.COMMON, 15, 62, () -> Animations.SWORD_DASH);
-        reg("axe_dash", "Axe Dash", Tier.COMMON, 16, 70, () -> Animations.AXE_DASH);
-        reg("spear_dash", "Spear Dash", Tier.COMMON, 15, 66, () -> Animations.SPEAR_DASH);
+        reg("sword_dash", "Lunge Slash", Tier.COMMON, 15, 60, () -> Animations.SWORD_DASH);
         reg("ma_evasion", "Evasion", Tier.COMMON, 12, 120, () -> Animations.BIPED_STEP_BACKWARD);
         regChain("ma_double_strike", "Double Strike", Tier.COMMON, 16, 90,
                 List.of(() -> Animations.FIST_AUTO1, () -> Animations.FIST_AUTO2));
@@ -211,16 +183,6 @@ public final class ActiveSkillCatalog {
         reg("aa_ambush", "Ambush", Tier.COMMON, 10, 320, () -> Animations.BIPED_BOW_AIM);
 
         // ==================== RARE (Tier 2 — 2 pts) ====================
-        reg("dagger_dual_dash", "Dual Dagger Dash", Tier.RARE, 18, 72, () -> Animations.DAGGER_DUAL_DASH);
-        reg("sword_dual_dash", "Dual Sword Dash", Tier.RARE, 20, 80, () -> Animations.SWORD_DUAL_DASH);
-        reg("longsword_dash", "Longsword Dash", Tier.RARE, 20, 84, () -> Animations.LONGSWORD_DASH);
-        reg("tachi_dash", "Tachi Dash", Tier.RARE, 20, 82, () -> Animations.TACHI_DASH);
-        reg("uchigatana_dash", "Uchigatana Dash", Tier.RARE, 22, 86, () -> Animations.UCHIGATANA_DASH);
-        reg("uchigatana_sheathing_dash", "Iai Dash", Tier.RARE, 24, 96, () -> Animations.UCHIGATANA_SHEATHING_DASH);
-        reg("battojutsu_dash", "Battojutsu Dash", Tier.RARE, 24, 100, () -> Animations.BATTOJUTSU_DASH);
-        reg("greatsword_dash", "Greatsword Slam", Tier.RARE, 25, 110, () -> Animations.GREATSWORD_DASH);
-        reg("sharp_stab", "Sharp Stab", Tier.RARE, 18, 90, () -> Animations.SHARP_STAB);
-        reg("relentless_combo", "Relentless Combo", Tier.RARE, 22, 116, () -> Animations.RELENTLESS_COMBO);
         reg("phantom_ascent", "Phantom Ascent", Tier.RARE, 20, 100, () -> Animations.BIPED_PHANTOM_ASCENT_FORWARD);
         reg("demolition_leap", "Demolition Leap", Tier.RARE, 24, 120, () -> Animations.BIPED_DEMOLITION_LEAP);
         reg("ma_agile_strike", "Agile Strike", Tier.RARE, 20, 120, () -> Animations.FIST_DASH);
@@ -239,20 +201,10 @@ public final class ActiveSkillCatalog {
         reg("aa_blasting_combo", "Blasting Combo", Tier.RARE, 20, 100, () -> EFBowAnimations.BOW_AUTO1);
 
         // ==================== EPIC (Tier 3 — 3 pts) ====================
-        reg("sweeping_edge", "Sweeping Edge", Tier.EPIC, 28, 140, () -> Animations.SWEEPING_EDGE);
-        reg("dancing_edge", "Dancing Edge", Tier.EPIC, 30, 150, () -> Animations.DANCING_EDGE);
-        reg("heartpiercer", "Heartpiercer", Tier.EPIC, 30, 160, () -> Animations.HEARTPIERCER);
-        reg("steel_whirlwind", "Steel Whirlwind", Tier.EPIC, 32, 176, () -> Animations.STEEL_WHIRLWIND);
         reg("battojutsu", "Battojutsu", Tier.EPIC, 32, 180, () -> Animations.BATTOJUTSU);
         // Full authentic multi-stage Epic Fight follow-up combos!
         regChain("grasping_spire", "Grasping Spire", Tier.EPIC, 30, 170,
                 List.of(() -> Animations.GRASPING_SPIRAL_FIRST, () -> Animations.GRASPING_SPIRAL_SECOND));
-        regChain("eviscerate", "Eviscerate", Tier.EPIC, 32, 184,
-                List.of(() -> Animations.EVISCERATE_FIRST, () -> Animations.EVISCERATE_SECOND));
-        regChain("rushing_tempo", "Rushing Tempo", Tier.EPIC, 34, 200,
-                List.of(() -> Animations.RUSHING_TEMPO1, () -> Animations.RUSHING_TEMPO2, () -> Animations.RUSHING_TEMPO3));
-        regChain("liechtenauer", "Liechtenauer", Tier.EPIC, 34, 210,
-                List.of(() -> Animations.LONGSWORD_LIECHTENAUER_AUTO1, () -> Animations.LONGSWORD_LIECHTENAUER_AUTO2, () -> Animations.LONGSWORD_LIECHTENAUER_AUTO3));
         regChain("blade_rush", "Blade Rush", Tier.EPIC, 36, 220,
                 List.of(() -> Animations.BLADE_RUSH_COMBO1, () -> Animations.BLADE_RUSH_COMBO2, () -> Animations.BLADE_RUSH_COMBO3));
         reg("ma_diving_strike", "Diving Strike", Tier.EPIC, 28, 170, () -> Animations.GREATSWORD_AIR_SLASH);
@@ -272,9 +224,8 @@ public final class ActiveSkillCatalog {
 
         // ==================== LEGENDARY (Tier 4 — 4 pts) ====================
         reg("the_guillotine", "The Guillotine", Tier.LEGENDARY, 42, 260, () -> Animations.THE_GUILLOTINE);
-        reg("meteor_slam", "Meteor Slam", Tier.LEGENDARY, 44, 280, () -> Animations.METEOR_SLAM);
         reg("tsunami", "Tsunami", Tier.LEGENDARY, 46, 300, () -> Animations.TSUNAMI);
-        reg("wrathful_lighting", "Wrathful Lighting", Tier.LEGENDARY, 50, 340, () -> Animations.WRATHFUL_LIGHTING);
+        reg("wrathful_lighting", "Wrathful Lightning", Tier.LEGENDARY, 50, 340, () -> Animations.WRATHFUL_LIGHTING);
         regChain("ma_multi_strike", "Multi Strike", Tier.LEGENDARY, 46, 300,
                 List.of(() -> Animations.FIST_AUTO1, () -> Animations.FIST_AUTO2, () -> Animations.FIST_AUTO3));
         reg("ac_sanctuary_beam", "Sanctuary Beam", Tier.LEGENDARY, 44, 280, () -> Animations.WRATHFUL_LIGHTING);
