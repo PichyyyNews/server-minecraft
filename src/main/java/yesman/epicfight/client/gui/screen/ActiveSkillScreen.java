@@ -361,13 +361,13 @@ public class ActiveSkillScreen extends Screen {
         }
     }
 
-    /** Seamless dark-oak horizontal plank fill matching header_bar.png plaques with ZERO seams. */
+    /** Seamless mirror-tiled oak plank matching header_bar.png plaques with 1:1 aspect ratio. */
     private void drawSeamlessHeaderWood(GuiGraphics g, int x, int y, int w, int h) {
-        int tileW = Math.max(48, Math.round(h * (200.0F / 126.0F)));
+        int tileW = Math.max(16, Math.round(h * (420.0F / 126.0F)));
         for (int tx = x; tx < x + w; tx += tileW) {
             int dw = Math.min(tileW, x + w - tx);
             float uRatio = dw / (float) tileW;
-            blitRegion(g, TEX_HEADER_WOOD, tx, y, dw, h, 0, 0, Math.max(1, Math.round(200 * uRatio)), 126, 200, 126);
+            blitRegion(g, TEX_HEADER_WOOD, tx, y, dw, h, 0, 0, Math.max(1, Math.round(420 * uRatio)), 126, 420, 126);
         }
     }
 
@@ -435,8 +435,8 @@ public class ActiveSkillScreen extends Screen {
         int hdrWoodH = HEADER_H - 5; // 21px
         drawSeamlessHeaderWood(g, 4, hdrWoodY, this.vw - 8, hdrWoodH);
         draw9Slice(g, TEX_FRAME, 2, 2, this.vw - 4, HEADER_H - 1, 256, 48, 8);
-        // Left title plaque (exact same y & h as header_wood -> 100% invisible seam!)
-        draw3SliceH(g, TEX_HEADER, 12, hdrWoodY, 114, hdrWoodH, 50, 34, 355, 126, 95, 18, 960, 195);
+        // Left title plaque (exact 1:1 vertical height & proportional scroll ends -> ZERO stretch!)
+        draw3SliceH(g, TEX_HEADER, 12, hdrWoodY, 114, hdrWoodH, 50, 34, 355, 126, 95, 16, 960, 195);
         pose.pushPose();
         pose.translate(69, hdrWoodY + 7.5F, 0.0F);
         pose.scale(0.82F, 0.82F, 1.0F);
@@ -444,7 +444,7 @@ public class ActiveSkillScreen extends Screen {
         pose.popPose();
         // Right PTS plaque
         int pts = PlayerActiveSkillData.getClientPoints();
-        draw3SliceH(g, TEX_HEADER, this.vw - 104, hdrWoodY, 76, hdrWoodH, 672, 34, 218, 126, 48, 10, 960, 195);
+        draw3SliceH(g, TEX_HEADER, this.vw - 104, hdrWoodY, 76, hdrWoodH, 672, 34, 218, 126, 48, 8, 960, 195);
         pose.pushPose();
         pose.translate(this.vw - 66, hdrWoodY + 7.5F, 0.0F);
         pose.scale(0.82F, 0.82F, 1.0F);
@@ -685,7 +685,7 @@ public class ActiveSkillScreen extends Screen {
         for (int rank = 1; rank <= 4; rank++) {
             float ry = rankBandY[rank];
             int req = ActiveSkillCatalog.RANK_POINT_REQ[rank];
-            draw3SliceH(g, TEX_DIVIDER, divX, Math.round(ry) - 2, divW, 6, 0, 0, 512, 24, 24, 8, 512, 24);
+            draw3SliceH(g, TEX_DIVIDER, divX, Math.round(ry) - 2, divW, 6, 0, 0, 512, 24, 24, 6, 512, 24);
             if (rank > 1) {
                 for (ColumnInfo col : columns) {
                     int linePts = PlayerActiveSkillData.getClientLinePoints(col.line);
@@ -705,11 +705,15 @@ public class ActiveSkillScreen extends Screen {
             }
         }
 
-        // Class Column Header Banners (drawn cleanly on top of top connector!)
+        // Class Column Header Banners (3-sliced so pointed ends stay crisp at any width!)
         for (ColumnInfo col : columns) {
             int linePts = PlayerActiveSkillData.getClientLinePoints(col.line);
             boolean activeLine = linePts > 0;
-            blitSmooth(g, activeLine ? TEX_TAB_ON : TEX_TAB_OFF, Math.round(col.cx) - 54, COL_HEADER_Y, 108, COL_HEADER_H);
+            if (activeLine) {
+                draw3SliceH(g, TEX_TAB_ON, Math.round(col.cx) - 54, COL_HEADER_Y, 108, COL_HEADER_H, 0, 0, 280, 70, 36, 9, 280, 70);
+            } else {
+                draw3SliceH(g, TEX_TAB_OFF, Math.round(col.cx) - 54, COL_HEADER_Y, 108, COL_HEADER_H, 0, 0, 280, 61, 36, 10, 280, 61);
+            }
             pose.pushPose();
             pose.translate(col.cx - 9, COL_HEADER_Y + 5.5F, 0.0F);
             pose.scale(0.76F, 0.76F, 1.0F);
