@@ -137,6 +137,10 @@ public final class BbModelVfxClient {
                             int flipbookFrames, int ticksPerFrame, String hideBone, float hideBoneAfterSec,
                             boolean fadeBrightness, String effectKey,
                             float vx, float vy, float vz, float accelPerTick) {
+        if (modelPath != null && modelPath.startsWith("ma_vfx/photon_") && !modelPath.startsWith("ma_vfx/photon_tail_")) {
+            PhotonVfxCompat.onVfxPlay(modelPath, animation, effectKey, x, y + yOffset, z, false);
+            return;
+        }
         ResourceLocation[] locs;
         if (modelPath != null && modelPath.startsWith("ma_vfx/")) {
             locs = new ResourceLocation[]{EpicFightMod.identifier(modelPath)};

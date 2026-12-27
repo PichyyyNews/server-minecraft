@@ -207,7 +207,15 @@ public final class AwakenedArcherVfxManager {
 
     private static void emit(ServerLevel level, ParticleOptions p, double x, double y, double z,
                              int count, double dx, double dy, double dz, double speed) {
-        level.sendParticles(p, x, y, z, count, dx, dy, dz, speed);
+        // Replaced by Photon 2 VFX across all Awakened Archer skills (zero vanilla Minecraft particles).
+    }
+
+    private static void sendPhoton(ServerLevel level, String spec, Vec3 pos) {
+        broadcast(level, pos, new SPPlayBbModelVfx(
+                "ma_vfx/photon_" + spec, "photon",
+                pos.x, pos.y, pos.z, 0.0D,
+                0.0F, 1.0F, 0.2F, 1.0F, -1
+        ));
     }
 
     private static void broadcast(ServerLevel level, Vec3 pos, SPPlayBbModelVfx pkt) {
@@ -400,14 +408,7 @@ public final class AwakenedArcherVfxManager {
     }
 
     private static void spawnDustSphere(ServerLevel level, Vec3 center, double radius, int count, ParticleOptions p) {
-        for (int i = 0; i < count; i++) {
-            double theta = level.random.nextDouble() * Math.PI * 2.0D;
-            double phi = Math.acos(2.0D * level.random.nextDouble() - 1.0D);
-            double x = center.x + radius * Math.sin(phi) * Math.cos(theta);
-            double y = center.y + radius * Math.cos(phi);
-            double z = center.z + radius * Math.sin(phi) * Math.sin(theta);
-            emit(level, p, x, y, z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
-        }
+        sendPhoton(level, p == DUST_CHARGE_FIRE ? "charge_fire" : "charge_emerald", center);
     }
 
     // ==================== 7 AWAKENED ARCHER SKILLS ====================
@@ -419,13 +420,9 @@ public final class AwakenedArcherVfxManager {
         playSound(level, pos.x, pos.y, pos.z, "first_hit", 0.82F, 1.12F);
         playSound(level, pos.x, pos.y, pos.z, "arrow_shoot_whoosh", 0.55F, 1.25F);
         vfxAttached(level, "vfx_first_hit_impact", "animation", player, 1.05D, 0.90F, 0.65F, 1.15F, true);
-        // Opening ground gale ring
-        for (int i = 0; i < 20; i++) {
-            double ang = (Math.PI * 2.0D * i) / 20.0D;
-            emit(level, DUST_AMBUSH, pos.x + Math.cos(ang) * 1.15D, pos.y + 0.15D, pos.z + Math.sin(ang) * 1.15D,
-                    1, 0.0D, 0.08D, 0.0D, 0.02D);
-        }
-        emit(level, ParticleTypes.END_ROD, pos.x, pos.y + 1.0D, pos.z, 8, 0.45D, 0.55D, 0.45D, 0.04D);
+        // Opening emerald gale ring & buff aura via Photon 2
+        sendPhoton(level, "ring_emerald", pos.add(0.0D, 0.2D, 0.0D));
+        sendPhoton(level, "buff_emerald", pos.add(0.0D, 1.0D, 0.0D));
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal("✦ Ambush Active (8s)").withStyle(net.minecraft.ChatFormatting.GREEN), true);
     }
 
@@ -836,34 +833,12 @@ public final class AwakenedArcherVfxManager {
                 if (now >= entry.getValue()) {
                     ait.remove();
                     playSound(sl, sp.getX(), sp.getY() + 1.0D, sp.getZ(), "arrow_shoot_whoosh", 0.35F, 1.45F);
-                    emit(sl, DUST_AMBUSH_TRAIL, sp.getX(), sp.getY() + 1.0D, sp.getZ(), 10, 0.45D, 0.55D, 0.45D, 0.03D);
+                    sendPhoton(sl, "aura_emerald", sp.position().add(0.0D, 1.0D, 0.0D));
                     sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("Ambush ended").withStyle(net.minecraft.ChatFormatting.GRAY), true);
                     continue;
                 }
-                // Silky double-helix emerald wind ribbons swirling around the archer
-                double angle = now * 0.38D;
-                for (int strand = 0; strand < 2; strand++) {
-                    double a = angle + strand * Math.PI;
-                    double r = 0.68D;
-                    double hy = 0.35D + ((now * 0.09D + strand * 0.85D) % 1.45D);
-                    emit(sl, DUST_AMBUSH_TRAIL,
-                            sp.getX() + Math.cos(a) * r,
-                            sp.getY() + hy,
-                            sp.getZ() + Math.sin(a) * r,
-                            1, 0.0D, 0.02D, 0.0D, 0.0D);
-                }
-                if (now % 4 == 0) {
-                    emit(sl, ParticleTypes.END_ROD, sp.getX() + (sl.random.nextDouble() - 0.5D) * 0.9D,
-                            sp.getY() + 0.4D + sl.random.nextDouble() * 1.3D,
-                            sp.getZ() + (sl.random.nextDouble() - 0.5D) * 0.9D,
-                            1, 0.0D, 0.03D, 0.0D, 0.01D);
-                }
                 if (now % 16 == 0) {
-                    for (int i = 0; i < 12; i++) {
-                        double ang = (Math.PI * 2.0D * i) / 12.0D;
-                        emit(sl, DUST_AMBUSH_TRAIL, sp.getX() + Math.cos(ang) * 0.95D, sp.getY() + 0.12D,
-                                sp.getZ() + Math.sin(ang) * 0.95D, 1, 0.0D, 0.04D, 0.0D, 0.01D);
-                    }
+                    sendPhoton(sl, "buff_emerald", sp.position().add(0.0D, 1.0D, 0.0D));
                 }
             }
         }

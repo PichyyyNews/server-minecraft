@@ -184,12 +184,19 @@ public final class AwakenedClericVfxManager {
         }
     }
 
-    /** Sends particles with force=true (longDistance) to every player within 64 blocks so they never get culled. */
+    /** Replaced by Photon 2 VFX across all Awakened Cleric skills (zero vanilla Minecraft particles). */
     private static void emit(ServerLevel level, ParticleOptions particle, double x, double y, double z, int count, double dx, double dy, double dz, double speed) {
-        double maxDistSq = 64.0D * 64.0D;
+    }
+
+    private static void sendPhoton(ServerLevel level, String spec, Vec3 pos) {
+        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
+                "ma_vfx/photon_" + spec, "photon",
+                pos.x, pos.y, pos.z, 0.0D,
+                0.0F, 1.0F, 0.2F, 1.0F, -1
+        );
         for (ServerPlayer viewer : level.players()) {
-            if (viewer.distanceToSqr(x, y, z) <= maxDistSq) {
-                level.sendParticles(viewer, particle, true, x, y, z, count, dx, dy, dz, speed);
+            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= 64.0D * 64.0D) {
+                EpicFightNetworkManager.sendToPlayer(pkt, viewer);
             }
         }
     }
@@ -317,17 +324,13 @@ public final class AwakenedClericVfxManager {
     }
 
     private static void spawnRing(ServerLevel level, Vec3 center, double radius, int points, ParticleOptions particle) {
-        for (int i = 0; i < points; i++) {
-            double angle = (i / (double) points) * Math.PI * 2.0D;
-            emit(level, particle, center.x + Math.cos(angle) * radius, center.y, center.z + Math.sin(angle) * radius, 1, 0.0D, 0.0D, 0.0D, 0.0D);
-        }
+        String spec = particle == DUST_SLOW_BLUE ? "ring_ice"
+                : (particle == DUST_HEAL ? "ring_heal" : "ring_holy");
+        sendPhoton(level, spec, center);
     }
 
     private static void spawnExpandingRing(ServerLevel level, Vec3 center, ParticleOptions particle) {
-        for (int i = 0; i < BELL_RING_RADII.length; i++) {
-            final double r = BELL_RING_RADII[i];
-            schedule(BELL_RING_DELAYS[i], () -> spawnRing(level, center.add(0.0D, 0.1D, 0.0D), r, 64, particle));
-        }
+        spawnRing(level, center.add(0.0D, 0.15D, 0.0D), 4.0D, 1, particle);
     }
 
     /** Quiet boundary marker for the Bell's persistent 10-block AOE. */

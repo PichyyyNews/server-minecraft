@@ -189,7 +189,9 @@ public final class MartialArtistVfxManager {
             double px = this.target.getX() + Math.cos(angle) * this.radius;
             double py = this.target.getY() + this.yOffset;
             double pz = this.target.getZ() + Math.sin(angle) * this.radius;
-            this.level.sendParticles(ParticleTypes.CRIT, px, py, pz, 2, 0.0D, 0.0D, 0.0D, 0.0D);
+            if (this.tick % 12 == 0) {
+                sendGroundVfx(this.level, "photon_buff_fire", this.target.position().add(0.0D, this.yOffset, 0.0D), 0.0F, 0.2F);
+            }
             return false;
         }
     }

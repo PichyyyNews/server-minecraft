@@ -99,16 +99,25 @@ public final class BloodmoonVampireVfxManager {
         if (player.level() instanceof ServerLevel sl) {
             sl.playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.HONEY_DRINK, SoundSource.PLAYERS, 0.55F, 0.65F);
-            emit(sl, BLOOD_DUST, player.getX(), player.getY() + 1.0D, player.getZ(), 10, 0.35D, 0.45D, 0.35D, 0.02D);
+            sendPhoton(sl, "buff_blood", player.position().add(0.0D, 1.0D, 0.0D));
         }
         return true;
     }
 
     private static void emit(ServerLevel level, ParticleOptions particle, double x, double y, double z,
                              int count, double dx, double dy, double dz, double speed) {
+        // Replaced by Photon 2 VFX across all Bloodmoon Vampire skills (zero vanilla Minecraft particles).
+    }
+
+    private static void sendPhoton(ServerLevel level, String spec, Vec3 pos) {
+        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
+                "ma_vfx/photon_" + spec, "photon",
+                pos.x, pos.y, pos.z, 0.0D,
+                0.0F, 1.0F, 0.2F, 1.0F, -1
+        );
         for (ServerPlayer viewer : level.players()) {
-            if (viewer.distanceToSqr(x, y, z) <= SYNC_RADIUS_SQ) {
-                level.sendParticles(viewer, particle, true, x, y, z, count, dx, dy, dz, speed);
+            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= SYNC_RADIUS_SQ) {
+                EpicFightNetworkManager.sendToPlayer(pkt, viewer);
             }
         }
     }
@@ -189,19 +198,11 @@ public final class BloodmoonVampireVfxManager {
     }
 
     private static void spawnRing(ServerLevel level, Vec3 center, double radius, int segments, int perSeg, ParticleOptions particle) {
-        for (int i = 0; i < segments; i++) {
-            double a = (i / (double) segments) * Math.PI * 2.0D;
-            emit(level, particle, center.x + Math.cos(a) * radius, center.y, center.z + Math.sin(a) * radius,
-                    perSeg, 0.08D, 0.06D, 0.08D, 0.0D);
-        }
+        sendPhoton(level, "ring_blood", center);
     }
 
     private static void spawnBloodRingExpand(ServerLevel level, Vec3 center) {
-        double[] radii = { 1.2D, 2.2D, 3.2D, 4.2D, 5.2D, 6.0D };
-        for (int i = 0; i < radii.length; i++) {
-            final double r = radii[i];
-            schedule(i, () -> spawnRing(level, center.add(0.0D, 0.12D, 0.0D), r, 14 + (int) r * 2, 3, BLOOD_RING));
-        }
+        sendPhoton(level, "ring_blood", center.add(0.0D, 0.12D, 0.0D));
     }
 
     /** Crisp crimson siphon trail from drained enemy straight back to the vampire caster. */

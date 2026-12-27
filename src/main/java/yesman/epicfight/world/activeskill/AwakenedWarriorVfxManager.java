@@ -117,9 +117,18 @@ public final class AwakenedWarriorVfxManager {
 
     private static void emit(ServerLevel level, ParticleOptions particle, Vec3 pos,
                              int count, double dx, double dy, double dz, double speed) {
+        // Replaced by Photon 2 VFX across all Awakened Warrior skills (zero vanilla Minecraft particles).
+    }
+
+    private static void sendPhoton(ServerLevel level, String spec, Vec3 pos) {
+        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
+                "ma_vfx/photon_" + spec, "photon",
+                pos.x, pos.y, pos.z, 0.0D,
+                0.0F, 1.0F, 0.2F, 1.0F, -1
+        );
         for (ServerPlayer viewer : level.players()) {
             if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= SYNC_RADIUS_SQ) {
-                level.sendParticles(viewer, particle, true, pos.x, pos.y, pos.z, count, dx, dy, dz, speed);
+                EpicFightNetworkManager.sendToPlayer(pkt, viewer);
             }
         }
     }
@@ -239,68 +248,31 @@ public final class AwakenedWarriorVfxManager {
 
     private static void compactRing(ServerLevel level, Vec3 center, double radius, ParticleOptions particle,
                                     int segments, int perSegment, double vSpread) {
-        for (int i = 0; i < segments; i++) {
-            double a = Math.PI * 2.0D * i / segments;
-            Vec3 p = center.add(Math.cos(a) * radius, 0.10D, Math.sin(a) * radius);
-            emit(level, particle, p, perSegment, 0.10D, vSpread, 0.10D, 0.01D);
-        }
+        sendPhoton(level, particle == DUST_GOLD_SPARK ? "ring_fire" : "ring_blood", center);
     }
 
     private static void particleLine(ServerLevel level, Vec3 start, Vec3 dir, double length, int steps,
                                      ParticleOptions p1, ParticleOptions p2, int count) {
-        double stepDist = length / Math.max(1, steps - 1);
-        for (int i = 0; i < steps; i++) {
-            Vec3 pt = start.add(dir.scale(i * stepDist));
-            emit(level, p1, pt, count, 0.35D, 0.25D, 0.35D, 0.03D);
-            if (p2 != null && i % 2 == 0) {
-                emit(level, p2, pt, Math.max(1, count / 2), 0.28D, 0.22D, 0.28D, 0.04D);
-            }
-        }
+        sendPhoton(level, "slash_blood", start.add(dir.scale(Math.min(3.5D, length * 0.45D))));
     }
 
     private static void expandingRings(ServerLevel level, Vec3 center, ParticleOptions particle,
                                        int firstR, int lastR, int startDelay) {
-        for (int r = firstR; r <= lastR; r++) {
-            final int radius = r;
-            schedule(startDelay + (r - firstR), () ->
-                    compactRing(level, center, radius, particle, Math.min(20, 12 + radius), 5, 0.10D));
-        }
+        schedule(startDelay, () -> sendPhoton(level, "ring_blood", center));
     }
 
     private static void compactSphereShell(ServerLevel level, Vec3 center, double radius, int packets, int perPacket) {
-        double spread = Math.min(0.45D, 0.08D + radius * 0.05D);
-        for (int i = 0; i < packets; i++) {
-            double u = (i + 0.5D) / packets;
-            double y = 1.0D - 2.0D * u;
-            double r = Math.sqrt(Math.max(0.0D, 1.0D - y * y));
-            double a = i * 2.3999632297D;
-            Vec3 p = center.add(Math.cos(a) * r * radius, y * radius, Math.sin(a) * r * radius);
-            emit(level, DUST_BULWARK_OUTER, p, perPacket, spread, spread, spread, 0.0D);
-            if (i % 3 == 0) {
-                emit(level, ParticleTypes.FLAME, p, 2, spread * 0.5D, spread * 0.5D, spread * 0.5D, 0.02D);
-            }
-        }
+        sendPhoton(level, "buff_blood", center);
     }
 
     private static void shockwaveImpactFx(ServerLevel level, Vec3 pos, double ringRadius,
                                           int smokeCount, int dirtCount, float shakeIntensity, float shakeDur) {
-        emit(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, pos.add(0.0D, 0.18D, 0.0D), smokeCount, 1.15D, 0.15D, 1.15D, 0.03D);
-        emit(level, DIRT_CRACK, pos.add(0.0D, 0.18D, 0.0D), dirtCount, 1.10D, 0.30D, 1.10D, 0.10D);
-        emit(level, ParticleTypes.FLAME, pos.add(0.0D, 0.25D, 0.0D), 22, 1.05D, 0.30D, 1.05D, 0.07D);
-        emit(level, ParticleTypes.LAVA, pos.add(0.0D, 0.28D, 0.0D), 10, 0.80D, 0.30D, 0.80D, 0.05D);
-        compactRing(level, pos, ringRadius * 0.6D, DUST_SLASH_RED, 14, 4, 0.16D);
-        compactRing(level, pos, ringRadius, DUST_GOLD_SPARK, 16, 4, 0.12D);
+        sendPhoton(level, "burst_blood", pos);
         shake(level, pos, 22.0D, shakeIntensity, shakeDur);
     }
 
     private static void slashBurstFx(ServerLevel level, Vec3 center, Vec3 dir) {
-        Vec3 right = new Vec3(-dir.z, 0.0D, dir.x);
-        for (int i = -2; i <= 2; i++) {
-            Vec3 arc = center.add(right.scale(i * 0.65D)).add(dir.scale(1.1D - Math.abs(i) * 0.22D));
-            emit(level, DUST_SLASH_RED, arc, 4, 0.16D, 0.18D, 0.16D, 0.02D);
-            emit(level, ParticleTypes.FLAME, arc, 2, 0.12D, 0.14D, 0.12D, 0.04D);
-        }
-        emit(level, ParticleTypes.SWEEP_ATTACK, center.add(dir.scale(1.4D)), 2, 0.55D, 0.2D, 0.55D, 0.0D);
+        sendPhoton(level, "slash_blood", center.add(dir.scale(1.1D)));
     }
 
     private static List<LivingEntity> impact(ServerLevel level, ServerPlayer player, Vec3 center, double radius,
