@@ -447,6 +447,14 @@ public final class AwakenedMageVfxManager {
         ));
     }
 
+    private static void sendPhotonAoe(ServerLevel level, String theme, Vec3 pos, float radius, float durationSec) {
+        broadcast(level, pos, new SPPlayBbModelVfx(
+                "ma_vfx/photon_aoe_" + theme, "photon",
+                pos.x, pos.y, pos.z, 0.0D,
+                0.0F, radius, durationSec, 1.0F, -1
+        ));
+    }
+
     private static void playSound(ServerLevel level, double x, double y, double z, String name, float volume, float pitch) {
         ResourceLocation id = EpicFightMod.identifier("awakened_mage." + name);
         level.playSound(null, x, y, z, SoundEvent.createVariableRangeEvent(id), SoundSource.PLAYERS, volume, pitch);
@@ -544,10 +552,14 @@ public final class AwakenedMageVfxManager {
     }
 
     private static void spawnRing(ServerLevel level, Vec3 center, double radius, int points, int perPt, ParticleOptions p) {
-        String spec = p == DUST_METEOR_RING || p == DUST_METEOR_RING_OUTER || p == DUST_CAST_FIRE ? "ring_fire"
-                : (p == DUST_THUNDER_ARC ? "ring_thunder"
-                : (p == DUST_CAST_HOLY ? "ring_holy" : "ring_arcane"));
-        sendPhoton(level, spec, center);
+        String theme = p == DUST_METEOR_RING || p == DUST_METEOR_RING_OUTER || p == DUST_CAST_FIRE ? "fire"
+                : (p == DUST_THUNDER_ARC ? "thunder"
+                : (p == DUST_CAST_HOLY ? "holy" : "arcane"));
+        if (radius >= 2.2D) {
+            sendPhotonAoe(level, theme, center, (float) radius, radius >= 7.0D ? 2.2F : 1.3F);
+        } else {
+            sendPhoton(level, "ring_" + theme, center);
+        }
     }
 
     private static void applyBurn(ServerLevel level, ServerPlayer caster, LivingEntity target, float dmgPerSec, int durationTicks) {

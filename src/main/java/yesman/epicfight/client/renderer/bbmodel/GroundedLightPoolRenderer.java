@@ -542,6 +542,7 @@ public final class GroundedLightPoolRenderer {
                                          float elapsedSec, float brightness) {
         if (brightness <= 0.02F) return;
         Profile p = profileFor(modelPath);
+        if (modelPath == null || modelPath.startsWith("ma_vfx/photon_")) return;
         if (p == null) return;
 
         Minecraft mc = Minecraft.getInstance();
@@ -549,8 +550,13 @@ public final class GroundedLightPoolRenderer {
         ensureResources();
         Vec3 cam = camera.getPosition();
 
-        // 1. Subtle air-glow halo (pseudo-bloom) centered right on bright orbs / projectiles / bells
-        if (p.airHalo && p.haloAlpha > 0) {
+        boolean photonManaged = PhotonVfxCompat.isAvailable() && (modelPath.contains("fireball")
+                || modelPath.contains("awakened_")
+                || modelPath.contains("bloodmoon_vampire")
+                || modelPath.startsWith("ma_vfx/"));
+
+        // 1. Subtle air-glow halo (skip when Photon already renders authentic HDR glow & light)
+        if (!photonManaged && p.airHalo && p.haloAlpha > 0) {
             float flicker = 0.90F + 0.10F * Mth.sin(elapsedSec * 22.0F);
             drawBillboardHalo(ps, buf, camera.rotation(),
                     wx - cam.x, wy - cam.y, wz - cam.z,
@@ -569,8 +575,10 @@ public final class GroundedLightPoolRenderer {
         float breath = 0.91F + 0.09F * Mth.sin(elapsedSec * 5.2F);
         float alpha = brightness * hFade * fadeIn;
 
-        maybeSpawnDecal(instanceToken, p, wx, gy, wz);
-        maybeSpawnSparks(instanceToken, modelPath, p, wx, gy, wz);
+        if (!photonManaged) {
+            maybeSpawnDecal(instanceToken, p, wx, gy, wz);
+            maybeSpawnSparks(instanceToken, modelPath, p, wx, gy, wz);
+        }
 
         boolean shaderOn = isShaderActive();
 
@@ -582,15 +590,11 @@ public final class GroundedLightPoolRenderer {
                     p.radius * 0.86F, p.sr, p.sg, p.sb, shA);
         }
 
+        if (photonManaged) {
+            return;
+        }
+
         if (shaderOn) {
-            // Photon 2 now handles radiant rings, sparks, ribbons & dynamic lights for all 6 skill packs;
-            // keep only the grounded contact shadow when Photon is active so visuals never double-stack!
-            if (PhotonVfxCompat.isAvailable() && (modelPath.contains("fireball")
-                    || modelPath.contains("awakened_")
-                    || modelPath.contains("bloodmoon_vampire")
-                    || modelPath.startsWith("ma_vfx/"))) {
-                return;
-            }
             // Shader-Native VFX mode: skip 2D flat disc glow/mist (which shader bloom turns into solid plates),
             // emit smaller thin shockwave rim + crisp elemental surface dust motes that shader bloom lights up naturally!
             if (p.ring) {

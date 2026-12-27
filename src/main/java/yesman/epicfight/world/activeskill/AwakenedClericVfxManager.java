@@ -201,6 +201,19 @@ public final class AwakenedClericVfxManager {
         }
     }
 
+    private static void sendPhotonAoe(ServerLevel level, String theme, Vec3 pos, float radius, float durationSec) {
+        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
+                "ma_vfx/photon_aoe_" + theme, "photon",
+                pos.x, pos.y, pos.z, 0.0D,
+                0.0F, radius, durationSec, 1.0F, -1
+        );
+        for (ServerPlayer viewer : level.players()) {
+            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= 64.0D * 64.0D) {
+                EpicFightNetworkManager.sendToPlayer(pkt, viewer);
+            }
+        }
+    }
+
     private static void sendBbVfx(ServerLevel level, String modelFile, String anim, Vec3 pos, double yOffset, float yaw, float scale, float durationSec, float speed, int followEntityId) {
         sendBbVfx(level, modelFile, anim, pos, yOffset, yaw, scale, durationSec, speed, followEntityId, "");
     }
@@ -324,9 +337,13 @@ public final class AwakenedClericVfxManager {
     }
 
     private static void spawnRing(ServerLevel level, Vec3 center, double radius, int points, ParticleOptions particle) {
-        String spec = particle == DUST_SLOW_BLUE ? "ring_ice"
-                : (particle == DUST_HEAL ? "ring_heal" : "ring_holy");
-        sendPhoton(level, spec, center);
+        String theme = particle == DUST_SLOW_BLUE ? "ice"
+                : (particle == DUST_HEAL ? "heal" : "holy");
+        if (radius >= 2.2D) {
+            sendPhotonAoe(level, theme, center, (float) radius, radius >= 8.0D ? 2.4F : 1.5F);
+        } else {
+            sendPhoton(level, "ring_" + theme, center);
+        }
     }
 
     private static void spawnExpandingRing(ServerLevel level, Vec3 center, ParticleOptions particle) {

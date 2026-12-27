@@ -138,7 +138,7 @@ public final class BbModelVfxClient {
                             boolean fadeBrightness, String effectKey,
                             float vx, float vy, float vz, float accelPerTick) {
         if (modelPath != null && modelPath.startsWith("ma_vfx/photon_") && !modelPath.startsWith("ma_vfx/photon_tail_")) {
-            PhotonVfxCompat.onVfxPlay(modelPath, animation, effectKey, x, y + yOffset, z, false, followEntityId);
+            PhotonVfxCompat.onVfxPlay(modelPath, animation, effectKey, x, y + yOffset, z, scale, durationSec, false, followEntityId);
             return;
         }
         ResourceLocation[] locs;
@@ -165,7 +165,7 @@ public final class BbModelVfxClient {
         }
         if (modelPath != null) {
             boolean hasVel = vx != 0.0F || vy != 0.0F || vz != 0.0F;
-            PhotonVfxCompat.onVfxPlay(modelPath, animation, effectKey, x, y + yOffset, z, hasVel, followEntityId);
+            PhotonVfxCompat.onVfxPlay(modelPath, animation, effectKey, x, y + yOffset, z, scale, durationSec, hasVel, followEntityId);
         }
     }
 

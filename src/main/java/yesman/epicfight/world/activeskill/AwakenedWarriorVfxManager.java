@@ -133,6 +133,19 @@ public final class AwakenedWarriorVfxManager {
         }
     }
 
+    private static void sendPhotonAoe(ServerLevel level, String theme, Vec3 pos, float radius, float durationSec) {
+        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
+                "ma_vfx/photon_aoe_" + theme, "photon",
+                pos.x, pos.y, pos.z, 0.0D,
+                0.0F, radius, durationSec, 1.0F, -1
+        );
+        for (ServerPlayer viewer : level.players()) {
+            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= SYNC_RADIUS_SQ) {
+                EpicFightNetworkManager.sendToPlayer(pkt, viewer);
+            }
+        }
+    }
+
     private static void playAwSound(ServerLevel level, Vec3 pos, String name, float volume, float pitch) {
         ResourceLocation id = EpicFightMod.identifier("awakened_warrior." + name);
         level.playSound(null, pos.x, pos.y, pos.z, SoundEvent.createVariableRangeEvent(id), SoundSource.PLAYERS, volume, pitch);
@@ -248,7 +261,12 @@ public final class AwakenedWarriorVfxManager {
 
     private static void compactRing(ServerLevel level, Vec3 center, double radius, ParticleOptions particle,
                                     int segments, int perSegment, double vSpread) {
-        sendPhoton(level, particle == DUST_GOLD_SPARK ? "ring_fire" : "ring_blood", center);
+        String theme = particle == DUST_GOLD_SPARK ? "fire" : "blood";
+        if (radius >= 2.2D) {
+            sendPhotonAoe(level, theme, center, (float) radius, 1.2F);
+        } else {
+            sendPhoton(level, "ring_" + theme, center);
+        }
     }
 
     private static void particleLine(ServerLevel level, Vec3 start, Vec3 dir, double length, int steps,
@@ -258,7 +276,15 @@ public final class AwakenedWarriorVfxManager {
 
     private static void expandingRings(ServerLevel level, Vec3 center, ParticleOptions particle,
                                        int firstR, int lastR, int startDelay) {
-        schedule(startDelay, () -> sendPhoton(level, "ring_blood", center));
+        String theme = particle == DUST_GOLD_SPARK ? "fire" : "blood";
+        float r = Math.max(firstR, lastR);
+        schedule(startDelay, () -> {
+            if (r >= 2.2F) {
+                sendPhotonAoe(level, theme, center, r, 1.3F);
+            } else {
+                sendPhoton(level, "ring_" + theme, center);
+            }
+        });
     }
 
     private static void compactSphereShell(ServerLevel level, Vec3 center, double radius, int packets, int perPacket) {

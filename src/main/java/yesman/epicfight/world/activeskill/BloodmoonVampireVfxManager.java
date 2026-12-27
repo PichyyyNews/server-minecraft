@@ -126,6 +126,19 @@ public final class BloodmoonVampireVfxManager {
         }
     }
 
+    private static void sendPhotonAoe(ServerLevel level, String theme, Vec3 pos, float radius, float durationSec) {
+        SPPlayBbModelVfx pkt = new SPPlayBbModelVfx(
+                "ma_vfx/photon_aoe_" + theme, "photon",
+                pos.x, pos.y, pos.z, 0.0D,
+                0.0F, radius, durationSec, 1.0F, -1
+        );
+        for (ServerPlayer viewer : level.players()) {
+            if (viewer.distanceToSqr(pos.x, pos.y, pos.z) <= SYNC_RADIUS_SQ) {
+                EpicFightNetworkManager.sendToPlayer(pkt, viewer);
+            }
+        }
+    }
+
     private static void sendBbVfx(ServerLevel level, String modelFile, String anim, Vec3 pos, double yOffset,
                                   float yaw, float scale, float durationSec, float speed, int followEntityId) {
         sendBbVfx(level, modelFile, anim, pos, yOffset, yaw, scale, durationSec, speed, followEntityId, true, "");
@@ -202,11 +215,15 @@ public final class BloodmoonVampireVfxManager {
     }
 
     private static void spawnRing(ServerLevel level, Vec3 center, double radius, int segments, int perSeg, ParticleOptions particle) {
-        sendPhoton(level, "ring_blood", center);
+        if (radius >= 2.2D) {
+            sendPhotonAoe(level, "blood", center, (float) radius, 1.4F);
+        } else {
+            sendPhoton(level, "ring_blood", center);
+        }
     }
 
     private static void spawnBloodRingExpand(ServerLevel level, Vec3 center) {
-        sendPhoton(level, "ring_blood", center.add(0.0D, 0.12D, 0.0D));
+        sendPhotonAoe(level, "blood", center.add(0.0D, 0.12D, 0.0D), 5.5F, 1.5F);
     }
 
     /** Crisp crimson siphon trail from drained enemy straight back to the vampire caster. */
