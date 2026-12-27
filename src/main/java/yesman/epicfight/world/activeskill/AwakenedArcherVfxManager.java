@@ -837,9 +837,7 @@ public final class AwakenedArcherVfxManager {
                     sp.sendSystemMessage(net.minecraft.network.chat.Component.literal("Ambush ended").withStyle(net.minecraft.ChatFormatting.GRAY), true);
                     continue;
                 }
-                if (now % 16 == 0) {
-                    sendPhoton(sl, "buff_emerald", sp.position().add(0.0D, 1.0D, 0.0D));
-                }
+                // Ambush aura plays cleanly on activation & expiry (no repetitive tick-loop bursts).
             }
         }
     }

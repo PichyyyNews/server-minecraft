@@ -17,9 +17,11 @@ import com.lowdragmc.photon.client.gameobject.emitter.data.number.RandomConstant
 import com.lowdragmc.photon.client.gameobject.emitter.data.number.color.Gradient;
 import com.lowdragmc.photon.client.gameobject.emitter.data.number.curve.Curve;
 import com.lowdragmc.photon.client.gameobject.emitter.data.number.curve.ECBCurves;
+import com.lowdragmc.photon.client.gameobject.emitter.data.shape.Hemisphere;
 import com.lowdragmc.photon.client.gameobject.emitter.data.shape.Sphere;
 import com.lowdragmc.photon.client.gameobject.emitter.particle.ParticleConfig;
 import com.lowdragmc.photon.client.gameobject.emitter.particle.ParticleEmitter;
+import com.lowdragmc.photon.client.gameobject.emitter.particle.ParticleRendererSetting;
 import com.lowdragmc.photon.client.gameobject.emitter.trail.TrailConfig;
 import com.lowdragmc.photon.client.gameobject.emitter.trail.TrailEmitter;
 import com.lowdragmc.photon.client.gameobject.light.LightConfig;
@@ -44,6 +46,7 @@ public final class PhotonFireballVfx {
     private static final ResourceLocation TEX_GLOW = ResourceLocation.fromNamespaceAndPath("photon", "textures/kila/glow.png");
     private static final ResourceLocation TEX_RIBBON = ResourceLocation.fromNamespaceAndPath("photon", "textures/kila/gradient_linear.png");
     private static final ResourceLocation TEX_RING = ResourceLocation.fromNamespaceAndPath("photon", "textures/kila/ring.png");
+    private static final ResourceLocation TEX_SPARK = ResourceLocation.fromNamespaceAndPath("photon", "textures/kila/spark.png");
 
     private static FX flightFx;
     private static FX explosionFx;
@@ -207,6 +210,7 @@ public final class PhotonFireballVfx {
         ringCfg.sizeOverLifetime.setSize(new NumberFunction3(ringExpand, ringExpand, ringExpand));
         ringCfg.colorOverLifetime.setEnable(true);
         ringCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0xAAFFBB44, 0x55FF4400, 0x00000000)));
+        ringCfg.renderer.setRenderMode(ParticleRendererSetting.Mode.Horizontal);
         ringCfg.renderer.setMaterials(List.of(additiveMat(TEX_RING, 0.88F)));
         ParticleEmitter shockwave = new ParticleEmitter(ringCfg);
 
@@ -255,13 +259,24 @@ public final class PhotonFireballVfx {
         sparkBurst.time = 0.0F;
         sparkBurst.setCount(NumberFunction.constant(90));
         sparkCfg.emission.setBursts(List.of(sparkBurst));
-        Sphere sparkShape = new Sphere();
+        Hemisphere sparkShape = new Hemisphere();
         sparkShape.setRadius(0.25F);
         sparkCfg.shape.setEnable(true);
         sparkCfg.shape.setShape(sparkShape);
         sparkCfg.colorOverLifetime.setEnable(true);
         sparkCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0xEEFFE088, 0xBBFF6A14, 0x00FF1800)));
-        sparkCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, 1.05F)));
+        sparkCfg.renderer.setRenderMode(ParticleRendererSetting.Mode.StretchedBillboard);
+        sparkCfg.renderer.setVelocityScale(0.45F);
+        sparkCfg.renderer.setLengthScale(2.1F);
+        sparkCfg.renderer.setMaterials(List.of(additiveMat(TEX_SPARK, 1.05F)));
+        sparkCfg.physics.setEnable(true);
+        sparkCfg.physics.setGravity(NumberFunction.constant(0.08F));
+        sparkCfg.physics.setHasCollision(true);
+        sparkCfg.physics.collision.setBlocks(true);
+        sparkCfg.physics.setBounceChance(NumberFunction.constant(0.85F));
+        sparkCfg.physics.setBounceRate(NumberFunction.constant(0.52F));
+        sparkCfg.physics.setBounceSpreadRate(NumberFunction.constant(0.25F));
+        sparkCfg.physics.setCollidedFriction(NumberFunction.constant(0.35F));
         ParticleEmitter sparks = new ParticleEmitter(sparkCfg);
 
         // 5. Dynamic Explosion Flash Light

@@ -667,7 +667,7 @@ public final class AwakenedMageVfxManager {
         MANA_BARRIER_UNTIL.put(player.getUUID(), level.getGameTime() + 300L);
         level.playSound(null, player.getX(), player.getY() + 1.0D, player.getZ(),
                 SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.85F, 1.35F);
-        emit(level, DUST_MANA_BREAK, player.getX(), player.getY() + 1.0D, player.getZ(), 22, 0.55D, 0.65D, 0.55D, 0.0D);
+        sendPhoton(level, "buff_arcane", player.position().add(0.0D, 1.05D, 0.0D));
     }
 
     /** 2. Fireball (Common): Smooth horizontal fireball straight forward from player chest + Burn explosion. */
@@ -1408,9 +1408,7 @@ public final class AwakenedMageVfxManager {
                     double radius = big ? 1.25D : 0.90D;
                     double baseAngle = tick * 0.35D;
                     int strands = big ? 3 : 2;
-                    if (tick % 12 == 0) {
-                        sendPhoton(sl, isHoly ? "buff_holy" : "buff_fire", player.position().add(0.0D, 1.0D, 0.0D));
-                    }
+                    // Subtle buff aura fires only on aim start (no repetitive loop bursts).
                 }
             }
         }
@@ -1462,10 +1460,7 @@ public final class AwakenedMageVfxManager {
                     MANA_BARRIER_UNTIL.remove(entry.getKey());
                     continue;
                 }
-                if (!(player.level() instanceof ServerLevel sl)) continue;
-                if (event.getServer().getTickCount() % 18 == 0) {
-                    sendPhoton(sl, "buff_arcane", player.position().add(0.0D, 1.05D, 0.0D));
-                }
+                // Mana Barrier aura fires only on cast activation (no repetitive tick-loop bursts).
             }
         }
 

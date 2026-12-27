@@ -7,6 +7,8 @@ import com.lowdragmc.photon.client.fx.FXData;
 import com.lowdragmc.photon.client.fx.FXRuntime;
 import com.lowdragmc.photon.client.fx.IEffectExecutor;
 import com.lowdragmc.photon.client.gameobject.IFXObject;
+import com.lowdragmc.photon.client.gameobject.emitter.beam.BeamConfig;
+import com.lowdragmc.photon.client.gameobject.emitter.beam.BeamEmitter;
 import com.lowdragmc.photon.client.gameobject.emitter.data.EmissionSetting;
 import com.lowdragmc.photon.client.gameobject.emitter.data.MaterialSetting;
 import com.lowdragmc.photon.client.gameobject.emitter.data.material.BlendMode;
@@ -17,9 +19,13 @@ import com.lowdragmc.photon.client.gameobject.emitter.data.number.RandomConstant
 import com.lowdragmc.photon.client.gameobject.emitter.data.number.color.Gradient;
 import com.lowdragmc.photon.client.gameobject.emitter.data.number.curve.Curve;
 import com.lowdragmc.photon.client.gameobject.emitter.data.number.curve.ECBCurves;
+import com.lowdragmc.photon.client.gameobject.emitter.data.shape.Circle;
+import com.lowdragmc.photon.client.gameobject.emitter.data.shape.Cone;
+import com.lowdragmc.photon.client.gameobject.emitter.data.shape.Hemisphere;
 import com.lowdragmc.photon.client.gameobject.emitter.data.shape.Sphere;
 import com.lowdragmc.photon.client.gameobject.emitter.particle.ParticleConfig;
 import com.lowdragmc.photon.client.gameobject.emitter.particle.ParticleEmitter;
+import com.lowdragmc.photon.client.gameobject.emitter.particle.ParticleRendererSetting;
 import com.lowdragmc.photon.client.gameobject.emitter.trail.TrailConfig;
 import com.lowdragmc.photon.client.gameobject.emitter.trail.TrailEmitter;
 import com.lowdragmc.photon.client.gameobject.light.LightConfig;
@@ -37,18 +43,28 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Unified Photon 2 VFX engine for ALL 6 MMO skill packs (Mage, Cleric, Archer, Warrior, Vampire, Martial Artist).
- * - Exact zero-white-out HDR / alpha / curve budget calibrated on Fireball
- * - Per-projectile TailSpec sized & colored to match each .bbmodel's actual dimensions
- * - Dedicated archetypes for BURST, SLASH_SPARK, PILLAR, AURA, RING, CHARGE, and BUFF_AURA
- *   so ALL vanilla Minecraft Dust/Flame/Snowflake/Smoke/EndRod particles are replaced cleanly by Photon 2.
+ * Unified, grounded, multi-technique Photon 2 VFX engine for ALL 6 MMO skill packs.
+ * Features real Photon 2.2.14 capabilities so models NEVER look floaty or repetitive:
+ *  - Horizontal render mode for ground rune circles (`rune_circle.png`) & shockwave rings (`ring.png`)
+ *  - StretchedBillboard for kinetic sparks (`spark.png`), wind streaks, blood droplets & ice shards
+ *  - Physics CollisionSetting so sparks/shards physically bounce off blocks & floors
+ *  - Hemisphere / Circle / Cone shapes so bursts spray UPWARD off the ground instead of clipping underneath
+ *  - NoiseSetting turbulence for organic swirling wisps & RotationOverLifetime spinning ground runes
+ *  - Volumetric 3D BeamEmitter (`laser.png`) for vertical sky beams (Thunder Strike / Sanctuary Beam / Cathedral)
+ *  - Category-based frequency control (buffs on-cast, slashes on big hits, ~35% on arrow rain / lightning barrage)
  */
 public final class PhotonSkillVfx {
     private static final ResourceLocation TEX_GLOW = ResourceLocation.fromNamespaceAndPath("photon", "textures/kila/glow.png");
     private static final ResourceLocation TEX_RIBBON = ResourceLocation.fromNamespaceAndPath("photon", "textures/kila/gradient_linear.png");
     private static final ResourceLocation TEX_RING = ResourceLocation.fromNamespaceAndPath("photon", "textures/kila/ring.png");
+    private static final ResourceLocation TEX_RUNE = ResourceLocation.fromNamespaceAndPath("photon", "textures/kila/rune_circle.png");
+    private static final ResourceLocation TEX_SPARK = ResourceLocation.fromNamespaceAndPath("photon", "textures/kila/spark.png");
+    private static final ResourceLocation TEX_SWIRL = ResourceLocation.fromNamespaceAndPath("photon", "textures/kila/flow_swirl.png");
+    private static final ResourceLocation TEX_LASER = ResourceLocation.fromNamespaceAndPath("photon", "textures/particle/laser.png");
+    private static final ResourceLocation TEX_SOFT = ResourceLocation.fromNamespaceAndPath("photon", "textures/kila/soft_circle.png");
 
     public enum Theme {
         FIRE(0xFFD870, 0xFF6A14, 0xBB1800, 0xFF7A20, 1.0F, 0.90F, 0.75F),
@@ -93,16 +109,16 @@ public final class PhotonSkillVfx {
 
     /** Tailored ribbon & mote profile matched to each projectile .bbmodel's exact size and color. */
     public enum TailSpec {
-        GLACIAL_SPIKE(Theme.ICE, 0.22F, 12, 0.58F, 0.11F, 1.6F),
-        METEOR(Theme.FIRE, 0.68F, 18, 1.85F, 0.20F, 3.2F),
-        FIREBLAST_BEAM(Theme.FIRE, 0.58F, 14, 1.40F, 0.18F, 2.8F),
-        HOLY_WAVE(Theme.HOLY, 0.52F, 14, 1.15F, 0.15F, 2.2F),
-        CROSS_WAVE(Theme.HOLY, 0.46F, 14, 1.05F, 0.15F, 2.1F),
-        ARROW_EMERALD(Theme.EMERALD, 0.09F, 10, 0.34F, 0.08F, 1.15F),
-        ARROW_FIRE(Theme.FIRE, 0.13F, 12, 0.42F, 0.10F, 1.45F),
-        SHOT_OF_DESTRUCTION(Theme.FIRE, 0.42F, 16, 1.25F, 0.16F, 2.4F),
-        BLOOD_NEEDLE(Theme.BLOOD, 0.07F, 9, 0.28F, 0.07F, 1.05F),
-        DEFAULT_ARCANE(Theme.ARCANE, 0.22F, 12, 0.60F, 0.11F, 1.5F);
+        GLACIAL_SPIKE(Theme.ICE, 0.22F, 12, 0.48F, 0.10F, 1.45F),
+        METEOR(Theme.FIRE, 0.68F, 18, 1.65F, 0.20F, 3.0F),
+        FIREBLAST_BEAM(Theme.FIRE, 0.56F, 14, 1.25F, 0.17F, 2.5F),
+        HOLY_WAVE(Theme.HOLY, 0.48F, 14, 0.95F, 0.14F, 2.0F),
+        CROSS_WAVE(Theme.HOLY, 0.44F, 14, 0.90F, 0.14F, 1.9F),
+        ARROW_EMERALD(Theme.EMERALD, 0.09F, 10, 0.26F, 0.08F, 1.05F),
+        ARROW_FIRE(Theme.FIRE, 0.13F, 12, 0.34F, 0.10F, 1.35F),
+        SHOT_OF_DESTRUCTION(Theme.FIRE, 0.40F, 16, 1.05F, 0.15F, 2.2F),
+        BLOOD_NEEDLE(Theme.BLOOD, 0.07F, 9, 0.22F, 0.07F, 0.95F),
+        DEFAULT_ARCANE(Theme.ARCANE, 0.22F, 12, 0.48F, 0.10F, 1.35F);
 
         final Theme theme;
         final float headWidth;
@@ -122,20 +138,41 @@ public final class PhotonSkillVfx {
     }
 
     private enum Archetype {
+        /** Major explosions/slams ONLY: grounded Horizontal shockwave + upward Hemisphere burst + bouncing StretchedBillboard sparks. */
         BURST,
+        /** Big melee/slash/arrow finishers: directional StretchedBillboard sparks with block collision bounce + subtle glow (NO ring.png!). */
         SLASH_SPARK,
+        /** Sky beams / Thunder Strike / Sanctuary Beam / Cathedral: real 3D BeamEmitter + grounded Horizontal rune circle + rising wisps. */
         PILLAR,
-        AURA,
-        RING,
+        /** Ground rune circle / magic sigil: Horizontal spinning `rune_circle.png` + subtle organic noise motes (NO camera-facing donut!). */
+        RUNE_RING,
+        /** Skill charges: inward-converging StretchedBillboard streaks + Horizontal spinning `flow_swirl.png`. */
         CHARGE,
-        BUFF_AURA
+        /** Activation-only buff / shield aura: organic Noise-turbulent rising motes (NO ring spam!). */
+        BUFF_AURA,
+        /** Subtle ambient swirl for grimoires, orbs, fire circles, frost cages. */
+        AURA
     }
 
     private static final Map<Theme, EnumMap<Archetype, FX>> CACHE = new EnumMap<>(Theme.class);
     private static final Map<TailSpec, FX> TAIL_CACHE = new EnumMap<>(TailSpec.class);
     private static final Map<String, FXRuntime> ACTIVE_FLIGHTS = new ConcurrentHashMap<>();
+    private static final Map<String, Long> LAST_PLAY_MS = new ConcurrentHashMap<>();
 
     private PhotonSkillVfx() {}
+
+    private static boolean allowThrottled(String bucket, long minIntervalMs) {
+        long now = System.currentTimeMillis();
+        Long prev = LAST_PLAY_MS.get(bucket);
+        if (prev != null && now - prev < minIntervalMs) {
+            return false;
+        }
+        LAST_PLAY_MS.put(bucket, now);
+        if (LAST_PLAY_MS.size() > 256) {
+            LAST_PLAY_MS.clear();
+        }
+        return true;
+    }
 
     private static MaterialSetting additiveMat(ResourceLocation tex, Theme theme, float hdrIntensity) {
         TextureMaterial tm = new TextureMaterial(tex);
@@ -149,6 +186,26 @@ public final class PhotonSkillVfx {
         ms.setDepthMask(false);
         ms.setCull(false);
         return ms;
+    }
+
+    /** Enables real block collision + bounce so sparks/shards/droplets physically hit and bounce off the floor. */
+    private static void enableFloorBounce(ParticleConfig cfg, float gravity, float bounceChance, float bounceRate) {
+        cfg.physics.setEnable(true);
+        cfg.physics.setGravity(NumberFunction.constant(gravity));
+        cfg.physics.setHasCollision(true);
+        cfg.physics.collision.setBlocks(true);
+        cfg.physics.setBounceChance(NumberFunction.constant(bounceChance));
+        cfg.physics.setBounceRate(NumberFunction.constant(bounceRate));
+        cfg.physics.setBounceSpreadRate(NumberFunction.constant(0.25F));
+        cfg.physics.setCollidedFriction(NumberFunction.constant(0.35F));
+    }
+
+    /** Enables subtle organic 3D turbulence so wisps & embers drift naturally instead of stiff straight lines. */
+    private static void enableOrganicNoise(ParticleConfig cfg, float strength, float frequency) {
+        cfg.noise.setEnable(true);
+        cfg.noise.setStrength(new NumberFunction3(strength, strength * 0.7F, strength));
+        cfg.noise.setFrequency(frequency);
+        cfg.noise.setDamping(true);
     }
 
     /** Photon Trail samples t=0 at the oldest tail vertex and t=1 at the newest head vertex. */
@@ -180,14 +237,14 @@ public final class PhotonSkillVfx {
             case BURST -> buildBurstFx(theme);
             case SLASH_SPARK -> buildSlashSparkFx(theme);
             case PILLAR -> buildPillarFx(theme);
-            case AURA -> buildAuraFx(theme);
-            case RING -> buildRingFx(theme);
+            case RUNE_RING -> buildGroundRuneFx(theme);
             case CHARGE -> buildChargeFx(theme);
             case BUFF_AURA -> buildBuffAuraFx(theme);
+            case AURA -> buildAuraFx(theme);
         });
     }
 
-    /** Per-projectile sleek tapered ribbon + soft core glow + motes + dynamic light matched to model size. */
+    /** Per-projectile sleek tapered ribbon + soft core glow + stretched trailing sparks + dynamic light. */
     private static FX buildTailFx(TailSpec spec) {
         Theme t = spec.theme;
         TrailConfig ribbonCfg = new TrailConfig();
@@ -204,7 +261,7 @@ public final class PhotonSkillVfx {
                 t.argb(0xA6, t.midRgb),
                 t.argb(0xCC, t.coreRgb)
         )));
-        ribbonCfg.renderer.setMaterials(List.of(additiveMat(TEX_RIBBON, t, 1.04F)));
+        ribbonCfg.renderer.setMaterials(List.of(additiveMat(TEX_RIBBON, t, 1.02F)));
         TrailEmitter ribbon = new TrailEmitter(ribbonCfg);
 
         ParticleConfig glowCfg = new ParticleConfig();
@@ -214,19 +271,17 @@ public final class PhotonSkillVfx {
         glowCfg.setStartLifetime(new RandomConstant(4, 7));
         glowCfg.setStartSpeed(NumberFunction.constant(0.02F));
         glowCfg.setStartSize(new NumberFunction3(spec.glowSize, spec.glowSize, spec.glowSize));
-        glowCfg.setStartColor(NumberFunction.color(t.argb(0x46, t.midRgb)));
-        glowCfg.setMaxParticles(12);
+        glowCfg.setStartColor(NumberFunction.color(t.argb(0x40, t.midRgb)));
+        glowCfg.setMaxParticles(10);
         glowCfg.emission.setEnable(true);
-        glowCfg.emission.setEmissionRate(NumberFunction.constant(0.55F));
+        glowCfg.emission.setEmissionRate(NumberFunction.constant(0.5F));
         glowCfg.colorOverLifetime.setEnable(true);
         glowCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
-                t.argb(0x56, t.coreRgb),
-                t.argb(0x34, t.midRgb),
+                t.argb(0x50, t.coreRgb),
+                t.argb(0x2E, t.midRgb),
                 t.argb(0x00, t.deepRgb)
         )));
-        glowCfg.sizeOverLifetime.setEnable(true);
-        glowCfg.sizeOverLifetime.setSize(new NumberFunction3(0.75F, 0.75F, 0.75F));
-        glowCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, t, 0.90F)));
+        glowCfg.renderer.setMaterials(List.of(additiveMat(TEX_SOFT, t, 0.85F)));
         ParticleEmitter glow = new ParticleEmitter(glowCfg);
 
         ParticleConfig sparkCfg = new ParticleConfig();
@@ -234,26 +289,30 @@ public final class PhotonSkillVfx {
         sparkCfg.setDuration(100);
         sparkCfg.setSimulationSpace(ParticleConfig.Space.World);
         sparkCfg.setStartLifetime(new RandomConstant(8, 15));
-        sparkCfg.setStartSpeed(new RandomConstant(0.04F, 0.14F));
-        float minS = spec.sparkSize * 0.75F;
-        float maxS = spec.sparkSize * 1.25F;
+        sparkCfg.setStartSpeed(new RandomConstant(0.05F, 0.14F));
+        float minS = spec.sparkSize * 0.7F;
+        float maxS = spec.sparkSize * 1.2F;
         sparkCfg.setStartSize(new NumberFunction3(new RandomConstant(minS, maxS), new RandomConstant(minS, maxS), NumberFunction.constant(spec.sparkSize)));
-        sparkCfg.setGravityModifier(NumberFunction.constant(t == Theme.HOLY || t == Theme.EMERALD ? 0.08F : 0.16F));
-        sparkCfg.setStartColor(NumberFunction.color(t.argb(0xE0, t.coreRgb)));
-        sparkCfg.setMaxParticles(64);
+        sparkCfg.setStartColor(NumberFunction.color(t.argb(0xDC, t.coreRgb)));
+        sparkCfg.setMaxParticles(48);
         sparkCfg.emission.setEnable(true);
-        sparkCfg.emission.setEmissionRate(NumberFunction.constant(spec == TailSpec.METEOR || spec == TailSpec.SHOT_OF_DESTRUCTION ? 3.5F : 2.0F));
+        sparkCfg.emission.setEmissionRate(NumberFunction.constant(spec == TailSpec.METEOR || spec == TailSpec.SHOT_OF_DESTRUCTION ? 2.8F : 1.5F));
         Sphere sparkShape = new Sphere();
-        sparkShape.setRadius(Math.max(0.12F, spec.headWidth * 0.75F));
+        sparkShape.setRadius(Math.max(0.10F, spec.headWidth * 0.7F));
         sparkCfg.shape.setEnable(true);
         sparkCfg.shape.setShape(sparkShape);
         sparkCfg.colorOverLifetime.setEnable(true);
         sparkCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
                 t.argb(0xEE, t.coreRgb),
-                t.argb(0xB8, t.midRgb),
+                t.argb(0xB0, t.midRgb),
                 t.argb(0x00, t.deepRgb)
         )));
-        sparkCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, t, 1.32F)));
+        sparkCfg.renderer.setRenderMode(ParticleRendererSetting.Mode.StretchedBillboard);
+        sparkCfg.renderer.setVelocityScale(0.35F);
+        sparkCfg.renderer.setLengthScale(1.8F);
+        sparkCfg.renderer.setMaterials(List.of(additiveMat(TEX_SPARK, t, 1.22F)));
+        enableFloorBounce(sparkCfg, 0.04F, 0.7F, 0.45F);
+        enableOrganicNoise(sparkCfg, 0.025F, 1.8F);
         ParticleEmitter sparks = new ParticleEmitter(sparkCfg);
 
         LightObject light = new LightObject();
@@ -262,153 +321,25 @@ public final class PhotonSkillVfx {
         light.config.setLifetime(100);
         light.config.setColor(NumberFunction.color(t.argb(0xFF, t.lightRgb)));
         light.config.setIntensity(NumberFunction.constant(spec.lightIntensity));
-        light.config.setRange(NumberFunction.constant(Math.max(5.5F, spec.lightIntensity * 4.5F)));
+        light.config.setRange(NumberFunction.constant(Math.max(5.5F, spec.lightIntensity * 4.2F)));
 
         FX fx = new FX();
         fx.getFxData().objects().addAll(new FXData(List.of(ribbon, glow, sparks, light)).objects());
         return fx;
     }
 
-    /** Radiant outward explosion: soft core flash + shockwave ring + 18 light orbs + 70 sparks + flash light. */
+    /** Major explosions & slams ONLY: grounded Horizontal shockwave ring + upward Hemisphere glow + bouncing StretchedBillboard sparks. */
     private static FX buildBurstFx(Theme t) {
+        // 1. Soft central core flash (controlled alpha so center never blows out white)
         ParticleConfig flashCfg = new ParticleConfig();
         flashCfg.setLooping(false);
-        flashCfg.setDuration(20);
+        flashCfg.setDuration(18);
         flashCfg.setSimulationSpace(ParticleConfig.Space.World);
-        flashCfg.setStartLifetime(NumberFunction.constant(11));
+        flashCfg.setStartLifetime(NumberFunction.constant(9));
         flashCfg.setStartSpeed(NumberFunction.constant(0.0F));
-        flashCfg.setStartSize(new NumberFunction3(1.5F, 1.5F, 1.5F));
-        flashCfg.setStartColor(NumberFunction.color(t.argb(0x90, t.coreRgb)));
-        flashCfg.setMaxParticles(4);
-        flashCfg.emission.setEnable(true);
-        flashCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
-        EmissionSetting.Burst flashBurst = new EmissionSetting.Burst();
-        flashBurst.time = 0.0F;
-        flashBurst.setCount(NumberFunction.constant(1));
-        flashCfg.emission.setBursts(List.of(flashBurst));
-        flashCfg.sizeOverLifetime.setEnable(true);
-        Curve flashExpand = linearCurve(0.0F, 3.8F, 0.6F, 3.4F);
-        flashCfg.sizeOverLifetime.setSize(new NumberFunction3(flashExpand, flashExpand, flashExpand));
-        flashCfg.colorOverLifetime.setEnable(true);
-        flashCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
-                t.argb(0x90, t.coreRgb),
-                t.argb(0x5E, t.midRgb),
-                t.argb(0x00, t.deepRgb)
-        )));
-        flashCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, t, 0.76F)));
-        ParticleEmitter flash = new ParticleEmitter(flashCfg);
-
-        ParticleConfig ringCfg = new ParticleConfig();
-        ringCfg.setLooping(false);
-        ringCfg.setDuration(20);
-        ringCfg.setSimulationSpace(ParticleConfig.Space.World);
-        ringCfg.setStartLifetime(NumberFunction.constant(12));
-        ringCfg.setStartSpeed(NumberFunction.constant(0.0F));
-        ringCfg.setStartSize(new NumberFunction3(0.95F, 0.95F, 0.95F));
-        ringCfg.setStartColor(NumberFunction.color(t.argb(0xA6, t.coreRgb)));
-        ringCfg.setMaxParticles(4);
-        ringCfg.emission.setEnable(true);
-        ringCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
-        EmissionSetting.Burst ringBurst = new EmissionSetting.Burst();
-        ringBurst.time = 0.0F;
-        ringBurst.setCount(NumberFunction.constant(1));
-        ringCfg.emission.setBursts(List.of(ringBurst));
-        ringCfg.sizeOverLifetime.setEnable(true);
-        Curve ringExpand = linearCurve(0.0F, 6.2F, 0.75F, 5.4F);
-        ringCfg.sizeOverLifetime.setSize(new NumberFunction3(ringExpand, ringExpand, ringExpand));
-        ringCfg.colorOverLifetime.setEnable(true);
-        ringCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
-                t.argb(0xA6, t.coreRgb),
-                t.argb(0x52, t.midRgb),
-                t.argb(0x00, 0x000000)
-        )));
-        ringCfg.renderer.setMaterials(List.of(additiveMat(TEX_RING, t, 0.86F)));
-        ParticleEmitter shockwave = new ParticleEmitter(ringCfg);
-
-        ParticleConfig haloCfg = new ParticleConfig();
-        haloCfg.setLooping(false);
-        haloCfg.setDuration(28);
-        haloCfg.setSimulationSpace(ParticleConfig.Space.World);
-        haloCfg.setStartLifetime(new RandomConstant(11, 20));
-        haloCfg.setStartSpeed(new RandomConstant(0.24F, 0.80F));
-        haloCfg.setStartSize(new NumberFunction3(new RandomConstant(0.48F, 0.98F), new RandomConstant(0.48F, 0.98F), NumberFunction.constant(0.75F)));
-        haloCfg.setStartColor(NumberFunction.color(t.argb(0x70, t.midRgb)));
-        haloCfg.setMaxParticles(28);
-        haloCfg.emission.setEnable(true);
-        haloCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
-        EmissionSetting.Burst haloBurst = new EmissionSetting.Burst();
-        haloBurst.time = 0.0F;
-        haloBurst.setCount(NumberFunction.constant(18));
-        haloCfg.emission.setBursts(List.of(haloBurst));
-        Sphere haloShape = new Sphere();
-        haloShape.setRadius(0.22F);
-        haloCfg.shape.setEnable(true);
-        haloCfg.shape.setShape(haloShape);
-        haloCfg.sizeOverLifetime.setEnable(true);
-        Curve orbShrink = linearCurve(0.0F, 1.4F, 1.25F, 0.15F);
-        haloCfg.sizeOverLifetime.setSize(new NumberFunction3(orbShrink, orbShrink, orbShrink));
-        haloCfg.colorOverLifetime.setEnable(true);
-        haloCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
-                t.argb(0x72, t.coreRgb),
-                t.argb(0x42, t.midRgb),
-                t.argb(0x00, t.deepRgb)
-        )));
-        haloCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, t, 0.66F)));
-        ParticleEmitter halos = new ParticleEmitter(haloCfg);
-
-        ParticleConfig sparkCfg = new ParticleConfig();
-        sparkCfg.setLooping(false);
-        sparkCfg.setDuration(38);
-        sparkCfg.setSimulationSpace(ParticleConfig.Space.World);
-        sparkCfg.setStartLifetime(new RandomConstant(16, 30));
-        sparkCfg.setStartSpeed(new RandomConstant(0.42F, 1.08F));
-        sparkCfg.setStartSize(new NumberFunction3(new RandomConstant(0.09F, 0.20F), new RandomConstant(0.09F, 0.20F), NumberFunction.constant(0.14F)));
-        sparkCfg.setGravityModifier(NumberFunction.constant(t == Theme.HOLY || t == Theme.ARCANE || t == Theme.HEAL ? 0.15F : 0.42F));
-        sparkCfg.setStartColor(NumberFunction.color(t.argb(0xE8, t.coreRgb)));
-        sparkCfg.setMaxParticles(90);
-        sparkCfg.emission.setEnable(true);
-        sparkCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
-        EmissionSetting.Burst sparkBurst = new EmissionSetting.Burst();
-        sparkBurst.time = 0.0F;
-        sparkBurst.setCount(NumberFunction.constant(70));
-        sparkCfg.emission.setBursts(List.of(sparkBurst));
-        Sphere sparkShape = new Sphere();
-        sparkShape.setRadius(0.24F);
-        sparkCfg.shape.setEnable(true);
-        sparkCfg.shape.setShape(sparkShape);
-        sparkCfg.colorOverLifetime.setEnable(true);
-        sparkCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
-                t.argb(0xEE, t.coreRgb),
-                t.argb(0xBB, t.midRgb),
-                t.argb(0x00, t.deepRgb)
-        )));
-        sparkCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, t, 1.05F)));
-        ParticleEmitter sparks = new ParticleEmitter(sparkCfg);
-
-        LightObject light = new LightObject();
-        light.config.setType(LightConfig.Type.Point);
-        light.config.setLooping(false);
-        light.config.setLifetime(20);
-        light.config.setColor(NumberFunction.color(t.argb(0xFF, t.lightRgb)));
-        light.config.setIntensity(NumberFunction.constant(2.35F));
-        light.config.setRange(NumberFunction.constant(14.0F));
-
-        FX fx = new FX();
-        fx.getFxData().objects().addAll(new FXData(List.of(flash, shockwave, halos, sparks, light)).objects());
-        return fx;
-    }
-
-    /** Crisp melee/slash/kick spark burst + soft flash + light (keeps rapid combos readable & punchy). */
-    private static FX buildSlashSparkFx(Theme t) {
-        ParticleConfig flashCfg = new ParticleConfig();
-        flashCfg.setLooping(false);
-        flashCfg.setDuration(12);
-        flashCfg.setSimulationSpace(ParticleConfig.Space.World);
-        flashCfg.setStartLifetime(NumberFunction.constant(7));
-        flashCfg.setStartSpeed(NumberFunction.constant(0.0F));
-        flashCfg.setStartSize(new NumberFunction3(0.95F, 0.95F, 0.95F));
-        flashCfg.setStartColor(NumberFunction.color(t.argb(0x70, t.coreRgb)));
-        flashCfg.setMaxParticles(4);
+        flashCfg.setStartSize(new NumberFunction3(1.3F, 1.3F, 1.3F));
+        flashCfg.setStartColor(NumberFunction.color(t.argb(0x82, t.coreRgb)));
+        flashCfg.setMaxParticles(2);
         flashCfg.emission.setEnable(true);
         flashCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
         EmissionSetting.Burst fb = new EmissionSetting.Burst();
@@ -416,350 +347,448 @@ public final class PhotonSkillVfx {
         fb.setCount(NumberFunction.constant(1));
         flashCfg.emission.setBursts(List.of(fb));
         flashCfg.sizeOverLifetime.setEnable(true);
-        Curve fExp = linearCurve(0.0F, 2.2F, 0.65F, 1.9F);
+        Curve fExp = linearCurve(0.0F, 3.2F, 0.55F, 2.8F);
         flashCfg.sizeOverLifetime.setSize(new NumberFunction3(fExp, fExp, fExp));
         flashCfg.colorOverLifetime.setEnable(true);
         flashCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
-                t.argb(0x78, t.coreRgb),
-                t.argb(0x44, t.midRgb),
+                t.argb(0x84, t.coreRgb),
+                t.argb(0x4E, t.midRgb),
                 t.argb(0x00, t.deepRgb)
         )));
-        flashCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, t, 0.72F)));
+        flashCfg.renderer.setMaterials(List.of(additiveMat(TEX_SOFT, t, 0.72F)));
         ParticleEmitter flash = new ParticleEmitter(flashCfg);
 
+        // 2. Grounded HORIZONTAL shockwave ring (lies flat on the floor — zero floating camera-facing donut!)
+        ParticleConfig ringCfg = new ParticleConfig();
+        ringCfg.setLooping(false);
+        ringCfg.setDuration(20);
+        ringCfg.setSimulationSpace(ParticleConfig.Space.World);
+        ringCfg.setStartLifetime(NumberFunction.constant(13));
+        ringCfg.setStartSpeed(NumberFunction.constant(0.0F));
+        ringCfg.setStartSize(new NumberFunction3(1.0F, 1.0F, 1.0F));
+        ringCfg.setStartColor(NumberFunction.color(t.argb(0xA4, t.coreRgb)));
+        ringCfg.setMaxParticles(2);
+        ringCfg.emission.setEnable(true);
+        ringCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
+        EmissionSetting.Burst rb = new EmissionSetting.Burst();
+        rb.time = 0.0F;
+        rb.setCount(NumberFunction.constant(1));
+        ringCfg.emission.setBursts(List.of(rb));
+        ringCfg.sizeOverLifetime.setEnable(true);
+        Curve rExp = linearCurve(0.0F, 6.0F, 0.7F, 5.2F);
+        ringCfg.sizeOverLifetime.setSize(new NumberFunction3(rExp, rExp, rExp));
+        ringCfg.colorOverLifetime.setEnable(true);
+        ringCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
+                t.argb(0xA4, t.coreRgb),
+                t.argb(0x4C, t.midRgb),
+                t.argb(0x00, 0x000000)
+        )));
+        ringCfg.renderer.setRenderMode(ParticleRendererSetting.Mode.Horizontal);
+        ringCfg.renderer.setMaterials(List.of(additiveMat(TEX_RING, t, 0.86F)));
+        ParticleEmitter groundShockwave = new ParticleEmitter(ringCfg);
+
+        // 3. Upward Hemisphere billowing light orbs (never sink half underground!)
+        ParticleConfig orbCfg = new ParticleConfig();
+        orbCfg.setLooping(false);
+        orbCfg.setDuration(28);
+        orbCfg.setSimulationSpace(ParticleConfig.Space.World);
+        orbCfg.setStartLifetime(new RandomConstant(11, 20));
+        orbCfg.setStartSpeed(new RandomConstant(0.22F, 0.65F));
+        orbCfg.setStartSize(new NumberFunction3(new RandomConstant(0.42F, 0.85F), new RandomConstant(0.42F, 0.85F), NumberFunction.constant(0.65F)));
+        orbCfg.setStartColor(NumberFunction.color(t.argb(0x64, t.midRgb)));
+        orbCfg.setMaxParticles(20);
+        orbCfg.emission.setEnable(true);
+        orbCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
+        EmissionSetting.Burst ob = new EmissionSetting.Burst();
+        ob.time = 0.0F;
+        ob.setCount(NumberFunction.constant(14));
+        orbCfg.emission.setBursts(List.of(ob));
+        Hemisphere hemi = new Hemisphere();
+        hemi.setRadius(0.25F);
+        orbCfg.shape.setEnable(true);
+        orbCfg.shape.setShape(hemi);
+        orbCfg.sizeOverLifetime.setEnable(true);
+        Curve oShrink = linearCurve(0.0F, 1.3F, 1.15F, 0.15F);
+        orbCfg.sizeOverLifetime.setSize(new NumberFunction3(oShrink, oShrink, oShrink));
+        orbCfg.colorOverLifetime.setEnable(true);
+        orbCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
+                t.argb(0x68, t.coreRgb),
+                t.argb(0x3A, t.midRgb),
+                t.argb(0x00, t.deepRgb)
+        )));
+        orbCfg.renderer.setMaterials(List.of(additiveMat(TEX_SOFT, t, 0.64F)));
+        enableOrganicNoise(orbCfg, 0.04F, 1.5F);
+        ParticleEmitter orbs = new ParticleEmitter(orbCfg);
+
+        // 4. Stretched, floor-bouncing kinetic sparks spraying UP & OUT (Hemisphere + Collision!)
         ParticleConfig sparkCfg = new ParticleConfig();
         sparkCfg.setLooping(false);
-        sparkCfg.setDuration(24);
+        sparkCfg.setDuration(40);
         sparkCfg.setSimulationSpace(ParticleConfig.Space.World);
-        sparkCfg.setStartLifetime(new RandomConstant(10, 20));
-        sparkCfg.setStartSpeed(new RandomConstant(0.28F, 0.76F));
-        sparkCfg.setStartSize(new NumberFunction3(new RandomConstant(0.08F, 0.16F), new RandomConstant(0.08F, 0.16F), NumberFunction.constant(0.12F)));
-        sparkCfg.setGravityModifier(NumberFunction.constant(0.32F));
-        sparkCfg.setStartColor(NumberFunction.color(t.argb(0xE0, t.coreRgb)));
-        sparkCfg.setMaxParticles(40);
+        sparkCfg.setStartLifetime(new RandomConstant(18, 34));
+        sparkCfg.setStartSpeed(new RandomConstant(0.40F, 1.05F));
+        sparkCfg.setStartSize(new NumberFunction3(new RandomConstant(0.09F, 0.18F), new RandomConstant(0.09F, 0.18F), NumberFunction.constant(0.14F)));
+        sparkCfg.setStartColor(NumberFunction.color(t.argb(0xE8, t.coreRgb)));
+        sparkCfg.setMaxParticles(80);
         sparkCfg.emission.setEnable(true);
         sparkCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
         EmissionSetting.Burst sb = new EmissionSetting.Burst();
         sb.time = 0.0F;
-        sb.setCount(NumberFunction.constant(28));
+        sb.setCount(NumberFunction.constant(52));
         sparkCfg.emission.setBursts(List.of(sb));
-        Sphere shape = new Sphere();
-        shape.setRadius(0.28F);
+        Hemisphere sparkHemi = new Hemisphere();
+        sparkHemi.setRadius(0.28F);
         sparkCfg.shape.setEnable(true);
-        sparkCfg.shape.setShape(shape);
+        sparkCfg.shape.setShape(sparkHemi);
+        sparkCfg.colorOverLifetime.setEnable(true);
+        sparkCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
+                t.argb(0xEE, t.coreRgb),
+                t.argb(0xB4, t.midRgb),
+                t.argb(0x00, t.deepRgb)
+        )));
+        sparkCfg.renderer.setRenderMode(ParticleRendererSetting.Mode.StretchedBillboard);
+        sparkCfg.renderer.setVelocityScale(0.45F);
+        sparkCfg.renderer.setLengthScale(2.1F);
+        sparkCfg.renderer.setMaterials(List.of(additiveMat(TEX_SPARK, t, 1.08F)));
+        enableFloorBounce(sparkCfg, t == Theme.HOLY || t == Theme.HEAL ? 0.03F : 0.09F, 0.85F, 0.52F);
+        ParticleEmitter sparks = new ParticleEmitter(sparkCfg);
+
+        LightObject light = new LightObject();
+        light.config.setType(LightConfig.Type.Point);
+        light.config.setLooping(false);
+        light.config.setLifetime(20);
+        light.config.setColor(NumberFunction.color(t.argb(0xFF, t.lightRgb)));
+        light.config.setIntensity(NumberFunction.constant(2.25F));
+        light.config.setRange(NumberFunction.constant(13.5F));
+
+        FX fx = new FX();
+        fx.getFxData().objects().addAll(new FXData(List.of(flash, groundShockwave, orbs, sparks, light)).objects());
+        return fx;
+    }
+
+    /** Crisp melee/impact finisher: StretchedBillboard kinetic sparks that bounce off the floor (NO circle ring!). */
+    private static FX buildSlashSparkFx(Theme t) {
+        ParticleConfig sparkCfg = new ParticleConfig();
+        sparkCfg.setLooping(false);
+        sparkCfg.setDuration(24);
+        sparkCfg.setSimulationSpace(ParticleConfig.Space.World);
+        sparkCfg.setStartLifetime(new RandomConstant(10, 22));
+        sparkCfg.setStartSpeed(new RandomConstant(0.32F, 0.82F));
+        sparkCfg.setStartSize(new NumberFunction3(new RandomConstant(0.08F, 0.16F), new RandomConstant(0.08F, 0.16F), NumberFunction.constant(0.12F)));
+        sparkCfg.setStartColor(NumberFunction.color(t.argb(0xE0, t.coreRgb)));
+        sparkCfg.setMaxParticles(36);
+        sparkCfg.emission.setEnable(true);
+        sparkCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
+        EmissionSetting.Burst sb = new EmissionSetting.Burst();
+        sb.time = 0.0F;
+        sb.setCount(NumberFunction.constant(24));
+        sparkCfg.emission.setBursts(List.of(sb));
+        Hemisphere hemi = new Hemisphere();
+        hemi.setRadius(0.24F);
+        sparkCfg.shape.setEnable(true);
+        sparkCfg.shape.setShape(hemi);
         sparkCfg.colorOverLifetime.setEnable(true);
         sparkCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
                 t.argb(0xEE, t.coreRgb),
                 t.argb(0xAA, t.midRgb),
                 t.argb(0x00, t.deepRgb)
         )));
-        sparkCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, t, 1.02F)));
+        sparkCfg.renderer.setRenderMode(ParticleRendererSetting.Mode.StretchedBillboard);
+        sparkCfg.renderer.setVelocityScale(0.42F);
+        sparkCfg.renderer.setLengthScale(2.0F);
+        sparkCfg.renderer.setMaterials(List.of(additiveMat(TEX_SPARK, t, 1.05F)));
+        enableFloorBounce(sparkCfg, 0.07F, 0.80F, 0.48F);
         ParticleEmitter sparks = new ParticleEmitter(sparkCfg);
 
         LightObject light = new LightObject();
         light.config.setType(LightConfig.Type.Point);
         light.config.setLooping(false);
-        light.config.setLifetime(10);
+        light.config.setLifetime(9);
         light.config.setColor(NumberFunction.color(t.argb(0xFF, t.lightRgb)));
-        light.config.setIntensity(NumberFunction.constant(1.45F));
-        light.config.setRange(NumberFunction.constant(8.5F));
+        light.config.setIntensity(NumberFunction.constant(1.30F));
+        light.config.setRange(NumberFunction.constant(7.5F));
 
         FX fx = new FX();
-        fx.getFxData().objects().addAll(new FXData(List.of(flash, sparks, light)).objects());
+        fx.getFxData().objects().addAll(new FXData(List.of(sparks, light)).objects());
         return fx;
     }
 
-    /** Vertical rising radiant motes + expanding shockwave ring + pillar glow light. */
+    /** Sky beams / Thunder Strike / Sanctuary Beam / Cathedral: real 3D BeamEmitter + grounded spinning Horizontal rune circle + rising Cone wisps. */
     private static FX buildPillarFx(Theme t) {
-        ParticleConfig ringCfg = new ParticleConfig();
-        ringCfg.setLooping(false);
-        ringCfg.setDuration(24);
-        ringCfg.setSimulationSpace(ParticleConfig.Space.World);
-        ringCfg.setStartLifetime(NumberFunction.constant(16));
-        ringCfg.setStartSpeed(NumberFunction.constant(0.0F));
-        ringCfg.setStartSize(new NumberFunction3(1.1F, 1.1F, 1.1F));
-        ringCfg.setStartColor(NumberFunction.color(t.argb(0x9E, t.coreRgb)));
-        ringCfg.setMaxParticles(4);
-        ringCfg.emission.setEnable(true);
-        ringCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
+        // 1. Real 3D vertical laser/lightning beam anchored straight down to ground!
+        BeamConfig beamCfg = new BeamConfig();
+        beamCfg.setLooping(false);
+        beamCfg.setDuration(14);
+        beamCfg.getEnd().set(0.0F, 14.0F, 0.0F);
+        beamCfg.setWidth(linearCurve(0.0F, 0.9F, 0.72F, 0.05F));
+        beamCfg.setColor(new Gradient(new GradientColor(
+                t.argb(0xCC, t.coreRgb),
+                t.argb(0x78, t.midRgb),
+                t.argb(0x00, t.deepRgb)
+        )));
+        beamCfg.renderer.setMaterials(List.of(additiveMat(TEX_LASER, t, 0.95F)));
+        BeamEmitter beam = new BeamEmitter(beamCfg);
+
+        // 2. Grounded Horizontal spinning rune circle anchoring the beam to the floor!
+        ParticleConfig runeCfg = new ParticleConfig();
+        runeCfg.setLooping(false);
+        runeCfg.setDuration(30);
+        runeCfg.setSimulationSpace(ParticleConfig.Space.World);
+        runeCfg.setStartLifetime(NumberFunction.constant(26));
+        runeCfg.setStartSpeed(NumberFunction.constant(0.0F));
+        runeCfg.setStartSize(new NumberFunction3(3.2F, 3.2F, 3.2F));
+        runeCfg.setStartColor(NumberFunction.color(t.argb(0x98, t.coreRgb)));
+        runeCfg.setMaxParticles(2);
+        runeCfg.emission.setEnable(true);
+        runeCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
         EmissionSetting.Burst rb = new EmissionSetting.Burst();
         rb.time = 0.0F;
         rb.setCount(NumberFunction.constant(1));
-        ringCfg.emission.setBursts(List.of(rb));
-        ringCfg.sizeOverLifetime.setEnable(true);
-        Curve rExp = linearCurve(0.0F, 5.5F, 0.7F, 4.8F);
-        ringCfg.sizeOverLifetime.setSize(new NumberFunction3(rExp, rExp, rExp));
-        ringCfg.colorOverLifetime.setEnable(true);
-        ringCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
-                t.argb(0x9E, t.coreRgb),
-                t.argb(0x52, t.midRgb),
-                t.argb(0x00, 0x000000)
+        runeCfg.emission.setBursts(List.of(rb));
+        runeCfg.rotationOverLifetime.setEnable(true);
+        runeCfg.rotationOverLifetime.setRoll(NumberFunction.constant(1.2F));
+        runeCfg.colorOverLifetime.setEnable(true);
+        runeCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
+                t.argb(0xA8, t.coreRgb),
+                t.argb(0x70, t.midRgb),
+                t.argb(0x00, t.deepRgb)
         )));
-        ringCfg.renderer.setMaterials(List.of(additiveMat(TEX_RING, t, 0.84F)));
-        ParticleEmitter ring = new ParticleEmitter(ringCfg);
+        runeCfg.renderer.setRenderMode(ParticleRendererSetting.Mode.Horizontal);
+        runeCfg.renderer.setMaterials(List.of(additiveMat(TEX_RUNE, t, 0.88F)));
+        ParticleEmitter rune = new ParticleEmitter(runeCfg);
 
+        // 3. Upward Cone erupting streaks with organic noise
         ParticleConfig riseCfg = new ParticleConfig();
         riseCfg.setLooping(false);
-        riseCfg.setDuration(36);
+        riseCfg.setDuration(32);
         riseCfg.setSimulationSpace(ParticleConfig.Space.World);
-        riseCfg.setStartLifetime(new RandomConstant(16, 30));
-        riseCfg.setStartSpeed(new RandomConstant(0.08F, 0.28F));
-        riseCfg.setStartSize(new NumberFunction3(new RandomConstant(0.12F, 0.28F), new RandomConstant(0.12F, 0.28F), NumberFunction.constant(0.20F)));
-        riseCfg.setGravityModifier(NumberFunction.constant(-0.22F));
+        riseCfg.setStartLifetime(new RandomConstant(14, 26));
+        riseCfg.setStartSpeed(new RandomConstant(0.18F, 0.48F));
+        riseCfg.setStartSize(new NumberFunction3(new RandomConstant(0.10F, 0.22F), new RandomConstant(0.10F, 0.22F), NumberFunction.constant(0.16F)));
         riseCfg.setStartColor(NumberFunction.color(t.argb(0xCC, t.coreRgb)));
-        riseCfg.setMaxParticles(56);
+        riseCfg.setMaxParticles(40);
         riseCfg.emission.setEnable(true);
         riseCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
         EmissionSetting.Burst riseB = new EmissionSetting.Burst();
         riseB.time = 0.0F;
-        riseB.setCount(NumberFunction.constant(36));
+        riseB.setCount(NumberFunction.constant(28));
         riseCfg.emission.setBursts(List.of(riseB));
-        Sphere shape = new Sphere();
-        shape.setRadius(1.25F);
+        Cone cone = new Cone();
+        cone.setRadius(0.95F);
+        cone.setAngle(18.0F);
         riseCfg.shape.setEnable(true);
-        riseCfg.shape.setShape(shape);
+        riseCfg.shape.setShape(cone);
+        riseCfg.shape.setRotation(new NumberFunction3(NumberFunction.constant(-90.0F), NumberFunction.constant(0.0F), NumberFunction.constant(0.0F)));
         riseCfg.colorOverLifetime.setEnable(true);
         riseCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
                 t.argb(0xDD, t.coreRgb),
                 t.argb(0x88, t.midRgb),
                 t.argb(0x00, t.deepRgb)
         )));
-        riseCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, t, 0.96F)));
+        riseCfg.renderer.setRenderMode(ParticleRendererSetting.Mode.StretchedBillboard);
+        riseCfg.renderer.setVelocityScale(0.38F);
+        riseCfg.renderer.setLengthScale(1.9F);
+        riseCfg.renderer.setMaterials(List.of(additiveMat(TEX_SPARK, t, 1.0F)));
+        enableOrganicNoise(riseCfg, 0.04F, 2.0F);
         ParticleEmitter rising = new ParticleEmitter(riseCfg);
-
-        LightObject light = new LightObject();
-        light.config.setType(LightConfig.Type.Point);
-        light.config.setLooping(false);
-        light.config.setLifetime(26);
-        light.config.setColor(NumberFunction.color(t.argb(0xFF, t.lightRgb)));
-        light.config.setIntensity(NumberFunction.constant(2.25F));
-        light.config.setRange(NumberFunction.constant(13.0F));
-
-        FX fx = new FX();
-        fx.getFxData().objects().addAll(new FXData(List.of(ring, rising, light)).objects());
-        return fx;
-    }
-
-    /** Gentle ambient aura motes + soft light for shields, circles, buffs, and ambient casts. */
-    private static FX buildAuraFx(Theme t) {
-        ParticleConfig moteCfg = new ParticleConfig();
-        moteCfg.setLooping(false);
-        moteCfg.setDuration(26);
-        moteCfg.setSimulationSpace(ParticleConfig.Space.World);
-        moteCfg.setStartLifetime(new RandomConstant(16, 26));
-        moteCfg.setStartSpeed(new RandomConstant(0.05F, 0.16F));
-        moteCfg.setStartSize(new NumberFunction3(new RandomConstant(0.10F, 0.22F), new RandomConstant(0.10F, 0.22F), NumberFunction.constant(0.15F)));
-        moteCfg.setGravityModifier(NumberFunction.constant(-0.10F));
-        moteCfg.setStartColor(NumberFunction.color(t.argb(0xB8, t.coreRgb)));
-        moteCfg.setMaxParticles(32);
-        moteCfg.emission.setEnable(true);
-        moteCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
-        EmissionSetting.Burst mb = new EmissionSetting.Burst();
-        mb.time = 0.0F;
-        mb.setCount(NumberFunction.constant(16));
-        moteCfg.emission.setBursts(List.of(mb));
-        Sphere shape = new Sphere();
-        shape.setRadius(0.95F);
-        moteCfg.shape.setEnable(true);
-        moteCfg.shape.setShape(shape);
-        moteCfg.colorOverLifetime.setEnable(true);
-        moteCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
-                t.argb(0xCC, t.coreRgb),
-                t.argb(0x70, t.midRgb),
-                t.argb(0x00, t.deepRgb)
-        )));
-        moteCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, t, 0.88F)));
-        ParticleEmitter motes = new ParticleEmitter(moteCfg);
 
         LightObject light = new LightObject();
         light.config.setType(LightConfig.Type.Point);
         light.config.setLooping(false);
         light.config.setLifetime(24);
         light.config.setColor(NumberFunction.color(t.argb(0xFF, t.lightRgb)));
-        light.config.setIntensity(NumberFunction.constant(1.55F));
-        light.config.setRange(NumberFunction.constant(9.0F));
+        light.config.setIntensity(NumberFunction.constant(2.15F));
+        light.config.setRange(NumberFunction.constant(12.5F));
 
         FX fx = new FX();
-        fx.getFxData().objects().addAll(new FXData(List.of(motes, light)).objects());
+        fx.getFxData().objects().addAll(new FXData(List.of(beam, rune, rising, light)).objects());
         return fx;
     }
 
-    /** Clean expanding luminous ring (replaces vanilla Dust particle rings on ground/shields/warnings). */
-    private static FX buildRingFx(Theme t) {
-        ParticleConfig ringCfg = new ParticleConfig();
-        ringCfg.setLooping(false);
-        ringCfg.setDuration(22);
-        ringCfg.setSimulationSpace(ParticleConfig.Space.World);
-        ringCfg.setStartLifetime(NumberFunction.constant(15));
-        ringCfg.setStartSpeed(NumberFunction.constant(0.0F));
-        ringCfg.setStartSize(new NumberFunction3(1.15F, 1.15F, 1.15F));
-        ringCfg.setStartColor(NumberFunction.color(t.argb(0xA8, t.coreRgb)));
-        ringCfg.setMaxParticles(4);
-        ringCfg.emission.setEnable(true);
-        ringCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
+    /** Grounded spinning Horizontal rune circle (`rune_circle.png`) + delicate rising Circle motes (anchors ground skills!). */
+    private static FX buildGroundRuneFx(Theme t) {
+        ParticleConfig runeCfg = new ParticleConfig();
+        runeCfg.setLooping(false);
+        runeCfg.setDuration(28);
+        runeCfg.setSimulationSpace(ParticleConfig.Space.World);
+        runeCfg.setStartLifetime(NumberFunction.constant(22));
+        runeCfg.setStartSpeed(NumberFunction.constant(0.0F));
+        runeCfg.setStartSize(new NumberFunction3(2.8F, 2.8F, 2.8F));
+        runeCfg.setStartColor(NumberFunction.color(t.argb(0x88, t.coreRgb)));
+        runeCfg.setMaxParticles(2);
+        runeCfg.emission.setEnable(true);
+        runeCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
         EmissionSetting.Burst rb = new EmissionSetting.Burst();
         rb.time = 0.0F;
         rb.setCount(NumberFunction.constant(1));
-        ringCfg.emission.setBursts(List.of(rb));
-        ringCfg.sizeOverLifetime.setEnable(true);
-        Curve rExp = linearCurve(0.0F, 5.2F, 0.55F, 4.4F);
-        ringCfg.sizeOverLifetime.setSize(new NumberFunction3(rExp, rExp, rExp));
-        ringCfg.colorOverLifetime.setEnable(true);
-        ringCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
-                t.argb(0xA8, t.coreRgb),
-                t.argb(0x60, t.midRgb),
-                t.argb(0x00, 0x000000)
+        runeCfg.emission.setBursts(List.of(rb));
+        runeCfg.rotationOverLifetime.setEnable(true);
+        runeCfg.rotationOverLifetime.setRoll(NumberFunction.constant(1.1F));
+        runeCfg.colorOverLifetime.setEnable(true);
+        runeCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
+                t.argb(0x90, t.coreRgb),
+                t.argb(0x5A, t.midRgb),
+                t.argb(0x00, t.deepRgb)
         )));
-        ringCfg.renderer.setMaterials(List.of(additiveMat(TEX_RING, t, 0.88F)));
-        ParticleEmitter ring = new ParticleEmitter(ringCfg);
+        runeCfg.renderer.setRenderMode(ParticleRendererSetting.Mode.Horizontal);
+        runeCfg.renderer.setMaterials(List.of(additiveMat(TEX_RUNE, t, 0.80F)));
+        ParticleEmitter rune = new ParticleEmitter(runeCfg);
 
         ParticleConfig rimCfg = new ParticleConfig();
         rimCfg.setLooping(false);
-        rimCfg.setDuration(22);
+        rimCfg.setDuration(26);
         rimCfg.setSimulationSpace(ParticleConfig.Space.World);
-        rimCfg.setStartLifetime(new RandomConstant(10, 18));
-        rimCfg.setStartSpeed(new RandomConstant(0.16F, 0.36F));
-        rimCfg.setStartSize(new NumberFunction3(new RandomConstant(0.09F, 0.17F), new RandomConstant(0.09F, 0.17F), NumberFunction.constant(0.13F)));
-        rimCfg.setGravityModifier(NumberFunction.constant(-0.08F));
-        rimCfg.setStartColor(NumberFunction.color(t.argb(0xD0, t.coreRgb)));
-        rimCfg.setMaxParticles(36);
+        rimCfg.setStartLifetime(new RandomConstant(12, 20));
+        rimCfg.setStartSpeed(new RandomConstant(0.04F, 0.12F));
+        rimCfg.setStartSize(new NumberFunction3(new RandomConstant(0.07F, 0.14F), new RandomConstant(0.07F, 0.14F), NumberFunction.constant(0.10F)));
+        rimCfg.setStartColor(NumberFunction.color(t.argb(0xBA, t.coreRgb)));
+        rimCfg.setMaxParticles(24);
         rimCfg.emission.setEnable(true);
         rimCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
         EmissionSetting.Burst mb = new EmissionSetting.Burst();
         mb.time = 0.0F;
-        mb.setCount(NumberFunction.constant(22));
+        mb.setCount(NumberFunction.constant(14));
         rimCfg.emission.setBursts(List.of(mb));
-        Sphere shape = new Sphere();
-        shape.setRadius(0.65F);
+        Circle circle = new Circle();
+        circle.setRadius(1.25F);
+        circle.setRadiusThickness(0.15F);
         rimCfg.shape.setEnable(true);
-        rimCfg.shape.setShape(shape);
+        rimCfg.shape.setShape(circle);
         rimCfg.colorOverLifetime.setEnable(true);
         rimCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
-                t.argb(0xDD, t.coreRgb),
-                t.argb(0x78, t.midRgb),
+                t.argb(0xC8, t.coreRgb),
+                t.argb(0x64, t.midRgb),
                 t.argb(0x00, t.deepRgb)
         )));
-        rimCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, t, 0.96F)));
+        rimCfg.renderer.setMaterials(List.of(additiveMat(TEX_SOFT, t, 0.85F)));
+        enableOrganicNoise(rimCfg, 0.03F, 1.6F);
         ParticleEmitter rimMotes = new ParticleEmitter(rimCfg);
 
         LightObject light = new LightObject();
         light.config.setType(LightConfig.Type.Point);
         light.config.setLooping(false);
-        light.config.setLifetime(18);
+        light.config.setLifetime(20);
         light.config.setColor(NumberFunction.color(t.argb(0xFF, t.lightRgb)));
-        light.config.setIntensity(NumberFunction.constant(1.85F));
-        light.config.setRange(NumberFunction.constant(10.5F));
+        light.config.setIntensity(NumberFunction.constant(1.45F));
+        light.config.setRange(NumberFunction.constant(8.5F));
 
         FX fx = new FX();
-        fx.getFxData().objects().addAll(new FXData(List.of(ring, rimMotes, light)).objects());
+        fx.getFxData().objects().addAll(new FXData(List.of(rune, rimMotes, light)).objects());
         return fx;
     }
 
-    /** Inward-converging energy charge (replaces vanilla compressing Dust spheres during skill charges). */
+    /** Inward-converging StretchedBillboard energy streaks + spinning `flow_swirl.png` (NO ring.png!). */
     private static FX buildChargeFx(Theme t) {
-        ParticleConfig coreCfg = new ParticleConfig();
-        coreCfg.setLooping(false);
-        coreCfg.setDuration(20);
-        coreCfg.setSimulationSpace(ParticleConfig.Space.World);
-        coreCfg.setStartLifetime(NumberFunction.constant(12));
-        coreCfg.setStartSpeed(NumberFunction.constant(0.0F));
-        coreCfg.setStartSize(new NumberFunction3(1.15F, 1.15F, 1.15F));
-        coreCfg.setStartColor(NumberFunction.color(t.argb(0x7E, t.coreRgb)));
-        coreCfg.setMaxParticles(4);
-        coreCfg.emission.setEnable(true);
-        coreCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
+        ParticleConfig swirlCfg = new ParticleConfig();
+        swirlCfg.setLooping(false);
+        swirlCfg.setDuration(22);
+        swirlCfg.setSimulationSpace(ParticleConfig.Space.World);
+        swirlCfg.setStartLifetime(NumberFunction.constant(16));
+        swirlCfg.setStartSpeed(NumberFunction.constant(0.0F));
+        swirlCfg.setStartSize(new NumberFunction3(2.1F, 2.1F, 2.1F));
+        swirlCfg.setStartColor(NumberFunction.color(t.argb(0x6E, t.coreRgb)));
+        swirlCfg.setMaxParticles(2);
+        swirlCfg.emission.setEnable(true);
+        swirlCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
         EmissionSetting.Burst cb = new EmissionSetting.Burst();
         cb.time = 0.0F;
         cb.setCount(NumberFunction.constant(1));
-        coreCfg.emission.setBursts(List.of(cb));
-        coreCfg.sizeOverLifetime.setEnable(true);
-        Curve shrink = linearCurve(0.0F, 2.2F, 1.8F, 0.35F);
-        coreCfg.sizeOverLifetime.setSize(new NumberFunction3(shrink, shrink, shrink));
-        coreCfg.colorOverLifetime.setEnable(true);
-        coreCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
+        swirlCfg.emission.setBursts(List.of(cb));
+        swirlCfg.rotationOverLifetime.setEnable(true);
+        swirlCfg.rotationOverLifetime.setRoll(NumberFunction.constant(4.5F));
+        swirlCfg.sizeOverLifetime.setEnable(true);
+        Curve shrink = linearCurve(0.0F, 2.2F, 1.35F, 0.30F);
+        swirlCfg.sizeOverLifetime.setSize(new NumberFunction3(shrink, shrink, shrink));
+        swirlCfg.colorOverLifetime.setEnable(true);
+        swirlCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
                 t.argb(0x28, t.deepRgb),
-                t.argb(0x78, t.midRgb),
-                t.argb(0x98, t.coreRgb)
+                t.argb(0x70, t.midRgb),
+                t.argb(0x90, t.coreRgb)
         )));
-        coreCfg.renderer.setMaterials(List.of(additiveMat(TEX_RING, t, 0.85F)));
-        ParticleEmitter implosionRing = new ParticleEmitter(coreCfg);
+        swirlCfg.renderer.setRenderMode(ParticleRendererSetting.Mode.Horizontal);
+        swirlCfg.renderer.setMaterials(List.of(additiveMat(TEX_SWIRL, t, 0.82F)));
+        ParticleEmitter swirl = new ParticleEmitter(swirlCfg);
 
-        ParticleConfig orbCfg = new ParticleConfig();
-        orbCfg.setLooping(false);
-        orbCfg.setDuration(22);
-        orbCfg.setSimulationSpace(ParticleConfig.Space.World);
-        orbCfg.setStartLifetime(new RandomConstant(10, 16));
-        orbCfg.setStartSpeed(new RandomConstant(-0.34F, -0.18F));
-        orbCfg.setStartSize(new NumberFunction3(new RandomConstant(0.10F, 0.22F), new RandomConstant(0.10F, 0.22F), NumberFunction.constant(0.16F)));
-        orbCfg.setStartColor(NumberFunction.color(t.argb(0xD8, t.coreRgb)));
-        orbCfg.setMaxParticles(40);
-        orbCfg.emission.setEnable(true);
-        orbCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
+        ParticleConfig pullCfg = new ParticleConfig();
+        pullCfg.setLooping(false);
+        pullCfg.setDuration(22);
+        pullCfg.setSimulationSpace(ParticleConfig.Space.World);
+        pullCfg.setStartLifetime(new RandomConstant(10, 16));
+        pullCfg.setStartSpeed(new RandomConstant(-0.34F, -0.18F));
+        pullCfg.setStartSize(new NumberFunction3(new RandomConstant(0.09F, 0.18F), new RandomConstant(0.09F, 0.18F), NumberFunction.constant(0.14F)));
+        pullCfg.setStartColor(NumberFunction.color(t.argb(0xD8, t.coreRgb)));
+        pullCfg.setMaxParticles(32);
+        pullCfg.emission.setEnable(true);
+        pullCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
         EmissionSetting.Burst ob = new EmissionSetting.Burst();
         ob.time = 0.0F;
-        ob.setCount(NumberFunction.constant(26));
-        orbCfg.emission.setBursts(List.of(ob));
+        ob.setCount(NumberFunction.constant(22));
+        pullCfg.emission.setBursts(List.of(ob));
         Sphere shape = new Sphere();
-        shape.setRadius(1.9F);
-        orbCfg.shape.setEnable(true);
-        orbCfg.shape.setShape(shape);
-        orbCfg.colorOverLifetime.setEnable(true);
-        orbCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
-                t.argb(0x40, t.deepRgb),
-                t.argb(0xCC, t.midRgb),
-                t.argb(0xEE, t.coreRgb)
+        shape.setRadius(1.75F);
+        pullCfg.shape.setEnable(true);
+        pullCfg.shape.setShape(shape);
+        pullCfg.colorOverLifetime.setEnable(true);
+        pullCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
+                t.argb(0x38, t.deepRgb),
+                t.argb(0xC2, t.midRgb),
+                t.argb(0xE8, t.coreRgb)
         )));
-        orbCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, t, 1.02F)));
-        ParticleEmitter gatherMotes = new ParticleEmitter(orbCfg);
+        pullCfg.renderer.setRenderMode(ParticleRendererSetting.Mode.StretchedBillboard);
+        pullCfg.renderer.setVelocityScale(0.45F);
+        pullCfg.renderer.setLengthScale(1.8F);
+        pullCfg.renderer.setMaterials(List.of(additiveMat(TEX_SPARK, t, 1.0F)));
+        ParticleEmitter gather = new ParticleEmitter(pullCfg);
 
         LightObject light = new LightObject();
         light.config.setType(LightConfig.Type.Point);
         light.config.setLooping(false);
         light.config.setLifetime(18);
         light.config.setColor(NumberFunction.color(t.argb(0xFF, t.lightRgb)));
-        light.config.setIntensity(NumberFunction.constant(1.95F));
-        light.config.setRange(NumberFunction.constant(10.0F));
+        light.config.setIntensity(NumberFunction.constant(1.65F));
+        light.config.setRange(NumberFunction.constant(9.0F));
 
         FX fx = new FX();
-        fx.getFxData().objects().addAll(new FXData(List.of(implosionRing, gatherMotes, light)).objects());
+        fx.getFxData().objects().addAll(new FXData(List.of(swirl, gather, light)).objects());
         return fx;
     }
 
-    /** Soft entity-friendly buff pulse (replaces vanilla ticking dust loops on Ambush / Mana Barrier / Bulwark). */
+    /** Subtle on-activation buff aura: organic Noise-turbulent rising motes around caster (no rings!). */
     private static FX buildBuffAuraFx(Theme t) {
         ParticleConfig moteCfg = new ParticleConfig();
         moteCfg.setLooping(false);
-        moteCfg.setDuration(18);
+        moteCfg.setDuration(24);
         moteCfg.setSimulationSpace(ParticleConfig.Space.World);
-        moteCfg.setStartLifetime(new RandomConstant(10, 18));
-        moteCfg.setStartSpeed(new RandomConstant(0.03F, 0.09F));
+        moteCfg.setStartLifetime(new RandomConstant(14, 24));
+        moteCfg.setStartSpeed(new RandomConstant(0.03F, 0.08F));
         moteCfg.setStartSize(new NumberFunction3(new RandomConstant(0.08F, 0.16F), new RandomConstant(0.08F, 0.16F), NumberFunction.constant(0.12F)));
-        moteCfg.setGravityModifier(NumberFunction.constant(-0.14F));
-        moteCfg.setStartColor(NumberFunction.color(t.argb(0xA8, t.coreRgb)));
+        moteCfg.setGravityModifier(NumberFunction.constant(-0.08F));
+        moteCfg.setStartColor(NumberFunction.color(t.argb(0xAA, t.coreRgb)));
         moteCfg.setMaxParticles(20);
         moteCfg.emission.setEnable(true);
         moteCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
         EmissionSetting.Burst mb = new EmissionSetting.Burst();
         mb.time = 0.0F;
-        mb.setCount(NumberFunction.constant(10));
+        mb.setCount(NumberFunction.constant(12));
         moteCfg.emission.setBursts(List.of(mb));
-        Sphere shape = new Sphere();
-        shape.setRadius(0.72F);
+        Circle c = new Circle();
+        c.setRadius(0.75F);
         moteCfg.shape.setEnable(true);
-        moteCfg.shape.setShape(shape);
+        moteCfg.shape.setShape(c);
         moteCfg.colorOverLifetime.setEnable(true);
         moteCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
-                t.argb(0xC0, t.coreRgb),
+                t.argb(0xC2, t.coreRgb),
                 t.argb(0x64, t.midRgb),
                 t.argb(0x00, t.deepRgb)
         )));
-        moteCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, t, 0.82F)));
+        moteCfg.renderer.setMaterials(List.of(additiveMat(TEX_SOFT, t, 0.80F)));
+        enableOrganicNoise(moteCfg, 0.04F, 1.8F);
         ParticleEmitter motes = new ParticleEmitter(moteCfg);
 
         LightObject light = new LightObject();
         light.config.setType(LightConfig.Type.Point);
         light.config.setLooping(false);
-        light.config.setLifetime(14);
+        light.config.setLifetime(18);
         light.config.setColor(NumberFunction.color(t.argb(0xFF, t.lightRgb)));
         light.config.setIntensity(NumberFunction.constant(1.15F));
         light.config.setRange(NumberFunction.constant(6.5F));
@@ -769,7 +798,43 @@ public final class PhotonSkillVfx {
         return fx;
     }
 
-    /** Routes any played .bbmodel or ma_vfx/ effect across all 6 skill packs to its tailored Photon VFX. */
+    /** Delicate organic swirl + ambient motes for orbiting orbs, grimoires, and frost cages. */
+    private static FX buildAuraFx(Theme t) {
+        ParticleConfig moteCfg = new ParticleConfig();
+        moteCfg.setLooping(false);
+        moteCfg.setDuration(24);
+        moteCfg.setSimulationSpace(ParticleConfig.Space.World);
+        moteCfg.setStartLifetime(new RandomConstant(14, 24));
+        moteCfg.setStartSpeed(new RandomConstant(0.04F, 0.12F));
+        moteCfg.setStartSize(new NumberFunction3(new RandomConstant(0.08F, 0.18F), new RandomConstant(0.08F, 0.18F), NumberFunction.constant(0.12F)));
+        moteCfg.setStartColor(NumberFunction.color(t.argb(0x98, t.coreRgb)));
+        moteCfg.setMaxParticles(20);
+        moteCfg.emission.setEnable(true);
+        moteCfg.emission.setEmissionRate(NumberFunction.constant(0.0F));
+        EmissionSetting.Burst mb = new EmissionSetting.Burst();
+        mb.time = 0.0F;
+        mb.setCount(NumberFunction.constant(10));
+        moteCfg.emission.setBursts(List.of(mb));
+        Sphere shape = new Sphere();
+        shape.setRadius(0.85F);
+        moteCfg.shape.setEnable(true);
+        moteCfg.shape.setShape(shape);
+        moteCfg.colorOverLifetime.setEnable(true);
+        moteCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(
+                t.argb(0xB8, t.coreRgb),
+                t.argb(0x5E, t.midRgb),
+                t.argb(0x00, t.deepRgb)
+        )));
+        moteCfg.renderer.setMaterials(List.of(additiveMat(TEX_SOFT, t, 0.78F)));
+        enableOrganicNoise(moteCfg, 0.04F, 1.5F);
+        ParticleEmitter motes = new ParticleEmitter(moteCfg);
+
+        FX fx = new FX();
+        fx.getFxData().objects().addAll(new FXData(List.of(motes)).objects());
+        return fx;
+    }
+
+    /** Routes any played .bbmodel or ma_vfx/ effect across all 6 skill packs with category-based frequency control. */
     public static void onVfxPlay(String modelPath, String animation, String effectKey,
                                  double x, double y, double z, boolean hasVelocity) {
         if (modelPath == null || modelPath.isEmpty()) return;
@@ -778,7 +843,7 @@ public final class PhotonSkillVfx {
 
         // Explicit Photon VFX commands sent directly by server managers: "ma_vfx/photon_<archetype>_<theme>"
         if (modelPath.startsWith("ma_vfx/photon_")) {
-            handleDirectPhotonCommand(modelPath.substring("ma_vfx/photon_".length()), effectKey, x, y, z, hasVelocity);
+            handleDirectPhotonCommand(modelPath.substring("ma_vfx/photon_".length()), effectKey, x, y, z);
             return;
         }
 
@@ -804,12 +869,19 @@ public final class PhotonSkillVfx {
             if (modelPath.contains("glacial_spike") || modelPath.contains("cryo_prison") || modelPath.contains("hailpiercer")) {
                 if (hasVelocity && effectKey != null && !effectKey.isEmpty()) {
                     startTail(TailSpec.GLACIAL_SPIKE, effectKey, x, y, z);
-                } else {
-                    spawnOneShot(Theme.ICE, modelPath.contains("cryo_prison_cage") ? Archetype.AURA : Archetype.PILLAR, x, y, z);
+                } else if (modelPath.contains("cryo_prison.bbmodel")) {
+                    spawnOneShot(Theme.ICE, Archetype.RUNE_RING, x, y + 0.05D, z);
+                } else if (!modelPath.contains("cryo_prison_cage") && allowThrottled("am_ice", 160L)) {
+                    spawnOneShot(Theme.ICE, Archetype.SLASH_SPARK, x, y, z);
                 }
             } else if (modelPath.contains("thunder_")) {
-                spawnOneShot(Theme.THUNDER, modelPath.contains("explosion") ? Archetype.BURST
-                        : (modelPath.contains("teleport") ? Archetype.SLASH_SPARK : Archetype.PILLAR), x, y, z);
+                if (modelPath.contains("explosion")) {
+                    spawnOneShot(Theme.THUNDER, Archetype.BURST, x, y, z);
+                } else if (modelPath.contains("teleport")) {
+                    spawnOneShot(Theme.THUNDER, Archetype.SLASH_SPARK, x, y, z);
+                } else if (ThreadLocalRandom.current().nextFloat() < 0.45F || allowThrottled("am_bolt", 220L)) {
+                    spawnOneShot(Theme.THUNDER, Archetype.PILLAR, x, y, z);
+                }
             } else if (modelPath.contains("meteor_of_doom_cross")) {
                 spawnOneShot(Theme.FIRE, Archetype.BURST, x, y, z);
             } else if (modelPath.contains("meteor_of_doom")) {
@@ -819,13 +891,15 @@ public final class PhotonSkillVfx {
                     spawnOneShot(Theme.FIRE, Archetype.CHARGE, x, y, z);
                 }
             } else if (modelPath.contains("big_fireball_charge")) {
-                spawnOneShot(Theme.FIRE, Archetype.CHARGE, x, y, z);
+                spawnOneShot(Theme.FIRE, Archetype.CHARGE, x, y + 0.06D, z);
             } else if (modelPath.contains("magic_fire_circle")) {
-                spawnOneShot(Theme.FIRE, Archetype.AURA, x, y, z);
+                if (allowThrottled("am_fcircle", 220L)) {
+                    spawnOneShot(Theme.FIRE, Archetype.RUNE_RING, x, y, z);
+                }
             } else if (modelPath.contains("earthquake_rupture") || modelPath.contains("vfx_rubbles")) {
-                spawnOneShot(Theme.THUNDER, Archetype.BURST, x, y, z);
-            } else {
-                spawnOneShot(Theme.ARCANE, Archetype.AURA, x, y, z);
+                if (allowThrottled("am_quake", 180L)) {
+                    spawnOneShot(Theme.THUNDER, Archetype.BURST, x, y, z);
+                }
             }
             return;
         }
@@ -836,16 +910,14 @@ public final class PhotonSkillVfx {
                 startTail(TailSpec.HOLY_WAVE, effectKey, x, y, z);
             } else if ("x_shape_wave".equals(animation) && effectKey != null && !effectKey.isEmpty()) {
                 startTail(TailSpec.CROSS_WAVE, effectKey, x, y, z);
-            } else if (hasVelocity && effectKey != null && !effectKey.isEmpty()) {
-                startTail(TailSpec.HOLY_WAVE, effectKey, x, y, z);
             } else if ("holy_explosion".equals(animation) || "holy_ground_smash".equals(animation)) {
                 spawnOneShot(Theme.HOLY, Archetype.BURST, x, y, z);
-            } else if ("swing_left".equals(animation) || "swing_right".equals(animation) || "holy_bash".equals(animation) || "bell_hit".equals(animation)) {
+            } else if ("holy_bash".equals(animation) || "bell_hit".equals(animation)) {
                 spawnOneShot(Theme.HOLY, Archetype.SLASH_SPARK, x, y, z);
-            } else if (modelPath.contains("sanctuary_beam") || modelPath.contains("divine_cathedral") || "bell_spawn".equals(animation)) {
+            } else if (modelPath.contains("sanctuary_beam") || "holy_spiritual_cross_spawn".equals(animation)) {
                 spawnOneShot(Theme.HOLY, Archetype.PILLAR, x, y, z);
-            } else {
-                spawnOneShot(Theme.HOLY, Archetype.AURA, x, y, z);
+            } else if ("divine_sigil".equals(animation) || "bell_spawn".equals(animation)) {
+                spawnOneShot(Theme.HOLY, Archetype.RUNE_RING, x, y + 0.05D, z);
             }
             return;
         }
@@ -856,31 +928,35 @@ public final class PhotonSkillVfx {
                 startTail(TailSpec.SHOT_OF_DESTRUCTION, effectKey, x, y, z);
             } else if (modelPath.contains("vfx_awakened_arrow.bbmodel") && effectKey != null && !effectKey.isEmpty()) {
                 startTail("shoot2".equals(animation) ? TailSpec.ARROW_FIRE : TailSpec.ARROW_EMERALD, effectKey, x, y, z);
-            } else if ("shoot_impact".equals(animation) || modelPath.contains("vfx_sod_rubble")) {
+            } else if ("shoot_impact".equals(animation)) {
                 spawnOneShot(Theme.FIRE, Archetype.BURST, x, y, z);
             } else if (modelPath.contains("shot_charging")) {
-                spawnOneShot(Theme.FIRE, Archetype.CHARGE, x, y, z);
-            } else if (modelPath.contains("impact") || modelPath.contains("evasive_shot") || modelPath.contains("volley_of_arrow")) {
+                spawnOneShot(Theme.FIRE, Archetype.CHARGE, x, y + 0.08D, z);
+            } else if (modelPath.contains("vfx_first_hit_impact")) {
                 spawnOneShot(Theme.EMERALD, Archetype.SLASH_SPARK, x, y, z);
-            } else if (modelPath.contains("piercing_skyfall")) {
-                spawnOneShot(Theme.EMERALD, "firing_multiple_arrows".equals(animation) ? Archetype.AURA : Archetype.SLASH_SPARK, x, y, z);
-            } else {
-                spawnOneShot(Theme.EMERALD, Archetype.AURA, x, y, z);
+            } else if (modelPath.contains("piercing_skyfall") && !"firing_multiple_arrows".equals(animation)) {
+                // Arrow rain: only trigger Photon on ~35% of drops so it stays crisp and never clutters!
+                if (ThreadLocalRandom.current().nextFloat() < 0.35F) {
+                    spawnOneShot(Theme.EMERALD, Archetype.SLASH_SPARK, x, y + 0.1D, z);
+                }
             }
             return;
         }
 
         // ---- 4. AWAKENED WARRIOR ----
         if (modelPath.contains("awakened_warrior/")) {
-            if (modelPath.contains("earthquake_rupture") || modelPath.contains("vfx_rubbles")
-                    || "floor_crack".equals(animation) || "sword_stomp".equals(animation) || "strike".equals(animation)) {
-                spawnOneShot(Theme.BLOOD, Archetype.BURST, x, y, z);
+            if ("floor_crack".equals(animation) || "sword_stomp".equals(animation) || "strike".equals(animation)
+                    || modelPath.contains("earthquake_rupture")) {
+                if (allowThrottled("aw_slam", 180L)) {
+                    spawnOneShot(Theme.BLOOD, Archetype.BURST, x, y, z);
+                }
             } else if ("charge".equals(animation) || "charge_sword".equals(animation)) {
-                spawnOneShot(Theme.BLOOD, Archetype.CHARGE, x, y, z);
+                spawnOneShot(Theme.BLOOD, Archetype.CHARGE, x, y + 0.05D, z);
             } else if (modelPath.contains("bloodbound_barrier")) {
-                spawnOneShot(Theme.BLOOD, Archetype.RING, x, y, z);
-            } else {
-                spawnOneShot(Theme.BLOOD, Archetype.SLASH_SPARK, x, y, z);
+                spawnOneShot(Theme.BLOOD, Archetype.BUFF_AURA, x, y + 0.6D, z);
+            } else if ("spin_loop".equals(animation) || "pierce".equals(animation) || "slash_up2".equals(animation)) {
+                // Only big combo hits emit directional stretched sparks (skip filler swings!)
+                spawnOneShot(Theme.BLOOD, Archetype.SLASH_SPARK, x, y + 0.8D, z);
             }
             return;
         }
@@ -889,17 +965,15 @@ public final class PhotonSkillVfx {
         if (modelPath.contains("bloodmoon_vampire/")) {
             if ("shooting".equals(animation) && effectKey != null && !effectKey.isEmpty()) {
                 startTail(TailSpec.BLOOD_NEEDLE, effectKey, x, y, z);
-            } else if (hasVelocity && effectKey != null && !effectKey.isEmpty()) {
-                startTail(TailSpec.BLOOD_NEEDLE, effectKey, x, y, z);
-            } else if (modelPath.contains("blood_rupture") || modelPath.contains("blood_impact")
-                    || modelPath.contains("blood_meteor") || (animation != null && animation.contains("bigslash"))) {
+            } else if (modelPath.contains("blood_rupture") || modelPath.contains("blood_meteor")
+                    || (animation != null && animation.contains("bigslash"))) {
                 spawnOneShot(Theme.BLOOD, Archetype.BURST, x, y, z);
-            } else if (modelPath.contains("blood_transform") || modelPath.contains("blood_spike")) {
+            } else if (modelPath.contains("blood_transform")) {
                 spawnOneShot(Theme.BLOOD, Archetype.PILLAR, x, y, z);
-            } else if (modelPath.contains("grimoire") || modelPath.contains("blood_bat") || "idle".equals(animation) || "spawn".equals(animation)) {
-                spawnOneShot(Theme.BLOOD, Archetype.AURA, x, y, z);
-            } else {
+            } else if (modelPath.contains("blood_impact") && allowThrottled("bv_imp", 180L)) {
                 spawnOneShot(Theme.BLOOD, Archetype.SLASH_SPARK, x, y, z);
+            } else if (modelPath.contains("grimoire")) {
+                spawnOneShot(Theme.BLOOD, Archetype.AURA, x, y, z);
             }
             return;
         }
@@ -918,15 +992,15 @@ public final class PhotonSkillVfx {
             }
             if (modelPath.contains("slam") || modelPath.contains("diving") || modelPath.contains("rupture") || modelPath.contains("explode")) {
                 spawnOneShot(theme, Archetype.BURST, x, y, z);
-            } else if (modelPath.contains("evasion") || modelPath.contains("aura")) {
-                spawnOneShot(theme, Archetype.BUFF_AURA, x, y, z);
-            } else {
-                spawnOneShot(theme, Archetype.SLASH_SPARK, x, y, z);
+            } else if (modelPath.contains("evasion")) {
+                spawnOneShot(theme, Archetype.BUFF_AURA, x, y + 0.5D, z);
+            } else if (allowThrottled("ma_hit", 160L)) {
+                spawnOneShot(theme, Archetype.SLASH_SPARK, x, y + 0.6D, z);
             }
         }
     }
 
-    private static void handleDirectPhotonCommand(String cmd, String effectKey, double x, double y, double z, boolean hasVelocity) {
+    private static void handleDirectPhotonCommand(String cmd, String effectKey, double x, double y, double z) {
         if ("fireball_explosion".equals(cmd)) {
             PhotonFireballVfx.spawnExplosion(x, y, z);
             return;
@@ -944,12 +1018,11 @@ public final class PhotonSkillVfx {
             }
             return;
         }
-        // Format: "<archetype>_<theme>" e.g. ring_holy, charge_fire, buff_emerald, burst_blood, slash_wind, pillar_thunder
         String[] parts = cmd.split("_", 2);
         String archStr = parts[0].toLowerCase(Locale.ROOT);
         Theme theme = parts.length > 1 ? Theme.parse(parts[1], Theme.ARCANE) : Theme.ARCANE;
         Archetype type = switch (archStr) {
-            case "ring" -> Archetype.RING;
+            case "ring" -> Archetype.RUNE_RING;
             case "charge" -> Archetype.CHARGE;
             case "buff" -> Archetype.BUFF_AURA;
             case "burst" -> Archetype.BURST;
@@ -957,6 +1030,11 @@ public final class PhotonSkillVfx {
             case "pillar" -> Archetype.PILLAR;
             default -> Archetype.AURA;
         };
+        // Throttle direct one-shots per archetype/theme so repeated loops never stack into blinding spam
+        long cd = (type == Archetype.RUNE_RING) ? 550L : (type == Archetype.CHARGE ? 450L : (type == Archetype.BUFF_AURA ? 380L : 180L));
+        if (!allowThrottled("cmd_" + cmd, cd)) {
+            return;
+        }
         spawnOneShot(theme, type, x, y, z);
     }
 
