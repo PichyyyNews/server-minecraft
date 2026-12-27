@@ -600,7 +600,7 @@ public class PassiveSkillTreeScreen extends Screen {
         guiGraphics.flush();
         renderAmbientDust(guiGraphics.pose().last().pose(), time);
 
-        // 5. Top-left HUD Info Card (ornate antique-gold bronze frame) + Status shortcut button
+        // 5. Top-left HUD Info Card (TRUE 9-slice unstretched antique-gold bronze frame!) + Status shortcut button
         int unlocked = 0;
         for (String id : allocated) {
             if (!PassiveSkillTree.START_NODE_ID.equals(id) && PassiveSkillTree.getNode(id) != null) {
@@ -611,10 +611,10 @@ public class PassiveSkillTreeScreen extends Screen {
                 ? "Skill Points: " + totalPoints
                 : "Points: " + remainingPoints + "  (-" + getPendingCost() + " pending)";
         String allocText = "Allocated: " + unlocked + " / " + this.totalSelectable;
-        int infoW = Math.max(176, Math.max(this.font.width("PASSIVE SKILL TREE"), Math.max(this.font.width(ptText), this.font.width(allocText))) + 28);
+        int infoW = Math.max(182, Math.max(this.font.width("PASSIVE SKILL TREE"), Math.max(this.font.width(ptText), this.font.width(allocText))) + 32);
         int infoH = 62;
         RenderSystem.enableBlend();
-        guiGraphics.blit(UI_INFO_PANEL, 8, 8, 0.0F, 0.0F, infoW, infoH, infoW, infoH);
+        drawNineSlice(guiGraphics, UI_INFO_PANEL, 8, 8, infoW, infoH, 512, 207, 56, 56, 18);
         guiGraphics.drawString(this.font, "PASSIVE SKILL TREE", 22, 18, 0xFFF2D69A, true);
         guiGraphics.drawString(this.font, ptText, 22, 32, remainingPoints > 0 ? 0xFF8BE28B : (this.pendingNodes.isEmpty() ? 0xFFCDBBA9 : 0xFFF2C94C), true);
         guiGraphics.drawString(this.font, allocText, 22, 46, 0xFFB09E8B, true);
@@ -622,19 +622,19 @@ public class PassiveSkillTreeScreen extends Screen {
         // Ornate Status (C) shortcut button directly underneath info panel
         boolean statusHover = isInside(mouseX, mouseY, this.statusBtnX, this.statusBtnY, this.statusBtnW, this.statusBtnH);
         RenderSystem.setShaderColor(statusHover ? 1.15F : 1.0F, statusHover ? 1.12F : 1.0F, statusHover ? 1.05F : 1.0F, 1.0F);
-        guiGraphics.blit(UI_BTN_BRONZE, this.statusBtnX, this.statusBtnY, 0.0F, 0.0F, this.statusBtnW, this.statusBtnH, this.statusBtnW, this.statusBtnH);
+        drawNineSlice(guiGraphics, UI_BTN_BRONZE, this.statusBtnX, this.statusBtnY, this.statusBtnW, this.statusBtnH, 222, 63, 20, 16, 8);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         guiGraphics.drawCenteredString(this.font, "Status (C)", this.statusBtnX + this.statusBtnW / 2, this.statusBtnY + 8, statusHover ? 0xFFF2D69A : 0xFFD9C7B4);
 
-        // Top-right Branch Legend with sliced octagonal colored gems (balanced padding!)
-        int legendW = Math.max(114, this.font.width("AGI (Yellow)") + 42);
+        // Top-right Branch Legend (TRUE 9-slice filigree corners, zero stretching!)
+        int legendW = Math.max(118, this.font.width("AGI (Yellow)") + 46);
         int legendH = 92;
         int lx = this.width - legendW - 8;
-        guiGraphics.blit(UI_TOOLTIP_FRAME, lx, 8, 0.0F, 0.0F, legendW, legendH, legendW, legendH);
-        drawLegendRow(guiGraphics, lx + 14, 24, UI_GEM_STR, "STR (Red)");
-        drawLegendRow(guiGraphics, lx + 14, 40, UI_GEM_AGI, "AGI (Yellow)");
-        drawLegendRow(guiGraphics, lx + 14, 56, UI_GEM_INT, "INT (Blue)");
-        drawLegendRow(guiGraphics, lx + 14, 72, UI_GEM_VIT, "VIT (Green)");
+        drawNineSlice(guiGraphics, UI_TOOLTIP_FRAME, lx, 8, legendW, legendH, 261, 320, 62, 62, 22);
+        drawLegendRow(guiGraphics, lx + 16, 24, UI_GEM_STR, "STR (Red)");
+        drawLegendRow(guiGraphics, lx + 16, 40, UI_GEM_AGI, "AGI (Yellow)");
+        drawLegendRow(guiGraphics, lx + 16, 56, UI_GEM_INT, "INT (Blue)");
+        drawLegendRow(guiGraphics, lx + 16, 72, UI_GEM_VIT, "VIT (Green)");
 
         // 6. Floating ornate Confirm / Cancel action bar when nodes are pending
         this.confirmBarVisible = !this.pendingNodes.isEmpty();
@@ -642,11 +642,11 @@ public class PassiveSkillTreeScreen extends Screen {
             renderConfirmBar(guiGraphics, remainingPoints, mouseX, mouseY);
         }
 
-        // Bottom-left slim bronze controls hint bar
+        // Bottom-left slim bronze controls hint bar (TRUE 9-slice end caps, crisp unstretched corners!)
         String hintText = "Click: Queue  |  Drag: Pan  |  Scroll: Zoom  |  Enter: Confirm  |  K: Close";
-        int hintW = Math.max(240, this.font.width(hintText) + 32);
+        int hintW = Math.max(240, this.font.width(hintText) + 34);
         int hintH = 26;
-        guiGraphics.blit(UI_HINT_BAR, 8, this.height - hintH - 6, 0.0F, 0.0F, hintW, hintH, hintW, hintH);
+        drawNineSlice(guiGraphics, UI_HINT_BAR, 8, this.height - hintH - 6, hintW, hintH, 512, 74, 34, 18, 12);
         guiGraphics.drawString(this.font, hintText, 24, this.height - hintH + 3, 0xFFD9C7B4, true);
         RenderSystem.disableBlend();
 
@@ -674,9 +674,9 @@ public class PassiveSkillTreeScreen extends Screen {
         boolean hoverCancel = isInside(mouseX, mouseY, this.cancelBtnX, this.cancelBtnY, this.cancelBtnW, this.cancelBtnH);
 
         RenderSystem.setShaderColor(hoverConfirm ? 1.15F : 1.0F, hoverConfirm ? 1.12F : 1.0F, hoverConfirm ? 1.05F : 1.0F, 1.0F);
-        g.blit(UI_BTN_GOLD, this.confirmBtnX, this.confirmBtnY, 0.0F, 0.0F, this.confirmBtnW, this.confirmBtnH, this.confirmBtnW, this.confirmBtnH);
+        drawNineSlice(g, UI_BTN_GOLD, this.confirmBtnX, this.confirmBtnY, this.confirmBtnW, this.confirmBtnH, 223, 64, 20, 16, 8);
         RenderSystem.setShaderColor(hoverCancel ? 1.15F : 1.0F, hoverCancel ? 1.12F : 1.0F, hoverCancel ? 1.05F : 1.0F, 1.0F);
-        g.blit(UI_BTN_BRONZE, this.cancelBtnX, this.cancelBtnY, 0.0F, 0.0F, this.cancelBtnW, this.cancelBtnH, this.cancelBtnW, this.cancelBtnH);
+        drawNineSlice(g, UI_BTN_BRONZE, this.cancelBtnX, this.cancelBtnY, this.cancelBtnW, this.cancelBtnH, 222, 63, 20, 16, 8);
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         RenderSystem.disableBlend();
 
@@ -1156,10 +1156,10 @@ public class PassiveSkillTreeScreen extends Screen {
         g.pose().translate(0.0F, 0.0F, 400.0F);
 
         RenderSystem.enableBlend();
-        g.blit(UI_TOOLTIP_FRAME, tx, ty, 0.0F, 0.0F, cardW, cardH, cardW, cardH);
+        drawNineSlice(g, UI_TOOLTIP_FRAME, tx, ty, cardW, cardH, 261, 320, 62, 62, Math.min(24, Math.min(cardW, cardH) / 3));
         RenderSystem.disableBlend();
         int headerTint = (0x36 << 24) | (branchColor & 0x00FFFFFF);
-        g.fillGradient(tx + 8, ty + 8, tx + cardW - 8, ty + 28, headerTint, 0x00000000);
+        g.fillGradient(tx + 10, ty + 10, tx + cardW - 10, ty + 28, headerTint, 0x00000000);
 
         g.drawString(this.font, node.getName(), tx + 13, ty + 12, branchColor, true);
         int pillX = tx + cardW - pillW - 12;
@@ -1231,6 +1231,58 @@ public class PassiveSkillTreeScreen extends Screen {
         int w = this.font.width(label);
         g.fill(x - w / 2 - 4, y - 6, x + w / 2 + 4, y + 6, 0xCC0A0C10);
         g.drawCenteredString(this.font, label, x, y - 4, color);
+    }
+
+    /** Renders a high-res ornate UI panel using exact 9-slice coordinates so corner filigree NEVER stretches! */
+    private static void drawNineSlice(GuiGraphics g, ResourceLocation tex, int x, int y, int w, int h,
+                                      int srcW, int srcH, int scx, int scy, int dc) {
+        g.flush();
+        int dcx = Math.min(dc, w / 2);
+        int dcy = Math.min(dc, h / 2);
+        int innerW = w - dcx * 2;
+        int innerH = h - dcy * 2;
+        int srcInnerW = Math.max(1, srcW - scx * 2);
+        int srcInnerH = Math.max(1, srcH - scy * 2);
+
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.setShaderTexture(0, tex);
+        // Enable clean bilinear filtering for razor-smooth downsampled ornate filigree!
+        RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+        RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+        RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
+        RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
+
+        Matrix4f mat = g.pose().last().pose();
+        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        // Corners
+        emitSliceQuad(bb, mat, x, y, dcx, dcy, 0, 0, scx, scy, srcW, srcH);
+        emitSliceQuad(bb, mat, x + w - dcx, y, dcx, dcy, srcW - scx, 0, scx, scy, srcW, srcH);
+        emitSliceQuad(bb, mat, x, y + h - dcy, dcx, dcy, 0, srcH - scy, scx, scy, srcW, srcH);
+        emitSliceQuad(bb, mat, x + w - dcx, y + h - dcy, dcx, dcy, srcW - scx, srcH - scy, scx, scy, srcW, srcH);
+        // Edges
+        if (innerW > 0) {
+            emitSliceQuad(bb, mat, x + dcx, y, innerW, dcy, scx, 0, srcInnerW, scy, srcW, srcH);
+            emitSliceQuad(bb, mat, x + dcx, y + h - dcy, innerW, dcy, scx, srcH - scy, srcInnerW, scy, srcW, srcH);
+        }
+        if (innerH > 0) {
+            emitSliceQuad(bb, mat, x, y + dcy, dcx, innerH, 0, scy, scx, srcInnerH, srcW, srcH);
+            emitSliceQuad(bb, mat, x + w - dcx, y + dcy, dcx, innerH, srcW - scx, scy, scx, srcInnerH, srcW, srcH);
+        }
+        // Center
+        if (innerW > 0 && innerH > 0) {
+            emitSliceQuad(bb, mat, x + dcx, y + dcy, innerW, innerH, scx, scy, srcInnerW, srcInnerH, srcW, srcH);
+        }
+        BufferUploader.drawWithShader(bb.buildOrThrow());
+    }
+
+    private static void emitSliceQuad(BufferBuilder bb, Matrix4f mat, float x, float y, float w, float h,
+                                      int u, int v, int uw, int vh, int tw, int th) {
+        float u0 = u / (float) tw, v0 = v / (float) th;
+        float u1 = (u + uw) / (float) tw, v1 = (v + vh) / (float) th;
+        bb.addVertex(mat, x, y + h, 0.0F).setUv(u0, v1);
+        bb.addVertex(mat, x + w, y + h, 0.0F).setUv(u1, v1);
+        bb.addVertex(mat, x + w, y, 0.0F).setUv(u1, v0);
+        bb.addVertex(mat, x, y, 0.0F).setUv(u0, v0);
     }
 
     private void drawLegendRow(GuiGraphics g, int x, int y, ResourceLocation gemTex, String label) {
