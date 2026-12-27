@@ -76,7 +76,7 @@ public final class PhotonFireballVfx {
         trailCfg.setWidthOverTrail(NumberFunction.constant(0.48F));
         GradientColor trailGrad = new GradientColor(0xCCFFBB55, 0xAAFF6A14, 0x77CC2200, 0x00000000);
         trailCfg.setColorOverTrail(new Gradient(trailGrad));
-        trailCfg.renderer.setMaterials(List.of(additiveMat(TEX_TRAIL, 1.15F)));
+        trailCfg.renderer.setMaterials(List.of(additiveMat(TEX_TRAIL, 1.38F)));
         TrailEmitter trail = new TrailEmitter(trailCfg);
 
         // 2. Core Glow Halo (soft warm aura around the fireball without hiding model texture)
@@ -95,7 +95,7 @@ public final class PhotonFireballVfx {
         glowCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0x66FFCC66, 0x44FF550A, 0x00FF2200)));
         glowCfg.sizeOverLifetime.setEnable(true);
         glowCfg.sizeOverLifetime.setSize(new NumberFunction3(0.75F, 0.75F, 0.75F));
-        glowCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, 0.95F)));
+        glowCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, 1.14F)));
         ParticleEmitter glow = new ParticleEmitter(glowCfg);
 
         // 3. Trailing Fire Sparks
@@ -117,7 +117,7 @@ public final class PhotonFireballVfx {
         sparkCfg.shape.setShape(sparkShape);
         sparkCfg.colorOverLifetime.setEnable(true);
         sparkCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0xEEFFD87A, 0xCCFF6A14, 0x00FF1A00)));
-        sparkCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, 1.35F)));
+        sparkCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, 1.62F)));
         ParticleEmitter sparks = new ParticleEmitter(sparkCfg);
 
         // 4. Dynamic Point Light illuminating terrain & walls in flight
@@ -126,7 +126,7 @@ public final class PhotonFireballVfx {
         light.config.setLooping(true);
         light.config.setLifetime(100);
         light.config.setColor(NumberFunction.color(0xFFFF7A20));
-        light.config.setIntensity(NumberFunction.constant(1.8F));
+        light.config.setIntensity(NumberFunction.constant(2.16F));
         light.config.setRange(NumberFunction.constant(8.5F));
         light.config.setFlicker(0.15F);
         light.config.setFlickerSpeed(15.0F);
@@ -159,7 +159,7 @@ public final class PhotonFireballVfx {
         flashCfg.emission.setBursts(List.of(flashBurst));
         flashCfg.colorOverLifetime.setEnable(true);
         flashCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0xCCFFE8A0, 0x99FF7A18, 0x00FF2A00)));
-        flashCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, 1.35F)));
+        flashCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, 1.62F)));
         ParticleEmitter flash = new ParticleEmitter(flashCfg);
 
         // 2. Spherical Plasma Burst
@@ -184,7 +184,7 @@ public final class PhotonFireballVfx {
         plasmaCfg.shape.setShape(plasmaShape);
         plasmaCfg.colorOverLifetime.setEnable(true);
         plasmaCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0x99FFD255, 0x77FF550A, 0x44881100, 0x00200500)));
-        plasmaCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, 1.05F)));
+        plasmaCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, 1.26F)));
         ParticleEmitter plasma = new ParticleEmitter(plasmaCfg);
 
         // 3. High-velocity Sparks
@@ -210,7 +210,7 @@ public final class PhotonFireballVfx {
         sparkCfg.shape.setShape(sparkShape);
         sparkCfg.colorOverLifetime.setEnable(true);
         sparkCfg.colorOverLifetime.setColor(new Gradient(new GradientColor(0xEEFFE8A0, 0xCCFF8018, 0x00FF1800)));
-        sparkCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, 1.45F)));
+        sparkCfg.renderer.setMaterials(List.of(additiveMat(TEX_GLOW, 1.74F)));
         ParticleEmitter sparks = new ParticleEmitter(sparkCfg);
 
         // 4. Dynamic Explosion Flash Light
@@ -219,7 +219,7 @@ public final class PhotonFireballVfx {
         light.config.setLooping(false);
         light.config.setLifetime(18);
         light.config.setColor(NumberFunction.color(0xFFFF6E18));
-        light.config.setIntensity(NumberFunction.constant(2.8F));
+        light.config.setIntensity(NumberFunction.constant(3.36F));
         light.config.setRange(NumberFunction.constant(12.0F));
 
         FX fx = new FX();

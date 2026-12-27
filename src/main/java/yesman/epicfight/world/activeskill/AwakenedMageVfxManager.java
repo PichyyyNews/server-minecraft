@@ -602,10 +602,11 @@ public final class AwakenedMageVfxManager {
     }
 
     private static void spawnFireballExplosion(ServerLevel level, Vec3 pos, float yaw, float scale) {
-        // animation covers upper dome (Y[-1..+2.85]), animation2 covers lower dome (Y[-2.9..+0.94])
-        sendFlipbook(level, "fireball_explosion", 8, "animation", pos, 0.0D, yaw, scale, 1, 0.75F, -1, "");
-        sendFlipbook(level, "fireball_explosion", 8, "animation2", pos, 0.0D, yaw, scale, 1, 0.75F, -1, "");
-        emit(level, ParticleTypes.CAMPFIRE_COSY_SMOKE, pos.x, pos.y + 0.2D, pos.z, 6, 0.50D, 0.50D, 0.50D, 0.07D);
+        broadcast(level, pos, new SPPlayBbModelVfx(
+                "ma_vfx/photon_fireball_explosion", "animation",
+                pos.x, pos.y, pos.z, 0.0D,
+                yaw, scale, 0.2F, 1.0F, -1
+        ));
     }
 
     private static List<LivingEntity> damageArea(ServerLevel level, ServerPlayer caster, Vec3 center,
@@ -701,7 +702,7 @@ public final class AwakenedMageVfxManager {
         launchSmoothProjectile(level, player, start, dir.scale(1.05D), 1.0D, yaw,
                 32.0D, 1.05D, 46,
                 "fireball.bbmodel", "animation", 1.0F,
-                true, false, false, true, impact -> {
+                false, false, false, true, impact -> {
                     playSound(level, impact.x, impact.y, impact.z, "fire_explode", 0.78F, 0.9F + level.random.nextFloat() * 0.2F);
                     spawnFireballExplosion(level, impact.add(0.0D, 0.25D, 0.0D), yaw, 0.85F);
                     shake(level, impact, 18.0D, 0.65F, 0.16F);
@@ -1204,7 +1205,7 @@ public final class AwakenedMageVfxManager {
                     launchSmoothProjectile(level, player, start, aimDir.scale(0.32D), 1.22D, castYaw,
                             32.0D, 1.05D, 50,
                             "fireball.bbmodel", fbAnim, 1.0F,
-                            true, false, false, true, impact -> {
+                            false, false, false, true, impact -> {
                                 playSound(level, impact.x, impact.y, impact.z, "fire_explode", 0.72F, 0.9F + level.random.nextFloat() * 0.2F);
                                 spawnFireballExplosion(level, impact.add(0.0D, 0.2D, 0.0D), castYaw, 0.85F);
                                 shake(level, impact, 16.0D, 0.55F, 0.14F);

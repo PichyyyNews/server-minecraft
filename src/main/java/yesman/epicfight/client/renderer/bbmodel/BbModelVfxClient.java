@@ -52,6 +52,7 @@ public final class BbModelVfxClient {
         final String effectKey;
         final float vx, vy, vz, accelPerTick;
         final long startMs;
+        long posSyncMs;
         long stopMs = -1L;
         static final float STOP_FADE_SEC = 0.28F;
 
@@ -81,6 +82,7 @@ public final class BbModelVfxClient {
             this.vz = vz;
             this.accelPerTick = accelPerTick <= 0.0F ? 1.0F : accelPerTick;
             this.startMs = System.currentTimeMillis();
+            this.posSyncMs = this.startMs;
         }
 
         double[] projectileOffset(float realElapsedSec) {
@@ -160,7 +162,8 @@ public final class BbModelVfxClient {
         if (modelPath != null) {
             if (modelPath.contains("awakened_mage/fireball.bbmodel")) {
                 PhotonVfxCompat.startFireballFlight(effectKey, x, y + yOffset, z);
-            } else if (modelPath.contains("awakened_mage/fireball_explosion") && "animation".equals(animation)) {
+            } else if (modelPath.contains("photon_fireball_explosion")
+                    || (modelPath.contains("awakened_mage/fireball_explosion") && "animation".equals(animation))) {
                 PhotonVfxCompat.spawnFireballExplosion(x, y + yOffset, z);
             }
         }
@@ -171,9 +174,16 @@ public final class BbModelVfxClient {
         PhotonVfxCompat.stopFireballFlight(effectKey);
         long now = System.currentTimeMillis();
         synchronized (ACTIVE) {
-            for (Instance instance : ACTIVE) {
-                if (effectKey.equals(instance.effectKey) && instance.stopMs < 0L) {
-                    instance.stopMs = now;
+            Iterator<Instance> it = ACTIVE.iterator();
+            while (it.hasNext()) {
+                Instance instance = it.next();
+                if (effectKey.equals(instance.effectKey)) {
+                    // Remove projectiles immediately on impact so the model never overshoots past the explosion
+                    if (instance.vx != 0.0F || instance.vy != 0.0F || instance.vz != 0.0F) {
+                        it.remove();
+                    } else if (instance.stopMs < 0L) {
+                        instance.stopMs = now;
+                    }
                 }
             }
         }
@@ -186,24 +196,13 @@ public final class BbModelVfxClient {
         synchronized (ACTIVE) {
             for (Instance inst : ACTIVE) {
                 if (effectKey.equals(inst.effectKey)) {
-                    float elapsed = (now - inst.startMs) / 1000.0F;
-                    float ticks = elapsed * 20.0F;
+                    float moveElapsed = (now - inst.posSyncMs) / 1000.0F;
                     double px = inst.x, py = inst.y + inst.yOffset, pz = inst.z;
-                    if (inst.vx != 0.0D || inst.vy != 0.0D || inst.vz != 0.0D) {
-                        double travelScale;
-                        if (Math.abs(inst.accelPerTick - 1.0D) > 1.0E-4D && ticks > 0.0D) {
-                            double a = inst.accelPerTick;
-                            double fullT = Math.min(ticks, 12.0D);
-                            double geom = a * (Math.pow(a, fullT) - 1.0D) / (a - 1.0D);
-                            double extraT = Math.max(0.0D, ticks - 12.0D);
-                            double maxMul = Math.pow(a, 12.0D);
-                            travelScale = geom + extraT * maxMul;
-                        } else {
-                            travelScale = ticks;
-                        }
-                        px += inst.vx * travelScale;
-                        py += inst.vy * travelScale;
-                        pz += inst.vz * travelScale;
+                    double[] pOff = inst.projectileOffset(moveElapsed);
+                    if (pOff != null) {
+                        px += pOff[0];
+                        py += pOff[1];
+                        pz += pOff[2];
                     }
                     out.set(px, py, pz);
                     return true;
@@ -216,6 +215,7 @@ public final class BbModelVfxClient {
     /** Move a live projectile VFX without recreating its model/animation. */
     public static void update(String effectKey, double x, double y, double z, float yaw) {
         if (effectKey == null || effectKey.isEmpty()) return;
+        long now = System.currentTimeMillis();
         synchronized (ACTIVE) {
             for (Instance instance : ACTIVE) {
                 if (effectKey.equals(instance.effectKey)) {
@@ -223,6 +223,7 @@ public final class BbModelVfxClient {
                     instance.y = y;
                     instance.z = z;
                     instance.yaw = yaw;
+                    instance.posSyncMs = now;
                 }
             }
         }
@@ -341,7 +342,8 @@ public final class BbModelVfxClient {
                     }
                 }
             } else {
-                double[] pOff = inst.projectileOffset(realElapsed);
+                float moveElapsed = (now - inst.posSyncMs) / 1000.0F;
+                double[] pOff = inst.projectileOffset(moveElapsed);
                 if (pOff != null) {
                     px += pOff[0];
                     py += pOff[1];
