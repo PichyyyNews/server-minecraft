@@ -61,11 +61,12 @@ public class PassiveSkillTreeScreen extends Screen {
     private static final ResourceLocation UI_GEM_AGI = EpicFightMod.identifier("textures/gui/skilltree/ui/gem_agi.png");
     private static final ResourceLocation UI_GEM_INT = EpicFightMod.identifier("textures/gui/skilltree/ui/gem_int.png");
     private static final ResourceLocation UI_GEM_VIT = EpicFightMod.identifier("textures/gui/skilltree/ui/gem_vit.png");
-    private static final ResourceLocation REDSTONE_LINE = ResourceLocation.withDefaultNamespace("textures/block/redstone_dust_line0.png");
-    private static final ResourceLocation REDSTONE_DOT = ResourceLocation.withDefaultNamespace("textures/block/redstone_dust_dot.png");
+    private static final ResourceLocation WIRE_LINE = EpicFightMod.identifier("textures/gui/skilltree/ui/wire_line.png");
+    private static final ResourceLocation WIRE_JOINT = EpicFightMod.identifier("textures/gui/skilltree/ui/wire_joint.png");
     private static final ResourceLocation CORE_GEM = EpicFightMod.identifier("textures/gui/skilltree/ui/core_gem.png");
 
-    private static final int WIRE_THICKNESS = 14;
+    private static final int WIRE_THICKNESS = 18;
+    private static final float WIRE_TILE_LEN = 36.0F;
     private static final int CORE_GEM_HALF = 72;
     private static final int AMBIENT_DUST_COUNT = 28;
     private static final int AMBIENT_MIST_COUNT = 10;
@@ -736,8 +737,14 @@ public class PassiveSkillTreeScreen extends Screen {
     }
 
     private void renderBatchedRedstoneWires(Matrix4f mat, Set<String> allocated, float pulse, float slowPulse, float viewMinX, float viewMaxX, float viewMinY, float viewMaxY) {
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0, REDSTONE_LINE);
+        RenderSystem.setShaderTexture(0, WIRE_LINE);
+        RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+        RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+        RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
+        RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_REPEAT);
         BufferBuilder lineBuf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         List<float[]> dots = new ArrayList<>(256);
         boolean hasLines = false;
@@ -804,10 +811,14 @@ public class PassiveSkillTreeScreen extends Screen {
         }
 
         if (!dots.isEmpty()) {
-            RenderSystem.setShaderTexture(0, REDSTONE_DOT);
+            RenderSystem.setShaderTexture(0, WIRE_JOINT);
+            RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+            RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+            RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
+            RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
             BufferBuilder dotBuf = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
             for (float[] d : dots) {
-                float cx = d[0], cy = d[1], h = d[6] * 0.5F;
+                float cx = d[0], cy = d[1], h = d[6] * 0.72F;
                 int r = (int) d[2], g = (int) d[3], b = (int) d[4], a = (int) d[5];
                 dotBuf.addVertex(mat, cx - h, cy + h, 0.0F).setUv(0.0F, 1.0F).setColor(r, g, b, a);
                 dotBuf.addVertex(mat, cx + h, cy + h, 0.0F).setUv(1.0F, 1.0F).setColor(r, g, b, a);
@@ -846,26 +857,20 @@ public class PassiveSkillTreeScreen extends Screen {
 
     private static void emitVerticalWire(BufferBuilder bb, Matrix4f mat, float x, float yMin, float yMax, float thickness, int r, int g, int b, int a) {
         float h = thickness * 0.5F;
-        for (float y = yMin; y < yMax; y += WIRE_THICKNESS) {
-            float yEnd = Math.min(y + WIRE_THICKNESS, yMax);
-            float vEnd = (yEnd - y) / WIRE_THICKNESS;
-            bb.addVertex(mat, x - h, yEnd, 0.0F).setUv(0.0F, vEnd).setColor(r, g, b, a);
-            bb.addVertex(mat, x + h, yEnd, 0.0F).setUv(1.0F, vEnd).setColor(r, g, b, a);
-            bb.addVertex(mat, x + h, y, 0.0F).setUv(1.0F, 0.0F).setColor(r, g, b, a);
-            bb.addVertex(mat, x - h, y, 0.0F).setUv(0.0F, 0.0F).setColor(r, g, b, a);
-        }
+        float vEnd = (yMax - yMin) / WIRE_TILE_LEN;
+        bb.addVertex(mat, x - h, yMax, 0.0F).setUv(0.0F, vEnd).setColor(r, g, b, a);
+        bb.addVertex(mat, x + h, yMax, 0.0F).setUv(1.0F, vEnd).setColor(r, g, b, a);
+        bb.addVertex(mat, x + h, yMin, 0.0F).setUv(1.0F, 0.0F).setColor(r, g, b, a);
+        bb.addVertex(mat, x - h, yMin, 0.0F).setUv(0.0F, 0.0F).setColor(r, g, b, a);
     }
 
     private static void emitHorizontalWire(BufferBuilder bb, Matrix4f mat, float xMin, float xMax, float y, float thickness, int r, int g, int b, int a) {
         float h = thickness * 0.5F;
-        for (float x = xMin; x < xMax; x += WIRE_THICKNESS) {
-            float xEnd = Math.min(x + WIRE_THICKNESS, xMax);
-            float vEnd = (xEnd - x) / WIRE_THICKNESS;
-            bb.addVertex(mat, x, y + h, 0.0F).setUv(0.0F, 0.0F).setColor(r, g, b, a);
-            bb.addVertex(mat, xEnd, y + h, 0.0F).setUv(0.0F, vEnd).setColor(r, g, b, a);
-            bb.addVertex(mat, xEnd, y - h, 0.0F).setUv(1.0F, vEnd).setColor(r, g, b, a);
-            bb.addVertex(mat, x, y - h, 0.0F).setUv(1.0F, 0.0F).setColor(r, g, b, a);
-        }
+        float vEnd = (xMax - xMin) / WIRE_TILE_LEN;
+        bb.addVertex(mat, xMin, y + h, 0.0F).setUv(0.0F, 0.0F).setColor(r, g, b, a);
+        bb.addVertex(mat, xMax, y + h, 0.0F).setUv(0.0F, vEnd).setColor(r, g, b, a);
+        bb.addVertex(mat, xMax, y - h, 0.0F).setUv(1.0F, vEnd).setColor(r, g, b, a);
+        bb.addVertex(mat, xMin, y - h, 0.0F).setUv(1.0F, 0.0F).setColor(r, g, b, a);
     }
 
     private void renderAmbientMist(Matrix4f mat, float time) {

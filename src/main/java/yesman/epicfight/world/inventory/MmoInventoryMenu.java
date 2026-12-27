@@ -54,50 +54,54 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
     public static final int IDX_BAG_START = 9;     // 9..35 -> inv slots 9..35
     public static final int IDX_BAG_END = 36;
 
-    // Symmetrical item coordinates (top-left of 16x16 item, relative to leftPos/topPos)
-    public static final int WEAPON_X = 44;
-    public static final int WEAPON_Y = 48;
-    public static final int OFFHAND_X = 160;
-    public static final int OFFHAND_Y = 48;
+    // Symmetrical item coordinates matched 1:1 to inventory_frame.png (640x640 -> 224x224, k=0.35)
+    public static final int WEAPON_X = 49;
+    public static final int WEAPON_Y = 64;
+    public static final int OFFHAND_X = 159;
+    public static final int OFFHAND_Y = 64;
 
-    public static final int HELMET_X = 13;
-    public static final int HELMET_Y = 29;
-    public static final int LEGS_X = 13;
-    public static final int LEGS_Y = 51;
+    public static final int HELMET_X = 14;
+    public static final int HELMET_Y = 35;
+    public static final int LEGS_X = 14;
+    public static final int LEGS_Y = 58;
 
-    public static final int CHEST_X = 191;
-    public static final int CHEST_Y = 29;
-    public static final int BOOTS_X = 191;
-    public static final int BOOTS_Y = 51;
+    public static final int CHEST_X = 194;
+    public static final int CHEST_Y = 35;
+    public static final int BOOTS_X = 194;
+    public static final int BOOTS_Y = 58;
 
     // Placeholder accessory visual slot positions (drawn by MmoInventoryScreen)
-    public static final int RING1_X = 12;
-    public static final int RING1_Y = 76;
-    public static final int AMULET_X = 12;
-    public static final int AMULET_Y = 98;
-    public static final int RING2_X = 190;
-    public static final int RING2_Y = 76;
-    public static final int BRACELET_X = 190;
-    public static final int BRACELET_Y = 98;
+    public static final int RING1_X = 13;
+    public static final int RING1_Y = 95;
+    public static final int AMULET_X = 13;
+    public static final int AMULET_Y = 118;
+    public static final int RING2_X = 193;
+    public static final int RING2_Y = 95;
+    public static final int BRACELET_X = 193;
+    public static final int BRACELET_Y = 118;
 
-    public static final int PORTRAIT_X = 74;
-    public static final int PORTRAIT_Y = 26;
-    public static final int PORTRAIT_W = 72;
-    public static final int PORTRAIT_H = 92;
+    public static final int PORTRAIT_X = 82;
+    public static final int PORTRAIT_Y = 32;
+    public static final int PORTRAIT_W = 60;
+    public static final int PORTRAIT_H = 77;
 
-    public static final int QUICK_X = 82;
-    public static final int QUICK_Y = 133;
-    public static final int BAG_X = 30;
-    public static final int BAG_Y = 160;
+    public static final int[] QUICK_COLS = { 81, 104, 127 };
+    public static final int QUICK_X = 81;
+    public static final int QUICK_Y = 119;
 
-    public static final int SHEATHE_X = 55;
-    public static final int SHEATHE_Y = 132;
-    public static final int SHEATHE_SIZE = 18;
+    public static final int[] BAG_COLS = { 14, 37, 59, 81, 104, 126, 149, 171, 194 };
+    public static final int[] BAG_ROWS = { 152, 174, 196 };
+    public static final int BAG_X = 14;
+    public static final int BAG_Y = 152;
 
-    public static final int DROP_X = 147;
-    public static final int DROP_Y = 132;
-    public static final int DROP_W = 18;
-    public static final int DROP_H = 18;
+    public static final int SHEATHE_X = 48;
+    public static final int SHEATHE_Y = 119;
+    public static final int SHEATHE_SIZE = 16;
+
+    public static final int DROP_X = 159;
+    public static final int DROP_Y = 119;
+    public static final int DROP_W = 16;
+    public static final int DROP_H = 16;
 
     private final Inventory playerInventory;
 
@@ -142,7 +146,7 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
 
         // 6..8: Quick Flask / Consumable slots (real inventory slots 1, 2, 3 — NO weapons/armor/shields allowed!)
         for (int i = 0; i < 3; i++) {
-            this.addSlot(new Slot(playerInventory, 1 + i, QUICK_X + i * 20, QUICK_Y) {
+            this.addSlot(new Slot(playerInventory, 1 + i, QUICK_COLS[i], QUICK_Y) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return isAllowedInQuickSlot(stack);
@@ -153,7 +157,7 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
         // 9..35: Backpack 9x3 grid (real inventory slots 9..35)
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                this.addSlot(new Slot(playerInventory, 9 + row * 9 + col, BAG_X + col * 18, BAG_Y + row * 18));
+                this.addSlot(new Slot(playerInventory, 9 + row * 9 + col, BAG_COLS[col], BAG_ROWS[row]));
             }
         }
     }

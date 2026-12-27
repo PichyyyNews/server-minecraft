@@ -33,6 +33,7 @@ import yesman.epicfight.world.skilltree.PlayerSkillTreeData;
  */
 @EventBusSubscriber(modid = EpicFightMod.MODID, value = Dist.CLIENT)
 public class GameMenuScreen extends Screen {
+    private static final ResourceLocation MENU_FRAME = EpicFightMod.identifier("textures/gui/menu/menu_frame.png");
     private static final ResourceLocation ICON_INVENTORY = EpicFightMod.identifier("textures/gui/menu/inventory.png");
     private static final ResourceLocation ICON_STATUS = EpicFightMod.identifier("textures/gui/menu/status.png");
     private static final ResourceLocation ICON_SKILL = EpicFightMod.identifier("textures/gui/menu/skill.png");
@@ -40,14 +41,15 @@ public class GameMenuScreen extends Screen {
     private static final ResourceLocation ICON_OPTIONS = EpicFightMod.identifier("textures/gui/menu/options.png");
     private static final ResourceLocation ICON_QUIT = EpicFightMod.identifier("textures/gui/menu/quit.png");
 
-    private static final int CARD_W = 246;
-    private static final int CARD_H = 198;
-    private static final int TILE_W = 66;
-    private static final int TILE_H = 64;
-    private static final int TILE_GAP_X = 8;
-    private static final int TILE_GAP_Y = 8;
-    private static final int ICON_SIZE = 38;
-    private static final int CLOSE_SIZE = 12;
+    // Matched 1:1 to menu_frame.png (600x466 -> 260x202)
+    private static final int CARD_W = 260;
+    private static final int CARD_H = 202;
+    private static final int[] TILE_COL_X = { 15, 96, 178 };
+    private static final int[] TILE_ROW_Y = { 42, 122 };
+    private static final int TILE_W = 68;
+    private static final int TILE_H = 72;
+    private static final int ICON_SIZE = 34;
+    private static final int CLOSE_SIZE = 14;
 
     private static final int COLOR_TITLE = 0xFFF2D69A;
     private static final int COLOR_LABEL = 0xFFE6D6C2;
@@ -143,13 +145,12 @@ public class GameMenuScreen extends Screen {
         mc.setScreen(new TitleScreen());
     }
 
-    private int gridStartX(int x0) {
-        int gridW = 3 * TILE_W + 2 * TILE_GAP_X;
-        return x0 + (CARD_W - gridW) / 2;
+    private int tileX(int x0, int col) {
+        return x0 + TILE_COL_X[col];
     }
 
-    private int gridStartY(int y0) {
-        return y0 + 48;
+    private int tileY(int y0, int row) {
+        return y0 + TILE_ROW_Y[row];
     }
 
     @Override
@@ -159,55 +160,57 @@ public class GameMenuScreen extends Screen {
         int x0 = (this.width - CARD_W) / 2;
         int y0 = (this.height - CARD_H) / 2;
 
-        g.fill(x0 + 3, y0 + 3, x0 + CARD_W + 3, y0 + CARD_H + 3, 0x88000000);
-        RpgGuiTheme.drawPanel(g, x0, y0, CARD_W, CARD_H);
+        g.fill(x0 + 4, y0 + 4, x0 + CARD_W + 4, y0 + CARD_H + 4, 0x77000000);
+        RenderSystem.enableBlend();
+        RenderSystem.setShaderTexture(0, MENU_FRAME);
+        RenderSystem.texParameter(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, org.lwjgl.opengl.GL11.GL_TEXTURE_MIN_FILTER, org.lwjgl.opengl.GL11.GL_LINEAR);
+        RenderSystem.texParameter(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, org.lwjgl.opengl.GL11.GL_TEXTURE_MAG_FILTER, org.lwjgl.opengl.GL11.GL_LINEAR);
+        RenderSystem.texParameter(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, org.lwjgl.opengl.GL11.GL_TEXTURE_WRAP_S, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
+        RenderSystem.texParameter(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, org.lwjgl.opengl.GL11.GL_TEXTURE_WRAP_T, org.lwjgl.opengl.GL12.GL_CLAMP_TO_EDGE);
+        g.blit(MENU_FRAME, x0, y0, 0.0F, 0.0F, CARD_W, CARD_H, CARD_W, CARD_H);
+        RenderSystem.disableBlend();
 
-        // Header strip
-        g.fill(x0 + 4, y0 + 4, x0 + CARD_W - 4, y0 + 24, 0x44000000);
-        g.fill(x0 + 4, y0 + 24, x0 + CARD_W - 4, y0 + 25, COLOR_DARK_LINE);
-        g.drawString(this.font, "> MENU", x0 + 12, y0 + 10, COLOR_TITLE, true);
+        // Title inside top-left ornate banner
+        drawScaledLeft(g, "MENU", x0 + 26, y0 + 11, COLOR_TITLE, 0.90F);
 
-        this.closeBtnX = x0 + CARD_W - CLOSE_SIZE - 6;
+        // Transparent hover hitbox over baked-in gold 'X' button
+        this.closeBtnX = x0 + 237;
         this.closeBtnY = y0 + 6;
-        boolean hoverClose = inside(mouseX, mouseY, this.closeBtnX, this.closeBtnY, CLOSE_SIZE, CLOSE_SIZE);
-        RpgGuiTheme.drawCloseIcon(g, this.closeBtnX, this.closeBtnY, CLOSE_SIZE, hoverClose);
+        if (inside(mouseX, mouseY, this.closeBtnX, this.closeBtnY, CLOSE_SIZE, CLOSE_SIZE)) {
+            g.renderOutline(this.closeBtnX, this.closeBtnY, CLOSE_SIZE, CLOSE_SIZE, COLOR_SELECTED);
+        }
 
-        // Subtitle showing Level & Skill Points
+        // Subtitle inside slim recessed bar below header
         Minecraft mc = this.minecraft;
         if (mc != null && mc.player != null) {
             int pts = PlayerSkillTreeData.getClientSkillPoints();
             String sub = "Lv. " + mc.player.experienceLevel + "  •  Skill Pts: " + pts;
-            g.drawCenteredString(this.font, sub, this.width / 2, y0 + 32, pts > 0 ? COLOR_GOOD : COLOR_MUTED);
+            drawScaledCentered(g, sub, this.width / 2, y0 + 27, pts > 0 ? COLOR_GOOD : COLOR_MUTED, 0.78F);
         }
 
-        // 2x3 RPG Icon-Card Grid
+        // 2x3 RPG Icon-Card Grid layered neatly inside menu_frame.png recesses
         if (this.tiles != null) {
-            int gx = gridStartX(x0);
-            int gy = gridStartY(y0);
             for (int i = 0; i < this.tiles.length; i++) {
                 MenuTile tile = this.tiles[i];
                 int col = i % 3;
                 int row = i / 3;
-                int tx = gx + col * (TILE_W + TILE_GAP_X);
-                int ty = gy + row * (TILE_H + TILE_GAP_Y);
+                int tx = tileX(x0, col);
+                int ty = tileY(y0, row);
                 boolean hovered = tile.enabled && inside(mouseX, mouseY, tx, ty, TILE_W, TILE_H);
 
-                RpgGuiTheme.drawSlot(g, tx, ty, TILE_W, TILE_H);
                 if (hovered) {
-                    g.fill(tx + 1, ty + 1, tx + TILE_W - 1, ty + TILE_H - 1, 0x26F2C94C);
-                    g.renderOutline(tx, ty, TILE_W, TILE_H, COLOR_SELECTED);
-                } else if (!tile.enabled) {
-                    g.fill(tx + 1, ty + 1, tx + TILE_W - 1, ty + TILE_H - 1, 0x44000000);
+                    g.fill(tx + 1, ty + 1, tx + TILE_W - 1, ty + TILE_H - 1, 0x1CF2C94C);
+                    g.renderOutline(tx - 1, ty - 1, TILE_W + 2, TILE_H + 2, COLOR_SELECTED);
                 }
 
-                // Icon centered vertically in upper section of tile
+                // Icon centered inside dark upper recess (y = ty + 4..ty + 44)
                 int ix = tx + (TILE_W - ICON_SIZE) / 2;
-                int iy = ty + 7;
+                int iy = ty + 6;
                 RenderSystem.enableBlend();
                 if (!tile.enabled) {
                     RenderSystem.setShaderColor(0.55F, 0.55F, 0.58F, 0.58F);
                 } else if (hovered) {
-                    RenderSystem.setShaderColor(1.06F, 1.04F, 1.0F, 1.0F);
+                    RenderSystem.setShaderColor(1.08F, 1.05F, 1.0F, 1.0F);
                 } else {
                     RenderSystem.setShaderColor(0.95F, 0.93F, 0.90F, 0.96F);
                 }
@@ -215,16 +218,16 @@ public class GameMenuScreen extends Screen {
                 RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
                 RenderSystem.disableBlend();
 
-                // Hotkey / status badge at top-right corner
+                // Hotkey badge at top-right corner
                 if (!tile.keyHint.isEmpty()) {
-                    float bs = 0.58F;
+                    float bs = 0.62F;
                     int bw = Math.round(this.font.width(tile.keyHint) * bs);
-                    drawScaledLeft(g, tile.keyHint, tx + TILE_W - bw - 4, ty + 4, tile.enabled ? (hovered ? COLOR_SELECTED : COLOR_MUTED) : 0xFF8C7B6E, bs);
+                    drawScaledLeft(g, tile.keyHint, tx + TILE_W - bw - 4, ty + 4, hovered ? COLOR_SELECTED : COLOR_MUTED, bs);
                 }
 
-                // Label below icon
+                // Label centered cleanly inside lower wood plate strip
                 int textColor = !tile.enabled ? 0xFF8A7D72 : (hovered ? COLOR_TITLE : COLOR_LABEL);
-                drawScaledCentered(g, tile.label, tx + TILE_W / 2, ty + 49, textColor, 0.78F);
+                drawScaledCentered(g, tile.label, tx + TILE_W / 2, ty + 55, textColor, 0.78F);
             }
         }
 
@@ -242,15 +245,13 @@ public class GameMenuScreen extends Screen {
             if (this.tiles != null) {
                 int x0 = (this.width - CARD_W) / 2;
                 int y0 = (this.height - CARD_H) / 2;
-                int gx = gridStartX(x0);
-                int gy = gridStartY(y0);
                 for (int i = 0; i < this.tiles.length; i++) {
                     MenuTile tile = this.tiles[i];
                     if (!tile.enabled) continue;
                     int col = i % 3;
                     int row = i / 3;
-                    int tx = gx + col * (TILE_W + TILE_GAP_X);
-                    int ty = gy + row * (TILE_H + TILE_GAP_Y);
+                    int tx = tileX(x0, col);
+                    int ty = tileY(y0, row);
                     if (inside(mouseX, mouseY, tx, ty, TILE_W, TILE_H)) {
                         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F, 0.6F));
                         tile.action.run();
