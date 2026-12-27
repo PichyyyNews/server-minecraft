@@ -381,7 +381,7 @@ public final class AwakenedWarriorVfxManager {
     public static void castBloodboundBarrier(ServerPlayer player, ServerLevel level) {
         clearBarrier(player);
         long token = SkillPhaseAnimator.begin(player);
-        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_GREATSWORD, 0.08F);
+        SkillPhaseAnimator.playPhase(player, token, Animations.MIXAMO_VICIOUS_STRIKE, 0.08F);
 
         Vec3 center = floor(player, level);
         String key = "aw_barrier:" + player.getUUID();
@@ -679,7 +679,7 @@ public final class AwakenedWarriorVfxManager {
         float yaw = player.getYRot();
         String key = "aw_vicious:" + player.getUUID() + ":" + level.getGameTime();
 
-        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_GREATSWORD, 0.08F);
+        SkillPhaseAnimator.playPhase(player, token, Animations.MIXAMO_VICIOUS_STRIKE, 0.08F);
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 26, 50, false, false, false));
         sendModel(level, "vicious_strike/vicious_strike_charge.bbmodel", "charge",
                 origin, 2.4D, yaw, 1.08F, 1.45F, player.getId(), key + ":charge");
@@ -694,7 +694,7 @@ public final class AwakenedWarriorVfxManager {
 
         schedule(18, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
-            SkillPhaseAnimator.playPhase(player, token, Animations.GREATSWORD_DASH, 0.05F);
+            // MIXAMO_VICIOUS_STRIKE slams forward right at t=25 (1.25s)
         });
 
         schedule(25, () -> {
@@ -731,7 +731,7 @@ public final class AwakenedWarriorVfxManager {
         String key = "aw_strike:" + player.getUUID() + ":" + level.getGameTime();
         String swordKey = key + ":sword";
 
-        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_GREATSWORD, 0.08F);
+        SkillPhaseAnimator.playPhase(player, token, Animations.MIXAMO_VICIOUS_STRIKE, 0.08F);
         player.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 40, 0, false, false, false));
         grantFallImmunity(player, level, 55);
         sendFlipbook(level, "strike_of_fury/strike_of_fury", 13, "charge_sword",

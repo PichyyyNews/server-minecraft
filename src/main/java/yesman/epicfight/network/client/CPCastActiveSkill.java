@@ -248,7 +248,7 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
                     }
                 }
                 case "wrathful_lighting" -> {
-                    patch.playAnimationSynchronized(anim, 0.0F);
+                    patch.playAnimationSynchronized(Animations.MIXAMO_HAILPIERCER, 0.08F);
                     if (player.level() instanceof ServerLevel sl) {
                         yesman.epicfight.world.activeskill.CoreSkillVfxManager.castWrathfulLightning(player, sl);
                     }
@@ -305,7 +305,7 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
                     }
                 }
                 case "ac_divine_revelation" -> {
-                    patch.playAnimationSynchronized(anim, 0.0F);
+                    patch.playAnimationSynchronized(Animations.MIXAMO_FIREBALL, 0.06F);
                     if (player.level() instanceof ServerLevel sl) {
                         if (this.action == ACTION_AIM_FIRE) {
                             yesman.epicfight.world.activeskill.AwakenedClericVfxManager.castDivineRevelationAimed(player, sl, this.aimYaw, this.aimPitch);
@@ -315,13 +315,13 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
                     }
                 }
                 case "ac_orbs_of_benediction" -> {
-                    patch.playAnimationSynchronized(anim, 0.0F);
+                    patch.playAnimationSynchronized(Animations.MIXAMO_CRYO_PRISON, 0.08F);
                     if (player.level() instanceof ServerLevel sl) {
                         yesman.epicfight.world.activeskill.AwakenedClericVfxManager.castOrbsOfBenediction(player, sl);
                     }
                 }
                 case "ac_cruciform_judgement" -> {
-                    patch.playAnimationSynchronized(anim, 0.0F);
+                    patch.playAnimationSynchronized(Animations.MIXAMO_FIREBALL, 0.06F);
                     if (player.level() instanceof ServerLevel sl) {
                         if (this.action == ACTION_AIM_FIRE) {
                             yesman.epicfight.world.activeskill.AwakenedClericVfxManager.castCruciformJudgementAimed(player, sl, this.aimYaw, this.aimPitch);
@@ -331,14 +331,13 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
                     }
                 }
                 case "ac_bell_of_absolution" -> {
-                    // Bell is a stationary summon. Do not reuse the old attack animation here;
-                    // STEEL_WHIRLWIND makes the caster lunge forward while the bell is spawning.
+                    patch.playAnimationSynchronized(Animations.MIXAMO_HAILPIERCER, 0.08F);
                     if (player.level() instanceof ServerLevel sl) {
                         yesman.epicfight.world.activeskill.AwakenedClericVfxManager.castBellOfAbsolution(player, sl);
                     }
                 }
                 case "ac_sanctuary_beam" -> {
-                    patch.playAnimationSynchronized(anim, 0.0F);
+                    patch.playAnimationSynchronized(Animations.MIXAMO_CRYO_PRISON, 0.08F);
                     if (player.level() instanceof ServerLevel sl) {
                         yesman.epicfight.world.activeskill.AwakenedClericVfxManager.castSanctuaryBeam(player, sl);
                     }

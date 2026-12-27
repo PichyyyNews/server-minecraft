@@ -276,7 +276,7 @@ public final class BloodmoonVampireVfxManager {
     /** 1. Bloodbending (Common): Blood-ritual kneel -> pulsing 4-tick crimson siphon aura around caster. */
     public static void castBloodbending(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
-        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_KNEEL, 0.10F);
+        SkillPhaseAnimator.playPhase(player, token, Animations.MIXAMO_BLAZING_BARRAGE, 0.10F);
 
         Stance st = getStance(player);
         String weaponModel = switch (st) {
@@ -361,7 +361,7 @@ public final class BloodmoonVampireVfxManager {
     public static void castNeedles(ServerPlayer player, ServerLevel level) {
         PLAYER_STANCE.put(player.getUUID(), Stance.NEEDLES);
         long token = SkillPhaseAnimator.begin(player);
-        SkillPhaseAnimator.playPhase(player, token, Animations.DAGGER_AUTO1, 0.05F);
+        SkillPhaseAnimator.playPhase(player, token, Animations.MIXAMO_BV_NEEDLES, 0.05F);
         Vec3 fwd = flatLook(player);
         Vec3 right = new Vec3(-fwd.z, 0.0D, fwd.x);
         float yaw = player.getYRot();
@@ -375,9 +375,6 @@ public final class BloodmoonVampireVfxManager {
             final int launchAt = 2 + n * 2;
             schedule(launchAt, () -> {
                 if (!player.isAlive()) return;
-                if (launchAt == 6) {
-                    SkillPhaseAnimator.playPhase(player, token, Animations.DAGGER_AUTO1, 0.04F);
-                }
                 level.playSound(null, origin.x, origin.y + 1.3D, origin.z, SoundEvents.TRIDENT_THROW, SoundSource.PLAYERS, 0.55F, 1.45F);
                 String needleKey = "bv_needle:" + player.getUUID() + ":" + level.getGameTime() + ":" + launchAt;
                 Vec3 nStart = origin.add(0.0D, 1.25D, 0.0D).add(fwd.scale(1.2D)).add(right.scale(lat));
@@ -416,7 +413,7 @@ public final class BloodmoonVampireVfxManager {
     public static void castGrimoire(ServerPlayer player, ServerLevel level) {
         PLAYER_STANCE.put(player.getUUID(), Stance.GRIMOIRE);
         long token = SkillPhaseAnimator.begin(player);
-        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_HOLD_MAP_TWOHAND, 0.10F);
+        SkillPhaseAnimator.playPhase(player, token, Animations.MIXAMO_HAILPIERCER, 0.10F);
 
         Vec3 fwd = flatLook(player);
         Vec3 right = new Vec3(-fwd.z, 0.0D, fwd.x);
@@ -461,7 +458,7 @@ public final class BloodmoonVampireVfxManager {
     public static void castScythe(ServerPlayer player, ServerLevel level) {
         PLAYER_STANCE.put(player.getUUID(), Stance.SCYTHE);
         long token = SkillPhaseAnimator.begin(player);
-        SkillPhaseAnimator.playPhase(player, token, Animations.SWEEPING_EDGE, 0.05F);
+        SkillPhaseAnimator.playPhase(player, token, Animations.MIXAMO_BV_SCYTHE, 0.05F);
         float yaw = player.getYRot();
         Vec3 c = SkillGrounding.playerFloor(level, player);
         Vec3 fwd = flatLook(player);
@@ -564,7 +561,7 @@ public final class BloodmoonVampireVfxManager {
     /** 7. Vampiric Surge (Legendary): Blood Moon ritual (BIPED_KNEEL -> THE_GUILLOTINE) + 50% lifesteal nova. */
     public static void castVampiricSurge(ServerPlayer player, ServerLevel level) {
         long token = SkillPhaseAnimator.begin(player);
-        SkillPhaseAnimator.playPhase(player, token, Animations.BIPED_KNEEL, 0.10F);
+        SkillPhaseAnimator.playPhase(player, token, Animations.MIXAMO_BLAZING_BARRAGE, 0.10F);
 
         Vec3 c = SkillGrounding.playerFloor(level, player);
         float yaw = player.getYRot();
@@ -581,7 +578,7 @@ public final class BloodmoonVampireVfxManager {
 
         schedule(10, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;
-            SkillPhaseAnimator.playPhase(player, token, Animations.THE_GUILLOTINE, 0.06F);
+            SkillPhaseAnimator.playPhase(player, token, Animations.MIXAMO_HAILPIERCER, 0.08F);
         });
         schedule(24, () -> {
             if (!SkillPhaseAnimator.isActive(player, token)) return;

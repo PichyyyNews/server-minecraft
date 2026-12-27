@@ -463,6 +463,10 @@ public final class AwakenedArcherVfxManager {
         vfxFlipbook(level, "evasive_shot", "back_roll", floor.add(0.0D, 0.90D, 0.0D), yaw, 0.65F, 0.50F, 1.0F, 8, 1);
         vfx(level, "evasive_shot_arrows", "evasive_shot", start.add(0.0D, 1.35D, 0.0D), yaw, 0.72F, 1.45F, 1.15F, true);
         playSound(level, start.x, start.y, start.z, "arrow_shoot_whoosh", 0.80F, 1.05F);
+        ServerPlayerPatch esPatch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+        if (esPatch != null) {
+            esPatch.playAnimationSynchronized(Animations.MORTIS_BOW_DASH, 0.05F);
+        }
 
         player.setDeltaMovement(-dir.x * 0.92D, 0.30D, -dir.z * 0.92D);
         player.hurtMarked = true;
@@ -516,6 +520,11 @@ public final class AwakenedArcherVfxManager {
         vfxFlipbook(level, "quick_dash_vfx", stage == 1 ? "side_roll" : "back_roll",
                 snapFloor(level, player, pos.x, pos.y, pos.z), yaw, 0.85F, 0.45F, 1.0F, 8, 1);
         playSound(level, pos.x, pos.y, pos.z, "arrow_shoot_whoosh", 0.70F, 1.0F + stage * 0.08F);
+        ServerPlayerPatch bcPatch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+        if (bcPatch != null) {
+            bcPatch.playAnimationSynchronized(stage == 0 ? Animations.MORTIS_BOW_DASH
+                    : (stage == 1 ? Animations.MORTIS_BOW_AUTO2 : Animations.MORTIS_BOW_AUTO3), 0.05F);
+        }
 
         // Fire roll-dash arrow (stage 0, 1, or 2)
         schedule(3, () -> {
@@ -548,7 +557,10 @@ public final class AwakenedArcherVfxManager {
                 player.setDeltaMovement(-finDir.x * 0.44D, 0.40D, -finDir.z * 0.44D);
                 player.hurtMarked = true;
                 playSound(level, finPos.x, finPos.y, finPos.z, "charge", 0.80F, 1.0F);
-                long aimToken = playBowAimCharge(player, 14);
+                ServerPlayerPatch finPatch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+                if (finPatch != null) {
+                    finPatch.playAnimationSynchronized(Animations.MORTIS_BOW_JUMP, 0.05F);
+                }
 
                 schedule(4, () -> {
                     if (!player.isAlive()) return;
@@ -556,7 +568,6 @@ public final class AwakenedArcherVfxManager {
                 });
                 schedule(12, () -> {
                     if (!player.isAlive()) return;
-                    SkillPhaseAnimator.stopToIdle(player, aimToken, 0.08F);
                     Vec3 f = aimOrBodyDir(player);
                     alignBodyYaw(player, f);
                     Vec3 eye = player.position().add(0.0D, 1.38D, 0.0D);
@@ -590,6 +601,10 @@ public final class AwakenedArcherVfxManager {
 
     /** 4. Rapid Arrows (Epic) — 4 crisp rapid shots -> fiery charge sphere -> 3 piercing orange arrows! */
     public static void castRapidArrows(ServerPlayer player, ServerLevel level) {
+        ServerPlayerPatch raPatch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+        if (raPatch != null) {
+            raPatch.playAnimationSynchronized(Animations.MORTIS_BOW_AUTO3, 0.06F);
+        }
         for (int i = 0; i < 4; i++) {
             schedule(i * 3, () -> {
                 if (!player.isAlive()) return;
@@ -657,7 +672,10 @@ public final class AwakenedArcherVfxManager {
 
         // Stationary charge VFX aligned cleanly at chest height (arrow_volley bones sit at +17u = +1.06 blocks)
         vfx(level, "vfx_volley_of_arrow", "animation3", pos.add(0.0D, 0.30D, 0.0D), yaw, 0.85F, 1.25F, 1.0F, true);
-        long aimToken = playBowAimCharge(player, 26);
+        ServerPlayerPatch voPatch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+        if (voPatch != null) {
+            voPatch.playAnimationSynchronized(Animations.MORTIS_BOW_AUTO2, 0.06F);
+        }
         for (int i = 0; i < 3; i++) {
             schedule(2 + i * 2, () -> playSound(level, player.getX(), player.getY(), player.getZ(), "rapid_fire", 0.65F, 0.95F + level.random.nextFloat() * 0.15F));
         }
@@ -678,7 +696,6 @@ public final class AwakenedArcherVfxManager {
         // 5-arrow fan blast (tick 25) — animation2 already renders ALL fanned arrows cleanly along castDir!
         schedule(25, () -> {
             if (!player.isAlive()) return;
-            SkillPhaseAnimator.stopToIdle(player, aimToken, 0.08F);
             alignBodyYaw(player, castDir);
             Vec3 eye = player.position().add(0.0D, 1.32D, 0.0D);
             Vec3 fanOrigin = player.position().add(0.0D, 0.28D, 0.0D).subtract(castDir.scale(0.8D));
@@ -709,7 +726,10 @@ public final class AwakenedArcherVfxManager {
 
         // firing_multiple_arrows has root y=-10u (-0.625) & scale 1.8 -> spawn at +1.15 with 0.72 scale
         vfx(level, "piercing_skyfall", "firing_multiple_arrows", start.add(0.0D, 1.15D, 0.0D), yaw, 0.72F, 1.1F, 1.0F, true);
-        playBowShotRecoil(player);
+        ServerPlayerPatch psPatch = EpicFightCapabilities.getEntityPatch(player, ServerPlayerPatch.class);
+        if (psPatch != null) {
+            psPatch.playAnimationSynchronized(Animations.MORTIS_BOW_JUMP, 0.06F);
+        }
         for (int i = 0; i < 6; i++) {
             schedule(i * 2, () -> playSound(level, player.getX(), player.getY(), player.getZ(), "arrow_shoot", 0.60F, 0.95F + level.random.nextFloat() * 0.2F));
         }
