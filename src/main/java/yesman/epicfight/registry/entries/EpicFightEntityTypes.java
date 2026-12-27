@@ -17,6 +17,7 @@ import yesman.epicfight.world.entity.DeathHarvestOrb;
 import yesman.epicfight.world.entity.DodgeLocationIndicator;
 import yesman.epicfight.world.entity.DroppedNetherStar;
 import yesman.epicfight.world.entity.TrainingDummyEntity;
+import yesman.epicfight.world.entity.UndeadMobEntity;
 import yesman.epicfight.world.entity.WitherGhostClone;
 import yesman.epicfight.world.entity.WitherSkeletonMinion;
 
@@ -64,8 +65,25 @@ public final class EpicFightEntityTypes {
 		EntityType.Builder.<TrainingDummyEntity>of(TrainingDummyEntity::new, MobCategory.MISC)
 			.fireImmune().sized(0.6F, 1.95F).clientTrackingRange(8).updateInterval(3).build("training_dummy")
 		);
+
+	// Custom MMO Undead Family (Player-model Biped + Mixamo Scary Zombie animations)
+	public static final DeferredHolder<EntityType<?>, EntityType<UndeadMobEntity>> ROTTING_SHAMBLER = REGISTRY.register("rotting_shambler", () ->
+		EntityType.Builder.<UndeadMobEntity>of(UndeadMobEntity::createShambler, MobCategory.MONSTER)
+			.sized(0.6F, 1.95F).clientTrackingRange(8).build("rotting_shambler")
+		);
+	public static final DeferredHolder<EntityType<?>, EntityType<UndeadMobEntity>> FERAL_GHOUL = REGISTRY.register("feral_ghoul", () ->
+		EntityType.Builder.<UndeadMobEntity>of(UndeadMobEntity::createGhoul, MobCategory.MONSTER)
+			.sized(0.75F, 1.25F).clientTrackingRange(8).build("feral_ghoul")
+		);
+	public static final DeferredHolder<EntityType<?>, EntityType<UndeadMobEntity>> WRETCHED_CRAWLER = REGISTRY.register("wretched_crawler", () ->
+		EntityType.Builder.<UndeadMobEntity>of(UndeadMobEntity::createCrawler, MobCategory.MONSTER)
+			.sized(0.85F, 0.80F).clientTrackingRange(8).build("wretched_crawler")
+		);
 	
 	public static void registerSpawnPlacementsEvent(final RegisterSpawnPlacementsEvent event) {
 		event.register(WITHER_SKELETON_MINION.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkAnyLightMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.OR);
+		event.register(ROTTING_SHAMBLER.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.OR);
+		event.register(FERAL_GHOUL.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.OR);
+		event.register(WRETCHED_CRAWLER.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.OR);
     }
 }

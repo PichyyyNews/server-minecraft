@@ -169,6 +169,12 @@ public final class EpicFightItems {
 	public static final DeferredHolder<Item, PassiveResetScrollItem> PASSIVE_RESET_SCROLL = REGISTRY.register("passive_reset_scroll", () -> new PassiveResetScrollItem(new Item.Properties().rarity(Rarity.EPIC).stacksTo(16)));
 	public static final DeferredHolder<Item, SkillResetScrollItem> SKILL_RESET_SCROLL = REGISTRY.register("skill_reset_scroll", () -> new SkillResetScrollItem(new Item.Properties().rarity(Rarity.EPIC).stacksTo(16)));
 	public static final DeferredHolder<Item, BlockItem> TRAINING_DUMMY = REGISTRY.register("training_dummy", () -> new BlockItem(EpicFightBlocks.TRAINING_DUMMY.get(), new Item.Properties()));
+	public static final DeferredHolder<Item, net.neoforged.neoforge.common.DeferredSpawnEggItem> ROTTING_SHAMBLER_SPAWN_EGG = REGISTRY.register("rotting_shambler_spawn_egg", () ->
+		new net.neoforged.neoforge.common.DeferredSpawnEggItem(EpicFightEntityTypes.ROTTING_SHAMBLER, 0x4E5E44, 0x9BB85A, new Item.Properties()));
+	public static final DeferredHolder<Item, net.neoforged.neoforge.common.DeferredSpawnEggItem> FERAL_GHOUL_SPAWN_EGG = REGISTRY.register("feral_ghoul_spawn_egg", () ->
+		new net.neoforged.neoforge.common.DeferredSpawnEggItem(EpicFightEntityTypes.FERAL_GHOUL, 0x4A3238, 0xC82834, new Item.Properties()));
+	public static final DeferredHolder<Item, net.neoforged.neoforge.common.DeferredSpawnEggItem> WRETCHED_CRAWLER_SPAWN_EGG = REGISTRY.register("wretched_crawler_spawn_egg", () ->
+		new net.neoforged.neoforge.common.DeferredSpawnEggItem(EpicFightEntityTypes.WRETCHED_CRAWLER, 0x3A4A54, 0x70C8DE, new Item.Properties()));
 	public static final DeferredHolder<Item, Item> MARTIAL_ARTIST_VFX = REGISTRY.register("martial_artist_vfx", () -> new Item(new Item.Properties().stacksTo(1)));
 	public static final DeferredHolder<Item, Item> AWAKENED_CLERIC_VFX = REGISTRY.register("awakened_cleric_vfx", () -> new Item(new Item.Properties().stacksTo(1)));
 

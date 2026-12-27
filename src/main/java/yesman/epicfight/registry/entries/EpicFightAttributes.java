@@ -101,6 +101,9 @@ public final class EpicFightAttributes {
 			event.put(EpicFightEntityTypes.WITHER_GHOST_CLONE.get(), WitherGhostClone.createAttributes().build());
 			event.put(EpicFightEntityTypes.DODGE_LOCATION_INDICATOR.get(), LivingEntity.createLivingAttributes().build());
 			event.put(EpicFightEntityTypes.TRAINING_DUMMY.get(), TrainingDummyEntity.createAttributes().build());
+			event.put(EpicFightEntityTypes.ROTTING_SHAMBLER.get(), yesman.epicfight.world.entity.UndeadMobEntity.createShamblerAttributes().build());
+			event.put(EpicFightEntityTypes.FERAL_GHOUL.get(), yesman.epicfight.world.entity.UndeadMobEntity.createGhoulAttributes().build());
+			event.put(EpicFightEntityTypes.WRETCHED_CRAWLER.get(), yesman.epicfight.world.entity.UndeadMobEntity.createCrawlerAttributes().build());
 		}
 		
 		@SubscribeEvent
@@ -129,6 +132,9 @@ public final class EpicFightAttributes {
 			humanoid(EntityType.ZOMBIE, event);
 			humanoid(EntityType.ZOMBIE_VILLAGER, event);
 			humanoid(EpicFightEntityTypes.TRAINING_DUMMY.get(), event);
+			humanoid(EpicFightEntityTypes.ROTTING_SHAMBLER.get(), event);
+			humanoid(EpicFightEntityTypes.FERAL_GHOUL.get(), event);
+			humanoid(EpicFightEntityTypes.WRETCHED_CRAWLER.get(), event);
 			humanoid(EntityType.ZOMBIFIED_PIGLIN, event);
 			common(EpicFightEntityTypes.WITHER_SKELETON_MINION.get(), event);
 			player(EntityType.PLAYER, event);

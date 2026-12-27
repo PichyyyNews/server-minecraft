@@ -80,6 +80,9 @@ public final class CommonEntityPatchProvider {
         registerEntityPatch(registry, EpicFightEntityTypes.WITHER_SKELETON_MINION.get(), WitherSkeletonPatch::new);
         registerEntityPatch(registry, EpicFightEntityTypes.WITHER_GHOST_CLONE.get(), WitherGhostPatch::new);
         registerEntityPatch(registry, EpicFightEntityTypes.TRAINING_DUMMY.get(), ZombiePatch::new);
+        registerEntityPatch(registry, EpicFightEntityTypes.ROTTING_SHAMBLER.get(), yesman.epicfight.world.capabilities.entitypatch.mob.UndeadMobPatch::new);
+        registerEntityPatch(registry, EpicFightEntityTypes.FERAL_GHOUL.get(), yesman.epicfight.world.capabilities.entitypatch.mob.UndeadMobPatch::new);
+        registerEntityPatch(registry, EpicFightEntityTypes.WRETCHED_CRAWLER.get(), yesman.epicfight.world.capabilities.entitypatch.mob.UndeadMobPatch::new);
         registerEntityPatch(registry, EntityType.ARROW, ArrowPatch::new);
         registerEntityPatch(registry, EntityType.SPECTRAL_ARROW, ArrowPatch::new);
         registerEntityPatch(registry, EntityType.WITHER_SKULL, WitherSkullPatch::new);

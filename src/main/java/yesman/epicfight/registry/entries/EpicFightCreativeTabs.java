@@ -32,6 +32,9 @@ public final class EpicFightCreativeTabs {
 							|| item == EpicFightItems.PASSIVE_RESET_SCROLL
 							|| item == EpicFightItems.SKILL_RESET_SCROLL
 							|| item == EpicFightItems.TRAINING_DUMMY
+							|| item == EpicFightItems.ROTTING_SHAMBLER_SPAWN_EGG
+							|| item == EpicFightItems.FERAL_GHOUL_SPAWN_EGG
+							|| item == EpicFightItems.WRETCHED_CRAWLER_SPAWN_EGG
 							|| item == EpicFightItems.STARTER_SWORD
 							|| item == EpicFightItems.STARTER_GREATSWORD
 							|| item == EpicFightItems.STARTER_SPEAR
@@ -75,6 +78,9 @@ public final class EpicFightCreativeTabs {
 				output.accept(EpicFightItems.APPEARANCE_TICKET.get());
 				output.accept(EpicFightItems.PASSIVE_RESET_SCROLL.get());
 				output.accept(EpicFightItems.SKILL_RESET_SCROLL.get());
+				output.accept(EpicFightItems.ROTTING_SHAMBLER_SPAWN_EGG.get());
+				output.accept(EpicFightItems.FERAL_GHOUL_SPAWN_EGG.get());
+				output.accept(EpicFightItems.WRETCHED_CRAWLER_SPAWN_EGG.get());
 				output.accept(EpicFightItems.HEALTH_POTION_1.get());
 				output.accept(EpicFightItems.HEALTH_POTION_2.get());
 				output.accept(EpicFightItems.HEALTH_POTION_3.get());

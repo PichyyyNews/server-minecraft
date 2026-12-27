@@ -408,6 +408,12 @@
   "item.epicfight.skill_reset_scroll": "Skill Reset Scroll",
   "block.epicfight.training_dummy": "Training Dummy",
   "entity.epicfight.training_dummy": "Training Dummy",
+  "entity.epicfight.rotting_shambler": "Rotting Shambler",
+  "entity.epicfight.feral_ghoul": "Feral Ghoul",
+  "entity.epicfight.wretched_crawler": "Wretched Crawler",
+  "item.epicfight.rotting_shambler_spawn_egg": "Rotting Shambler Spawn Egg",
+  "item.epicfight.feral_ghoul_spawn_egg": "Feral Ghoul Spawn Egg",
+  "item.epicfight.wretched_crawler_spawn_egg": "Wretched Crawler Spawn Egg",
 
   "inventory.epicfight.guide_innate_tooltip": "[%s] to see Innate skill",
   "inventory.epicfight.guide.show_innate_skill": "Show Innate Skill",
