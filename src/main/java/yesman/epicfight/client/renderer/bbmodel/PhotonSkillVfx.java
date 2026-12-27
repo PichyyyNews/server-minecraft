@@ -1290,6 +1290,29 @@ public final class PhotonSkillVfx {
     }
 
     /** Routes any played .bbmodel or ma_vfx/ effect across all 6 skill packs with ground-projection, Space.Local tracking, and 1:1 AOE telegraphs. */
+    private static final Map<Theme, FX> LIGHT_CACHE = new ConcurrentHashMap<>();
+
+    private static FX getOrBuildPointLight(Theme t) {
+        return LIGHT_CACHE.computeIfAbsent(t, theme -> {
+            LightObject light = new LightObject();
+            light.config.setType(LightConfig.Type.Point);
+            light.config.setLooping(false);
+            light.config.setLifetime(14);
+            light.config.setColor(NumberFunction.color(theme.argb(0xFF, theme.lightRgb)));
+            light.config.setIntensity(NumberFunction.constant(2.0F));
+            light.config.setRange(NumberFunction.constant(10.5F));
+            FX fx = new FX();
+            fx.getFxData().objects().addAll(new FXData(List.of(light)).objects());
+            return fx;
+        });
+    }
+
+    private static void spawnLightFlash(Theme theme, double x, double y, double z) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        emitFixed(getOrBuildPointLight(theme), x, y + 0.35D, z);
+    }
+
     public static void onVfxPlay(String modelPath, String animation, String effectKey,
                                  double x, double y, double z, float scale, float durationSec,
                                  boolean hasVelocity, int followEntityId) {
@@ -1302,58 +1325,25 @@ public final class PhotonSkillVfx {
             return;
         }
 
-        if (modelPath.contains("awakened_mage/fireball.bbmodel")) {
-            if (effectKey != null && !effectKey.isEmpty()) {
-                PhotonFireballVfx.startFlight(effectKey, x, y, z);
-            }
-            return;
-        }
-        if (modelPath.contains("awakened_mage/fireball_explosion")) {
-            if ("animation".equals(animation)) {
-                PhotonFireballVfx.spawnExplosion(x, y, z);
-            }
-            return;
-        }
-
-        if (modelPath.contains("awakened_mage/thunder_strike") && !"animation2".equals(animation)) return;
-
-        // ---- 1. AWAKENED MAGE ----
+        // ---- 1. AWAKENED MAGE (Ribbon tails on flying projectiles + dynamic Point Light on impacts) ----
         if (modelPath.contains("awakened_mage/")) {
-            if (modelPath.contains("glacial_spike") || modelPath.contains("cryo_prison") || modelPath.contains("hailpiercer")) {
-                if (hasVelocity && effectKey != null && !effectKey.isEmpty()) {
-                    startTail(TailSpec.GLACIAL_SPIKE, effectKey, x, y, z);
-                } else if (modelPath.contains("cryo_prison.bbmodel")) {
-                    // Exact 4.5-block AOE ice telegraph + falling snow environment!
-                    spawnAoeZone(Theme.ICE, x, y, z, 4.5F, 3.2F);
-                } else if (!modelPath.contains("cryo_prison_cage") && allowThrottled("am_ice", 160L)) {
-                    spawnOneShot(Theme.ICE, Archetype.SLASH_SPARK, x, y, z, followEntityId, false);
+            if (modelPath.contains("fireball.bbmodel")) {
+                if (effectKey != null && !effectKey.isEmpty()) {
+                    PhotonFireballVfx.startFlight(effectKey, x, y, z);
                 }
-            } else if (modelPath.contains("thunder_")) {
-                if (modelPath.contains("explosion")) {
-                    spawnBurst(Theme.THUNDER, x, y, z);
-                } else if (modelPath.contains("teleport")) {
-                    spawnOneShot(Theme.THUNDER, Archetype.SLASH_SPARK, x, y, z, followEntityId, false);
-                } else if (ThreadLocalRandom.current().nextFloat() < 0.45F || allowThrottled("am_bolt", 220L)) {
-                    spawnOneShot(Theme.THUNDER, Archetype.PILLAR, x, y, z, -1, true);
-                }
+            } else if (modelPath.contains("fireball_explosion")) {
+                PhotonFireballVfx.spawnExplosion(x, y, z);
+            } else if (modelPath.contains("glacial_spike") && hasVelocity && effectKey != null && !effectKey.isEmpty()) {
+                startTail(TailSpec.GLACIAL_SPIKE, effectKey, x, y, z);
+            } else if (modelPath.contains("meteor_of_doom") && !modelPath.contains("cross") && hasVelocity && effectKey != null && !effectKey.isEmpty()) {
+                startTail(TailSpec.METEOR, effectKey, x, y, z);
             } else if (modelPath.contains("meteor_of_doom_cross")) {
-                spawnBurst(Theme.FIRE, x, y, z);
-            } else if (modelPath.contains("meteor_of_doom")) {
-                if (hasVelocity && effectKey != null && !effectKey.isEmpty()) {
-                    startTail(TailSpec.METEOR, effectKey, x, y, z);
-                } else {
-                    spawnOneShot(Theme.FIRE, Archetype.CHARGE, x, y, z, followEntityId, true);
-                }
-            } else if (modelPath.contains("big_fireball_charge")) {
-                spawnOneShot(Theme.FIRE, Archetype.CHARGE, x, y + 0.05D, z, followEntityId, true);
-            } else if (modelPath.contains("magic_fire_circle")) {
-                if (allowThrottled("am_fcircle", 220L)) {
-                    spawnOneShot(Theme.FIRE, Archetype.RUNE_RING, x, y, z, followEntityId, true);
-                }
-            } else if (modelPath.contains("earthquake_rupture") || modelPath.contains("vfx_rubbles")) {
-                if (allowThrottled("am_quake", 180L)) {
-                    spawnBurst(Theme.THUNDER, x, y, z);
-                }
+                spawnLightFlash(Theme.FIRE, x, y, z);
+            } else if (modelPath.contains("cryo_prison") || modelPath.contains("hailpiercer")) {
+                if (allowThrottled("am_ice_l", 200L)) spawnLightFlash(Theme.ICE, x, y, z);
+            } else if (modelPath.contains("thunder_explosion")
+                    || (modelPath.contains("thunder_strike") && "animation2".equals(animation))) {
+                if (allowThrottled("am_th_l", 160L)) spawnLightFlash(Theme.THUNDER, x, y, z);
             }
             return;
         }
@@ -1364,18 +1354,9 @@ public final class PhotonSkillVfx {
                 startTail(TailSpec.HOLY_WAVE, effectKey, x, y, z);
             } else if ("x_shape_wave".equals(animation) && effectKey != null && !effectKey.isEmpty()) {
                 startTail(TailSpec.CROSS_WAVE, effectKey, x, y, z);
-            } else if ("holy_explosion".equals(animation) || "holy_ground_smash".equals(animation)) {
-                spawnBurst(Theme.HOLY, x, y, z);
-            } else if ("holy_bash".equals(animation) || "bell_hit".equals(animation)) {
-                spawnOneShot(Theme.HOLY, Archetype.SLASH_SPARK, x, y, z, followEntityId, false);
-            } else if (modelPath.contains("sanctuary_beam") || "holy_spiritual_cross_spawn".equals(animation)) {
-                spawnOneShot(Theme.HOLY, Archetype.PILLAR, x, y, z, -1, true);
-            } else if ("divine_sigil".equals(animation)) {
-                spawnAoeZone(Theme.HOLY, x, y, z, 6.0F, 3.0F);
-            } else if ("bell_spawn".equals(animation)) {
-                spawnAoeZone(Theme.HOLY, x, y, z, 10.0F, 2.5F);
-            } else if ("on".equals(animation) && modelPath.contains("divine_revelation")) {
-                spawnOneShot(Theme.HOLY, Archetype.RUNE_RING, x, y + 0.05D, z, followEntityId, true);
+            } else if ("holy_explosion".equals(animation) || "holy_ground_smash".equals(animation)
+                    || modelPath.contains("sanctuary_beam") || "holy_spiritual_cross_spawn".equals(animation)) {
+                if (allowThrottled("ac_l", 180L)) spawnLightFlash(Theme.HOLY, x, y, z);
             }
             return;
         }
@@ -1387,15 +1368,9 @@ public final class PhotonSkillVfx {
             } else if (modelPath.contains("vfx_awakened_arrow.bbmodel") && effectKey != null && !effectKey.isEmpty()) {
                 startTail("shoot2".equals(animation) ? TailSpec.ARROW_FIRE : TailSpec.ARROW_EMERALD, effectKey, x, y, z);
             } else if ("shoot_impact".equals(animation)) {
-                spawnBurst(Theme.FIRE, x, y, z);
-            } else if (modelPath.contains("shot_charging")) {
-                spawnOneShot(Theme.FIRE, Archetype.CHARGE, x, y + 0.06D, z, followEntityId, true);
+                spawnLightFlash(Theme.FIRE, x, y, z);
             } else if (modelPath.contains("vfx_first_hit_impact")) {
-                spawnOneShot(Theme.EMERALD, Archetype.SLASH_SPARK, x, y, z, followEntityId, false);
-            } else if (modelPath.contains("piercing_skyfall") && !"firing_multiple_arrows".equals(animation)) {
-                if (ThreadLocalRandom.current().nextFloat() < 0.35F) {
-                    spawnOneShot(Theme.EMERALD, Archetype.SLASH_SPARK, x, y + 0.1D, z, -1, false);
-                }
+                spawnLightFlash(Theme.EMERALD, x, y, z);
             }
             return;
         }
@@ -1403,16 +1378,8 @@ public final class PhotonSkillVfx {
         // ---- 4. AWAKENED WARRIOR ----
         if (modelPath.contains("awakened_warrior/")) {
             if ("floor_crack".equals(animation) || "sword_stomp".equals(animation) || "strike".equals(animation)
-                    || modelPath.contains("earthquake_rupture")) {
-                if (allowThrottled("aw_slam", 180L)) {
-                    spawnBurst(Theme.BLOOD, x, y, z);
-                }
-            } else if ("charge".equals(animation) || "charge_sword".equals(animation)) {
-                spawnOneShot(Theme.BLOOD, Archetype.CHARGE, x, y + 0.05D, z, followEntityId, true);
-            } else if (modelPath.contains("bloodbound_barrier")) {
-                spawnOneShot(Theme.BLOOD, Archetype.BUFF_AURA, x, y + 0.05D, z, followEntityId, true);
-            } else if ("spin_loop".equals(animation) || "pierce".equals(animation) || "slash_up2".equals(animation)) {
-                spawnOneShot(Theme.BLOOD, Archetype.SLASH_SPARK, x, y + 0.8D, z, followEntityId, false);
+                    || modelPath.contains("earthquake_rupture") || modelPath.contains("berserker_leap")) {
+                if (allowThrottled("aw_l", 180L)) spawnLightFlash(Theme.FIRE, x, y, z);
             }
             return;
         }
@@ -1422,36 +1389,25 @@ public final class PhotonSkillVfx {
             if ("shooting".equals(animation) && effectKey != null && !effectKey.isEmpty()) {
                 startTail(TailSpec.BLOOD_NEEDLE, effectKey, x, y, z);
             } else if (modelPath.contains("blood_rupture") || modelPath.contains("blood_meteor")
-                    || (animation != null && animation.contains("bigslash"))) {
-                spawnBurst(Theme.BLOOD, x, y, z);
-            } else if (modelPath.contains("blood_transform")) {
-                spawnOneShot(Theme.BLOOD, Archetype.PILLAR, x, y, z, followEntityId, true);
-            } else if (modelPath.contains("blood_impact") && allowThrottled("bv_imp", 180L)) {
-                spawnOneShot(Theme.BLOOD, Archetype.SLASH_SPARK, x, y, z, -1, false);
-            } else if (modelPath.contains("grimoire")) {
-                spawnOneShot(Theme.BLOOD, Archetype.AURA, x, y, z, followEntityId, false);
+                    || modelPath.contains("blood_transform")) {
+                if (allowThrottled("bv_l", 180L)) spawnLightFlash(Theme.BLOOD, x, y, z);
             }
             return;
         }
 
-        // ---- 6. MARTIAL ARTIST (ma_vfx/*) ----
+        // ---- 6. MARTIAL ARTIST (ma_vfx/* -> dynamic Point Light only; 3D models handle all visuals) ----
         if (modelPath.startsWith("ma_vfx/")) {
             Theme theme;
-            if (modelPath.contains("evasion") || modelPath.contains("wind") || modelPath.contains("agile") || modelPath.contains("cyan")) {
-                theme = Theme.WIND;
-            } else if (modelPath.contains("dragon") || modelPath.contains("gold") || modelPath.contains("earth")) {
-                theme = Theme.HOLY;
-            } else if (modelPath.contains("ice") || modelPath.contains("frost")) {
+            if (modelPath.contains("evasion") || modelPath.contains("wind") || modelPath.contains("agile")
+                    || modelPath.contains("blue") || modelPath.contains("dive") || modelPath.contains("cyan")) {
                 theme = Theme.ICE;
+            } else if (modelPath.contains("gold") || modelPath.contains("dragon")) {
+                theme = Theme.HOLY;
             } else {
                 theme = Theme.FIRE;
             }
-            if (modelPath.contains("slam") || modelPath.contains("diving") || modelPath.contains("rupture") || modelPath.contains("explode")) {
-                spawnBurst(theme, x, y, z);
-            } else if (modelPath.contains("evasion")) {
-                spawnOneShot(theme, Archetype.BUFF_AURA, x, y + 0.05D, z, followEntityId, true);
-            } else if (allowThrottled("ma_hit", 160L)) {
-                spawnOneShot(theme, Archetype.SLASH_SPARK, x, y + 0.6D, z, -1, false);
+            if (allowThrottled("ma_l", 140L)) {
+                spawnLightFlash(theme, x, y, z);
             }
         }
     }
@@ -1475,34 +1431,13 @@ public final class PhotonSkillVfx {
             }
             return;
         }
-        String[] parts = cmd.split("_", 2);
-        String archStr = parts[0].toLowerCase(Locale.ROOT);
-        Theme theme = parts.length > 1 ? Theme.parse(parts[1], Theme.ARCANE) : Theme.ARCANE;
-
-        if ("aoe".equals(archStr)) {
-            if (!allowThrottled("aoe_" + theme.name() + "_" + Math.round(scale), 450L)) return;
-            spawnAoeZone(theme, x, y, z, scale > 0.2F ? scale : 3.5F, durationSec > 0.3F ? durationSec : 1.4F);
-            return;
+        if (cmd.startsWith("light_")) {
+            Theme theme = Theme.parse(cmd.substring("light_".length()), Theme.FIRE);
+            if (allowThrottled("cmd_l_" + theme.name(), 140L)) {
+                spawnLightFlash(theme, x, y, z);
+            }
         }
-        if ("burst".equals(archStr)) {
-            if (!allowThrottled("cmd_" + cmd, 160L)) return;
-            spawnBurst(theme, x, y, z);
-            return;
-        }
-        Archetype type = switch (archStr) {
-            case "ring" -> Archetype.RUNE_RING;
-            case "charge" -> Archetype.CHARGE;
-            case "buff" -> Archetype.BUFF_AURA;
-            case "slash" -> Archetype.SLASH_SPARK;
-            case "pillar" -> Archetype.PILLAR;
-            default -> Archetype.AURA;
-        };
-        long cd = (type == Archetype.RUNE_RING) ? 550L : (type == Archetype.CHARGE ? 450L : (type == Archetype.BUFF_AURA ? 380L : 180L));
-        if (!allowThrottled("cmd_" + cmd, cd)) {
-            return;
-        }
-        boolean floorAnchor = (type == Archetype.RUNE_RING || type == Archetype.CHARGE || type == Archetype.BUFF_AURA || type == Archetype.PILLAR);
-        spawnOneShot(theme, type, x, y, z, followEntityId, floorAnchor);
+        // All Photon rings, bursts, magic circles, and AOE decals are retired in favor of 3D .bbmodel parts!
     }
 
     /** Spawns air explosion at exact (x,y,z) AND projects ground ring/scorch strictly down onto the block floor! */

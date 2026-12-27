@@ -374,8 +374,8 @@ public final class BbModelVfxClient {
                 brightness = Math.min(brightness, Mth.clamp(stopRem / Instance.STOP_FADE_SEC, 0.0F, 1.0F));
             }
 
-            boolean showOnly = inst.hideBone.startsWith("@show_only:");
-            String hideBone = showOnly
+            boolean hasDirective = inst.hideBone.startsWith("@");
+            String hideBone = hasDirective
                     || (!inst.hideBone.isEmpty() && inst.hideBoneAfterSec >= 0.0F && realElapsed >= inst.hideBoneAfterSec)
                     ? inst.hideBone : null;
 

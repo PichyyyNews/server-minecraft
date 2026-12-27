@@ -539,18 +539,28 @@ public final class PhotonFireballVfx {
         });
     }
 
+    private static FX explosionLightFx;
+
+    private static FX getOrBuildExplosionLightFx() {
+        if (explosionLightFx != null) return explosionLightFx;
+        LightObject light = new LightObject();
+        light.config.setType(LightConfig.Type.Point);
+        light.config.setLooping(false);
+        light.config.setLifetime(14);
+        light.config.setColor(NumberFunction.color(0xFFFF8830));
+        light.config.setIntensity(NumberFunction.constant(2.2F));
+        light.config.setRange(NumberFunction.constant(11.0F));
+        FX fx = new FX();
+        fx.getFxData().objects().addAll(new FXData(List.of(light)).objects());
+        explosionLightFx = fx;
+        return explosionLightFx;
+    }
+
     public static void spawnExplosion(double x, double y, double z) {
         Minecraft mc = Minecraft.getInstance();
         Level level = mc.level;
         if (level == null) return;
-
-        // 1. Air explosion at exact impact point
-        emitAt(getOrBuildExplosionAirFx(), x, y, z);
-
-        // 2. Ground projection raycasted strictly onto the floor underneath (NEVER floats at chest height!)
-        double groundY = findGroundY(level, x, y, z, 7.0D);
-        if (!Double.isNaN(groundY)) {
-            emitAt(getOrBuildExplosionGroundFx(), x, groundY + 0.04D, z);
-        }
+        // 3D fireball_explosion_1..8.bbmodel handles all visual fire & smoke; Photon provides dynamic point light only.
+        emitAt(getOrBuildExplosionLightFx(), x, y, z);
     }
 }

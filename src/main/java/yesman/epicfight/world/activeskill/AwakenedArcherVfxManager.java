@@ -424,9 +424,17 @@ public final class AwakenedArcherVfxManager {
         playSound(level, pos.x, pos.y, pos.z, "first_hit", 0.82F, 1.12F);
         playSound(level, pos.x, pos.y, pos.z, "arrow_shoot_whoosh", 0.55F, 1.25F);
         vfxAttached(level, "vfx_first_hit_impact", "animation", player, 1.05D, 0.90F, 0.65F, 1.15F, true);
-        // Opening emerald gale ring & buff aura via Photon 2 (anchored to follow the archer!)
-        sendPhoton(level, "ring_emerald", pos.add(0.0D, 0.06D, 0.0D), player.getId());
-        sendPhoton(level, "buff_emerald", pos, player.getId());
+        // 3D emerald wind shield following the archer cleanly for 8s + crisp 3D opening sigil!
+        broadcast(level, pos, new SPPlayBbModelVfx(
+                "bbmodels/awakened_cleric/bell_of_absolution_vfx_shield.bbmodel", "divine_shield",
+                pos.x, pos.y, pos.z, 0.0D, player.getYRot(), 0.90F, 8.0F, 1.0F, player.getId(),
+                0, 1, "@tint:3CE878", -1.0F, true, "aa_ambush_aura:" + player.getUUID()
+        ));
+        broadcast(level, pos, new SPPlayBbModelVfx(
+                "bbmodels/awakened_cleric/divine_cathedral_vfx.bbmodel", "divine_sigil",
+                pos.x, pos.y, pos.z, 0.04D, player.getYRot(), 1.15F, 1.15F, 1.0F, player.getId(),
+                0, 1, "@tint:3CE878|@show_only:all_sigill", -1.0F, true, ""
+        ));
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal("✦ Ambush Active (8s)").withStyle(net.minecraft.ChatFormatting.GREEN), true);
     }
 
@@ -588,18 +596,17 @@ public final class AwakenedArcherVfxManager {
             });
         }
 
-        // Compressing golden-crimson sphere charge (ticks 12..18)
+        // Crisp fiery-tinted 3D charge sphere (ticks 12..18)
         schedule(12, () -> {
             if (!player.isAlive()) return;
             playBowAimCharge(player, 10);
             level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.65F, 0.85F);
-            for (int r = 0; r < 6; r++) {
-                double rad = 2.4D - r * 0.34D;
-            schedule(r, () -> {
-                if (!player.isAlive()) return;
-                sendPhoton(level, "charge_fire", player.position().add(0.0D, 0.08D, 0.0D), player.getId());
-            });
-            }
+            Vec3 p = player.position();
+            broadcast(level, p, new SPPlayBbModelVfx(
+                    BASE + "vfx_shot_charging.bbmodel", "charging_and_shoot",
+                    p.x, p.y, p.z, 0.15D, player.getYRot(), 0.80F, 0.65F, 1.6F, player.getId(),
+                    0, 1, "@tint:FF7A22", -1.0F, true, ""
+            ));
         });
 
         // 3 heavy piercing orange arrows (ticks 19, 24, 29)
@@ -736,14 +743,6 @@ public final class AwakenedArcherVfxManager {
         vfxAttached(level, "vfx_shot_of_destruction", "chrage", player, 0.05D, 0.78F, 1.95F, 1.20F, true);
         playSound(level, start.x, start.y, start.z, "charge", 0.85F, 0.72F);
         long aimToken = playBowAimCharge(player, 32);
-
-        for (int i = 0; i < 6; i++) {
-            double rad = 3.0D - i * 0.40D;
-            schedule(i * 4, () -> {
-                if (!player.isAlive()) return;
-                sendPhoton(level, "charge_emerald", player.position().add(0.0D, 0.08D, 0.0D), player.getId());
-            });
-        }
 
         // Fire destruction beam arrow at tick 30
         schedule(30, () -> {
