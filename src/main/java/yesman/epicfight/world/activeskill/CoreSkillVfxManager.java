@@ -1,6 +1,5 @@
 package yesman.epicfight.world.activeskill;
 
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -14,36 +13,30 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import yesman.epicfight.api.utils.LevelUtil;
-import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.main.EpicFightMod;
 import yesman.epicfight.network.EpicFightNetworkManager;
 import yesman.epicfight.network.server.SPPlayBbModelVfx;
 import yesman.epicfight.registry.entries.EpicFightSounds;
-import yesman.epicfight.world.capabilities.EpicFightCapabilities;
-import yesman.epicfight.world.capabilities.entitypatch.player.ServerPlayerPatch;
 import yesman.epicfight.world.damagesource.StunType;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * Pure single-theme 3D VFX and combat mechanics for all 11 kept Core Epic Fight skills.
+ * Pure single-theme 3D VFX and combat mechanics for all 10 kept Core Epic Fight skills.
  * - step / roll: clean dodge with i-frames (no 3D VFX)
  * - sword_dash (Lunge Slash): fiery dash-in then fireball explosion
  * - phantom_ascent: real double-jump with centered floor wind ring
- * - demolition_leap: rocket leap + falling slam pose + ground-detected earthquake
+ * - demolition_leap: clean rocket leap + ground-detected earthquake (no sword slash/teleport)
  * - battojutsu: waits for swing start (14t) before firing crimson slash & delayed echoes
- * - grasping_spire (Rising Rush): advancing 4-wave fiery Martial Artist uppercut barrage
- * - blade_rush: 3-stage crimson dashing slash flurry
+ * - grasping_spire (Rising Rush): advancing 4-wave forward-tilted fiery Martial Artist uppercut barrage
+ * - blade_rush (Vanguard Charge): Tank shield-dash with golden dome shield, Resistance II + Absorption II + Stun
  * - the_guillotine: crimson overhead execute cleave with Long Stun
- * - tsunami (Glacial Domain): 20-block cryo-prison frost floor with snow, Slow/DoT, and 10s deep Freeze
  * - wrathful_lighting: clean thunder_strike pillars on up to 3 distinct nearest enemies
  */
 @EventBusSubscriber(modid = EpicFightMod.MODID)
@@ -76,26 +69,8 @@ public final class CoreSkillVfxManager {
         }
     }
 
-    private static final class GlacialDomain {
-        final ServerPlayer owner;
-        final ServerLevel level;
-        final Vec3 center;
-        final double radius = 10.0D; // 20-block diameter
-        int ticksLeft = 240;         // 12 seconds total
-        int age = 0;
-        final Map<UUID, Integer> exposureTicks = new HashMap<>();
-        final Set<UUID> frozenOnce = new HashSet<>();
-
-        GlacialDomain(ServerPlayer owner, ServerLevel level, Vec3 center) {
-            this.owner = owner;
-            this.level = level;
-            this.center = center;
-        }
-    }
-
     private static final List<ScheduledTask> TASKS = new ArrayList<>();
     private static final List<GroundSlamTracker> SLAM_TRACKERS = new ArrayList<>();
-    private static final List<GlacialDomain> DOMAINS = new ArrayList<>();
 
     private CoreSkillVfxManager() {}
 
@@ -140,81 +115,6 @@ public final class CoreSkillVfxManager {
                     tr.player.setDeltaMovement(0.0D, 0.0D, 0.0D);
                     tr.player.hurtMarked = true;
                     triggerDemolitionImpact(tr.player, tr.level, tr.yaw);
-                }
-            }
-        }
-
-        if (!DOMAINS.isEmpty()) {
-            Iterator<GlacialDomain> it = DOMAINS.iterator();
-            while (it.hasNext()) {
-                GlacialDomain dom = it.next();
-                dom.ticksLeft--;
-                dom.age++;
-                if (dom.ticksLeft <= 0 || !dom.owner.isAlive() || dom.owner.level() != dom.level) {
-                    it.remove();
-                    continue;
-                }
-                // Gentle snow particles across the 20-block zone
-                if (dom.age % 2 == 0) {
-                    for (int i = 0; i < 14; i++) {
-                        double ang = dom.level.random.nextDouble() * Math.PI * 2.0D;
-                        double dist = Math.sqrt(dom.level.random.nextDouble()) * dom.radius;
-                        double px = dom.center.x + Math.cos(ang) * dist;
-                        double pz = dom.center.z + Math.sin(ang) * dist;
-                        double py = dom.center.y + 1.2D + dom.level.random.nextDouble() * 4.5D;
-                        dom.level.sendParticles(ParticleTypes.SNOWFLAKE, px, py, pz, 1, 0.12D, -0.09D, 0.12D, 0.02D);
-                    }
-                }
-                // Every 24 ticks (1.2s): calmly erupt 1 slow-rising hailpiercer pillar with a static ice patch underneath
-                if (dom.age % 24 == 0) {
-                    double ang = dom.level.random.nextDouble() * Math.PI * 2.0D;
-                    double dist = 2.0D + dom.level.random.nextDouble() * (dom.radius - 2.4D);
-                    Vec3 pillarPos = SkillGrounding.floor(dom.level, dom.center.add(Math.cos(ang) * dist, 0.0D, Math.sin(ang) * dist));
-                    float pyaw = dom.level.random.nextFloat() * 360.0F;
-                    String iceAnim = switch (dom.level.random.nextInt(3)) {
-                        case 0 -> "ice_spike_o";
-                        case 1 -> "ice_spike";
-                        default -> "ice_spike2";
-                    };
-                    playSingle(dom.level, MAGE + "glacial_domain_floor.bbmodel", "domain", pillarPos.add(0.0D, 0.03D, 0.0D), 0.0D, pyaw, 0.90F, 5.5F, 0.50F, -1);
-                    playSingle(dom.level, MAGE + "hailpiercer.bbmodel", iceAnim, pillarPos, 0.04D, pyaw, 1.05F + dom.level.random.nextFloat() * 0.18F, 5.5F, 0.28F, -1);
-                    dom.level.playSound(null, pillarPos.x, pillarPos.y, pillarPos.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.40F, 0.85F + dom.level.random.nextFloat() * 0.25F);
-
-                    // Instant burst damage to enemies standing near this erupting pillar (exclude owner!)
-                    AABB pBox = new AABB(pillarPos.x - 2.8D, pillarPos.y - 1.2D, pillarPos.z - 2.8D, pillarPos.x + 2.8D, pillarPos.y + 3.2D, pillarPos.z + 2.8D);
-                    for (LivingEntity e : dom.level.getEntitiesOfClass(LivingEntity.class, pBox, t -> t != dom.owner && t.isAlive())) {
-                        e.hurt(dom.owner.damageSources().magic(), ActiveSkillDamage.spell(dom.owner, 0.65D));
-                        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1));
-                        e.setTicksFrozen(Math.max(e.getTicksFrozen(), 70));
-                    }
-                }
-                // Every 1s (20 ticks): slow & frost-damage every entity inside EXCEPT owner; freeze after 10s (200 ticks)
-                if (dom.age % 20 == 0) {
-                    AABB box = new AABB(
-                            dom.center.x - dom.radius, dom.center.y - 2.0D, dom.center.z - dom.radius,
-                            dom.center.x + dom.radius, dom.center.y + 5.0D, dom.center.z + dom.radius
-                    );
-                    Set<UUID> presentNow = new HashSet<>();
-                    for (LivingEntity e : dom.level.getEntitiesOfClass(LivingEntity.class, box, t -> t != dom.owner && t.isAlive())) {
-                        double dx = e.getX() - dom.center.x;
-                        double dz = e.getZ() - dom.center.z;
-                        if (dx * dx + dz * dz > dom.radius * dom.radius) continue;
-                        presentNow.add(e.getUUID());
-
-                        e.hurt(dom.owner.damageSources().magic(), ActiveSkillDamage.spell(dom.owner, 0.45D));
-                        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1));
-                        e.setTicksFrozen(Math.max(e.getTicksFrozen(), 60));
-
-                        int total = dom.exposureTicks.getOrDefault(e.getUUID(), 0) + 20;
-                        dom.exposureTicks.put(e.getUUID(), total);
-                        if (total >= 200 && dom.frozenOnce.add(e.getUUID())) {
-                            // Exposed for 10+ seconds -> solid crystal freeze (3s)!
-                            SkillCrowdControl.applyFreeze(e, 60);
-                            playSingle(dom.level, MAGE + "cryo_prison_cage.bbmodel", "crystal_the_enemy", e.position(), 0.0D, 0.0F, 1.0F, 3.2F, 1.0F, -1);
-                            dom.level.playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.9F, 0.72F);
-                        }
-                    }
-                    dom.exposureTicks.keySet().retainAll(presentNow);
                 }
             }
         }
@@ -486,23 +386,6 @@ public final class CoreSkillVfxManager {
                 SkillCrowdControl.applyStun(e, StunType.LONG, 30);
             }
         });
-    }
-
-    /** Glacial Domain (formerly tsunami) — randomly erupts curved glacial pillars around the 20-block zone with static frost patches underneath! */
-    public static void castTsunami(ServerPlayer player, ServerLevel level) {
-        Vec3 center = SkillGrounding.playerFloor(level, player);
-        // Opening: 2 calm opposite slow-rising hailpiercer pillars with static ice patches underneath
-        String[] openAnims = { "ice_spike_o", "ice_spike2" };
-        for (int i = 0; i < 2; i++) {
-            double ang = Math.toRadians(player.getYRot() + i * 180.0D);
-            Vec3 pPos = SkillGrounding.floor(level, center.add(Math.cos(ang) * 4.2D, 0.0D, Math.sin(ang) * 4.2D));
-            float pyaw = (float) Math.toDegrees(-ang);
-            playSingle(level, MAGE + "glacial_domain_floor.bbmodel", "domain", pPos.add(0.0D, 0.03D, 0.0D), 0.0D, pyaw, 0.92F, 5.5F, 0.50F, -1);
-            playSingle(level, MAGE + "hailpiercer.bbmodel", openAnims[i], pPos, 0.04D, pyaw, 1.10F, 5.5F, 0.28F, -1);
-        }
-        level.playSound(null, center.x, center.y, center.z, SoundEvents.POWDER_SNOW_PLACE, SoundSource.PLAYERS, 1.2F, 0.58F);
-        level.playSound(null, center.x, center.y, center.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0F, 0.72F);
-        DOMAINS.add(new GlacialDomain(player, level, center));
     }
 
     /** Wrathful Lightning — clean thunder_strike ONLY on up to 3 DISTINCT nearest enemies (never strikes the same target twice!). */

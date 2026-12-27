@@ -151,7 +151,6 @@ public final class ActiveSkillCatalog {
 
         // ---- LEGENDARY (13) ----
         DESCRIPTIONS.put("the_guillotine", "Bloodmoon overhead execute cleave (+35% below 35% HP) with Long Stun (1.5s).");
-        DESCRIPTIONS.put("tsunami", "20-block Blizzard Arena (14s) ringed with 12 glacial pillars & swirling frost mist. Slows & damages foes; 10s inside freezes solid.");
         DESCRIPTIONS.put("wrathful_lighting", "Calls clean thunder strikes onto up to 3 distinct nearest enemies with Long Stun (1.5s).");
         DESCRIPTIONS.put("ma_multi_strike", "Vanish into a blazing barrage of rapid fire-and-wind punches.");
         DESCRIPTIONS.put("ac_sanctuary_beam", "Summon a giant pillar of light (7s) healing allies and slowing enemies.");
@@ -223,7 +222,6 @@ public final class ActiveSkillCatalog {
 
         // ==================== LEGENDARY (Tier 4 — 4 pts) ====================
         reg("the_guillotine", "The Guillotine", Tier.LEGENDARY, 42, 260, () -> Animations.THE_GUILLOTINE);
-        reg("tsunami", "Glacial Domain", Tier.LEGENDARY, 46, 300, () -> Animations.BIPED_HOLD_MAP_TWOHAND);
         reg("wrathful_lighting", "Wrathful Lightning", Tier.LEGENDARY, 50, 340, () -> Animations.SWORD_AUTO3);
         regChain("ma_multi_strike", "Multi Strike", Tier.LEGENDARY, 46, 300,
                 List.of(() -> Animations.FIST_AUTO1, () -> Animations.FIST_AUTO2, () -> Animations.FIST_AUTO3));

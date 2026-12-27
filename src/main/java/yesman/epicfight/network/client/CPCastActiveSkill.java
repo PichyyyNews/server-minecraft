@@ -238,12 +238,6 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
                         yesman.epicfight.world.activeskill.CoreSkillVfxManager.castTheGuillotine(player, sl);
                     }
                 }
-                case "tsunami" -> {
-                    patch.playAnimationSynchronized(anim, 0.0F);
-                    if (player.level() instanceof ServerLevel sl) {
-                        yesman.epicfight.world.activeskill.CoreSkillVfxManager.castTsunami(player, sl);
-                    }
-                }
                 case "wrathful_lighting" -> {
                     patch.playAnimationSynchronized(anim, 0.0F);
                     if (player.level() instanceof ServerLevel sl) {
