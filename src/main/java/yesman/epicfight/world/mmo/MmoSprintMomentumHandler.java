@@ -39,8 +39,9 @@ import java.util.concurrent.ConcurrentHashMap;
 @EventBusSubscriber(modid = EpicFightMod.MODID)
 public final class MmoSprintMomentumHandler {
     public static final ResourceLocation MOD_SPRINT_MOMENTUM = EpicFightMod.identifier("mmo_sprint_momentum");
-    private static final double SPEED_BONUS = 0.15D;     // +15% movement speed
-    private static final int BUILDUP_TICKS = 30;         // 1.5 seconds
+    private static final double MAX_SPEED_BONUS = 0.15D; // Ramps smoothly 0% -> +15%
+    private static final int BUILDUP_TICKS = 40;         // 2.0 seconds
+    private static final int SPEED_STEP_TICKS = 4;       // Update modifier smoothly every 0.2s (10 steps)
     private static final int GRACE_TICKS = 6;            // brief bump / jump tolerance
     private static final int FALL_FLAT_TICKS = 50;       // ~2.50s before chaining into Standing Up
     private static final int STANDING_UP_TICKS = 44;     // 4.70s / 2.15x = ~2.18s
@@ -69,19 +70,26 @@ public final class MmoSprintMomentumHandler {
             return true;
         }
         AttributeInstance attr = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        return attr != null && attr.getModifier(MOD_SPRINT_MOMENTUM) != null;
+        AttributeModifier mod = attr != null ? attr.getModifier(MOD_SPRINT_MOMENTUM) : null;
+        return mod != null && mod.amount() >= MAX_SPEED_BONUS - 0.005D;
     }
 
-    private static void setMomentumModifier(ServerPlayer sp, boolean active) {
+    private static void setMomentumSpeed(ServerPlayer sp, double bonus) {
         AttributeInstance attr = sp.getAttribute(Attributes.MOVEMENT_SPEED);
         if (attr == null) return;
-        boolean has = attr.getModifier(MOD_SPRINT_MOMENTUM) != null;
-        if (active && !has) {
-            attr.addTransientModifier(new AttributeModifier(
-                    MOD_SPRINT_MOMENTUM, SPEED_BONUS, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-        } else if (!active && has) {
-            attr.removeModifier(MOD_SPRINT_MOMENTUM);
+        AttributeModifier existing = attr.getModifier(MOD_SPRINT_MOMENTUM);
+        if (bonus <= 0.001D) {
+            if (existing != null) {
+                attr.removeModifier(MOD_SPRINT_MOMENTUM);
+            }
+            return;
         }
+        if (existing != null && Math.abs(existing.amount() - bonus) < 0.001D) {
+            return;
+        }
+        attr.removeModifier(MOD_SPRINT_MOMENTUM);
+        attr.addTransientModifier(new AttributeModifier(
+                MOD_SPRINT_MOMENTUM, bonus, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     }
 
     @SubscribeEvent
@@ -118,7 +126,7 @@ public final class MmoSprintMomentumHandler {
             if (now < lockUntil) {
                 SPRINT_TICKS.put(uuid, 0);
                 GRACE_LEFT.put(uuid, 0);
-                setMomentumModifier(sp, false);
+                setMomentumSpeed(sp, 0.0D);
                 if (sp.isSprinting()) {
                     sp.setSprinting(false);
                 }
@@ -144,7 +152,10 @@ public final class MmoSprintMomentumHandler {
             SPRINT_TICKS.put(uuid, ticks);
             GRACE_LEFT.put(uuid, GRACE_TICKS);
             if (ticks >= BUILDUP_TICKS) {
-                setMomentumModifier(sp, true);
+                setMomentumSpeed(sp, MAX_SPEED_BONUS);
+            } else if (ticks % SPEED_STEP_TICKS == 0) {
+                double frac = Math.min(1.0D, ticks / (double) BUILDUP_TICKS);
+                setMomentumSpeed(sp, MAX_SPEED_BONUS * frac);
             }
         } else {
             int grace = GRACE_LEFT.getOrDefault(uuid, 0);
@@ -153,7 +164,7 @@ public final class MmoSprintMomentumHandler {
             } else {
                 SPRINT_TICKS.put(uuid, 0);
                 GRACE_LEFT.put(uuid, 0);
-                setMomentumModifier(sp, false);
+                setMomentumSpeed(sp, 0.0D);
             }
         }
     }
@@ -173,7 +184,7 @@ public final class MmoSprintMomentumHandler {
         if (hasMomentum) {
             SPRINT_TICKS.put(uuid, 0);
             GRACE_LEFT.put(uuid, 0);
-            setMomentumModifier(sp, false);
+            setMomentumSpeed(sp, 0.0D);
             sp.setSprinting(false);
             STAND_UP_AT_TICK.put(uuid, now + FALL_FLAT_TICKS);
             LOCK_UNTIL_TICK.put(uuid, now + FALL_FLAT_TICKS + STANDING_UP_TICKS);
@@ -193,7 +204,7 @@ public final class MmoSprintMomentumHandler {
         LAST_X.remove(uuid);
         LAST_Z.remove(uuid);
         if (sp != null) {
-            setMomentumModifier(sp, false);
+            setMomentumSpeed(sp, 0.0D);
         }
     }
 

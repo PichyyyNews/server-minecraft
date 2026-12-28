@@ -876,7 +876,7 @@ public class Animations {
             new ActionAnimation(0.08F, accessor, Armatures.BIPED)
                 .addProperty(ActionAnimationProperty.STOP_MOVEMENT, true));
         MIXAMO_SPRINT_RUNNING = builder.nextAccessor("biped/mmo/mixamo_sprint_running", (accessor) ->
-            new MovementAnimation(0.14F, true, accessor, Armatures.BIPED)
+            new MovementAnimation(0.35F, true, accessor, Armatures.BIPED)
                 .addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, entitypatch, speed, prevElapsedTime, elapsedTime) -> 1.15F));
         MIXAMO_FALL_FLAT = builder.nextAccessor("biped/mmo/mixamo_fall_flat", (accessor) ->
             new LongHitAnimation(0.06F, accessor, Armatures.BIPED)
