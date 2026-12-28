@@ -80,6 +80,11 @@ public class GameMenuScreen extends Screen {
     @SubscribeEvent
     public static void onScreenOpening(ScreenEvent.Opening event) {
         Minecraft mc = Minecraft.getInstance();
+        // Replace vanilla OptionsScreen globally (Title Screen + In-Game), unless admin clicked "Vanilla..."
+        if (event.getNewScreen() instanceof OptionsScreen && !MmoSettingsScreen.consumeBypassReplacement()) {
+            event.setNewScreen(new MmoSettingsScreen(mc.screen));
+            return;
+        }
         LocalPlayer player = mc.player;
         if (player == null || player.isCreative() || player.isSpectator()) {
             return;
@@ -120,7 +125,7 @@ public class GameMenuScreen extends Screen {
                     if (this.minecraft != null) this.minecraft.setScreen(new PassiveSkillTreeScreen());
                 }),
                 new MenuTile("Options", "", ICON_OPTIONS, true, () -> {
-                    if (this.minecraft != null) this.minecraft.setScreen(new OptionsScreen(this, this.minecraft.options));
+                    if (this.minecraft != null) this.minecraft.setScreen(new MmoSettingsScreen(this));
                 }),
                 new MenuTile("Save & Quit", "", ICON_QUIT, true, this::saveAndQuit)
         };

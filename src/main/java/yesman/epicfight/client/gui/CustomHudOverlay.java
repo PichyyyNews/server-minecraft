@@ -86,7 +86,8 @@ public final class CustomHudOverlay {
                 || name.equals(VanillaGuiLayers.FOOD_LEVEL)
                 || name.equals(VanillaGuiLayers.ARMOR_LEVEL)
                 || name.equals(VanillaGuiLayers.EXPERIENCE_BAR)
-                || name.equals(VanillaGuiLayers.EXPERIENCE_LEVEL)) {
+                || name.equals(VanillaGuiLayers.EXPERIENCE_LEVEL)
+                || name.equals(VanillaGuiLayers.SUBTITLE_OVERLAY)) {
             event.setCanceled(true);
             return;
         }
