@@ -222,102 +222,75 @@ public final class CustomHudOverlay {
             lastSeenSkillPts = skillPts;
         }
 
-        int slotSize = 24;
-        int gap = 4;
+        int slotSize = 22;
+        int gap = 7;
         int totalW = slotSize * 3 + gap * 2;
         int x0 = -totalW;
-        int y0 = -slotSize - 2;
+        int y0 = -slotSize - 6;
 
         String kStatus = shortKeyLabel(yesman.epicfight.client.input.EpicFightKeyMappings.OPEN_STATUS, "C");
         String kPassive = shortKeyLabel(yesman.epicfight.client.input.EpicFightKeyMappings.OPEN_SKILL_TREE, "K");
         String kSkill = shortKeyLabel(yesman.epicfight.client.input.EpicFightKeyMappings.SKILL_EDIT, "J");
 
         g.pose().pushPose();
-        g.pose().translate(g.guiWidth() - 6.0F, g.guiHeight() - 5.0F, 0.0F);
+        g.pose().translate(g.guiWidth() - 8.0F, g.guiHeight() - 5.0F, 0.0F);
         g.pose().scale(QUICK_DOCK_SCALE, QUICK_DOCK_SCALE, 1.0F);
 
-        float pulse = 0.5F + 0.5F * (float) Math.sin(nowMs * 0.008D);
+        drawMenuDockSlot(g, mc, x0, y0, slotSize, TEX_MENU_STATUS, kStatus, 0);
+        drawMenuDockSlot(g, mc, x0 + (slotSize + gap), y0, slotSize, TEX_MENU_PASSIVE, kPassive, passivePts);
+        drawMenuDockSlot(g, mc, x0 + (slotSize + gap) * 2, y0, slotSize, TEX_MENU_SKILL, kSkill, skillPts);
 
-        drawMenuDockSlot(g, mc, x0, y0, slotSize, TEX_MENU_STATUS, kStatus, 0, pulse, 0xFF7BE88C);
-        drawMenuDockSlot(g, mc, x0 + (slotSize + gap), y0, slotSize, TEX_MENU_PASSIVE, kPassive, passivePts, pulse, 0xFF7BE88C);
-        drawMenuDockSlot(g, mc, x0 + (slotSize + gap) * 2, y0, slotSize, TEX_MENU_SKILL, kSkill, skillPts, pulse, 0xFF7AD7FF);
-
-        // Floating toast pill above the dock whenever new Passive / Skill points are earned
+        // Lightweight floating text notification above the icons when new points are earned
         if (nowMs < pointToastUntilMs && !pointToastText.isEmpty()) {
             long rem = pointToastUntilMs - nowMs;
             float alpha = rem < 650L ? Mth.clamp(rem / 650.0F, 0.0F, 1.0F) : 1.0F;
             float rise = Math.min(1.0F, (POINT_TOAST_DURATION_MS - rem) / 220.0F);
-            int ty = y0 - 18 - Math.round(rise * 3.0F);
-            float tScale = 0.62F;
+            int ty = y0 - 11 - Math.round(rise * 3.0F);
+            float tScale = 0.68F;
             int textW = Math.round(mc.font.width(pointToastText) * tScale);
-            int pillW = Math.max(76, textW + 16);
-            int pillH = 15;
-            int px = -pillW;
-
-            RenderSystem.enableBlend();
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
-            g.blit(TEX_PILL, px, ty, 0, 0, pillW, pillH, pillW, pillH);
             int rgb = (pointToastColor & 0x00FFFFFF) | (Math.round(alpha * 255.0F) << 24);
             g.pose().pushPose();
-            g.pose().translate(px + (pillW - textW) / 2.0F, ty + 5.0F, 210.0F);
+            g.pose().translate(-textW, ty, 210.0F);
             g.pose().scale(tScale, tScale, 1.0F);
             g.drawString(mc.font, pointToastText, 0, 0, rgb, true);
             g.pose().popPose();
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         }
 
         g.pose().popPose();
     }
 
     private static void drawMenuDockSlot(GuiGraphics g, Minecraft mc, int x, int y, int size,
-                                         ResourceLocation icon, String keyLabel, int badgePoints,
-                                         float pulse, int glowColor) {
+                                         ResourceLocation icon, String keyLabel, int badgePoints) {
         boolean hasPts = badgePoints > 0;
-        g.blit(hasPts ? TEX_SLOT_GOLD : TEX_SLOT_WOOD, x, y, 0, 0, size, size, size, size);
 
-        // Draw menu icon crisp inside slot
+        // Clean borderless icon only
         RenderSystem.enableBlend();
-        g.blit(icon, x + 4, y + 4, 0.0F, 0.0F, size - 8, size - 8, size - 8, size - 8);
+        g.blit(icon, x, y, 0.0F, 0.0F, size, size, size, size);
 
-        // Subtle pulsing golden/accent outline when unspent points are available
-        if (hasPts) {
-            int alpha = Math.round((0.40F + 0.55F * pulse) * 255.0F);
-            int borderCol = (alpha << 24) | (glowColor & 0x00FFFFFF);
-            g.renderOutline(x, y, size, size, borderCol);
-        }
-
-        // Compact keybind pill at bottom-center of the icon (e.g. [C], [K], [J])
-        float kScale = 0.56F;
+        // Plain shadowed keybind label underneath (no box/border)
+        float kScale = 0.62F;
         int kw = Math.round(mc.font.width(keyLabel) * kScale);
-        int kbW = Math.max(10, kw + 4);
-        int kbH = 7;
-        int kbX = x + (size - kbW) / 2;
-        int kbY = y + size - kbH + 2;
         g.pose().pushPose();
-        g.pose().translate(0.0F, 0.0F, 195.0F);
-        g.fill(kbX, kbY, kbX + kbW, kbY + kbH, 0xDD1A1410);
-        g.renderOutline(kbX, kbY, kbW, kbH, hasPts ? 0xFFF2C94C : 0xFF7A6348);
-        g.pose().translate(kbX + (kbW - kw) / 2.0F, kbY + 1.4F, 5.0F);
+        g.pose().translate(x + (size - kw) / 2.0F, y + size + 1.0F, 195.0F);
         g.pose().scale(kScale, kScale, 1.0F);
-        g.drawString(mc.font, keyLabel, 0, 0, hasPts ? 0xFFFFE57F : 0xFFE6D6C2, false);
+        g.drawString(mc.font, keyLabel, 0, 0, hasPts ? 0xFFFFE57F : 0xFFE6D6C2, true);
         g.pose().popPose();
 
-        // Notification badge with unspent point count at top-right corner
+        // Compact borderless red count badge at top-right corner when points are available
         if (hasPts) {
             String bTxt = badgePoints > 99 ? "99+" : String.valueOf(badgePoints);
-            float bScale = 0.54F;
+            float bScale = 0.56F;
             int btw = Math.round(mc.font.width(bTxt) * bScale);
-            int bw = Math.max(10, btw + 5);
-            int bh = 9;
-            int bx = x + size - bw + 2;
-            int by = y - 3;
+            int bw = Math.max(9, btw + 4);
+            int bh = 7;
+            int bx = x + size - bw + 3;
+            int by = y - 2;
             g.pose().pushPose();
             g.pose().translate(0.0F, 0.0F, 210.0F);
-            g.fill(bx, by, bx + bw, by + bh, 0xFFCC2B2B);
-            g.renderOutline(bx, by, bw, bh, 0xFFFFD87A);
-            g.pose().translate(bx + (bw - btw) / 2.0F, by + 2.2F, 5.0F);
+            g.fill(bx, by, bx + bw, by + bh, 0xFFD93030);
+            g.pose().translate(bx + (bw - btw) / 2.0F, by + 1.4F, 5.0F);
             g.pose().scale(bScale, bScale, 1.0F);
-            g.drawString(mc.font, bTxt, 0, 0, 0xFFFFFFFF, true);
+            g.drawString(mc.font, bTxt, 0, 0, 0xFFFFFFFF, false);
             g.pose().popPose();
         }
     }
