@@ -276,21 +276,15 @@ public final class CustomHudOverlay {
         g.drawString(mc.font, keyLabel, 0, 0, hasPts ? 0xFFFFE57F : 0xFFE6D6C2, true);
         g.pose().popPose();
 
-        // Compact borderless red count badge at top-right corner when points are available
+        // Clean red point count number (no background box) at top-right corner when points are available
         if (hasPts) {
             String bTxt = badgePoints > 99 ? "99+" : String.valueOf(badgePoints);
-            float bScale = 0.56F;
+            float bScale = 0.62F;
             int btw = Math.round(mc.font.width(bTxt) * bScale);
-            int bw = Math.max(9, btw + 4);
-            int bh = 7;
-            int bx = x + size - bw + 3;
-            int by = y - 2;
             g.pose().pushPose();
-            g.pose().translate(0.0F, 0.0F, 210.0F);
-            g.fill(bx, by, bx + bw, by + bh, 0xFFD93030);
-            g.pose().translate(bx + (bw - btw) / 2.0F, by + 1.4F, 5.0F);
+            g.pose().translate(x + size - btw + 3.0F, y - 2.0F, 210.0F);
             g.pose().scale(bScale, bScale, 1.0F);
-            g.drawString(mc.font, bTxt, 0, 0, 0xFFFFFFFF, false);
+            g.drawString(mc.font, bTxt, 0, 0, 0xFFFF5252, true);
             g.pose().popPose();
         }
     }
