@@ -385,6 +385,10 @@ public final class MmoInventoryEvents {
                     clientKneelPlayerUuid = player.getUUID();
                     clientKneelTicks = KNEEL_DURATION_TICKS;
                     EpicFightNetworkManager.sendToServer(new CPPickupNearestItem(clientNearestGroundItem.getId()));
+                } else if (mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult bhr
+                        && bhr.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                        && yesman.epicfight.world.mmo.MmoWorldProtection.isAllowedInteractBlock(player.level().getBlockState(bhr.getBlockPos()))) {
+                    EpicFightNetworkManager.sendToServer(new yesman.epicfight.network.client.CPInteractBlock(bhr.getBlockPos()));
                 }
                 return;
             }

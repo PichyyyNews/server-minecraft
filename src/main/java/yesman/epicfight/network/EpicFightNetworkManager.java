@@ -219,6 +219,11 @@ public class EpicFightNetworkManager {
 	    		, yesman.epicfight.network.client.CPPickupNearestItem::handle
 	    	)
 	    	.playToServer(
+	    		  ManagedCustomPacketPayload.SERVER_BOUND_INTERACT_BLOCK
+	    		, yesman.epicfight.network.client.CPInteractBlock.STREAM_CODEC
+	    		, yesman.epicfight.network.client.CPInteractBlock::handle
+	    	)
+	    	.playToServer(
 	    		  ManagedCustomPacketPayload.SERVER_BOUND_DROP_CARRIED_ITEM
 	    		, yesman.epicfight.network.client.CPDropCarriedItem.STREAM_CODEC
 	    		, yesman.epicfight.network.client.CPDropCarriedItem::handle

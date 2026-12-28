@@ -6,6 +6,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -134,6 +135,14 @@ public abstract class MixinEntity {
 			entitypatch.readData(compoundTag);
 		});
 	}
+
+    @Inject(at = @At("HEAD"), method = "push(Lnet/minecraft/world/entity/Entity;)V", cancellable = true)
+    private void epicfight$disablePlayerPush(Entity other, CallbackInfo ci) {
+        Entity self = (Entity)(Object)this;
+        if (self instanceof Player && other instanceof Player) {
+            ci.cancel();
+        }
+    }
 
     /// Called when setting [Entity#onGround()] according to the player's movement
     ///

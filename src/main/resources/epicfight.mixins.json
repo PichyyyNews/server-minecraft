@@ -46,6 +46,7 @@
     "common.MixinRangedCrossbowAttackGoal",
     "common.MixinServerCommonPacketListenerImpl",
     "common.MixinServerEntity",
+    "common.MixinServerGamePacketListenerImpl",
     "common.MixinThrownTrident",
     "common.MixinTridentAttack",
     "common.MixinWitherBoss",

@@ -55,6 +55,7 @@ public interface ManagedCustomPacketPayload extends CustomPacketPayload {
 	CustomPacketPayload.Type<CPOpenMmoInventory> SERVER_BOUND_OPEN_MMO_INVENTORY = registerPayloadType(CPOpenMmoInventory.class, EpicFightMod.MODID, "server_bound_open_mmo_inventory");
 	CustomPacketPayload.Type<CPUseQuickSlot> SERVER_BOUND_USE_QUICK_SLOT = registerPayloadType(CPUseQuickSlot.class, EpicFightMod.MODID, "server_bound_use_quick_slot");
 	CustomPacketPayload.Type<CPPickupNearestItem> SERVER_BOUND_PICKUP_NEAREST_ITEM = registerPayloadType(CPPickupNearestItem.class, EpicFightMod.MODID, "server_bound_pickup_nearest_item");
+	CustomPacketPayload.Type<CPInteractBlock> SERVER_BOUND_INTERACT_BLOCK = registerPayloadType(CPInteractBlock.class, EpicFightMod.MODID, "server_bound_interact_block");
 	CustomPacketPayload.Type<CPDropCarriedItem> SERVER_BOUND_DROP_CARRIED_ITEM = registerPayloadType(CPDropCarriedItem.class, EpicFightMod.MODID, "server_bound_drop_carried_item");
 	CustomPacketPayload.Type<CPUnlockActiveSkill> SERVER_BOUND_UNLOCK_ACTIVE_SKILL = registerPayloadType(CPUnlockActiveSkill.class, EpicFightMod.MODID, "server_bound_unlock_active_skill");
 	CustomPacketPayload.Type<CPEquipActiveSkill> SERVER_BOUND_EQUIP_ACTIVE_SKILL = registerPayloadType(CPEquipActiveSkill.class, EpicFightMod.MODID, "server_bound_equip_active_skill");

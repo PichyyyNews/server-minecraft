@@ -72,6 +72,7 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
     public void handle(IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player) || !player.isAlive()) return;
+            yesman.epicfight.world.mmo.MmoWorldProtection.markSkillFlightGrace(player);
             if (this.action == ACTION_BOW_AIM_START) {
                 yesman.epicfight.mmo.bow.EFBowAnimations.setBowAim(player.getUUID(), true, this.aimYaw, this.aimPitch);
                 return;

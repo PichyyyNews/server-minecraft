@@ -50,7 +50,7 @@ public record CPDropCarriedItem(boolean dropAll) implements ManagedCustomPacketP
                 menu.setCarried(carried);
             }
 
-            player.drop(toDrop, true);
+            yesman.epicfight.world.mmo.MmoWorldProtection.runWithAllowedDrop(() -> player.drop(toDrop, true));
             player.level().playSound(
                     null,
                     player.getX(), player.getY(), player.getZ(),
