@@ -124,6 +124,7 @@ public abstract class PlayerPatch<T extends Player> extends LivingEntityPatch<T>
 		animator.addLivingAnimation(LivingMotions.IDLE, Animations.BIPED_IDLE);
 		animator.addLivingAnimation(LivingMotions.WALK, Animations.BIPED_WALK);
 		animator.addLivingAnimation(LivingMotions.RUN, Animations.BIPED_RUN);
+		animator.addLivingAnimation(LivingMotions.SPRINT_MOMENTUM, Animations.MIXAMO_SPRINT_RUNNING);
 		animator.addLivingAnimation(LivingMotions.SNEAK, Animations.BIPED_SNEAK);
 		animator.addLivingAnimation(LivingMotions.SWIM, Animations.BIPED_SWIM);
 		animator.addLivingAnimation(LivingMotions.FLOAT, Animations.BIPED_FLOAT);

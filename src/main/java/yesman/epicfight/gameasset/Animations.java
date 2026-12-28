@@ -180,6 +180,8 @@ public class Animations {
     public static AnimationAccessor<ActionAnimation> MIXAMO_BV_SCYTHE;
     public static AnimationAccessor<ActionAnimation> MIXAMO_BV_NEEDLES;
     public static AnimationAccessor<ActionAnimation> MIXAMO_VICIOUS_STRIKE;
+    public static AnimationAccessor<MovementAnimation> MIXAMO_SPRINT_RUNNING;
+    public static AnimationAccessor<LongHitAnimation> MIXAMO_FALL_FLAT;
     public static AnimationAccessor<StaticAnimation> UNDEAD_IDLE;
     public static AnimationAccessor<MovementAnimation> UNDEAD_WALK;
     public static AnimationAccessor<MovementAnimation> UNDEAD_RUN;
@@ -871,6 +873,11 @@ public class Animations {
             new ActionAnimation(0.06F, accessor, Armatures.BIPED));
         MIXAMO_VICIOUS_STRIKE = builder.nextAccessor("biped/mmo/mixamo_vicious_strike", (accessor) ->
             new ActionAnimation(0.08F, accessor, Armatures.BIPED)
+                .addProperty(ActionAnimationProperty.STOP_MOVEMENT, true));
+        MIXAMO_SPRINT_RUNNING = builder.nextAccessor("biped/mmo/mixamo_sprint_running", (accessor) ->
+            new MovementAnimation(0.14F, true, accessor, Armatures.BIPED));
+        MIXAMO_FALL_FLAT = builder.nextAccessor("biped/mmo/mixamo_fall_flat", (accessor) ->
+            new LongHitAnimation(0.06F, accessor, Armatures.BIPED)
                 .addProperty(ActionAnimationProperty.STOP_MOVEMENT, true));
         MORTIS_BOW_AUTO1 = builder.nextAccessor("biped/mmo/mortis_bow_auto1", (accessor) ->
             new ActionAnimation(0.06F, accessor, Armatures.BIPED));

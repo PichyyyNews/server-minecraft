@@ -135,6 +135,12 @@ public class AbstractClientPlayerPatch<T extends AbstractClientPlayer> extends P
             this.currentLivingMotion = baseLayerEvent.getMotion();
         }
 
+        boolean momentumSprint = this.currentLivingMotion == LivingMotions.RUN
+                && yesman.epicfight.world.mmo.MmoSprintMomentumHandler.isMomentumActive(this.original);
+        if (momentumSprint) {
+            this.currentLivingMotion = LivingMotions.SPRINT_MOMENTUM;
+        }
+
         if (!this.state.updateLivingMotion() && considerInaction) {
             this.currentCompositeMotion = LivingMotions.NONE;
         } else {
@@ -154,6 +160,9 @@ public class AbstractClientPlayerPatch<T extends AbstractClientPlayer> extends P
                 // Raising a shield ALWAYS shows the blocking stance even while holding a 1H weapon
                 currentCompositeMotion = LivingMotions.BLOCK_SHIELD;
                 this.currentCompositeMotion = currentCompositeMotion;
+            } else if (momentumSprint && !this.original.isUsingItem() && !this.original.swinging) {
+                // Full-body Mixamo sprint swings both arms naturally without freezing a weapon-hold composite pose
+                this.currentCompositeMotion = LivingMotions.NONE;
             } else {
                 // When item capabilities has custom living motion
                 if (customLivingMotion != null)
