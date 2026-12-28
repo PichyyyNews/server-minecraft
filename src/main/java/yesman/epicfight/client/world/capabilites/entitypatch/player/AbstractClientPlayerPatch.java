@@ -138,6 +138,7 @@ public class AbstractClientPlayerPatch<T extends AbstractClientPlayer> extends P
         boolean momentumSprint = this.currentLivingMotion == LivingMotions.RUN
                 && yesman.epicfight.world.mmo.MmoSprintMomentumHandler.isMomentumActive(this.original);
         if (momentumSprint) {
+            this.getClientAnimator().addLivingAnimation(LivingMotions.SPRINT_MOMENTUM, Animations.MIXAMO_SPRINT_RUNNING);
             this.currentLivingMotion = LivingMotions.SPRINT_MOMENTUM;
         }
 
