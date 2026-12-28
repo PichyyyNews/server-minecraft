@@ -1513,6 +1513,12 @@ public class PassiveSkillTreeScreen extends Screen {
             }
             return true;
         }
+        if (EpicFightKeyMappings.SKILL_EDIT.matches(keyCode, scanCode)) {
+            if (this.minecraft != null) {
+                this.minecraft.setScreen(new ActiveSkillScreen());
+            }
+            return true;
+        }
         if (keyCode == GLFW.GLFW_KEY_R) {
             this.panX = 0.0F;
             this.panY = 0.0F;

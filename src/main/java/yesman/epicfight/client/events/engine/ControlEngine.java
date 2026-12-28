@@ -337,12 +337,7 @@ public class ControlEngine implements IEventBasedEngine {
 	}
 
     private void openSkillEditor() {
-        final PlayerSkills playerSkills = this.playerpatch.getPlayerSkills();
-        if (playerSkills == null) {
-            return;
-        }
-
-        this.minecraft.setScreen(new SkillEditScreen(this.player, playerSkills));
+        this.minecraft.setScreen(new yesman.epicfight.client.gui.screen.ActiveSkillScreen());
     }
 
     private void openConfig() {

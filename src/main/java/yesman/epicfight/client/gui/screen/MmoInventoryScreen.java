@@ -454,6 +454,12 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
             }
             return true;
         }
+        if (EpicFightKeyMappings.SKILL_EDIT.matches(keyCode, scanCode)) {
+            if (this.minecraft != null) {
+                this.minecraft.setScreen(new ActiveSkillScreen());
+            }
+            return true;
+        }
         // Disable Q dropping inside Inventory in Survival
         if (this.minecraft != null && this.minecraft.player != null
                 && !this.minecraft.player.isCreative() && !this.minecraft.player.isSpectator()

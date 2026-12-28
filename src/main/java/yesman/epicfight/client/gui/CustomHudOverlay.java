@@ -46,15 +46,31 @@ public final class CustomHudOverlay {
     private static final ResourceLocation TEX_ICON_LEVEL = EpicFightMod.identifier("textures/gui/hud/icon_level_frame.png");
     private static final ResourceLocation TEX_TARGET_CARD = EpicFightMod.identifier("textures/gui/hud/target_card.png");
 
+    // Bottom-right quick-menu icons (Status / Passive Tree / Skill)
+    private static final ResourceLocation TEX_MENU_STATUS = EpicFightMod.identifier("textures/gui/menu/status.png");
+    private static final ResourceLocation TEX_MENU_PASSIVE = EpicFightMod.identifier("textures/gui/menu/passive_tree.png");
+    private static final ResourceLocation TEX_MENU_SKILL = EpicFightMod.identifier("textures/gui/menu/skill.png");
+
     private static final float HUD_SCALE = 0.78F;
     private static final float TARGET_SCALE = 0.72F;
     private static final float ACTION_BAR_SCALE = 0.78F;
+    private static final float QUICK_DOCK_SCALE = 0.78F;
     private static final int HUD_X = 0;
     private static final int HUD_Y = 0;
 
     private static float displayedHealthRatio = 1.0F;
     private static float displayedFoodRatio = 1.0F;
     private static float displayedManaRatio = 1.0F;
+
+    // Point-gain notification tracking (initialized on first sync per session/player)
+    private static java.util.UUID trackedPlayerUuid = null;
+    private static int trackedPlayerTicks = 0;
+    private static int lastSeenPassivePts = -1;
+    private static int lastSeenSkillPts = -1;
+    private static String pointToastText = "";
+    private static int pointToastColor = 0xFFFFE066;
+    private static long pointToastUntilMs = 0L;
+    private static final long POINT_TOAST_DURATION_MS = 3800L;
 
     // Target monster frame state
     private static LivingEntity lastTarget = null;
@@ -164,7 +180,154 @@ public final class CustomHudOverlay {
             renderSurvivalActionBar(g, mc, player);
         }
 
+        // 8. Bottom-Right Quick Menu Icons: [C] Status, [K] Passive Tree, [J] Skill + Point Badges & Gain Toast
+        renderBottomRightMenuDock(g, mc, player);
+
         RenderSystem.disableBlend();
+    }
+
+    private static void renderBottomRightMenuDock(GuiGraphics g, Minecraft mc, Player player) {
+        int passivePts = yesman.epicfight.world.skilltree.PlayerSkillTreeData.getClientSkillPoints();
+        int skillPts = yesman.epicfight.world.activeskill.PlayerActiveSkillData.getClientPoints();
+        long nowMs = System.currentTimeMillis();
+
+        // Reset baseline on player switch / early login ticks so initial server sync doesn't trigger a fake toast
+        if (trackedPlayerUuid == null || !trackedPlayerUuid.equals(player.getUUID())) {
+            trackedPlayerUuid = player.getUUID();
+            trackedPlayerTicks = 0;
+            lastSeenPassivePts = passivePts;
+            lastSeenSkillPts = skillPts;
+            pointToastUntilMs = 0L;
+        } else if (trackedPlayerTicks < 40) {
+            trackedPlayerTicks++;
+            lastSeenPassivePts = passivePts;
+            lastSeenSkillPts = skillPts;
+        } else {
+            int pDelta = passivePts - lastSeenPassivePts;
+            int sDelta = skillPts - lastSeenSkillPts;
+            if (pDelta > 0 && sDelta > 0) {
+                pointToastText = "+" + pDelta + " Passive  +" + sDelta + " Skill Pt!";
+                pointToastColor = 0xFFFFE57F;
+                pointToastUntilMs = nowMs + POINT_TOAST_DURATION_MS;
+            } else if (pDelta > 0) {
+                pointToastText = "+" + pDelta + " Passive Point!";
+                pointToastColor = 0xFF7BE88C;
+                pointToastUntilMs = nowMs + POINT_TOAST_DURATION_MS;
+            } else if (sDelta > 0) {
+                pointToastText = "+" + sDelta + " Skill Point!";
+                pointToastColor = 0xFF7AD7FF;
+                pointToastUntilMs = nowMs + POINT_TOAST_DURATION_MS;
+            }
+            lastSeenPassivePts = passivePts;
+            lastSeenSkillPts = skillPts;
+        }
+
+        int slotSize = 24;
+        int gap = 4;
+        int totalW = slotSize * 3 + gap * 2;
+        int x0 = -totalW;
+        int y0 = -slotSize - 2;
+
+        String kStatus = shortKeyLabel(yesman.epicfight.client.input.EpicFightKeyMappings.OPEN_STATUS, "C");
+        String kPassive = shortKeyLabel(yesman.epicfight.client.input.EpicFightKeyMappings.OPEN_SKILL_TREE, "K");
+        String kSkill = shortKeyLabel(yesman.epicfight.client.input.EpicFightKeyMappings.SKILL_EDIT, "J");
+
+        g.pose().pushPose();
+        g.pose().translate(g.guiWidth() - 6.0F, g.guiHeight() - 5.0F, 0.0F);
+        g.pose().scale(QUICK_DOCK_SCALE, QUICK_DOCK_SCALE, 1.0F);
+
+        float pulse = 0.5F + 0.5F * (float) Math.sin(nowMs * 0.008D);
+
+        drawMenuDockSlot(g, mc, x0, y0, slotSize, TEX_MENU_STATUS, kStatus, 0, pulse, 0xFF7BE88C);
+        drawMenuDockSlot(g, mc, x0 + (slotSize + gap), y0, slotSize, TEX_MENU_PASSIVE, kPassive, passivePts, pulse, 0xFF7BE88C);
+        drawMenuDockSlot(g, mc, x0 + (slotSize + gap) * 2, y0, slotSize, TEX_MENU_SKILL, kSkill, skillPts, pulse, 0xFF7AD7FF);
+
+        // Floating toast pill above the dock whenever new Passive / Skill points are earned
+        if (nowMs < pointToastUntilMs && !pointToastText.isEmpty()) {
+            long rem = pointToastUntilMs - nowMs;
+            float alpha = rem < 650L ? Mth.clamp(rem / 650.0F, 0.0F, 1.0F) : 1.0F;
+            float rise = Math.min(1.0F, (POINT_TOAST_DURATION_MS - rem) / 220.0F);
+            int ty = y0 - 18 - Math.round(rise * 3.0F);
+            float tScale = 0.62F;
+            int textW = Math.round(mc.font.width(pointToastText) * tScale);
+            int pillW = Math.max(76, textW + 16);
+            int pillH = 15;
+            int px = -pillW;
+
+            RenderSystem.enableBlend();
+            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
+            g.blit(TEX_PILL, px, ty, 0, 0, pillW, pillH, pillW, pillH);
+            int rgb = (pointToastColor & 0x00FFFFFF) | (Math.round(alpha * 255.0F) << 24);
+            g.pose().pushPose();
+            g.pose().translate(px + (pillW - textW) / 2.0F, ty + 5.0F, 210.0F);
+            g.pose().scale(tScale, tScale, 1.0F);
+            g.drawString(mc.font, pointToastText, 0, 0, rgb, true);
+            g.pose().popPose();
+            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        }
+
+        g.pose().popPose();
+    }
+
+    private static void drawMenuDockSlot(GuiGraphics g, Minecraft mc, int x, int y, int size,
+                                         ResourceLocation icon, String keyLabel, int badgePoints,
+                                         float pulse, int glowColor) {
+        boolean hasPts = badgePoints > 0;
+        g.blit(hasPts ? TEX_SLOT_GOLD : TEX_SLOT_WOOD, x, y, 0, 0, size, size, size, size);
+
+        // Draw menu icon crisp inside slot
+        RenderSystem.enableBlend();
+        g.blit(icon, x + 4, y + 4, 0.0F, 0.0F, size - 8, size - 8, size - 8, size - 8);
+
+        // Subtle pulsing golden/accent outline when unspent points are available
+        if (hasPts) {
+            int alpha = Math.round((0.40F + 0.55F * pulse) * 255.0F);
+            int borderCol = (alpha << 24) | (glowColor & 0x00FFFFFF);
+            g.renderOutline(x, y, size, size, borderCol);
+        }
+
+        // Compact keybind pill at bottom-center of the icon (e.g. [C], [K], [J])
+        float kScale = 0.56F;
+        int kw = Math.round(mc.font.width(keyLabel) * kScale);
+        int kbW = Math.max(10, kw + 4);
+        int kbH = 7;
+        int kbX = x + (size - kbW) / 2;
+        int kbY = y + size - kbH + 2;
+        g.pose().pushPose();
+        g.pose().translate(0.0F, 0.0F, 195.0F);
+        g.fill(kbX, kbY, kbX + kbW, kbY + kbH, 0xDD1A1410);
+        g.renderOutline(kbX, kbY, kbW, kbH, hasPts ? 0xFFF2C94C : 0xFF7A6348);
+        g.pose().translate(kbX + (kbW - kw) / 2.0F, kbY + 1.4F, 5.0F);
+        g.pose().scale(kScale, kScale, 1.0F);
+        g.drawString(mc.font, keyLabel, 0, 0, hasPts ? 0xFFFFE57F : 0xFFE6D6C2, false);
+        g.pose().popPose();
+
+        // Notification badge with unspent point count at top-right corner
+        if (hasPts) {
+            String bTxt = badgePoints > 99 ? "99+" : String.valueOf(badgePoints);
+            float bScale = 0.54F;
+            int btw = Math.round(mc.font.width(bTxt) * bScale);
+            int bw = Math.max(10, btw + 5);
+            int bh = 9;
+            int bx = x + size - bw + 2;
+            int by = y - 3;
+            g.pose().pushPose();
+            g.pose().translate(0.0F, 0.0F, 210.0F);
+            g.fill(bx, by, bx + bw, by + bh, 0xFFCC2B2B);
+            g.renderOutline(bx, by, bw, bh, 0xFFFFD87A);
+            g.pose().translate(bx + (bw - btw) / 2.0F, by + 2.2F, 5.0F);
+            g.pose().scale(bScale, bScale, 1.0F);
+            g.drawString(mc.font, bTxt, 0, 0, 0xFFFFFFFF, true);
+            g.pose().popPose();
+        }
+    }
+
+    private static String shortKeyLabel(net.minecraft.client.KeyMapping mapping, String fallback) {
+        if (mapping == null || mapping.isUnbound()) return fallback;
+        String s = mapping.getTranslatedKeyMessage().getString().trim().toUpperCase(java.util.Locale.ROOT);
+        if (s.isEmpty()) return fallback;
+        if (s.length() > 3) return s.substring(0, 3);
+        return s;
     }
 
     private static void renderSurvivalActionBar(GuiGraphics g, Minecraft mc, Player player) {

@@ -27,7 +27,7 @@ public class EpicFightKeyMappings {
                     LangKeys.KEY_SKILL_GUI,
                     KeyConflictContext.IN_GAME,
                     InputConstants.Type.KEYSYM,
-                    InputConstants.KEY_K,
+                    InputConstants.KEY_J,
                     EpicFightInputCategories.GUI
             ));
 

@@ -1540,4 +1540,25 @@ public class ActiveSkillScreen extends Screen {
         clampPan();
         return true;
     }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (yesman.epicfight.client.input.EpicFightKeyMappings.SKILL_EDIT.matches(keyCode, scanCode)) {
+            this.onClose();
+            return true;
+        }
+        if (yesman.epicfight.client.input.EpicFightKeyMappings.OPEN_STATUS.matches(keyCode, scanCode)) {
+            if (this.minecraft != null) {
+                this.minecraft.setScreen(new PlayerStatusScreen());
+            }
+            return true;
+        }
+        if (yesman.epicfight.client.input.EpicFightKeyMappings.OPEN_SKILL_TREE.matches(keyCode, scanCode)) {
+            if (this.minecraft != null) {
+                this.minecraft.setScreen(new PassiveSkillTreeScreen());
+            }
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
 }

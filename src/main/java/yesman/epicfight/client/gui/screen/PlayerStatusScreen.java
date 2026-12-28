@@ -533,6 +533,12 @@ public class PlayerStatusScreen extends Screen {
             }
             return true;
         }
+        if (EpicFightKeyMappings.SKILL_EDIT.matches(keyCode, scanCode)) {
+            if (this.minecraft != null) {
+                this.minecraft.setScreen(new ActiveSkillScreen());
+            }
+            return true;
+        }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 }

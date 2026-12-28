@@ -113,7 +113,7 @@ public class GameMenuScreen extends Screen {
                 new MenuTile("Status", "C", ICON_STATUS, true, () -> {
                     if (this.minecraft != null) this.minecraft.setScreen(new PlayerStatusScreen());
                 }),
-                new MenuTile("Skill", "", ICON_SKILL, true, () -> {
+                new MenuTile("Skill", "J", ICON_SKILL, true, () -> {
                     if (this.minecraft != null) this.minecraft.setScreen(new ActiveSkillScreen());
                 }),
                 new MenuTile("Passive Tree", "K", ICON_PASSIVE_TREE, true, () -> {
@@ -299,6 +299,12 @@ public class GameMenuScreen extends Screen {
         if (EpicFightKeyMappings.OPEN_SKILL_TREE.matches(keyCode, scanCode)) {
             if (this.minecraft != null) {
                 this.minecraft.setScreen(new PassiveSkillTreeScreen());
+            }
+            return true;
+        }
+        if (EpicFightKeyMappings.SKILL_EDIT.matches(keyCode, scanCode)) {
+            if (this.minecraft != null) {
+                this.minecraft.setScreen(new ActiveSkillScreen());
             }
             return true;
         }
