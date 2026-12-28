@@ -126,15 +126,15 @@ public class MmoSettingsScreen extends Screen {
     private static final int SCROLL_W = 8;
     private static final int FOOTER_Y = VH - 32;
 
-    private static final int COL_GOLD = 0xFFF2C94C;
-    private static final int COL_TITLE = 0xFFF2D69A;
-    private static final int COL_TEXT = 0xFFEAE0D0;
-    private static final int COL_MUTED = 0xFFA69684;
+    private static final int COL_GOLD = 0xFFE6BE6A;
+    private static final int COL_TITLE = 0xFFF2DCAA;
+    private static final int COL_TEXT = 0xFFEBE2D3;
+    private static final int COL_MUTED = 0xFF9C8D7C;
     private static final int COL_GOOD = 0xFF8BE28B;
     private static final int COL_BAD = 0xFFE07A5F;
-    private static final int COL_TRACK = 0xCC110D0A;
-    private static final int COL_FILL = 0xFF9C7B3E;
-    private static final int COL_FILL_HI = 0xFFD9AE5F;
+    private static final int COL_TRACK = 0xEE0F0C09;
+    private static final int COL_FILL = 0xFFA37E3C;
+    private static final int COL_FILL_HI = 0xFFD9AE58;
 
     private static final String UI_SCALE_FILE = "epicfight/mmo_ui_scale.txt";
     private static float uiScaleMultiplier = -1.0F;
@@ -230,10 +230,11 @@ public class MmoSettingsScreen extends Screen {
     }
 
     private void computeTransform() {
+        // Keep a refined compact window snapped nicely so fonts & borders render crisp
         float maxW = Math.max(160.0F, this.width * 0.78F);
-        float maxH = Math.max(140.0F, this.height * 0.78F);
+        float maxH = Math.max(140.0F, this.height * 0.80F);
         float base = Math.min(maxW / VW, maxH / VH);
-        this.winScale = Mth.clamp(base, 0.45F, 0.86F);
+        this.winScale = Mth.clamp(Math.round(base * 20.0F) / 20.0F, 0.50F, 0.85F);
         this.ox = Math.round((this.width - VW * this.winScale) / 2.0F);
         this.oy = Math.round((this.height - VH * this.winScale) / 2.0F);
     }
@@ -385,9 +386,10 @@ public class MmoSettingsScreen extends Screen {
                         () -> "100%", () -> false, false,
                         () -> setUiScaleMultiplier(1.0F)
                 ));
-                y += 30;
+                // Extra padding before Details so nothing peeks at the bottom edge of the viewport
+                y += 38;
 
-                // Row 5: Quick Graphics Detail toggles (scrolled comfortably below fold on small screens)
+                // Row 5: Quick Graphics Detail toggles (cleanly below fold)
                 sections.add(new SectionDef(lx, y, fullW, "DETAILS", true));
                 y += 18;
                 buttons.add(new ButtonDef(
@@ -768,22 +770,25 @@ public class MmoSettingsScreen extends Screen {
         g.pose().translate(this.ox, this.oy, 0.0F);
         g.pose().scale(this.winScale, this.winScale, 1.0F);
 
-        // 1. Main tiled stone background + seamless oak header + ornate 9-slice brass border
+        // 1. Unified dark-slate stone canvas + carved dark bronze header + crisp brass 9-slice border (no rough tiled wood seam!)
         drawTiledCanvas(g, 2, 2, VW - 4, VH - 4);
-        drawSeamlessHeaderWood(g, 4, 4, VW - 8, HEADER_H - 4);
+        g.fillGradient(4, 4, VW - 4, HEADER_H + 1, 0xEE221C16, 0xEE130F0C);
+        g.fill(4, HEADER_H, VW - 4, HEADER_H + 1, 0xFF6B5335);
+        g.fill(4, HEADER_H + 1, VW - 4, HEADER_H + 2, 0xAA080604);
         drawFrameNineSlice(g, 0, 0, VW, VH, 16);
 
-        // Title & clean close X
+        // Title & clean crisp close button
         String title = "SETTINGS";
-        drawScaledCentered(g, title, VW / 2.0F, 12.0F, COL_TITLE, 1.02F);
+        drawScaledCentered(g, title, VW / 2.0F, 11.5F, COL_TITLE, 1.0F);
         int closeX = VW - 22;
         int closeY = 10;
         boolean closeHover = inside(vmx, vmy, closeX, closeY, 12, 12);
-        g.fill(closeX, closeY, closeX + 12, closeY + 12, closeHover ? 0xFF5A2520 : 0xFF241B15);
-        g.renderOutline(closeX, closeY, 12, 12, closeHover ? COL_GOLD : 0xFF7B6448);
-        drawScaledCentered(g, "x", closeX + 6.0F, closeY + 2.5F, closeHover ? 0xFFFFFFFF : COL_TITLE, 0.78F);
+        g.fill(closeX, closeY, closeX + 12, closeY + 12, closeHover ? 0xFF5A2520 : 0xFF1F1813);
+        g.renderOutline(closeX, closeY, 12, 12, closeHover ? COL_GOLD : 0xFF6E573B);
+        drawScaledCentered(g, "x", closeX + 6.0F, closeY + 2.5F, closeHover ? 0xFFFFFFFF : COL_TITLE, 0.75F);
 
-        // 2. Skill-tree styled tabs (tab_active.png / tab_inactive.png)
+        // Subtle recessed strip behind tabs so they sit grounded
+        g.fill(8, TAB_Y - 2, VW - 8, TAB_Y + TAB_H + 2, 0x550A0806);
         Tab[] tabs = Tab.values();
         int tabGap = 6;
         int tabW = (VW - 24 - tabGap * (tabs.length - 1)) / tabs.length;
@@ -793,12 +798,13 @@ public class MmoSettingsScreen extends Screen {
             boolean active = (t == this.activeTab);
             boolean hover = inside(vmx, vmy, tx, TAB_Y, tabW, TAB_H);
             blitSmooth(g, active ? TEX_TAB_ON : TEX_TAB_OFF, tx, TAB_Y, tabW, TAB_H);
-            drawScaledCentered(g, t.label, tx + tabW / 2.0F, TAB_Y + (active ? 7.0F : 7.5F),
-                    active ? COL_GOLD : (hover ? COL_TEXT : COL_MUTED), 0.72F);
+            drawScaledCentered(g, t.label, tx + tabW / 2.0F, TAB_Y + (active ? 6.5F : 7.0F),
+                    active ? COL_GOLD : (hover ? COL_TEXT : COL_MUTED), 0.75F);
         }
 
-        // 3. Recessed scrollable viewport with real ornate skill_research scrollbar
-        g.fill(VIEW_X - 1, VIEW_Y - 1, VIEW_X + VIEW_W + 1, VIEW_Y + VIEW_H + 1, 0x55000000);
+        // Recessed crisp viewport (dark inner bevel framing the scroll area)
+        g.fill(VIEW_X - 2, VIEW_Y - 2, VIEW_X + VIEW_W + 2, VIEW_Y + VIEW_H + 2, 0x66060403);
+        g.renderOutline(VIEW_X - 1, VIEW_Y - 1, VIEW_W + 2, VIEW_H + 2, 0x554E3E2C);
         double sx0 = this.ox + VIEW_X * this.winScale;
         double sy0 = this.oy + VIEW_Y * this.winScale;
         double sx1 = this.ox + (VIEW_X + VIEW_W) * this.winScale;
@@ -813,94 +819,108 @@ public class MmoSettingsScreen extends Screen {
 
         // Section dividers
         for (SectionDef sec : sections) {
-            drawScaled(g, sec.label, sec.x, sec.y + 1, COL_TITLE, 0.68F);
+            drawScaled(g, sec.label, sec.x, sec.y + 1, COL_TITLE, 0.75F);
             if (sec.withDivider) {
-                int lw = Math.round(this.font.width(sec.label) * 0.68F) + 6;
+                int lw = Math.round(this.font.width(sec.label) * 0.75F) + 8;
                 int dx = sec.x + lw;
                 int dw = Math.max(12, sec.w - lw);
                 blitSmooth(g, TEX_DIVIDER, dx, sec.y + 2, dw, 5);
             }
         }
 
-        // Clean flat-beveled RPG buttons & presets (no stretched skill-card icon boxes!)
+        // Refined beveled antique-brass buttons & presets (soft warm glow instead of harsh neon borders)
         for (ButtonDef b : buttons) {
             boolean hover = inView && inside(cmx, cmy, b.x, b.y, b.w, b.h);
             boolean active = b.active.get();
-            int bg = active ? 0xFF3A2D1A : (hover ? 0xFF2D251E : 0xCC1C1713);
-            int brd = active ? COL_GOLD : (hover ? 0xFF9C7D52 : 0xFF4A3B2A);
-            g.fill(b.x, b.y, b.x + b.w, b.y + b.h, bg);
-            g.renderOutline(b.x, b.y, b.w, b.h, brd);
+            g.fill(b.x - 1, b.y - 1, b.x + b.w + 1, b.y + b.h + 1, 0x77090705);
             if (active) {
-                g.fill(b.x + 1, b.y + 1, b.x + b.w - 1, b.y + 2, 0x66FFE08A);
+                g.fillGradient(b.x, b.y, b.x + b.w, b.y + b.h, 0xEE3C2E1B, 0xEE241B11);
+            } else if (hover) {
+                g.fillGradient(b.x, b.y, b.x + b.w, b.y + b.h, 0xEE2F261D, 0xEE1F1913);
+            } else {
+                g.fillGradient(b.x, b.y, b.x + b.w, b.y + b.h, 0xDD1F1915, 0xDD15110E);
             }
+            int brd = active ? COL_GOLD : (hover ? 0xFF8C704A : 0xFF3E3224);
+            g.renderOutline(b.x, b.y, b.w, b.h, brd);
+            g.fill(b.x + 1, b.y + 1, b.x + b.w - 1, b.y + 2, active ? 0x44FFE5A0 : 0x18FFFFFF);
+
             if (b.isPreset) {
-                drawScaledCentered(g, b.label, b.x + b.w / 2.0F, b.y + 6.5F, active ? COL_GOLD : COL_TEXT, 0.78F);
-                drawScaledCentered(g, b.sub, b.x + b.w / 2.0F, b.y + 17.5F, active ? 0xFFFFEAAC : COL_MUTED, 0.54F);
+                drawScaledCentered(g, b.label, b.x + b.w / 2.0F, b.y + 6.0F, active ? COL_GOLD : COL_TEXT, 0.75F);
+                drawScaledCentered(g, b.sub, b.x + b.w / 2.0F, b.y + 17.5F, active ? 0xFFF2DCAA : COL_MUTED, 0.50F);
             } else {
                 String val = b.valueText.get();
                 if (val.isEmpty()) {
-                    drawScaledCentered(g, b.label, b.x + b.w / 2.0F, b.y + (b.h - 5.5F) / 2.0F, hover ? COL_GOLD : COL_TEXT, 0.70F);
+                    drawScaledCentered(g, b.label, b.x + b.w / 2.0F, b.y + (b.h - 6.0F) / 2.0F, hover ? COL_GOLD : COL_TEXT, 0.75F);
                 } else {
-                    drawScaled(g, b.label, b.x + 8, b.y + (b.h - 5.5F) / 2.0F, COL_TEXT, 0.68F);
+                    drawScaled(g, b.label, b.x + 8, b.y + (b.h - 6.0F) / 2.0F, COL_TEXT, 0.75F);
                     int vCol = "ON".equals(val) ? COL_GOOD : ("OFF".equals(val) ? COL_BAD : COL_GOLD);
-                    float vs = 0.68F;
+                    float vs = 0.75F;
                     int vw = Math.round(this.font.width(val) * vs);
-                    drawScaled(g, val, b.x + b.w - vw - 8, b.y + (b.h - 5.5F) / 2.0F, vCol, vs);
+                    drawScaled(g, val, b.x + b.w - vw - 8, b.y + (b.h - 6.0F) / 2.0F, vCol, vs);
                 }
             }
         }
 
-        // Sleek RPG sliders: label/value on top, slim brass track + crisp thumb knob underneath
+        // Sleek recessed RPG sliders with crisp 0.75F labels and antique brass handle
         for (SliderDef s : sliders) {
             double t = Mth.clamp(s.getter.getAsDouble(), 0.0D, 1.0D);
             boolean hover = (inView && inside(cmx, cmy, s.x, s.y, s.w, s.h)) || draggingSlider == s;
-            g.fill(s.x, s.y, s.x + s.w, s.y + s.h, hover ? 0xFF28211B : 0xCC1A1511);
-            g.renderOutline(s.x, s.y, s.w, s.h, hover ? 0xFF9C7D52 : 0xFF433627);
-            drawScaled(g, s.label, s.x + 8, s.y + 4.0F, COL_TEXT, 0.64F);
+            g.fill(s.x - 1, s.y - 1, s.x + s.w + 1, s.y + s.h + 1, 0x77090705);
+            g.fillGradient(s.x, s.y, s.x + s.w, s.y + s.h, hover ? 0xEE2A221B : 0xDD1E1915, hover ? 0xEE1D1712 : 0xDD14100D);
+            g.renderOutline(s.x, s.y, s.w, s.h, hover ? 0xFF8C704A : 0xFF3E3224);
+            drawScaled(g, s.label, s.x + 8, s.y + 3.5F, COL_TEXT, 0.75F);
             String val = s.valueText.get();
-            float vs = 0.64F;
+            float vs = 0.75F;
             int vw = Math.round(this.font.width(val) * vs);
-            drawScaled(g, val, s.x + s.w - vw - 8, s.y + 4.0F, hover ? COL_GOLD : 0xFFEAE0D0, vs);
+            drawScaled(g, val, s.x + s.w - vw - 8, s.y + 3.5F, hover ? COL_GOLD : 0xFFEAE0D0, vs);
 
             int tx = s.x + 8;
-            int ty = s.y + s.h - 7;
+            int ty = s.y + s.h - 6;
             int tw = s.w - 16;
-            int th = 3;
+            int th = 2;
             g.fill(tx, ty, tx + tw, ty + th, COL_TRACK);
+            g.renderOutline(tx - 1, ty - 1, tw + 2, th + 2, 0x883A2F22);
             int fillW = Math.round(tw * (float) t);
             if (fillW > 0) {
                 g.fill(tx, ty, tx + fillW, ty + th, hover ? COL_FILL_HI : COL_FILL);
             }
             int kx = tx + fillW;
-            g.fill(kx - 2, ty - 2, kx + 2, ty + th + 2, hover ? 0xFFFFEAAC : COL_GOLD);
+            g.fill(kx - 2, ty - 2, kx + 2, ty + th + 2, 0xFF1A140F);
+            g.fill(kx - 1, ty - 1, kx + 1, ty + th + 1, hover ? 0xFFFFEAAC : COL_GOLD);
         }
 
-        // Clean border-matched keybind rows (no left icon box!)
+        // Crisp keybind rows with clean 0.75F / 0.50F text
         for (KeyDef k : keyRows) {
             boolean listening = (this.listeningKey == k.mapping);
             boolean hover = inView && inside(cmx, cmy, k.x, k.y, k.w, k.h);
-            g.fill(k.x, k.y, k.x + k.w, k.y + k.h, listening ? 0xFF3E2D18 : (hover ? 0xFF2C241D : 0xCC1C1713));
-            g.renderOutline(k.x, k.y, k.w, k.h, listening ? COL_GOLD : (hover ? 0xFF9C7D52 : 0xFF403426));
-            drawScaled(g, k.label, k.x + 7, k.y + 6.5F, COL_TEXT, 0.64F);
+            g.fill(k.x, k.y, k.x + k.w, k.y + k.h, listening ? 0xEE3C2C18 : (hover ? 0xEE2B231C : 0xDD1A1511));
+            g.renderOutline(k.x, k.y, k.w, k.h, listening ? COL_GOLD : (hover ? 0xFF8C704A : 0xFF3A2F22));
+            drawScaled(g, k.label, k.x + 7, k.y + 6.5F, COL_TEXT, 0.75F);
             String keyStr = listening ? "Press Key..." : k.mapping.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
-            float ks = 0.62F;
+            float ks = 0.65F;
             int kw = Math.round(this.font.width(keyStr) * ks);
-            drawScaled(g, keyStr, k.x + k.w - kw - 7, k.y + 6.5F, listening ? COL_GOLD : COL_TITLE, ks);
+            drawScaled(g, keyStr, k.x + k.w - kw - 7, k.y + 6.8F, listening ? COL_GOLD : COL_TITLE, ks);
         }
 
         g.pose().popPose();
         g.disableScissor();
 
-        // 4. Clean non-stretched vertical scrollbar (native-ratio thumb capped cleanly, hidden when not needed)
+        // Subtle bottom scroll fade so content exits smoothly inside the viewport
+        if (maxScroll() > 0.0F && this.scrollY < maxScroll() - 1.0F) {
+            g.fillGradient(VIEW_X, VIEW_Y + VIEW_H - 12, VIEW_X + VIEW_W, VIEW_Y + VIEW_H, 0x000A0806, 0xCC0A0806);
+        }
+
+        // 4. Clean inset scrollbar sitting cleanly inside the brass border (no cap clipping)
         float maxS = maxScroll();
-        g.fill(SCROLL_X + 1, VIEW_Y, SCROLL_X + SCROLL_W - 1, VIEW_Y + VIEW_H, 0x99120E0B);
-        g.renderOutline(SCROLL_X + 1, VIEW_Y, SCROLL_W - 2, VIEW_H, 0xFF3E3224);
+        int sbX = SCROLL_X - 2;
+        g.fill(sbX + 1, VIEW_Y + 2, sbX + SCROLL_W - 1, VIEW_Y + VIEW_H - 2, 0xAA100C09);
+        g.renderOutline(sbX + 1, VIEW_Y + 2, SCROLL_W - 2, VIEW_H - 4, 0xFF3A2E21);
         if (maxS > 0.0F) {
-            int thumbW = SCROLL_W + 2; // 10px wide -> native 49x96 ratio is ~20px tall!
-            int thumbH = 20;
-            int thumbTravel = Math.max(1, VIEW_H - thumbH - 2);
-            int thumbY = VIEW_Y + 1 + Math.round((this.scrollY / maxS) * thumbTravel);
-            blitSmooth(g, TEX_SCROLL_THUMB, SCROLL_X - 1, thumbY, thumbW, thumbH);
+            int thumbW = SCROLL_W; // 8px wide -> native 49x96 ratio is ~16px tall
+            int thumbH = 16;
+            int thumbTravel = Math.max(1, VIEW_H - thumbH - 6);
+            int thumbY = VIEW_Y + 3 + Math.round((this.scrollY / maxS) * thumbTravel);
+            blitSmooth(g, TEX_SCROLL_THUMB, sbX, thumbY, thumbW, thumbH);
         }
 
         // 5. Footer divider + Done button + admin Vanilla... link
@@ -980,18 +1000,18 @@ public class MmoSettingsScreen extends Screen {
             }
         }
 
-        // Scrollbar thumb/track click (matches fixed native 20px thumb height)
+        // Scrollbar thumb/track click (matches inset 16px thumb)
         float maxS = maxScroll();
-        if (maxS > 0.0F && inside(vmx, vmy, SCROLL_X - 2, VIEW_Y, SCROLL_W + 4, VIEW_H)) {
-            int thumbH = 20;
-            int thumbTravel = Math.max(1, VIEW_H - thumbH - 2);
-            int thumbY = VIEW_Y + 1 + Math.round((this.scrollY / maxS) * thumbTravel);
+        if (maxS > 0.0F && inside(vmx, vmy, SCROLL_X - 4, VIEW_Y, SCROLL_W + 4, VIEW_H)) {
+            int thumbH = 16;
+            int thumbTravel = Math.max(1, VIEW_H - thumbH - 6);
+            int thumbY = VIEW_Y + 3 + Math.round((this.scrollY / maxS) * thumbTravel);
             if (vmy >= thumbY && vmy <= thumbY + thumbH) {
                 this.draggingScrollThumb = true;
                 this.scrollDragStartMouseY = (float) vmy;
                 this.scrollDragStartY = this.scrollY;
             } else {
-                float frac = Mth.clamp((float) ((vmy - VIEW_Y - 1 - thumbH / 2.0F) / thumbTravel), 0.0F, 1.0F);
+                float frac = Mth.clamp((float) ((vmy - VIEW_Y - 3 - thumbH / 2.0F) / thumbTravel), 0.0F, 1.0F);
                 this.scrollY = frac * maxS;
             }
             return true;
@@ -1058,8 +1078,8 @@ public class MmoSettingsScreen extends Screen {
         if (this.draggingScrollThumb) {
             float maxS = maxScroll();
             if (maxS > 0.0F) {
-                int thumbH = 20;
-                int thumbTravel = Math.max(1, VIEW_H - thumbH - 2);
+                int thumbH = 16;
+                int thumbTravel = Math.max(1, VIEW_H - thumbH - 6);
                 float delta = (float) vmy - this.scrollDragStartMouseY;
                 this.scrollY = Mth.clamp(this.scrollDragStartY + (delta / thumbTravel) * maxS, 0.0F, maxS);
             }
