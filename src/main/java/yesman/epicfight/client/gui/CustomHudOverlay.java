@@ -121,10 +121,12 @@ public final class CustomHudOverlay {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
 
+        float uiMult = yesman.epicfight.client.gui.screen.MmoSettingsScreen.getUiScaleMultiplier();
+
         // Top-left compact HUD cluster (HP / Food / Mana / XP / Armor)
         g.pose().pushPose();
         g.pose().translate(6.0F, 6.0F, 0.0F);
-        g.pose().scale(HUD_SCALE, HUD_SCALE, 1.0F);
+        g.pose().scale(HUD_SCALE * uiMult, HUD_SCALE * uiMult, 1.0F);
 
         int barX = HUD_X + 18;
 
@@ -235,7 +237,8 @@ public final class CustomHudOverlay {
 
         g.pose().pushPose();
         g.pose().translate(g.guiWidth() - 8.0F, g.guiHeight() - 5.0F, 0.0F);
-        g.pose().scale(QUICK_DOCK_SCALE, QUICK_DOCK_SCALE, 1.0F);
+        float dockScale = QUICK_DOCK_SCALE * yesman.epicfight.client.gui.screen.MmoSettingsScreen.getUiScaleMultiplier();
+        g.pose().scale(dockScale, dockScale, 1.0F);
 
         drawMenuDockSlot(g, mc, x0, y0, slotSize, TEX_MENU_STATUS, kStatus, 0);
         drawMenuDockSlot(g, mc, x0 + (slotSize + gap), y0, slotSize, TEX_MENU_PASSIVE, kPassive, passivePts);
@@ -312,7 +315,8 @@ public final class CustomHudOverlay {
 
         g.pose().pushPose();
         g.pose().translate(g.guiWidth() / 2.0F, g.guiHeight() - 4.0F, 0.0F);
-        g.pose().scale(ACTION_BAR_SCALE, ACTION_BAR_SCALE, 1.0F);
+        float barScale = ACTION_BAR_SCALE * yesman.epicfight.client.gui.screen.MmoSettingsScreen.getUiScaleMultiplier();
+        g.pose().scale(barScale, barScale, 1.0F);
 
         // Ornate metal/bronze action bar frame
         g.blit(TEX_ACTION_BAR, bx, by, 0, 0, barW, barH, barW, barH);
@@ -495,7 +499,8 @@ public final class CustomHudOverlay {
 
         g.pose().pushPose();
         g.pose().translate(g.guiWidth() / 2.0F, 5.0F, 0.0F);
-        g.pose().scale(TARGET_SCALE, TARGET_SCALE, 1.0F);
+        float tgtScale = TARGET_SCALE * yesman.epicfight.client.gui.screen.MmoSettingsScreen.getUiScaleMultiplier();
+        g.pose().scale(tgtScale, tgtScale, 1.0F);
 
         g.blit(TEX_TARGET_CARD, x, y, 0, 0, cardW, cardH, cardW, cardH);
 

@@ -14,17 +14,24 @@ import net.minecraft.client.gui.screens.options.LanguageSelectScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.neoforged.fml.loading.FMLPaths;
 import org.lwjgl.glfw.GLFW;
+import org.lwjgl.opengl.GL11;
 import yesman.epicfight.client.gui.RpgGuiTheme;
 import yesman.epicfight.client.input.EpicFightKeyMappings;
 import yesman.epicfight.config.ClientConfig;
+import yesman.epicfight.main.EpicFightMod;
 import yesman.epicfight.network.EpicFightNetworkManager;
 import yesman.epicfight.network.client.CPToggleHideHelmet;
 import yesman.epicfight.world.character.PlayerCharacterData;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -33,14 +40,36 @@ import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
 /**
- * Clean, minimal 4-tab MMORPG Settings Screen replacing Minecraft's cluttered vanilla OptionsScreen.
- * Tabs:
- * - GRAPHICS : One-click presets (Low / Medium / High / Ultra) + Fullscreen, VSync, Max FPS, Brightness, GUI Scale, Render Distance
- * - AUDIO    : 5 clean sliders (Master, Music, SFX combined, Weather, Voice)
- * - CONTROLS : Mouse Sensitivity, Invert Y, and rebindable active MMO/movement keys only (no Q/F/1-9/E/F3/Toolbar clutter)
- * - GAMEPLAY : Language, Camera Mode, Skip Front Camera, Hide Helmet, View Bobbing, Toggle Sprint, Toggle Crouch, FOV (no Subtitles)
+ * Polished 4-tab MMORPG Settings Screen styled directly with the mod's
+ * skill_research/* oak, brass, slate-tile, card, button, and ornate scrollbar textures.
+ *
+ * Includes:
+ * - GRAPHICS : 4 one-click presets (Low / Medium / High / Ultra) + Fullscreen, VSync,
+ *              Max FPS, Brightness, Render Distance, Vanilla GUI Scale, and live MMO UI Scale slider
+ * - AUDIO    : 5 clean volume sliders (Master, Music, SFX combined, Weather, Voice)
+ * - CONTROLS : Scrollable Mouse + Movement + MMO/Combat rebinds only (no Q/F/1-9/E/F3 clutter)
+ * - GAMEPLAY : Language, Camera Mode, Skip Front Cam, Hide Helmet, View Bobbing, Toggle Sprint/Crouch, FOV
  */
 public class MmoSettingsScreen extends Screen {
+    private static ResourceLocation sr(String name) {
+        return EpicFightMod.identifier("textures/gui/skill_research/" + name + ".png");
+    }
+
+    private static final ResourceLocation TEX_HEADER_WOOD = sr("header_wood");
+    private static final ResourceLocation TEX_FRAME = sr("frame_9slice");
+    private static final ResourceLocation TEX_TILE = sr("canvas_tile");
+    private static final ResourceLocation TEX_TAB_ON = sr("tab_active");
+    private static final ResourceLocation TEX_TAB_OFF = sr("tab_inactive");
+    private static final ResourceLocation TEX_BTN_GOLD = sr("btn_upgrade");
+    private static final ResourceLocation TEX_BTN_BRONZE = sr("btn_equip");
+    private static final ResourceLocation TEX_BTN_DARK = sr("btn_disabled");
+    private static final ResourceLocation TEX_CARD_GOLD = sr("card_unlocked");
+    private static final ResourceLocation TEX_CARD_AVAIL = sr("card_available");
+    private static final ResourceLocation TEX_CARD_DARK = sr("card_locked");
+    private static final ResourceLocation TEX_DIVIDER = sr("rank_divider");
+    private static final ResourceLocation TEX_SCROLL_TRACK = sr("scroll_track");
+    private static final ResourceLocation TEX_SCROLL_THUMB = sr("scroll_thumb");
+
     private enum Tab {
         GRAPHICS("GRAPHICS"),
         AUDIO("AUDIO"),
@@ -52,12 +81,13 @@ public class MmoSettingsScreen extends Screen {
     }
 
     private enum Preset {
-        LOW("LOW", 6, 6, GraphicsStatus.FAST, ParticleStatus.MINIMAL, false, CloudStatus.OFF, 0, false, 0, 0.75D),
-        MEDIUM("MEDIUM", 8, 8, GraphicsStatus.FANCY, ParticleStatus.DECREASED, true, CloudStatus.FAST, 2, true, 3, 1.0D),
-        HIGH("HIGH", 12, 10, GraphicsStatus.FANCY, ParticleStatus.ALL, true, CloudStatus.FANCY, 4, true, 5, 1.0D),
-        ULTRA("ULTRA", 16, 12, GraphicsStatus.FABULOUS, ParticleStatus.ALL, true, CloudStatus.FANCY, 4, true, 7, 1.25D);
+        LOW("LOW", "6ch · Fast", 6, 6, GraphicsStatus.FAST, ParticleStatus.MINIMAL, false, CloudStatus.OFF, 0, false, 0, 0.75D),
+        MEDIUM("MEDIUM", "8ch · Balanced", 8, 8, GraphicsStatus.FANCY, ParticleStatus.DECREASED, true, CloudStatus.FAST, 2, true, 3, 1.0D),
+        HIGH("HIGH", "12ch · Crisp", 12, 10, GraphicsStatus.FANCY, ParticleStatus.ALL, true, CloudStatus.FANCY, 4, true, 5, 1.0D),
+        ULTRA("ULTRA", "16ch · Max", 16, 12, GraphicsStatus.FABULOUS, ParticleStatus.ALL, true, CloudStatus.FANCY, 4, true, 7, 1.25D);
 
         final String label;
+        final String sub;
         final int rd, sim, mipmap, biome;
         final GraphicsStatus gfx;
         final ParticleStatus particles;
@@ -65,9 +95,10 @@ public class MmoSettingsScreen extends Screen {
         final CloudStatus clouds;
         final double entityDist;
 
-        Preset(String label, int rd, int sim, GraphicsStatus gfx, ParticleStatus particles,
+        Preset(String label, String sub, int rd, int sim, GraphicsStatus gfx, ParticleStatus particles,
                boolean shadows, CloudStatus clouds, int mipmap, boolean ao, int biome, double entityDist) {
             this.label = label;
+            this.sub = sub;
             this.rd = rd;
             this.sim = sim;
             this.gfx = gfx;
@@ -81,50 +112,63 @@ public class MmoSettingsScreen extends Screen {
         }
     }
 
-    private static final int PANEL_W = 368;
-    private static final int PANEL_H = 272;
-    private static final int HEADER_H = 28;
-    private static final int TAB_Y = 30;
-    private static final int TAB_H = 19;
-    private static final int CONTENT_Y = 56;
+    // Virtual layout dimensions (auto-scaled cleanly to fit any window / GUI scale)
+    private static final int VW = 392;
+    private static final int VH = 286;
+    private static final int HEADER_H = 30;
+    private static final int TAB_Y = 34;
+    private static final int TAB_H = 21;
+    private static final int VIEW_X = 12;
+    private static final int VIEW_Y = 60;
+    private static final int VIEW_W = VW - 34; // Leaves room for ornate vertical scrollbar
+    private static final int VIEW_H = 186;
+    private static final int SCROLL_X = VW - 18;
+    private static final int SCROLL_W = 8;
+    private static final int FOOTER_Y = VH - 32;
 
-    // Color palette matched to the dark-espresso & brass RPG theme
-    private static final int COL_BG_INNER = 0xFF1A1613;
-    private static final int COL_ROW = 0xFF231D19;
-    private static final int COL_ROW_HOVER = 0xFF2E2620;
-    private static final int COL_BORDER = 0xFF4A3B2B;
     private static final int COL_GOLD = 0xFFF2C94C;
     private static final int COL_TITLE = 0xFFF2D69A;
-    private static final int COL_TEXT = 0xFFE6D6C2;
-    private static final int COL_MUTED = 0xFF9F8E7B;
+    private static final int COL_TEXT = 0xFFEAE0D0;
+    private static final int COL_MUTED = 0xFFA69684;
     private static final int COL_GOOD = 0xFF8BE28B;
     private static final int COL_BAD = 0xFFE07A5F;
-    private static final int COL_TRACK = 0xFF120F0D;
+    private static final int COL_TRACK = 0xCC110D0A;
     private static final int COL_FILL = 0xFF9C7B3E;
     private static final int COL_FILL_HI = 0xFFD9AE5F;
 
+    private static final String UI_SCALE_FILE = "epicfight/mmo_ui_scale.txt";
+    private static float uiScaleMultiplier = -1.0F;
     private static volatile boolean bypassReplacement = false;
 
-    private final Screen parent;
-    private Tab activeTab = Tab.GRAPHICS;
-    private KeyMapping listeningKey = null;
+    public static float getUiScaleMultiplier() {
+        if (uiScaleMultiplier < 0.0F) {
+            uiScaleMultiplier = loadUiScaleMultiplier();
+        }
+        return uiScaleMultiplier;
+    }
 
-    // Dynamic widgets rebuilt on tab switch
-    private record SliderDef(int x, int y, int w, int h, String label, DoubleSupplier getter, DoubleConsumer setter, Supplier<String> valueText, boolean integerSnap) {}
-    private record ButtonDef(int x, int y, int w, int h, String label, Supplier<String> valueText, Supplier<Boolean> active, Runnable onClick) {}
-    private record KeyDef(int x, int y, int w, int h, String label, KeyMapping mapping) {}
+    public static void setUiScaleMultiplier(float value) {
+        uiScaleMultiplier = Mth.clamp(value, 0.70F, 1.30F);
+        saveUiScaleMultiplier(uiScaleMultiplier);
+    }
 
-    private final List<SliderDef> sliders = new ArrayList<>();
-    private final List<ButtonDef> buttons = new ArrayList<>();
-    private final List<KeyDef> keyRows = new ArrayList<>();
-    private SliderDef draggingSlider = null;
+    private static float loadUiScaleMultiplier() {
+        try {
+            Path p = FMLPaths.CONFIGDIR.get().resolve(UI_SCALE_FILE);
+            if (Files.exists(p)) {
+                float parsed = Float.parseFloat(Files.readString(p, StandardCharsets.UTF_8).trim());
+                return Mth.clamp(parsed, 0.70F, 1.30F);
+            }
+        } catch (Exception ignored) {}
+        return 1.0F;
+    }
 
-    private int px;
-    private int py;
-
-    public MmoSettingsScreen(Screen parent) {
-        super(Component.literal("Settings"));
-        this.parent = parent;
+    private static void saveUiScaleMultiplier(float val) {
+        try {
+            Path p = FMLPaths.CONFIGDIR.get().resolve(UI_SCALE_FILE);
+            Files.createDirectories(p.getParent());
+            Files.writeString(p, String.format(Locale.ROOT, "%.2f", val), StandardCharsets.UTF_8);
+        } catch (Exception ignored) {}
     }
 
     public static boolean consumeBypassReplacement() {
@@ -135,6 +179,36 @@ public class MmoSettingsScreen extends Screen {
         return false;
     }
 
+    private record SectionDef(int x, int y, int w, String label, boolean withDivider) {}
+    private record SliderDef(int x, int y, int w, int h, String label, DoubleSupplier getter, DoubleConsumer setter, Supplier<String> valueText) {}
+    private record ButtonDef(int x, int y, int w, int h, String label, String sub, Supplier<String> valueText, Supplier<Boolean> active, boolean isPreset, Runnable onClick) {}
+    private record KeyDef(int x, int y, int w, int h, String label, KeyMapping mapping) {}
+
+    private final Screen parent;
+    private Tab activeTab = Tab.GRAPHICS;
+    private KeyMapping listeningKey = null;
+
+    private final List<SectionDef> sections = new ArrayList<>();
+    private final List<SliderDef> sliders = new ArrayList<>();
+    private final List<ButtonDef> buttons = new ArrayList<>();
+    private final List<KeyDef> keyRows = new ArrayList<>();
+    private SliderDef draggingSlider = null;
+
+    private float scrollY = 0.0F;
+    private int contentHeight = VIEW_H;
+    private boolean draggingScrollThumb = false;
+    private float scrollDragStartMouseY = 0.0F;
+    private float scrollDragStartY = 0.0F;
+
+    private float winScale = 1.0F;
+    private int ox = 0;
+    private int oy = 0;
+
+    public MmoSettingsScreen(Screen parent) {
+        super(Component.literal("Settings"));
+        this.parent = parent;
+    }
+
     @Override
     public boolean isPauseScreen() {
         return true;
@@ -142,30 +216,49 @@ public class MmoSettingsScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        // Disable 1.21.1 blur so fonts and lines stay razor-sharp
+        // Disable 1.21.1 menu blur so text and sliced UI stay razor-sharp
     }
 
     @Override
     protected void init() {
         super.init();
-        this.px = (this.width - PANEL_W) / 2;
-        this.py = (this.height - PANEL_H) / 2;
         if (this.minecraft != null) {
             this.minecraft.options.showSubtitles().set(false);
         }
+        computeTransform();
         rebuildTabWidgets();
+    }
+
+    private void computeTransform() {
+        float maxW = Math.max(160.0F, this.width - 16.0F);
+        float maxH = Math.max(140.0F, this.height - 16.0F);
+        float base = Math.min(maxW / VW, maxH / VH);
+        this.winScale = Mth.clamp(base, 0.55F, 1.35F);
+        this.ox = Math.round((this.width - VW * this.winScale) / 2.0F);
+        this.oy = Math.round((this.height - VH * this.winScale) / 2.0F);
     }
 
     private void switchTab(Tab tab) {
         if (this.activeTab == tab) return;
         playClick();
         this.activeTab = tab;
+        this.scrollY = 0.0F;
         this.listeningKey = null;
         this.draggingSlider = null;
+        this.draggingScrollThumb = false;
         rebuildTabWidgets();
     }
 
+    private float maxScroll() {
+        return Math.max(0.0F, this.contentHeight - VIEW_H);
+    }
+
+    private void clampScroll() {
+        this.scrollY = Mth.clamp(this.scrollY, 0.0F, maxScroll());
+    }
+
     private void rebuildTabWidgets() {
+        sections.clear();
         sliders.clear();
         buttons.clear();
         keyRows.clear();
@@ -174,34 +267,41 @@ public class MmoSettingsScreen extends Screen {
         if (mc == null) return;
         Options opts = mc.options;
 
-        int lx = this.px + 14;
-        int fullW = PANEL_W - 28;
-        int halfW = (fullW - 10) / 2;
-        int rx = lx + halfW + 10;
-        int y = this.py + CONTENT_Y;
+        int lx = 8;
+        int fullW = VIEW_W - 16;
+        int gap = 8;
+        int halfW = (fullW - gap) / 2;
+        int rx = lx + halfW + gap;
+        int y = 6;
 
         switch (this.activeTab) {
             case GRAPHICS -> {
-                // Quality Preset buttons (4 across)
-                int gap = 6;
-                int pw = (fullW - gap * 3) / 4;
+                sections.add(new SectionDef(lx, y, fullW, "QUALITY PRESET", true));
+                y += 18;
+
+                int pGap = 6;
+                int pw = (fullW - pGap * 3) / 4;
                 Preset[] presets = Preset.values();
                 for (int i = 0; i < presets.length; i++) {
                     Preset preset = presets[i];
                     buttons.add(new ButtonDef(
-                            lx + i * (pw + gap), y + 14, pw, 22,
-                            preset.label, () -> "",
+                            lx + i * (pw + pGap), y, pw, 28,
+                            preset.label, preset.sub, () -> "",
                             () -> isMatchingPreset(opts, preset),
+                            true,
                             () -> applyPreset(mc, preset)
                     ));
                 }
+                y += 38;
 
-                int rowY = y + 48;
+                sections.add(new SectionDef(lx, y, fullW, "DISPLAY & SCALE", true));
+                y += 18;
+
                 // Row 1: Fullscreen & VSync
                 buttons.add(new ButtonDef(
-                        lx, rowY, halfW, 20, "Fullscreen",
+                        lx, y, halfW, 22, "Fullscreen", "",
                         () -> opts.fullscreen().get() ? "ON" : "OFF",
-                        () -> opts.fullscreen().get(),
+                        () -> opts.fullscreen().get(), false,
                         () -> {
                             boolean next = !opts.fullscreen().get();
                             opts.fullscreen().set(next);
@@ -212,19 +312,19 @@ public class MmoSettingsScreen extends Screen {
                         }
                 ));
                 buttons.add(new ButtonDef(
-                        rx, rowY, halfW, 20, "VSync",
+                        rx, y, halfW, 22, "VSync", "",
                         () -> opts.enableVsync().get() ? "ON" : "OFF",
-                        () -> opts.enableVsync().get(),
+                        () -> opts.enableVsync().get(), false,
                         () -> {
                             opts.enableVsync().set(!opts.enableVsync().get());
                             opts.save();
                         }
                 ));
+                y += 28;
 
                 // Row 2: Max FPS & Brightness
-                rowY += 28;
                 sliders.add(new SliderDef(
-                        lx, rowY, halfW, 20, "Max FPS",
+                        lx, y, halfW, 22, "Max FPS",
                         () -> (opts.framerateLimit().get() - 30) / 230.0D,
                         t -> {
                             int fps = 30 + (int) Math.round(t * 23.0D) * 10;
@@ -234,67 +334,105 @@ public class MmoSettingsScreen extends Screen {
                         () -> {
                             int fps = opts.framerateLimit().get();
                             return fps >= 260 ? "Unlimited" : fps + " FPS";
-                        },
-                        false
+                        }
                 ));
                 sliders.add(new SliderDef(
-                        rx, rowY, halfW, 20, "Brightness",
+                        rx, y, halfW, 22, "Brightness",
                         () -> opts.gamma().get(),
                         t -> opts.gamma().set(Mth.clamp(t, 0.0D, 1.0D)),
-                        () -> Math.round(opts.gamma().get() * 100.0D) + "%",
-                        false
+                        () -> Math.round(opts.gamma().get() * 100.0D) + "%"
                 ));
+                y += 28;
 
-                // Row 3: Render Distance & GUI Scale
-                rowY += 28;
+                // Row 3: Render Distance & GUI Scale (Vanilla integer)
                 sliders.add(new SliderDef(
-                        lx, rowY, halfW, 20, "Render Distance",
+                        lx, y, halfW, 22, "Render Dist",
                         () -> (opts.renderDistance().get() - 4) / 20.0D,
                         t -> {
                             int chunks = 4 + (int) Math.round(t * 20.0D);
                             opts.renderDistance().set(Mth.clamp(chunks, 4, 24));
                             if (mc.levelRenderer != null) mc.levelRenderer.needsUpdate();
                         },
-                        () -> opts.renderDistance().get() + " ch",
-                        true
+                        () -> opts.renderDistance().get() + " ch"
                 ));
                 buttons.add(new ButtonDef(
-                        rx, rowY, halfW, 20, "GUI Scale",
+                        rx, y, halfW, 22, "GUI Scale", "",
                         () -> {
                             int s = opts.guiScale().get();
                             return s == 0 ? "Auto" : String.valueOf(s);
                         },
-                        () -> false,
+                        () -> false, false,
                         () -> {
                             int cur = opts.guiScale().get();
                             int next = (cur + 1) % 5; // Auto, 1, 2, 3, 4
                             opts.guiScale().set(next);
                             opts.save();
                             mc.resizeDisplay();
+                            computeTransform();
                         }
                 ));
+                y += 28;
+
+                // Row 4: MMO UI Scale slider (live HUD scaling) & Reset Scale
+                sliders.add(new SliderDef(
+                        lx, y, halfW, 22, "MMO UI Scale",
+                        () -> (getUiScaleMultiplier() - 0.70F) / 0.60F,
+                        t -> setUiScaleMultiplier(0.70F + (float) Math.round(t * 12.0D) * 0.05F),
+                        () -> Math.round(getUiScaleMultiplier() * 100.0F) + "%"
+                ));
+                buttons.add(new ButtonDef(
+                        rx, y, halfW, 22, "Reset UI Scale", "",
+                        () -> "100%", () -> false, false,
+                        () -> setUiScaleMultiplier(1.0F)
+                ));
+                y += 30;
+
+                // Row 5: Quick Graphics Detail toggles (scrolled comfortably below fold on small screens)
+                sections.add(new SectionDef(lx, y, fullW, "DETAILS", true));
+                y += 18;
+                buttons.add(new ButtonDef(
+                        lx, y, halfW, 22, "Clouds", "",
+                        () -> opts.cloudStatus().get().name(),
+                        () -> opts.cloudStatus().get() != CloudStatus.OFF, false,
+                        () -> {
+                            CloudStatus[] vals = CloudStatus.values();
+                            int next = (opts.cloudStatus().get().ordinal() + 1) % vals.length;
+                            opts.cloudStatus().set(vals[next]);
+                            opts.save();
+                        }
+                ));
+                buttons.add(new ButtonDef(
+                        rx, y, halfW, 22, "Entity Shadows", "",
+                        () -> opts.entityShadows().get() ? "ON" : "OFF",
+                        () -> opts.entityShadows().get(), false,
+                        () -> {
+                            opts.entityShadows().set(!opts.entityShadows().get());
+                            opts.save();
+                        }
+                ));
+                y += 30;
+                this.contentHeight = y;
             }
             case AUDIO -> {
-                int rowY = y + 10;
-                int step = 32;
+                sections.add(new SectionDef(lx, y, fullW, "VOLUME", true));
+                y += 18;
+                int step = 30;
                 sliders.add(new SliderDef(
-                        lx, rowY, fullW, 22, "Master Volume",
+                        lx, y, fullW, 24, "Master Volume",
                         () -> opts.getSoundSourceOptionInstance(SoundSource.MASTER).get(),
                         t -> setSound(opts, SoundSource.MASTER, t),
-                        () -> pct(opts.getSoundSourceOptionInstance(SoundSource.MASTER).get()),
-                        false
+                        () -> pct(opts.getSoundSourceOptionInstance(SoundSource.MASTER).get())
                 ));
-                rowY += step;
+                y += step;
                 sliders.add(new SliderDef(
-                        lx, rowY, fullW, 22, "Music",
+                        lx, y, fullW, 24, "Music",
                         () -> opts.getSoundSourceOptionInstance(SoundSource.MUSIC).get(),
                         t -> setSound(opts, SoundSource.MUSIC, t),
-                        () -> pct(opts.getSoundSourceOptionInstance(SoundSource.MUSIC).get()),
-                        false
+                        () -> pct(opts.getSoundSourceOptionInstance(SoundSource.MUSIC).get())
                 ));
-                rowY += step;
+                y += step;
                 sliders.add(new SliderDef(
-                        lx, rowY, fullW, 22, "SFX (Combat / Skills / World)",
+                        lx, y, fullW, 24, "SFX (Combat / Skills / World)",
                         () -> opts.getSoundSourceOptionInstance(SoundSource.HOSTILE).get(),
                         t -> {
                             setSound(opts, SoundSource.HOSTILE, t);
@@ -304,49 +442,51 @@ public class MmoSettingsScreen extends Screen {
                             setSound(opts, SoundSource.AMBIENT, t);
                             setSound(opts, SoundSource.RECORDS, t);
                         },
-                        () -> pct(opts.getSoundSourceOptionInstance(SoundSource.HOSTILE).get()),
-                        false
+                        () -> pct(opts.getSoundSourceOptionInstance(SoundSource.HOSTILE).get())
                 ));
-                rowY += step;
+                y += step;
                 sliders.add(new SliderDef(
-                        lx, rowY, fullW, 22, "Weather",
+                        lx, y, fullW, 24, "Weather",
                         () -> opts.getSoundSourceOptionInstance(SoundSource.WEATHER).get(),
                         t -> setSound(opts, SoundSource.WEATHER, t),
-                        () -> pct(opts.getSoundSourceOptionInstance(SoundSource.WEATHER).get()),
-                        false
+                        () -> pct(opts.getSoundSourceOptionInstance(SoundSource.WEATHER).get())
                 ));
-                rowY += step;
+                y += step;
                 sliders.add(new SliderDef(
-                        lx, rowY, fullW, 22, "Voice / Chat",
+                        lx, y, fullW, 24, "Voice / Chat",
                         () -> opts.getSoundSourceOptionInstance(SoundSource.VOICE).get(),
                         t -> setSound(opts, SoundSource.VOICE, t),
-                        () -> pct(opts.getSoundSourceOptionInstance(SoundSource.VOICE).get()),
-                        false
+                        () -> pct(opts.getSoundSourceOptionInstance(SoundSource.VOICE).get())
                 ));
+                y += 32;
+                this.contentHeight = y;
             }
             case CONTROLS -> {
-                // Top row: Sensitivity & Invert Y
+                sections.add(new SectionDef(lx, y, fullW, "MOUSE", true));
+                y += 18;
                 sliders.add(new SliderDef(
-                        lx, y, halfW, 18, "Mouse Sensitivity",
+                        lx, y, halfW, 22, "Sensitivity",
                         () -> opts.sensitivity().get(),
                         t -> opts.sensitivity().set(Mth.clamp(t, 0.05D, 1.0D)),
-                        () -> Math.round(opts.sensitivity().get() * 200.0D) + "%",
-                        false
+                        () -> Math.round(opts.sensitivity().get() * 200.0D) + "%"
                 ));
                 buttons.add(new ButtonDef(
-                        rx, y, halfW, 18, "Invert Y-Axis",
+                        rx, y, halfW, 22, "Invert Y-Axis", "",
                         () -> opts.invertYMouse().get() ? "ON" : "OFF",
-                        () -> opts.invertYMouse().get(),
+                        () -> opts.invertYMouse().get(), false,
                         () -> {
                             opts.invertYMouse().set(!opts.invertYMouse().get());
                             opts.save();
                         }
                 ));
+                y += 30;
 
-                // Left column: Movement
-                int ky = y + 32;
-                int rh = 14;
-                int rGap = 2;
+                sections.add(new SectionDef(lx, y, halfW, "MOVEMENT", true));
+                sections.add(new SectionDef(rx, y, halfW, "MMO / COMBAT", true));
+                y += 18;
+
+                int rh = 19;
+                int rGap = 4;
                 Object[][] moveKeys = {
                         { "Forward", opts.keyUp },
                         { "Back", opts.keyDown },
@@ -358,10 +498,9 @@ public class MmoSettingsScreen extends Screen {
                         { "Perspective", opts.keyTogglePerspective }
                 };
                 for (int i = 0; i < moveKeys.length; i++) {
-                    keyRows.add(new KeyDef(lx, ky + i * (rh + rGap), halfW, rh, (String) moveKeys[i][0], (KeyMapping) moveKeys[i][1]));
+                    keyRows.add(new KeyDef(lx, y + i * (rh + rGap), halfW, rh, (String) moveKeys[i][0], (KeyMapping) moveKeys[i][1]));
                 }
 
-                // Right column: MMO / Combat
                 Object[][] mmoKeys = {
                         { "Attack", EpicFightKeyMappings.ATTACK },
                         { "Guard", EpicFightKeyMappings.GUARD },
@@ -375,36 +514,37 @@ public class MmoSettingsScreen extends Screen {
                         { "Chat", opts.keyChat }
                 };
                 for (int i = 0; i < mmoKeys.length; i++) {
-                    keyRows.add(new KeyDef(rx, ky + i * (rh + rGap), halfW, rh, (String) mmoKeys[i][0], (KeyMapping) mmoKeys[i][1]));
+                    keyRows.add(new KeyDef(rx, y + i * (rh + rGap), halfW, rh, (String) mmoKeys[i][0], (KeyMapping) mmoKeys[i][1]));
                 }
 
-                // Reset Defaults button on left bottom below movement column
+                int bottomY = y + mmoKeys.length * (rh + rGap) + 6;
                 buttons.add(new ButtonDef(
-                        lx, ky + 8 * (rh + rGap) + 6, halfW, 18, "Reset Keys to Default",
-                        () -> "", () -> false,
+                        lx, y + moveKeys.length * (rh + rGap) + 6, halfW, 22,
+                        "Reset Keys to Default", "", () -> "", () -> false, false,
                         () -> resetEssentialKeys(opts)
                 ));
+                this.contentHeight = bottomY + 8;
             }
             case GAMEPLAY -> {
-                int rowY = y + 4;
+                sections.add(new SectionDef(lx, y, fullW, "CAMERA & CHARACTER", true));
+                y += 18;
                 int step = 28;
-                // Row 1: Language & Camera Mode
                 buttons.add(new ButtonDef(
-                        lx, rowY, halfW, 20, "Language",
+                        lx, y, halfW, 22, "Language", "",
                         () -> mc.getLanguageManager().getSelected().toUpperCase(Locale.ROOT),
-                        () -> false,
+                        () -> false, false,
                         () -> {
                             bypassReplacement = true;
                             mc.setScreen(new LanguageSelectScreen(this, opts, mc.getLanguageManager()));
                         }
                 ));
                 buttons.add(new ButtonDef(
-                        rx, rowY, halfW, 20, "Camera Mode",
+                        rx, y, halfW, 22, "Camera Mode", "",
                         () -> {
                             var mode = ClientConfig.TPS_TYPE.get();
-                            return mode == null ? "ON_AIMING" : mode.name().replace('_', ' ');
+                            return mode == null ? "ON AIMING" : mode.name().replace('_', ' ');
                         },
-                        () -> ClientConfig.TPS_TYPE.get() != ClientConfig.TPSActivationType.DISABLED,
+                        () -> ClientConfig.TPS_TYPE.get() != ClientConfig.TPSActivationType.DISABLED, false,
                         () -> {
                             ClientConfig.TPSActivationType[] vals = ClientConfig.TPSActivationType.values();
                             ClientConfig.TPSActivationType cur = ClientConfig.TPS_TYPE.get();
@@ -414,13 +554,11 @@ public class MmoSettingsScreen extends Screen {
                             saveClientConfig();
                         }
                 ));
-
-                // Row 2: Skip Front Camera (F5) & Hide Helmet
-                rowY += step;
+                y += step;
                 buttons.add(new ButtonDef(
-                        lx, rowY, halfW, 20, "Skip Front Cam",
+                        lx, y, halfW, 22, "Skip Front Cam", "",
                         () -> ClientConfig.CAMERA_PERSPECTIVE_TOGGLE_MODE.get() == ClientConfig.CameraPerspectiveToggleMode.SKIP_THIRD_PERSON_FRONT ? "ON" : "OFF",
-                        () -> ClientConfig.CAMERA_PERSPECTIVE_TOGGLE_MODE.get() == ClientConfig.CameraPerspectiveToggleMode.SKIP_THIRD_PERSON_FRONT,
+                        () -> ClientConfig.CAMERA_PERSPECTIVE_TOGGLE_MODE.get() == ClientConfig.CameraPerspectiveToggleMode.SKIP_THIRD_PERSON_FRONT, false,
                         () -> {
                             var cur = ClientConfig.CAMERA_PERSPECTIVE_TOGGLE_MODE.get();
                             var next = (cur == ClientConfig.CameraPerspectiveToggleMode.SKIP_THIRD_PERSON_FRONT)
@@ -432,60 +570,58 @@ public class MmoSettingsScreen extends Screen {
                         }
                 ));
                 buttons.add(new ButtonDef(
-                        rx, rowY, halfW, 20, "Hide Helmet",
-                        () -> {
-                            if (mc.player == null) return "N/A";
-                            return PlayerCharacterData.isClientHideHelmet(mc.player.getUUID()) ? "ON" : "OFF";
-                        },
-                        () -> mc.player != null && PlayerCharacterData.isClientHideHelmet(mc.player.getUUID()),
+                        rx, y, halfW, 22, "Hide Helmet", "",
+                        () -> mc.player == null ? "N/A" : (PlayerCharacterData.isClientHideHelmet(mc.player.getUUID()) ? "ON" : "OFF"),
+                        () -> mc.player != null && PlayerCharacterData.isClientHideHelmet(mc.player.getUUID()), false,
                         () -> {
                             if (mc.player != null) {
                                 EpicFightNetworkManager.sendToServer(CPToggleHideHelmet.INSTANCE);
                             }
                         }
                 ));
+                y += step + 4;
 
-                // Row 3: View Bobbing & Toggle Sprint
-                rowY += step;
+                sections.add(new SectionDef(lx, y, fullW, "MOVEMENT & VIEW", true));
+                y += 18;
                 buttons.add(new ButtonDef(
-                        lx, rowY, halfW, 20, "View Bobbing",
+                        lx, y, halfW, 22, "View Bobbing", "",
                         () -> opts.bobView().get() ? "ON" : "OFF",
-                        () -> opts.bobView().get(),
+                        () -> opts.bobView().get(), false,
                         () -> {
                             opts.bobView().set(!opts.bobView().get());
                             opts.save();
                         }
                 ));
                 buttons.add(new ButtonDef(
-                        rx, rowY, halfW, 20, "Toggle Sprint",
+                        rx, y, halfW, 22, "Toggle Sprint", "",
                         () -> opts.toggleSprint().get() ? "ON" : "OFF",
-                        () -> opts.toggleSprint().get(),
+                        () -> opts.toggleSprint().get(), false,
                         () -> {
                             opts.toggleSprint().set(!opts.toggleSprint().get());
                             opts.save();
                         }
                 ));
-
-                // Row 4: Toggle Crouch & FOV
-                rowY += step;
+                y += step;
                 buttons.add(new ButtonDef(
-                        lx, rowY, halfW, 20, "Toggle Crouch",
+                        lx, y, halfW, 22, "Toggle Crouch", "",
                         () -> opts.toggleCrouch().get() ? "ON" : "OFF",
-                        () -> opts.toggleCrouch().get(),
+                        () -> opts.toggleCrouch().get(), false,
                         () -> {
                             opts.toggleCrouch().set(!opts.toggleCrouch().get());
                             opts.save();
                         }
                 ));
                 sliders.add(new SliderDef(
-                        rx, rowY, halfW, 20, "FOV",
+                        rx, y, halfW, 22, "FOV",
                         () -> (opts.fov().get() - 50) / 60.0D,
                         t -> opts.fov().set(Mth.clamp(50 + (int) Math.round(t * 60.0D), 50, 110)),
-                        () -> String.valueOf(opts.fov().get()),
-                        true
+                        () -> String.valueOf(opts.fov().get())
                 ));
+                y += 30;
+                this.contentHeight = y;
             }
         }
+        clampScroll();
     }
 
     private static void setSound(Options opts, SoundSource src, double v) {
@@ -563,116 +699,212 @@ public class MmoSettingsScreen extends Screen {
         }
     }
 
+    private static void setupLinear(ResourceLocation tex) {
+        RenderSystem.bindTexture(Minecraft.getInstance().getTextureManager().getTexture(tex).getId());
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+    }
+
+    private static void blitSmooth(GuiGraphics g, ResourceLocation tex, int x, int y, int w, int h) {
+        setupLinear(tex);
+        g.blit(tex, x, y, 0.0F, 0.0F, w, h, w, h);
+    }
+
+    private static void drawTiledCanvas(GuiGraphics g, int x, int y, int w, int h) {
+        int ts = 64;
+        for (int ty = y; ty < y + h; ty += ts) {
+            for (int tx = x; tx < x + w; tx += ts) {
+                int dw = Math.min(ts, x + w - tx);
+                int dh = Math.min(ts, y + h - ty);
+                setupLinear(TEX_TILE);
+                g.blit(TEX_TILE, tx, ty, dw, dh, 0, 0, dw, dh, ts, ts);
+            }
+        }
+        g.fill(x, y, x + w, y + h, 0x4A080604);
+    }
+
+    private static void drawSeamlessHeaderWood(GuiGraphics g, int x, int y, int w, int h) {
+        int tileW = Math.max(24, Math.round(h * (420.0F / 126.0F)));
+        for (int tx = x; tx < x + w; tx += tileW) {
+            int dw = Math.min(tileW, x + w - tx);
+            setupLinear(TEX_HEADER_WOOD);
+            g.blit(TEX_HEADER_WOOD, tx, y, dw, h, 0, 0, Math.max(1, Math.round(420 * (dw / (float) tileW))), 126, 420, 126);
+        }
+    }
+
+    private static void drawFrameNineSlice(GuiGraphics g, int x, int y, int w, int h, int corner) {
+        setupLinear(TEX_FRAME);
+        int ts = 256;
+        int sc = 48;
+        int sm = ts - sc * 2;
+        int dw = Math.max(0, w - corner * 2);
+        int dh = Math.max(0, h - corner * 2);
+        g.blit(TEX_FRAME, x, y, corner, corner, 0, 0, sc, sc, ts, ts);
+        g.blit(TEX_FRAME, x + w - corner, y, corner, corner, ts - sc, 0, sc, sc, ts, ts);
+        g.blit(TEX_FRAME, x, y + h - corner, corner, corner, 0, ts - sc, sc, sc, ts, ts);
+        g.blit(TEX_FRAME, x + w - corner, y + h - corner, corner, corner, ts - sc, ts - sc, sc, sc, ts, ts);
+        if (dw > 0) {
+            g.blit(TEX_FRAME, x + corner, y, dw, corner, sc, 0, sm, sc, ts, ts);
+            g.blit(TEX_FRAME, x + corner, y + h - corner, dw, corner, sc, ts - sc, sm, sc, ts, ts);
+        }
+        if (dh > 0) {
+            g.blit(TEX_FRAME, x, y + corner, corner, dh, 0, sc, sc, sm, ts, ts);
+            g.blit(TEX_FRAME, x + w - corner, y + corner, corner, dh, ts - sc, sc, sc, sm, ts, ts);
+        }
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        g.fill(0, 0, this.width, this.height, 0x88000000);
+        computeTransform();
+        g.fill(0, 0, this.width, this.height, 0x99000000);
+
+        double vmx = (mouseX - this.ox) / this.winScale;
+        double vmy = (mouseY - this.oy) / this.winScale;
+
         RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
 
-        // Outer RPG panel
-        RpgGuiTheme.drawPanel(g, this.px, this.py, PANEL_W, PANEL_H);
-        g.fill(this.px + 6, this.py + HEADER_H, this.px + PANEL_W - 6, this.py + PANEL_H - 6, COL_BG_INNER);
+        g.pose().pushPose();
+        g.pose().translate(this.ox, this.oy, 0.0F);
+        g.pose().scale(this.winScale, this.winScale, 1.0F);
 
-        // Header title & close X
+        // 1. Main tiled stone background + seamless oak header + ornate 9-slice brass border
+        drawTiledCanvas(g, 2, 2, VW - 4, VH - 4);
+        drawSeamlessHeaderWood(g, 4, 4, VW - 8, HEADER_H - 4);
+        drawFrameNineSlice(g, 0, 0, VW, VH, 16);
+
+        // Title & close X
         String title = "SETTINGS";
-        g.drawString(this.font, title, this.px + (PANEL_W - this.font.width(title)) / 2, this.py + 10, COL_TITLE, true);
-        int closeX = this.px + PANEL_W - 18;
-        int closeY = this.py + 8;
-        boolean closeHover = inside(mouseX, mouseY, closeX, closeY, 12, 12);
+        drawScaledCentered(g, title, VW / 2.0F, 12.0F, COL_TITLE, 1.05F);
+        int closeX = VW - 22;
+        int closeY = 10;
+        boolean closeHover = inside(vmx, vmy, closeX, closeY, 12, 12);
         g.blit(closeHover ? RpgGuiTheme.CLOSE_HOVER_TEX : RpgGuiTheme.CLOSE_TEX, closeX, closeY, 0, 0, 12, 12, 12, 12);
 
-        // Subtle tab bar
+        // 2. Skill-tree styled tabs (tab_active.png / tab_inactive.png)
         Tab[] tabs = Tab.values();
-        int tabGap = 4;
-        int tabW = (PANEL_W - 28 - tabGap * (tabs.length - 1)) / tabs.length;
-        int tabStartX = this.px + 14;
-        int tabY = this.py + TAB_Y;
+        int tabGap = 6;
+        int tabW = (VW - 24 - tabGap * (tabs.length - 1)) / tabs.length;
         for (int i = 0; i < tabs.length; i++) {
             Tab t = tabs[i];
-            int tx = tabStartX + i * (tabW + tabGap);
+            int tx = 12 + i * (tabW + tabGap);
             boolean active = (t == this.activeTab);
-            boolean hover = inside(mouseX, mouseY, tx, tabY, tabW, TAB_H);
-            g.fill(tx, tabY, tx + tabW, tabY + TAB_H, active ? 0xFF33281B : (hover ? 0xFF282019 : 0xFF1D1714));
-            g.fill(tx, tabY + TAB_H - 2, tx + tabW, tabY + TAB_H, active ? COL_GOLD : 0xFF3A2F24);
-            int tw = this.font.width(t.label);
-            g.drawString(this.font, t.label, tx + (tabW - tw) / 2, tabY + 6, active ? COL_GOLD : (hover ? COL_TEXT : COL_MUTED), true);
+            boolean hover = inside(vmx, vmy, tx, TAB_Y, tabW, TAB_H);
+            blitSmooth(g, active ? TEX_TAB_ON : TEX_TAB_OFF, tx, TAB_Y, tabW, TAB_H);
+            drawScaledCentered(g, t.label, tx + tabW / 2.0F, TAB_Y + (active ? 7.0F : 7.5F),
+                    active ? COL_GOLD : (hover ? COL_TEXT : COL_MUTED), 0.72F);
         }
 
-        // Section labels
-        if (this.activeTab == Tab.GRAPHICS) {
-            g.drawString(this.font, "Graphics Quality Preset", this.px + 14, this.py + CONTENT_Y + 2, COL_MUTED, false);
-        } else if (this.activeTab == Tab.CONTROLS) {
-            int ky = this.py + CONTENT_Y + 22;
-            int rx = this.px + 14 + (PANEL_W - 28 - 10) / 2 + 10;
-            g.drawString(this.font, "Movement", this.px + 14, ky, COL_TITLE, false);
-            g.drawString(this.font, "MMO / Combat", rx, ky, COL_TITLE, false);
-        } else if (this.activeTab == Tab.GAMEPLAY) {
-            g.drawString(this.font, "Subtitles are disabled for clean MMO HUD.", this.px + 14, this.py + PANEL_H - 52, COL_MUTED, false);
-        }
+        // 3. Recessed scrollable viewport with real ornate skill_research scrollbar
+        g.fill(VIEW_X - 1, VIEW_Y - 1, VIEW_X + VIEW_W + 1, VIEW_Y + VIEW_H + 1, 0x55000000);
+        double sx0 = this.ox + VIEW_X * this.winScale;
+        double sy0 = this.oy + VIEW_Y * this.winScale;
+        double sx1 = this.ox + (VIEW_X + VIEW_W) * this.winScale;
+        double sy1 = this.oy + (VIEW_Y + VIEW_H) * this.winScale;
+        boolean inView = inside(vmx, vmy, VIEW_X, VIEW_Y, VIEW_W, VIEW_H);
 
-        // Buttons
-        for (ButtonDef b : buttons) {
-            boolean hover = inside(mouseX, mouseY, b.x, b.y, b.w, b.h);
-            boolean active = b.active.get();
-            g.fill(b.x, b.y, b.x + b.w, b.y + b.h, active ? 0xFF362B1D : (hover ? COL_ROW_HOVER : COL_ROW));
-            g.renderOutline(b.x, b.y, b.w, b.h, active ? COL_GOLD : (hover ? 0xFF7B6448 : COL_BORDER));
-            String val = b.valueText.get();
-            if (val.isEmpty()) {
-                drawScaledCentered(g, b.label, b.x + b.w / 2.0F, b.y + (b.h - 6) / 2.0F, active ? COL_GOLD : COL_TEXT, 0.78F);
-            } else {
-                drawScaled(g, b.label, b.x + 7, b.y + (b.h - 6) / 2.0F, COL_TEXT, 0.74F);
-                int vCol = "ON".equals(val) ? COL_GOOD : ("OFF".equals(val) ? COL_BAD : COL_GOLD);
-                float vs = 0.74F;
-                int vw = Math.round(this.font.width(val) * vs);
-                drawScaled(g, val, b.x + b.w - vw - 7, b.y + (b.h - 6) / 2.0F, vCol, vs);
+        g.enableScissor((int) Math.floor(sx0), (int) Math.floor(sy0), (int) Math.ceil(sx1), (int) Math.ceil(sy1));
+        g.pose().pushPose();
+        g.pose().translate(VIEW_X, VIEW_Y - this.scrollY, 0.0F);
+        double cmy = vmy - VIEW_Y + this.scrollY;
+        double cmx = vmx - VIEW_X;
+
+        // Section dividers
+        for (SectionDef sec : sections) {
+            drawScaled(g, sec.label, sec.x, sec.y + 1, COL_TITLE, 0.68F);
+            if (sec.withDivider) {
+                int lw = Math.round(this.font.width(sec.label) * 0.68F) + 6;
+                int dx = sec.x + lw;
+                int dw = Math.max(12, sec.w - lw);
+                blitSmooth(g, TEX_DIVIDER, dx, sec.y + 2, dw, 5);
             }
         }
 
-        // Sliders
+        // Buttons & Presets using skill_research cards / buttons
+        for (ButtonDef b : buttons) {
+            boolean hover = inView && inside(cmx, cmy, b.x, b.y, b.w, b.h);
+            boolean active = b.active.get();
+            if (b.isPreset) {
+                blitSmooth(g, active ? TEX_CARD_GOLD : (hover ? TEX_CARD_AVAIL : TEX_CARD_DARK), b.x, b.y, b.w, b.h);
+                drawScaledCentered(g, b.label, b.x + b.w / 2.0F, b.y + 7.0F, active ? COL_GOLD : COL_TEXT, 0.78F);
+                drawScaledCentered(g, b.sub, b.x + b.w / 2.0F, b.y + 17.5F, active ? 0xFFFFEAAC : COL_MUTED, 0.56F);
+            } else {
+                blitSmooth(g, active ? TEX_CARD_GOLD : (hover ? TEX_CARD_AVAIL : TEX_CARD_DARK), b.x, b.y, b.w, b.h);
+                String val = b.valueText.get();
+                if (val.isEmpty()) {
+                    drawScaledCentered(g, b.label, b.x + b.w / 2.0F, b.y + (b.h - 5.5F) / 2.0F, hover ? COL_GOLD : COL_TEXT, 0.70F);
+                } else {
+                    drawScaled(g, b.label, b.x + 8, b.y + (b.h - 5.5F) / 2.0F, COL_TEXT, 0.68F);
+                    int vCol = "ON".equals(val) ? COL_GOOD : ("OFF".equals(val) ? COL_BAD : COL_GOLD);
+                    float vs = 0.68F;
+                    int vw = Math.round(this.font.width(val) * vs);
+                    drawScaled(g, val, b.x + b.w - vw - 8, b.y + (b.h - 5.5F) / 2.0F, vCol, vs);
+                }
+            }
+        }
+
+        // Sliders styled with recessed dark brass tracks
         for (SliderDef s : sliders) {
             double t = Mth.clamp(s.getter.getAsDouble(), 0.0D, 1.0D);
-            boolean hover = inside(mouseX, mouseY, s.x, s.y, s.w, s.h) || draggingSlider == s;
-            g.fill(s.x, s.y, s.x + s.w, s.y + s.h, COL_TRACK);
-            int fillW = Math.round((s.w - 2) * (float) t);
+            boolean hover = (inView && inside(cmx, cmy, s.x, s.y, s.w, s.h)) || draggingSlider == s;
+            blitSmooth(g, TEX_CARD_DARK, s.x, s.y, s.w, s.h);
+            int ix = s.x + 4, iy = s.y + 4, iw = s.w - 8, ih = s.h - 8;
+            g.fill(ix, iy, ix + iw, iy + ih, COL_TRACK);
+            int fillW = Math.round(iw * (float) t);
             if (fillW > 0) {
-                g.fill(s.x + 1, s.y + 1, s.x + 1 + fillW, s.y + s.h - 1, hover ? COL_FILL_HI : COL_FILL);
+                g.fill(ix, iy, ix + fillW, iy + ih, hover ? COL_FILL_HI : COL_FILL);
             }
-            g.renderOutline(s.x, s.y, s.w, s.h, hover ? COL_GOLD : COL_BORDER);
-            drawScaled(g, s.label, s.x + 7, s.y + (s.h - 6) / 2.0F, COL_TEXT, 0.74F);
+            if (hover) {
+                g.renderOutline(ix, iy, iw, ih, 0x88F2C94C);
+            }
+            drawScaled(g, s.label, s.x + 8, s.y + (s.h - 5.5F) / 2.0F, COL_TEXT, 0.68F);
             String val = s.valueText.get();
-            float vs = 0.74F;
+            float vs = 0.68F;
             int vw = Math.round(this.font.width(val) * vs);
-            drawScaled(g, val, s.x + s.w - vw - 7, s.y + (s.h - 6) / 2.0F, 0xFFFFFFFF, vs);
+            drawScaled(g, val, s.x + s.w - vw - 8, s.y + (s.h - 5.5F) / 2.0F, 0xFFFFFFFF, vs);
         }
 
-        // Keybind rows (Controls tab)
+        // Keybind rows styled with card_locked / card_available / card_unlocked
         for (KeyDef k : keyRows) {
             boolean listening = (this.listeningKey == k.mapping);
-            boolean hover = inside(mouseX, mouseY, k.x, k.y, k.w, k.h);
-            g.fill(k.x, k.y, k.x + k.w, k.y + k.h, listening ? 0xFF3E2D18 : (hover ? COL_ROW_HOVER : COL_ROW));
-            drawScaled(g, k.label, k.x + 5, k.y + 4, COL_TEXT, 0.68F);
-            String keyStr = listening ? "> Press Key <" : k.mapping.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
-            float ks = 0.66F;
+            boolean hover = inView && inside(cmx, cmy, k.x, k.y, k.w, k.h);
+            blitSmooth(g, listening ? TEX_CARD_GOLD : (hover ? TEX_CARD_AVAIL : TEX_CARD_DARK), k.x, k.y, k.w, k.h);
+            drawScaled(g, k.label, k.x + 8, k.y + 6.5F, COL_TEXT, 0.64F);
+            String keyStr = listening ? "Press Key..." : k.mapping.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
+            float ks = 0.62F;
             int kw = Math.round(this.font.width(keyStr) * ks);
-            drawScaled(g, keyStr, k.x + k.w - kw - 5, k.y + 4, listening ? COL_GOLD : COL_TITLE, ks);
+            drawScaled(g, keyStr, k.x + k.w - kw - 8, k.y + 6.5F, listening ? COL_GOLD : COL_TITLE, ks);
         }
 
-        // Footer bar: Done button + optional Vanilla... button (Creative/OP only)
-        int doneW = 84;
-        int doneH = 20;
-        int doneX = this.px + (PANEL_W - doneW) / 2;
-        int doneY = this.py + PANEL_H - 30;
-        boolean doneHover = inside(mouseX, mouseY, doneX, doneY, doneW, doneH);
-        g.fill(doneX, doneY, doneX + doneW, doneY + doneH, doneHover ? 0xFF3C2F1E : 0xFF2B2218);
-        g.renderOutline(doneX, doneY, doneW, doneH, doneHover ? COL_GOLD : 0xFF7B6448);
-        drawScaledCentered(g, "DONE", doneX + doneW / 2.0F, doneY + 7, COL_GOLD, 0.80F);
+        g.pose().popPose();
+        g.disableScissor();
+
+        // 4. Ornate vertical scrollbar (always rendered neatly when scrollable)
+        blitSmooth(g, TEX_SCROLL_TRACK, SCROLL_X, VIEW_Y, SCROLL_W, VIEW_H);
+        float maxS = maxScroll();
+        int thumbH = maxS <= 0.0F ? VIEW_H - 4 : Math.max(24, Math.round(VIEW_H * (VIEW_H / (float) Math.max(VIEW_H, contentHeight))));
+        int thumbTravel = Math.max(1, VIEW_H - thumbH);
+        int thumbY = VIEW_Y + (maxS <= 0.0F ? 2 : Math.round((this.scrollY / maxS) * thumbTravel));
+        blitSmooth(g, TEX_SCROLL_THUMB, SCROLL_X - 1, thumbY, SCROLL_W + 2, thumbH);
+
+        // 5. Footer divider + Done button + admin Vanilla... link
+        blitSmooth(g, TEX_DIVIDER, 12, FOOTER_Y - 5, VW - 24, 5);
+        int doneW = 92;
+        int doneH = 22;
+        int doneX = (VW - doneW) / 2;
+        int doneY = FOOTER_Y + 2;
+        boolean doneHover = inside(vmx, vmy, doneX, doneY, doneW, doneH);
+        blitSmooth(g, doneHover ? TEX_BTN_GOLD : TEX_BTN_BRONZE, doneX, doneY, doneW, doneH);
+        drawScaledCentered(g, "DONE", doneX + doneW / 2.0F, doneY + 8.0F, doneHover ? 0xFFFFFFFF : COL_GOLD, 0.78F);
 
         if (canOpenVanillaOptions()) {
-            int vx = this.px + PANEL_W - 64;
-            int vy = doneY + 3;
-            boolean vh = inside(mouseX, mouseY, vx, vy, 50, 14);
-            g.drawString(this.font, "Vanilla...", vx + 4, vy + 3, vh ? COL_GOLD : COL_MUTED, false);
+            int vx = VW - 66;
+            int vy = doneY + 6;
+            boolean vh = inside(vmx, vmy, vx, vy - 2, 54, 14);
+            drawScaled(g, "Vanilla...", vx + 6, vy, vh ? COL_GOLD : COL_MUTED, 0.68F);
         }
 
+        g.pose().popPose();
         RenderSystem.disableBlend();
     }
 
@@ -693,14 +925,13 @@ public class MmoSettingsScreen extends Screen {
         return mx >= x && mx <= x + w && my >= y && my <= y + h;
     }
 
-    private void updateSliderFromMouse(SliderDef s, double mouseX) {
-        double t = Mth.clamp((mouseX - s.x) / (double) s.w, 0.0D, 1.0D);
+    private void updateSliderFromLocal(SliderDef s, double cmx) {
+        double t = Mth.clamp((cmx - (s.x + 4)) / (double) Math.max(1, s.w - 8), 0.0D, 1.0D);
         s.setter.accept(t);
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        // Bind mouse button if currently waiting for a key
         if (this.listeningKey != null) {
             this.listeningKey.setKey(InputConstants.Type.MOUSE.getOrCreate(button));
             KeyMapping.resetMapping();
@@ -711,8 +942,12 @@ public class MmoSettingsScreen extends Screen {
         }
         if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
 
+        computeTransform();
+        double vmx = (mouseX - this.ox) / this.winScale;
+        double vmy = (mouseY - this.oy) / this.winScale;
+
         // Close X
-        if (inside(mouseX, mouseY, this.px + PANEL_W - 18, this.py + 8, 12, 12)) {
+        if (inside(vmx, vmy, VW - 22, 10, 12, 12)) {
             playClick();
             this.onClose();
             return true;
@@ -720,29 +955,44 @@ public class MmoSettingsScreen extends Screen {
 
         // Tabs
         Tab[] tabs = Tab.values();
-        int tabGap = 4;
-        int tabW = (PANEL_W - 28 - tabGap * (tabs.length - 1)) / tabs.length;
-        int tabStartX = this.px + 14;
-        int tabY = this.py + TAB_Y;
+        int tabGap = 6;
+        int tabW = (VW - 24 - tabGap * (tabs.length - 1)) / tabs.length;
         for (int i = 0; i < tabs.length; i++) {
-            if (inside(mouseX, mouseY, tabStartX + i * (tabW + tabGap), tabY, tabW, TAB_H)) {
+            if (inside(vmx, vmy, 12 + i * (tabW + tabGap), TAB_Y, tabW, TAB_H)) {
                 switchTab(tabs[i]);
                 return true;
             }
         }
 
-        // Footer Done
-        int doneW = 84, doneH = 20;
-        int doneX = this.px + (PANEL_W - doneW) / 2;
-        int doneY = this.py + PANEL_H - 30;
-        if (inside(mouseX, mouseY, doneX, doneY, doneW, doneH)) {
+        // Scrollbar thumb/track click
+        float maxS = maxScroll();
+        if (maxS > 0.0F && inside(vmx, vmy, SCROLL_X - 2, VIEW_Y, SCROLL_W + 4, VIEW_H)) {
+            int thumbH = Math.max(24, Math.round(VIEW_H * (VIEW_H / (float) Math.max(VIEW_H, contentHeight))));
+            int thumbTravel = Math.max(1, VIEW_H - thumbH);
+            int thumbY = VIEW_Y + Math.round((this.scrollY / maxS) * thumbTravel);
+            if (vmy >= thumbY && vmy <= thumbY + thumbH) {
+                this.draggingScrollThumb = true;
+                this.scrollDragStartMouseY = (float) vmy;
+                this.scrollDragStartY = this.scrollY;
+            } else {
+                float frac = Mth.clamp((float) ((vmy - VIEW_Y - thumbH / 2.0F) / thumbTravel), 0.0F, 1.0F);
+                this.scrollY = frac * maxS;
+            }
+            return true;
+        }
+
+        // Done button
+        int doneW = 92, doneH = 22;
+        int doneX = (VW - doneW) / 2;
+        int doneY = FOOTER_Y + 2;
+        if (inside(vmx, vmy, doneX, doneY, doneW, doneH)) {
             playClick();
             this.onClose();
             return true;
         }
 
-        // Admin/OP Vanilla Options link
-        if (canOpenVanillaOptions() && inside(mouseX, mouseY, this.px + PANEL_W - 64, doneY + 3, 50, 14)) {
+        // OP/Creative Vanilla... button
+        if (canOpenVanillaOptions() && inside(vmx, vmy, VW - 66, doneY + 4, 54, 14)) {
             playClick();
             if (this.minecraft != null) {
                 bypassReplacement = true;
@@ -751,30 +1001,31 @@ public class MmoSettingsScreen extends Screen {
             return true;
         }
 
-        // Sliders
-        for (SliderDef s : sliders) {
-            if (inside(mouseX, mouseY, s.x, s.y, s.w, s.h)) {
-                this.draggingSlider = s;
-                updateSliderFromMouse(s, mouseX);
-                return true;
-            }
-        }
+        // Inside scrollable viewport
+        if (inside(vmx, vmy, VIEW_X, VIEW_Y, VIEW_W, VIEW_H)) {
+            double cmx = vmx - VIEW_X;
+            double cmy = vmy - VIEW_Y + this.scrollY;
 
-        // Buttons
-        for (ButtonDef b : buttons) {
-            if (inside(mouseX, mouseY, b.x, b.y, b.w, b.h)) {
-                playClick();
-                b.onClick.run();
-                return true;
+            for (SliderDef s : sliders) {
+                if (inside(cmx, cmy, s.x, s.y, s.w, s.h)) {
+                    this.draggingSlider = s;
+                    updateSliderFromLocal(s, cmx);
+                    return true;
+                }
             }
-        }
-
-        // Keybinds
-        for (KeyDef k : keyRows) {
-            if (inside(mouseX, mouseY, k.x, k.y, k.w, k.h)) {
-                playClick();
-                this.listeningKey = k.mapping;
-                return true;
+            for (ButtonDef b : buttons) {
+                if (inside(cmx, cmy, b.x, b.y, b.w, b.h)) {
+                    playClick();
+                    b.onClick.run();
+                    return true;
+                }
+            }
+            for (KeyDef k : keyRows) {
+                if (inside(cmx, cmy, k.x, k.y, k.w, k.h)) {
+                    playClick();
+                    this.listeningKey = k.mapping;
+                    return true;
+                }
             }
         }
 
@@ -783,8 +1034,23 @@ public class MmoSettingsScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
-        if (this.draggingSlider != null && button == 0) {
-            updateSliderFromMouse(this.draggingSlider, mouseX);
+        if (button != 0) return super.mouseDragged(mouseX, mouseY, button, dx, dy);
+        computeTransform();
+        double vmx = (mouseX - this.ox) / this.winScale;
+        double vmy = (mouseY - this.oy) / this.winScale;
+
+        if (this.draggingScrollThumb) {
+            float maxS = maxScroll();
+            if (maxS > 0.0F) {
+                int thumbH = Math.max(24, Math.round(VIEW_H * (VIEW_H / (float) Math.max(VIEW_H, contentHeight))));
+                int thumbTravel = Math.max(1, VIEW_H - thumbH);
+                float delta = (float) vmy - this.scrollDragStartMouseY;
+                this.scrollY = Mth.clamp(this.scrollDragStartY + (delta / thumbTravel) * maxS, 0.0F, maxS);
+            }
+            return true;
+        }
+        if (this.draggingSlider != null) {
+            updateSliderFromLocal(this.draggingSlider, vmx - VIEW_X);
             return true;
         }
         return super.mouseDragged(mouseX, mouseY, button, dx, dy);
@@ -792,12 +1058,22 @@ public class MmoSettingsScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        this.draggingScrollThumb = false;
         if (this.draggingSlider != null) {
             this.draggingSlider = null;
             if (this.minecraft != null) this.minecraft.options.save();
             return true;
         }
         return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollYDelta) {
+        if (maxScroll() > 0.0F) {
+            this.scrollY = Mth.clamp(this.scrollY - (float) scrollYDelta * 22.0F, 0.0F, maxScroll());
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollYDelta);
     }
 
     @Override
