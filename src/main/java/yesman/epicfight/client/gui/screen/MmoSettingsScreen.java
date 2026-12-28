@@ -230,10 +230,10 @@ public class MmoSettingsScreen extends Screen {
     }
 
     private void computeTransform() {
-        float maxW = Math.max(160.0F, this.width - 16.0F);
-        float maxH = Math.max(140.0F, this.height - 16.0F);
+        float maxW = Math.max(160.0F, this.width * 0.78F);
+        float maxH = Math.max(140.0F, this.height * 0.78F);
         float base = Math.min(maxW / VW, maxH / VH);
-        this.winScale = Mth.clamp(base, 0.55F, 1.35F);
+        this.winScale = Mth.clamp(base, 0.45F, 0.86F);
         this.ox = Math.round((this.width - VW * this.winScale) / 2.0F);
         this.oy = Math.round((this.height - VH * this.winScale) / 2.0F);
     }
@@ -773,13 +773,15 @@ public class MmoSettingsScreen extends Screen {
         drawSeamlessHeaderWood(g, 4, 4, VW - 8, HEADER_H - 4);
         drawFrameNineSlice(g, 0, 0, VW, VH, 16);
 
-        // Title & close X
+        // Title & clean close X
         String title = "SETTINGS";
-        drawScaledCentered(g, title, VW / 2.0F, 12.0F, COL_TITLE, 1.05F);
+        drawScaledCentered(g, title, VW / 2.0F, 12.0F, COL_TITLE, 1.02F);
         int closeX = VW - 22;
         int closeY = 10;
         boolean closeHover = inside(vmx, vmy, closeX, closeY, 12, 12);
-        g.blit(closeHover ? RpgGuiTheme.CLOSE_HOVER_TEX : RpgGuiTheme.CLOSE_TEX, closeX, closeY, 0, 0, 12, 12, 12, 12);
+        g.fill(closeX, closeY, closeX + 12, closeY + 12, closeHover ? 0xFF5A2520 : 0xFF241B15);
+        g.renderOutline(closeX, closeY, 12, 12, closeHover ? COL_GOLD : 0xFF7B6448);
+        drawScaledCentered(g, "x", closeX + 6.0F, closeY + 2.5F, closeHover ? 0xFFFFFFFF : COL_TITLE, 0.78F);
 
         // 2. Skill-tree styled tabs (tab_active.png / tab_inactive.png)
         Tab[] tabs = Tab.values();
@@ -820,16 +822,21 @@ public class MmoSettingsScreen extends Screen {
             }
         }
 
-        // Buttons & Presets using skill_research cards / buttons
+        // Clean flat-beveled RPG buttons & presets (no stretched skill-card icon boxes!)
         for (ButtonDef b : buttons) {
             boolean hover = inView && inside(cmx, cmy, b.x, b.y, b.w, b.h);
             boolean active = b.active.get();
+            int bg = active ? 0xFF3A2D1A : (hover ? 0xFF2D251E : 0xCC1C1713);
+            int brd = active ? COL_GOLD : (hover ? 0xFF9C7D52 : 0xFF4A3B2A);
+            g.fill(b.x, b.y, b.x + b.w, b.y + b.h, bg);
+            g.renderOutline(b.x, b.y, b.w, b.h, brd);
+            if (active) {
+                g.fill(b.x + 1, b.y + 1, b.x + b.w - 1, b.y + 2, 0x66FFE08A);
+            }
             if (b.isPreset) {
-                blitSmooth(g, active ? TEX_CARD_GOLD : (hover ? TEX_CARD_AVAIL : TEX_CARD_DARK), b.x, b.y, b.w, b.h);
-                drawScaledCentered(g, b.label, b.x + b.w / 2.0F, b.y + 7.0F, active ? COL_GOLD : COL_TEXT, 0.78F);
-                drawScaledCentered(g, b.sub, b.x + b.w / 2.0F, b.y + 17.5F, active ? 0xFFFFEAAC : COL_MUTED, 0.56F);
+                drawScaledCentered(g, b.label, b.x + b.w / 2.0F, b.y + 6.5F, active ? COL_GOLD : COL_TEXT, 0.78F);
+                drawScaledCentered(g, b.sub, b.x + b.w / 2.0F, b.y + 17.5F, active ? 0xFFFFEAAC : COL_MUTED, 0.54F);
             } else {
-                blitSmooth(g, active ? TEX_CARD_GOLD : (hover ? TEX_CARD_AVAIL : TEX_CARD_DARK), b.x, b.y, b.w, b.h);
                 String val = b.valueText.get();
                 if (val.isEmpty()) {
                     drawScaledCentered(g, b.label, b.x + b.w / 2.0F, b.y + (b.h - 5.5F) / 2.0F, hover ? COL_GOLD : COL_TEXT, 0.70F);
@@ -843,49 +850,58 @@ public class MmoSettingsScreen extends Screen {
             }
         }
 
-        // Sliders styled with recessed dark brass tracks
+        // Sleek RPG sliders: label/value on top, slim brass track + crisp thumb knob underneath
         for (SliderDef s : sliders) {
             double t = Mth.clamp(s.getter.getAsDouble(), 0.0D, 1.0D);
             boolean hover = (inView && inside(cmx, cmy, s.x, s.y, s.w, s.h)) || draggingSlider == s;
-            blitSmooth(g, TEX_CARD_DARK, s.x, s.y, s.w, s.h);
-            int ix = s.x + 4, iy = s.y + 4, iw = s.w - 8, ih = s.h - 8;
-            g.fill(ix, iy, ix + iw, iy + ih, COL_TRACK);
-            int fillW = Math.round(iw * (float) t);
-            if (fillW > 0) {
-                g.fill(ix, iy, ix + fillW, iy + ih, hover ? COL_FILL_HI : COL_FILL);
-            }
-            if (hover) {
-                g.renderOutline(ix, iy, iw, ih, 0x88F2C94C);
-            }
-            drawScaled(g, s.label, s.x + 8, s.y + (s.h - 5.5F) / 2.0F, COL_TEXT, 0.68F);
+            g.fill(s.x, s.y, s.x + s.w, s.y + s.h, hover ? 0xFF28211B : 0xCC1A1511);
+            g.renderOutline(s.x, s.y, s.w, s.h, hover ? 0xFF9C7D52 : 0xFF433627);
+            drawScaled(g, s.label, s.x + 8, s.y + 4.0F, COL_TEXT, 0.64F);
             String val = s.valueText.get();
-            float vs = 0.68F;
+            float vs = 0.64F;
             int vw = Math.round(this.font.width(val) * vs);
-            drawScaled(g, val, s.x + s.w - vw - 8, s.y + (s.h - 5.5F) / 2.0F, 0xFFFFFFFF, vs);
+            drawScaled(g, val, s.x + s.w - vw - 8, s.y + 4.0F, hover ? COL_GOLD : 0xFFEAE0D0, vs);
+
+            int tx = s.x + 8;
+            int ty = s.y + s.h - 7;
+            int tw = s.w - 16;
+            int th = 3;
+            g.fill(tx, ty, tx + tw, ty + th, COL_TRACK);
+            int fillW = Math.round(tw * (float) t);
+            if (fillW > 0) {
+                g.fill(tx, ty, tx + fillW, ty + th, hover ? COL_FILL_HI : COL_FILL);
+            }
+            int kx = tx + fillW;
+            g.fill(kx - 2, ty - 2, kx + 2, ty + th + 2, hover ? 0xFFFFEAAC : COL_GOLD);
         }
 
-        // Keybind rows styled with card_locked / card_available / card_unlocked
+        // Clean border-matched keybind rows (no left icon box!)
         for (KeyDef k : keyRows) {
             boolean listening = (this.listeningKey == k.mapping);
             boolean hover = inView && inside(cmx, cmy, k.x, k.y, k.w, k.h);
-            blitSmooth(g, listening ? TEX_CARD_GOLD : (hover ? TEX_CARD_AVAIL : TEX_CARD_DARK), k.x, k.y, k.w, k.h);
-            drawScaled(g, k.label, k.x + 8, k.y + 6.5F, COL_TEXT, 0.64F);
+            g.fill(k.x, k.y, k.x + k.w, k.y + k.h, listening ? 0xFF3E2D18 : (hover ? 0xFF2C241D : 0xCC1C1713));
+            g.renderOutline(k.x, k.y, k.w, k.h, listening ? COL_GOLD : (hover ? 0xFF9C7D52 : 0xFF403426));
+            drawScaled(g, k.label, k.x + 7, k.y + 6.5F, COL_TEXT, 0.64F);
             String keyStr = listening ? "Press Key..." : k.mapping.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
             float ks = 0.62F;
             int kw = Math.round(this.font.width(keyStr) * ks);
-            drawScaled(g, keyStr, k.x + k.w - kw - 8, k.y + 6.5F, listening ? COL_GOLD : COL_TITLE, ks);
+            drawScaled(g, keyStr, k.x + k.w - kw - 7, k.y + 6.5F, listening ? COL_GOLD : COL_TITLE, ks);
         }
 
         g.pose().popPose();
         g.disableScissor();
 
-        // 4. Ornate vertical scrollbar (always rendered neatly when scrollable)
-        blitSmooth(g, TEX_SCROLL_TRACK, SCROLL_X, VIEW_Y, SCROLL_W, VIEW_H);
+        // 4. Clean non-stretched vertical scrollbar (native-ratio thumb capped cleanly, hidden when not needed)
         float maxS = maxScroll();
-        int thumbH = maxS <= 0.0F ? VIEW_H - 4 : Math.max(24, Math.round(VIEW_H * (VIEW_H / (float) Math.max(VIEW_H, contentHeight))));
-        int thumbTravel = Math.max(1, VIEW_H - thumbH);
-        int thumbY = VIEW_Y + (maxS <= 0.0F ? 2 : Math.round((this.scrollY / maxS) * thumbTravel));
-        blitSmooth(g, TEX_SCROLL_THUMB, SCROLL_X - 1, thumbY, SCROLL_W + 2, thumbH);
+        g.fill(SCROLL_X + 1, VIEW_Y, SCROLL_X + SCROLL_W - 1, VIEW_Y + VIEW_H, 0x99120E0B);
+        g.renderOutline(SCROLL_X + 1, VIEW_Y, SCROLL_W - 2, VIEW_H, 0xFF3E3224);
+        if (maxS > 0.0F) {
+            int thumbW = SCROLL_W + 2; // 10px wide -> native 49x96 ratio is ~20px tall!
+            int thumbH = 20;
+            int thumbTravel = Math.max(1, VIEW_H - thumbH - 2);
+            int thumbY = VIEW_Y + 1 + Math.round((this.scrollY / maxS) * thumbTravel);
+            blitSmooth(g, TEX_SCROLL_THUMB, SCROLL_X - 1, thumbY, thumbW, thumbH);
+        }
 
         // 5. Footer divider + Done button + admin Vanilla... link
         blitSmooth(g, TEX_DIVIDER, 12, FOOTER_Y - 5, VW - 24, 5);
@@ -926,7 +942,7 @@ public class MmoSettingsScreen extends Screen {
     }
 
     private void updateSliderFromLocal(SliderDef s, double cmx) {
-        double t = Mth.clamp((cmx - (s.x + 4)) / (double) Math.max(1, s.w - 8), 0.0D, 1.0D);
+        double t = Mth.clamp((cmx - (s.x + 8)) / (double) Math.max(1, s.w - 16), 0.0D, 1.0D);
         s.setter.accept(t);
     }
 
@@ -964,18 +980,18 @@ public class MmoSettingsScreen extends Screen {
             }
         }
 
-        // Scrollbar thumb/track click
+        // Scrollbar thumb/track click (matches fixed native 20px thumb height)
         float maxS = maxScroll();
         if (maxS > 0.0F && inside(vmx, vmy, SCROLL_X - 2, VIEW_Y, SCROLL_W + 4, VIEW_H)) {
-            int thumbH = Math.max(24, Math.round(VIEW_H * (VIEW_H / (float) Math.max(VIEW_H, contentHeight))));
-            int thumbTravel = Math.max(1, VIEW_H - thumbH);
-            int thumbY = VIEW_Y + Math.round((this.scrollY / maxS) * thumbTravel);
+            int thumbH = 20;
+            int thumbTravel = Math.max(1, VIEW_H - thumbH - 2);
+            int thumbY = VIEW_Y + 1 + Math.round((this.scrollY / maxS) * thumbTravel);
             if (vmy >= thumbY && vmy <= thumbY + thumbH) {
                 this.draggingScrollThumb = true;
                 this.scrollDragStartMouseY = (float) vmy;
                 this.scrollDragStartY = this.scrollY;
             } else {
-                float frac = Mth.clamp((float) ((vmy - VIEW_Y - thumbH / 2.0F) / thumbTravel), 0.0F, 1.0F);
+                float frac = Mth.clamp((float) ((vmy - VIEW_Y - 1 - thumbH / 2.0F) / thumbTravel), 0.0F, 1.0F);
                 this.scrollY = frac * maxS;
             }
             return true;
@@ -1042,8 +1058,8 @@ public class MmoSettingsScreen extends Screen {
         if (this.draggingScrollThumb) {
             float maxS = maxScroll();
             if (maxS > 0.0F) {
-                int thumbH = Math.max(24, Math.round(VIEW_H * (VIEW_H / (float) Math.max(VIEW_H, contentHeight))));
-                int thumbTravel = Math.max(1, VIEW_H - thumbH);
+                int thumbH = 20;
+                int thumbTravel = Math.max(1, VIEW_H - thumbH - 2);
                 float delta = (float) vmy - this.scrollDragStartMouseY;
                 this.scrollY = Mth.clamp(this.scrollDragStartY + (delta / thumbTravel) * maxS, 0.0F, maxS);
             }
