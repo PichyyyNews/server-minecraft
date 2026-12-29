@@ -280,23 +280,13 @@ public final class RpgWeaponTooltipHandler {
             statRows.add(row);
         }
 
-        // Rolled Affix lines (on identified gear)
+        // Rolled Affix lines (compact contextual % modifiers — non-overlapping with main stats)
         List<Component> affixLines = new ArrayList<>();
         if (identified && isGear) {
             List<MmoGearData.GearAffix> affixes = MmoGearData.getAffixes(stack);
             for (MmoGearData.GearAffix a : affixes) {
-                int col = switch (a.type()) {
-                    case ADDED_PHYS -> COL_PHYS;
-                    case ADDED_MAG, SPELL_POWER_PCT -> COL_MAG;
-                    case FLAT_HP -> COL_HP;
-                    case FLAT_ARMOR -> COL_ARMOR;
-                    case ATK_SPD_PCT -> COL_ASP;
-                    case MOVE_SPD_PCT -> COL_SPD;
-                    case MAGIC_RES_PCT -> 0xFF818CF8;
-                    case KB_RESIST_PCT -> COL_KB;
-                };
-                String tag = a.type().isPrefix() ? "• " : "◦ ";
-                affixLines.add(Component.literal(tag + a.formatCompact(isWeapon)).withColor(col));
+                String tag = a.type().isOffensive() ? "• " : "◦ ";
+                affixLines.add(Component.literal(tag + a.formatCompact()).withColor(a.type().color()));
             }
         }
 

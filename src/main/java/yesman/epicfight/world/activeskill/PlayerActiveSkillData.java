@@ -33,7 +33,9 @@ public final class PlayerActiveSkillData {
     public static final float MANA_REGEN_PER_TICK = 2.0F / 20.0F; // Base +2 Mana/sec
 
     public static float getManaRegenPerTick(Player player) {
-        double bonus = yesman.epicfight.world.skilltree.PlayerSkillTreeData.getTotals(player).manaRegenPercent();
+        double bonus = yesman.epicfight.world.skilltree.PlayerSkillTreeData.getTotals(player).manaRegenPercent()
+                + yesman.epicfight.world.gear.MmoGearData.getEquippedAffixSum(
+                        player, yesman.epicfight.world.gear.MmoGearData.AffixType.MANA_REGEN) / 100.0D;
         return (float) (MANA_REGEN_PER_TICK * (1.0D + bonus));
     }
     public static final int CHARGED_CAST_DELAY_TICKS = 10; // 0.5s anti-spam delay between roll/step casts

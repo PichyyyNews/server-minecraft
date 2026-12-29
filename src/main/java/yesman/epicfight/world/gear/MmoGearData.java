@@ -7,6 +7,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -24,6 +25,7 @@ import yesman.epicfight.main.EpicFightMod;
 import yesman.epicfight.registry.entries.EpicFightAttributes;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.item.WeaponCapability;
+import yesman.epicfight.world.inventory.PlayerAccessoryData;
 import yesman.epicfight.world.item.AccessoryItem;
 import yesman.epicfight.world.item.DaggerItem;
 import yesman.epicfight.world.item.GloveItem;
@@ -39,12 +41,14 @@ import java.util.Set;
 
 /**
  * Core PoE-style MMO Gear system:
- * - Weapon Min-Max base damage ranges (spread depends on weapon class).
- * - Unidentified state on ALL equippable gear (Weapons, Shields, Armor, Accessories)
- *   unless explicitly identified via Identify Scroll (or admin /mmo give ... identified).
- * - Random Affix rolling scaled by Rarity (COMMON 1-2, UNCOMMON 2-3, RARE 3-4, EPIC 4-5)
- *   with every minimum value strictly >= 1.
- * - Permanent "Identified by <PlayerName>" stamp stored in CUSTOM_DATA.
+ * - Weapons roll permanent Min-Max base damage ranges (stable vs swingy, respecting weapon class theme)
+ *   plus subtle ASPD (+/-8%) and Spell Power rolls.
+ * - Armor / Shields / Accessories roll their Main/Base stats permanently around a tight Rarity curve
+ *   (COMMON 0.85-1.05, UNCOMMON 0.92-1.10, RARE 0.98-1.16, EPIC 1.04-1.22).
+ * - Bottom Affixes are compact (COMMON 1, UNCOMMON 1-2, RARE 2, EPIC 2-3) and strictly NON-OVERLAPPING
+ *   with main stats — purely contextual %, utility, and conditional combat modifiers (all wired live!).
+ * - All equippable gear starts Unidentified until identified with an Identify Scroll (permanently
+ *   stamped with "Identified by <PlayerName>").
  */
 public final class MmoGearData {
     public static final String ROOT_TAG = "epicfight_mmo_gear";
@@ -59,10 +63,10 @@ public final class MmoGearData {
     private static final String KEY_ROLLED_ACC = "rolled_acc";
 
     public enum GearRarity {
-        COMMON(1, 2, 0xFFE5E7EB),
-        UNCOMMON(2, 3, 0xFF6EE7B7),
-        RARE(3, 4, 0xFFFDE047),
-        EPIC(4, 5, 0xFFC084FC);
+        COMMON(1, 1, 0xFFE5E7EB),
+        UNCOMMON(1, 2, 0xFF6EE7B7),
+        RARE(2, 2, 0xFFFDE047),
+        EPIC(2, 3, 0xFFC084FC);
 
         private final int minAffixes;
         private final int maxAffixes;
@@ -98,69 +102,72 @@ public final class MmoGearData {
         }
     }
 
+    /** Zero-overlap contextual % affixes (NEVER duplicates flat ATK/MAG/HP/ARM main stats!). */
     public enum AffixType {
-        // Prefixes
-        ADDED_PHYS(true, "ATK"),
-        ADDED_MAG(true, "MAG"),
-        FLAT_HP(true, "HP"),
-        FLAT_ARMOR(true, "ARM"),
-        // Suffixes
-        ATK_SPD_PCT(false, "ASPD"),
-        SPELL_POWER_PCT(false, "SP"),
-        MOVE_SPD_PCT(false, "SPD"),
-        MAGIC_RES_PCT(false, "M.RES"),
-        KB_RESIST_PCT(false, "KB");
+        // Weapon contextual offense / utility pool
+        CLOSE_RANGE_DMG(true, "+", "% Close Dmg (<=3.5m)", 0xFFFF8A65),
+        FAR_RANGE_DMG(true, "+", "% Far Dmg (>=6m)", 0xFF7DD3FC),
+        SKILL_DMG(true, "+", "% Skill Dmg", 0xFFFBBF24),
+        CRIT_RATE(true, "+", "% Crit Rate", 0xFFFDE047),
+        CRIT_DMG(true, "+", "% Crit Dmg", 0xFFFF6B6B),
+        EXECUTE_DMG(true, "+", "% Exec (<40% HP)", 0xFFF87171),
+        LIFESTEAL(true, "+", "% Lifesteal", 0xFFFB7185),
+        MANA_COST_CUT(true, "-", "% Mana Cost", 0xFF60A5FA),
+        UNDEAD_DMG(true, "+", "% vs Undead", 0xFFA3E635),
 
-        private final boolean prefix;
-        private final String label;
+        // Shared utility
+        CDR(false, "+", "% CDR", 0xFF93C5FD),
 
-        AffixType(boolean prefix, String label) {
-            this.prefix = prefix;
-            this.label = label;
+        // Armor / Shield / Accessory contextual defense / utility pool
+        SKILL_DMG_CUT(false, "-", "% Skill Dmg Taken", 0xFF9AC5FF),
+        CRIT_RES(false, "-", "% Crit Dmg Taken", 0xFFCBD5E1),
+        HEAL_RECEIVED(false, "+", "% Heal Recv", 0xFF8BE28B),
+        STAMINA_REGEN(false, "+", "% Stam Regen", 0xFFA7F3D0),
+        MANA_REGEN(false, "+", "% Mana Regen", 0xFF5CC8FF),
+        REFLECT(false, "+", "% Reflect", 0xFFE2E8F0),
+        PROJ_CUT(false, "-", "% Proj Dmg Taken", 0xFF67E8F9),
+        UNDEAD_DEF(false, "-", "% from Undead", 0xFFBEF264);
+
+        private final boolean offensive;
+        private final String sign;
+        private final String suffix;
+        private final int color;
+
+        AffixType(boolean offensive, String sign, String suffix, int color) {
+            this.offensive = offensive;
+            this.sign = sign;
+            this.suffix = suffix;
+            this.color = color;
         }
 
-        public boolean isPrefix() { return this.prefix; }
-        public String label() { return this.label; }
-        public boolean isRangeOnWeapon() { return this == ADDED_PHYS || this == ADDED_MAG; }
-        public boolean isPercent() {
-            return this == ATK_SPD_PCT || this == SPELL_POWER_PCT || this == MOVE_SPD_PCT
-                    || this == MAGIC_RES_PCT || this == KB_RESIST_PCT;
+        public boolean isOffensive() { return this.offensive; }
+        public int color() { return this.color; }
+
+        public String format(int value) {
+            return this.sign + value + this.suffix;
         }
     }
 
-    public record GearAffix(AffixType type, int min, int max) {
-        public boolean isRange() { return this.max > this.min; }
-
-        public int roll(RandomSource rng) {
-            if (this.max <= this.min) return this.min;
-            return this.min + rng.nextInt(this.max - this.min + 1);
-        }
-
+    public record GearAffix(AffixType type, int value) {
         public CompoundTag toTag() {
             CompoundTag t = new CompoundTag();
             t.putString("type", this.type.name());
-            t.putInt("min", this.min);
-            t.putInt("max", this.max);
+            t.putInt("value", this.value);
             return t;
         }
 
         public static GearAffix fromTag(CompoundTag t) {
             try {
                 AffixType type = AffixType.valueOf(t.getString("type"));
-                int mn = Math.max(1, t.getInt("min"));
-                int mx = Math.max(mn, t.getInt("max"));
-                return new GearAffix(type, mn, mx);
+                int val = t.contains("value", Tag.TAG_INT) ? t.getInt("value") : t.getInt("min");
+                return new GearAffix(type, Math.max(1, val));
             } catch (Exception ex) {
                 return null;
             }
         }
 
-        public String formatCompact(boolean weaponRange) {
-            if (weaponRange && this.type.isRangeOnWeapon() && this.max > this.min) {
-                return "+" + this.min + "-" + this.max + " " + this.type.label();
-            }
-            String pct = this.type.isPercent() ? "%" : "";
-            return "+" + this.min + pct + " " + this.type.label();
+        public String formatCompact() {
+            return this.type.format(this.value);
         }
     }
 
@@ -256,6 +263,11 @@ public final class MmoGearData {
             root.putString(KEY_RARITY, rarity.name());
             root.remove(KEY_IDENTIFIED_BY);
             root.remove(KEY_AFFIXES);
+            root.remove(KEY_BASE_ATK_MIN);
+            root.remove(KEY_BASE_ATK_MAX);
+            root.remove(KEY_BASE_MAG_MIN);
+            root.remove(KEY_BASE_MAG_MAX);
+            root.remove(KEY_ROLLED_ACC);
         });
     }
 
@@ -271,7 +283,32 @@ public final class MmoGearData {
         return out;
     }
 
-    /** Returns the spread fraction (+/-) for a weapon's base PoE damage range. */
+    /** Sums the percentage value (e.g. 6.0 for 6%) of an affix across all equipped & identified gear of a player. */
+    public static double getEquippedAffixSum(Player player, AffixType type) {
+        if (player == null) return 0.0D;
+        double total = 0.0D;
+        total += getStackAffixValue(player.getMainHandItem(), type);
+        total += getStackAffixValue(player.getOffhandItem(), type);
+        total += getStackAffixValue(player.getItemBySlot(EquipmentSlot.HEAD), type);
+        total += getStackAffixValue(player.getItemBySlot(EquipmentSlot.CHEST), type);
+        total += getStackAffixValue(player.getItemBySlot(EquipmentSlot.LEGS), type);
+        total += getStackAffixValue(player.getItemBySlot(EquipmentSlot.FEET), type);
+        for (ItemStack acc : PlayerAccessoryData.loadStacks(player)) {
+            total += getStackAffixValue(acc, type);
+        }
+        return total;
+    }
+
+    private static double getStackAffixValue(ItemStack stack, AffixType type) {
+        if (stack == null || stack.isEmpty() || !isIdentified(stack)) return 0.0D;
+        double sum = 0.0D;
+        for (GearAffix a : getAffixes(stack)) {
+            if (a.type() == type) sum += a.value();
+        }
+        return sum;
+    }
+
+    /** Returns the spread fraction (+/-) matching each weapon's theme. */
     public static double getWeaponSpread(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return 0.15D;
         Item item = stack.getItem();
@@ -310,7 +347,7 @@ public final class MmoGearData {
         return total[0];
     }
 
-    /** Base PoE Min-Max physical range of a weapon (uses permanently rolled NBT values once identified!). */
+    /** Base PoE Min-Max physical range of a weapon (uses permanently rolled NBT values once identified). */
     public static DamageRange getWeaponBaseAtkRange(ItemStack stack) {
         CompoundTag root = readRoot(stack);
         if (root != null && root.getBoolean(KEY_IDENTIFIED) && root.contains(KEY_BASE_ATK_MIN, Tag.TAG_DOUBLE)) {
@@ -320,14 +357,14 @@ public final class MmoGearData {
         }
         double flat = getWeaponBaseFlatAtk(stack);
         if (flat <= 0.0D) return new DamageRange(0.0D, 0.0D);
-        double shown = flat + 1.0D; // matches tooltip total ATK (player base 1.0 + weapon)
+        double shown = flat + 1.0D;
         double spread = getWeaponSpread(stack);
         double mn = Math.max(1.0D, round1(shown * (1.0D - spread)));
         double mx = Math.max(mn, round1(shown * (1.0D + spread)));
         return new DamageRange(mn, mx);
     }
 
-    /** Base PoE Min-Max magic range of a weapon (uses permanently rolled NBT values once identified!). */
+    /** Base PoE Min-Max magic range of a weapon (uses permanently rolled NBT values once identified). */
     public static DamageRange getWeaponBaseMagRange(ItemStack stack) {
         CompoundTag root = readRoot(stack);
         if (root != null && root.getBoolean(KEY_IDENTIFIED) && root.contains(KEY_BASE_MAG_MIN, Tag.TAG_DOUBLE)) {
@@ -355,12 +392,13 @@ public final class MmoGearData {
         return fallback;
     }
 
+    /** Tightened Rarity multipliers so high rarities don't wildly outscale starter DPS! */
     private static double[] rarityMultBounds(GearRarity r) {
         return switch (r) {
-            case UNCOMMON -> new double[]{0.90D, 1.15D};
-            case RARE -> new double[]{1.00D, 1.25D};
-            case EPIC -> new double[]{1.10D, 1.35D};
-            default -> new double[]{0.80D, 1.05D};
+            case UNCOMMON -> new double[]{0.92D, 1.10D};
+            case RARE -> new double[]{0.98D, 1.16D};
+            case EPIC -> new double[]{1.04D, 1.22D};
+            default -> new double[]{0.85D, 1.05D};
         };
     }
 
@@ -369,75 +407,36 @@ public final class MmoGearData {
         return b[0] + rng.nextDouble() * (b[1] - b[0]);
     }
 
-    /**
-     * Rolls the physical bonus delta relative to the weapon's flat attribute modifier:
-     * sums (rolledBase - avgBase) + rolled ADDED_PHYS affixes.
-     * Used on normal melee hits and bow arrows so vanilla/Epic Fight multipliers still apply cleanly!
-     */
+    /** Rolls the physical damage delta relative to the weapon's flat attribute modifier. */
     public static double rollWeaponAtkDelta(ItemStack stack, RandomSource rng) {
         if (!isWeapon(stack)) return 0.0D;
         if (!isIdentified(stack)) {
-            // Unidentified weapons deal no bonus weapon damage
             return -getWeaponBaseFlatAtk(stack);
         }
         double flat = getWeaponBaseFlatAtk(stack);
-        double delta = 0.0D;
-        if (flat > 0.0D) {
-            DamageRange base = getWeaponBaseAtkRange(stack);
-            delta += (base.roll(rng) - (flat + 1.0D));
-        }
-        for (GearAffix affix : getAffixes(stack)) {
-            if (affix.type() == AffixType.ADDED_PHYS) {
-                delta += affix.roll(rng);
-            }
-        }
-        return delta;
+        if (flat <= 0.0D) return 0.0D;
+        DamageRange base = getWeaponBaseAtkRange(stack);
+        return base.roll(rng) - (flat + 1.0D);
     }
 
-    /**
-     * Rolls the magic bonus delta relative to the weapon's flat MAGIC_DAMAGE modifier:
-     * sums (rolledBase - flatBase) + rolled ADDED_MAG affixes.
-     */
+    /** Rolls the magic damage delta relative to the weapon's flat MAGIC_DAMAGE modifier. */
     public static double rollWeaponMagDelta(ItemStack stack, RandomSource rng) {
         if (!isWeapon(stack)) return 0.0D;
         if (!isIdentified(stack)) {
             return -getWeaponBaseFlatMag(stack);
         }
         double flat = getWeaponBaseFlatMag(stack);
-        double delta = 0.0D;
-        if (flat > 0.0D) {
-            DamageRange base = getWeaponBaseMagRange(stack);
-            delta += (base.roll(rng) - flat);
-        }
-        for (GearAffix affix : getAffixes(stack)) {
-            if (affix.type() == AffixType.ADDED_MAG) {
-                delta += affix.roll(rng);
-            }
-        }
-        return delta;
+        if (flat <= 0.0D) return 0.0D;
+        DamageRange base = getWeaponBaseMagRange(stack);
+        return base.roll(rng) - flat;
     }
 
-    /** Sum of a flat/percent affix on an Accessory/Armor stack (used by PlayerAccessoryData). */
-    public static double getAffixSum(ItemStack stack, AffixType type) {
-        if (!isIdentified(stack)) return 0.0D;
-        double sum = 0.0D;
-        for (GearAffix a : getAffixes(stack)) {
-            if (a.type() == type) {
-                sum += a.min();
-            }
-        }
-        return sum;
-    }
-
-    /** Permanently identifies an item, rolling random affixes (>= 1) and stamping the identifier's name. */
+    /** Permanently identifies an item, rolling main stats (respecting theme) + compact contextual affixes. */
     public static boolean identify(ItemStack stack, Player identifier) {
         if (stack == null || stack.isEmpty() || !isEquippableGear(stack) || isIdentified(stack)) {
             return false;
         }
-        GearRarity rarity = getRarity(stack);
-        RandomSource rng = identifier.getRandom();
-        String playerName = identifier.getGameProfile().getName();
-        return identifyWith(stack, playerName, rarity, rng);
+        return identifyWith(stack, identifier.getGameProfile().getName(), getRarity(stack), identifier.getRandom());
     }
 
     public static boolean identifyWith(ItemStack stack, String identifierName, GearRarity rarity, RandomSource rng) {
@@ -449,7 +448,7 @@ public final class MmoGearData {
         int targetCount = useRarity.minAffixes() + rng.nextInt(useRarity.maxAffixes() - useRarity.minAffixes() + 1);
         List<GearAffix> rolled = rollAffixes(weapon, useRarity, targetCount, rng);
 
-        // 1) Roll weapon MAIN/BASE Min-Max damage ranges around item's base average!
+        // 1) Roll weapon MAIN/BASE Min-Max damage range (stable vs swingy while honoring class theme!)
         double rolledAtkMin = 0.0D, rolledAtkMax = 0.0D;
         double rolledMagMin = 0.0D, rolledMagMax = 0.0D;
         boolean hasBaseAtk = false, hasBaseMag = false;
@@ -460,7 +459,7 @@ public final class MmoGearData {
                 hasBaseAtk = true;
                 double baseShown = flatAtk + 1.0D;
                 double center = baseShown * rollMult(useRarity, rng);
-                double widthMult = 0.70D + rng.nextDouble() * 0.70D; // varies how tight or swingy the roll is!
+                double widthMult = 0.55D + rng.nextDouble() * 1.00D; // 0.55 = tight stable, 1.55 = wide swingy
                 double lo = Math.max(1.0D, Math.floor(center * (1.0D - spread * widthMult)));
                 double hi = Math.max(lo + 1.0D, Math.ceil(center * (1.0D + spread * widthMult)));
                 rolledAtkMin = lo;
@@ -470,7 +469,7 @@ public final class MmoGearData {
             if (flatMag > 0.0D) {
                 hasBaseMag = true;
                 double center = flatMag * rollMult(useRarity, rng);
-                double widthMult = 0.70D + rng.nextDouble() * 0.70D;
+                double widthMult = 0.55D + rng.nextDouble() * 1.00D;
                 double lo = Math.max(1.0D, Math.floor(center * (1.0D - spread * widthMult)));
                 double hi = Math.max(lo + 1.0D, Math.ceil(center * (1.0D + spread * widthMult)));
                 rolledMagMin = lo;
@@ -519,30 +518,33 @@ public final class MmoGearData {
             root.put(KEY_AFFIXES, list);
         });
 
-        applyAffixAttributeModifiers(stack, rolled, useRarity, rng);
+        applyBaseRollsAndUtilityModifiers(stack, rolled, useRarity, rng);
         return true;
     }
 
     private static List<GearAffix> rollAffixes(boolean weapon, GearRarity rarity, int count, RandomSource rng) {
         List<AffixType> pool = new ArrayList<>();
         if (weapon) {
-            pool.add(AffixType.ADDED_PHYS);
-            pool.add(AffixType.ADDED_MAG);
-            pool.add(AffixType.FLAT_HP);
-            pool.add(AffixType.ATK_SPD_PCT);
-            pool.add(AffixType.SPELL_POWER_PCT);
-            pool.add(AffixType.MOVE_SPD_PCT);
-            pool.add(AffixType.MAGIC_RES_PCT);
+            pool.add(AffixType.CLOSE_RANGE_DMG);
+            pool.add(AffixType.FAR_RANGE_DMG);
+            pool.add(AffixType.SKILL_DMG);
+            pool.add(AffixType.CRIT_RATE);
+            pool.add(AffixType.CRIT_DMG);
+            pool.add(AffixType.EXECUTE_DMG);
+            pool.add(AffixType.LIFESTEAL);
+            pool.add(AffixType.MANA_COST_CUT);
+            pool.add(AffixType.CDR);
+            pool.add(AffixType.UNDEAD_DMG);
         } else {
-            pool.add(AffixType.FLAT_HP);
-            pool.add(AffixType.FLAT_ARMOR);
-            pool.add(AffixType.ADDED_PHYS);
-            pool.add(AffixType.ADDED_MAG);
-            pool.add(AffixType.ATK_SPD_PCT);
-            pool.add(AffixType.SPELL_POWER_PCT);
-            pool.add(AffixType.MOVE_SPD_PCT);
-            pool.add(AffixType.MAGIC_RES_PCT);
-            pool.add(AffixType.KB_RESIST_PCT);
+            pool.add(AffixType.SKILL_DMG_CUT);
+            pool.add(AffixType.CRIT_RES);
+            pool.add(AffixType.HEAL_RECEIVED);
+            pool.add(AffixType.STAMINA_REGEN);
+            pool.add(AffixType.MANA_REGEN);
+            pool.add(AffixType.CDR);
+            pool.add(AffixType.REFLECT);
+            pool.add(AffixType.PROJ_CUT);
+            pool.add(AffixType.UNDEAD_DEF);
         }
         Collections.shuffle(pool, new java.util.Random(rng.nextLong()));
         List<GearAffix> out = new ArrayList<>(count);
@@ -551,114 +553,73 @@ public final class MmoGearData {
         for (AffixType type : pool) {
             if (out.size() >= count) break;
             if (!used.add(type)) continue;
-            out.add(rollSingleAffix(type, weapon, rarity, rng));
+            out.add(new GearAffix(type, rollAffixValue(type, rarity, rng)));
         }
         return out;
     }
 
-    private static GearAffix rollSingleAffix(AffixType type, boolean weapon, GearRarity rarity, RandomSource rng) {
-        // Every minimum roll is strictly >= 1 per design spec!
-        return switch (type) {
-            case ADDED_PHYS, ADDED_MAG -> {
-                if (weapon) {
-                    int[] b = switch (rarity) {
-                        case COMMON -> new int[]{1, 2};
-                        case UNCOMMON -> new int[]{1, 3};
-                        case RARE -> new int[]{2, 4};
-                        case EPIC -> new int[]{2, 5};
-                    };
-                    int mn = Math.max(1, b[0] + rng.nextInt(Math.max(1, b[1] - b[0])));
-                    int mx = Math.max(mn, mn + 1 + rng.nextInt(Math.max(1, b[1] - mn + 1)));
-                    yield new GearAffix(type, mn, Math.min(mx, b[1] + 2));
-                } else {
-                    int maxV = switch (rarity) {
-                        case COMMON -> 1;
-                        case UNCOMMON -> 2;
-                        case RARE -> 2;
-                        case EPIC -> 3;
-                    };
-                    int v = 1 + rng.nextInt(maxV);
-                    yield new GearAffix(type, v, v);
-                }
-            }
-            case FLAT_HP -> {
-                int[] b = weapon
-                        ? switch (rarity) {
-                    case COMMON -> new int[]{2, 4};
-                    case UNCOMMON -> new int[]{4, 7};
-                    case RARE -> new int[]{6, 11};
-                    case EPIC -> new int[]{10, 16};
-                }
-                        : switch (rarity) {
-                    case COMMON -> new int[]{2, 6};
-                    case UNCOMMON -> new int[]{5, 10};
-                    case RARE -> new int[]{8, 16};
-                    case EPIC -> new int[]{10, 22};
-                };
-                int v = b[0] + rng.nextInt(b[1] - b[0] + 1);
-                yield new GearAffix(type, Math.max(1, v), Math.max(1, v));
-            }
-            case FLAT_ARMOR -> {
-                int[] b = switch (rarity) {
-                    case COMMON -> new int[]{1, 1};
-                    case UNCOMMON -> new int[]{1, 2};
-                    case RARE -> new int[]{1, 3};
-                    case EPIC -> new int[]{2, 4};
-                };
-                int v = b[0] + rng.nextInt(b[1] - b[0] + 1);
-                yield new GearAffix(type, Math.max(1, v), Math.max(1, v));
-            }
-            case ATK_SPD_PCT, SPELL_POWER_PCT -> {
-                int[] b = switch (rarity) {
-                    case COMMON -> new int[]{2, 3};
-                    case UNCOMMON -> new int[]{3, 5};
-                    case RARE -> new int[]{5, 8};
-                    case EPIC -> new int[]{6, 12};
-                };
-                int v = b[0] + rng.nextInt(b[1] - b[0] + 1);
-                yield new GearAffix(type, Math.max(1, v), Math.max(1, v));
-            }
-            case MOVE_SPD_PCT -> {
-                int[] b = switch (rarity) {
-                    case COMMON -> new int[]{1, 2};
-                    case UNCOMMON -> new int[]{2, 4};
-                    case RARE -> new int[]{3, 6};
-                    case EPIC -> new int[]{4, 8};
-                };
-                int v = b[0] + rng.nextInt(b[1] - b[0] + 1);
-                yield new GearAffix(type, Math.max(1, v), Math.max(1, v));
-            }
-            case MAGIC_RES_PCT -> {
-                int[] b = switch (rarity) {
-                    case COMMON -> new int[]{1, 3};
-                    case UNCOMMON -> new int[]{3, 5};
-                    case RARE -> new int[]{5, 8};
-                    case EPIC -> new int[]{6, 12};
-                };
-                int v = b[0] + rng.nextInt(b[1] - b[0] + 1);
-                yield new GearAffix(type, Math.max(1, v), Math.max(1, v));
-            }
-            case KB_RESIST_PCT -> {
-                int[] b = switch (rarity) {
-                    case COMMON -> new int[]{2, 4};
-                    case UNCOMMON -> new int[]{4, 7};
-                    case RARE -> new int[]{6, 10};
-                    case EPIC -> new int[]{8, 15};
-                };
-                int v = b[0] + rng.nextInt(b[1] - b[0] + 1);
-                yield new GearAffix(type, Math.max(1, v), Math.max(1, v));
-            }
+    private static int rollAffixValue(AffixType type, GearRarity rarity, RandomSource rng) {
+        int[] b = switch (type) {
+            case CLOSE_RANGE_DMG, FAR_RANGE_DMG -> switch (rarity) {
+                case COMMON -> new int[]{2, 4};
+                case UNCOMMON -> new int[]{3, 6};
+                case RARE -> new int[]{4, 8};
+                case EPIC -> new int[]{6, 10};
+            };
+            case SKILL_DMG -> switch (rarity) {
+                case COMMON -> new int[]{2, 4};
+                case UNCOMMON -> new int[]{3, 5};
+                case RARE -> new int[]{4, 7};
+                case EPIC -> new int[]{5, 9};
+            };
+            case CRIT_RATE, CDR -> switch (rarity) {
+                case COMMON -> new int[]{1, 2};
+                case UNCOMMON -> new int[]{2, 4};
+                case RARE -> new int[]{3, 5};
+                case EPIC -> new int[]{4, 7};
+            };
+            case CRIT_DMG, UNDEAD_DMG, CRIT_RES -> switch (rarity) {
+                case COMMON -> new int[]{3, 6};
+                case UNCOMMON -> new int[]{5, 9};
+                case RARE -> new int[]{7, 12};
+                case EPIC -> new int[]{10, 16};
+            };
+            case EXECUTE_DMG, STAMINA_REGEN, MANA_REGEN -> switch (rarity) {
+                case COMMON -> new int[]{2, 5};
+                case UNCOMMON -> new int[]{4, 7};
+                case RARE -> new int[]{6, 10};
+                case EPIC -> new int[]{8, 14};
+            };
+            case LIFESTEAL -> switch (rarity) {
+                case COMMON -> new int[]{1, 2};
+                case UNCOMMON -> new int[]{2, 3};
+                case RARE -> new int[]{3, 4};
+                case EPIC -> new int[]{4, 6};
+            };
+            case MANA_COST_CUT, HEAL_RECEIVED, PROJ_CUT, UNDEAD_DEF -> switch (rarity) {
+                case COMMON -> new int[]{2, 4};
+                case UNCOMMON -> new int[]{3, 6};
+                case RARE -> new int[]{5, 8};
+                case EPIC -> new int[]{6, 11};
+            };
+            case SKILL_DMG_CUT, REFLECT -> switch (rarity) {
+                case COMMON -> new int[]{1, 3};
+                case UNCOMMON -> new int[]{2, 4};
+                case RARE -> new int[]{3, 6};
+                case EPIC -> new int[]{5, 8};
+            };
         };
+        return Math.max(1, b[0] + rng.nextInt(b[1] - b[0] + 1));
     }
 
     /**
-     * Rolls base stats for Armor/Shield (keeping Weapon base ATK/MAG intact as the template reference
-     * so rolled Min-Max NBT values compute exact combat deltas!) and stamps all rolled affixes.
+     * Rolls main/base stats for Armor/Shield + weapon ASPD (+/-8%) & SP, keeping Weapon flat ATK/MAG
+     * untouched as the template reference so rolled Min-Max NBT values produce exact combat deltas.
      */
-    private static void applyAffixAttributeModifiers(ItemStack stack, List<GearAffix> affixes, GearRarity rarity, RandomSource rng) {
+    private static void applyBaseRollsAndUtilityModifiers(ItemStack stack, List<GearAffix> affixes, GearRarity rarity, RandomSource rng) {
         Item item = stack.getItem();
         if (item instanceof AccessoryItem) {
-            return; // PlayerAccessoryData reads MmoGearData rolled base + affixes directly
+            return; // PlayerAccessoryData reads rolled_acc & STAMINA_REGEN affixes dynamically
         }
         EquipmentSlotGroup group = EquipmentSlotGroup.MAINHAND;
         if (item instanceof ShieldItem) {
@@ -674,7 +635,6 @@ public final class MmoGearData {
         }
 
         boolean weapon = isWeapon(stack);
-        // Start from existing item attribute modifiers (default or custom) and roll MAIN base stats on Armor/Shield!
         ItemAttributeModifiers base = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, item.getDefaultAttributeModifiers(stack));
         ItemAttributeModifiers.Builder builder = ItemAttributeModifiers.builder();
         boolean sawArmor = false;
@@ -684,7 +644,6 @@ public final class MmoGearData {
                 continue;
             }
             double amt = e.modifier().amount();
-            // Roll main/base stats for Armor & Shield (and non-ATK/MAG main stats on weapons like ASPD/SP)
             if (!weapon) {
                 if (e.attribute().equals(Attributes.ARMOR) && e.modifier().operation() == AttributeModifier.Operation.ADD_VALUE && amt > 0.0D) {
                     sawArmor = true;
@@ -706,46 +665,29 @@ public final class MmoGearData {
                 } else if (e.attribute().equals(Attributes.KNOCKBACK_RESISTANCE) && amt > 0.0D) {
                     amt = Math.max(0.02D, round2(amt * rollMult(rarity, rng)));
                 }
-            } else if (EpicFightAttributes.SPELL_POWER != null && e.attribute().equals(EpicFightAttributes.SPELL_POWER) && amt > 0.0D) {
-                amt = Math.max(0.01D, round2(amt * rollMult(rarity, rng)));
+            } else {
+                // Roll weapon ASPD (+/-8% around its theme speed) & SP (respecting rarity bounds)
+                if (e.attribute().equals(Attributes.ATTACK_SPEED) && e.modifier().operation() == AttributeModifier.Operation.ADD_VALUE) {
+                    double effBase = Math.max(0.4D, 4.0D + amt);
+                    double rolledEff = Math.max(0.4D, round2(effBase * (0.92D + rng.nextDouble() * 0.16D)));
+                    amt = rolledEff - 4.0D;
+                } else if (EpicFightAttributes.SPELL_POWER != null && e.attribute().equals(EpicFightAttributes.SPELL_POWER) && amt > 0.0D) {
+                    amt = Math.max(0.01D, round2(amt * rollMult(rarity, rng)));
+                }
             }
             builder.add(e.attribute(), new AttributeModifier(e.modifier().id(), amt, e.modifier().operation()), e.slot());
         }
-        // Vanilla armor items that rely purely on ArmorMaterial.defense (no explicit ARMOR modifier)
         if (!weapon && item instanceof ArmorItem armor && !sawArmor && armor.getDefense() > 0) {
             double rolledArm = Math.max(1.0D, Math.round(armor.getDefense() * rollMult(rarity, rng)));
             builder.add(Attributes.ARMOR, new AttributeModifier(EpicFightMod.identifier("rolled_base_armor"), rolledArm, AttributeModifier.Operation.ADD_VALUE), group);
         }
+
+        // Only STAMINA_REGEN needs a direct AttributeModifier; all other contextual affixes are evaluated live.
         int idx = 0;
         for (GearAffix a : affixes) {
-            ResourceLocation id = EpicFightMod.identifier("affix_" + a.type().name().toLowerCase(Locale.ROOT) + "_" + (idx++));
-            double val = a.min();
-            switch (a.type()) {
-                case ADDED_PHYS -> {
-                    if (!weapon) {
-                        builder.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(id, val, AttributeModifier.Operation.ADD_VALUE), group);
-                    }
-                }
-                case ADDED_MAG -> {
-                    if (!weapon && EpicFightAttributes.MAGIC_DAMAGE != null) {
-                        builder.add(EpicFightAttributes.MAGIC_DAMAGE, new AttributeModifier(id, val, AttributeModifier.Operation.ADD_VALUE), group);
-                    }
-                }
-                case FLAT_HP -> builder.add(Attributes.MAX_HEALTH, new AttributeModifier(id, val, AttributeModifier.Operation.ADD_VALUE), group);
-                case FLAT_ARMOR -> builder.add(Attributes.ARMOR, new AttributeModifier(id, val, AttributeModifier.Operation.ADD_VALUE), group);
-                case ATK_SPD_PCT -> builder.add(Attributes.ATTACK_SPEED, new AttributeModifier(id, val / 100.0D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL), group);
-                case SPELL_POWER_PCT -> {
-                    if (EpicFightAttributes.SPELL_POWER != null) {
-                        builder.add(EpicFightAttributes.SPELL_POWER, new AttributeModifier(id, val / 100.0D, AttributeModifier.Operation.ADD_VALUE), group);
-                    }
-                }
-                case MOVE_SPD_PCT -> builder.add(Attributes.MOVEMENT_SPEED, new AttributeModifier(id, val / 100.0D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL), group);
-                case MAGIC_RES_PCT -> {
-                    if (EpicFightAttributes.MAGIC_RESISTANCE != null) {
-                        builder.add(EpicFightAttributes.MAGIC_RESISTANCE, new AttributeModifier(id, val / 100.0D, AttributeModifier.Operation.ADD_VALUE), group);
-                    }
-                }
-                case KB_RESIST_PCT -> builder.add(Attributes.KNOCKBACK_RESISTANCE, new AttributeModifier(id, val / 100.0D, AttributeModifier.Operation.ADD_VALUE), group);
+            if (a.type() == AffixType.STAMINA_REGEN && EpicFightAttributes.STAMINA_REGEN != null) {
+                ResourceLocation id = EpicFightMod.identifier("affix_stam_regen_" + (idx++));
+                builder.add(EpicFightAttributes.STAMINA_REGEN, new AttributeModifier(id, a.value() / 100.0D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL), group);
             }
         }
         stack.set(DataComponents.ATTRIBUTE_MODIFIERS, builder.build());

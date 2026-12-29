@@ -227,34 +227,34 @@ public final class EpicFightItems {
 		@Override public Ingredient getRepairIngredient() { return Tiers.IRON.getRepairIngredient(); }
 	};
 
-	// MMO Starter Weapons (Balanced Lv.1 ~25-30% nerf: w/ Starter Set P≈7.0-8.4 / R≈6.7 / M≈7.0-7.1; 10,000 durability)
+	// MMO Starter Weapons (Balanced DPS: 1H ~5.9-6.0, 2H ~6.7-6.8 Bare DPS; 10,000 durability)
 	public static final DeferredHolder<Item, SwordItem> STARTER_SWORD = REGISTRY.register("starter_sword", () ->
 		new SwordItem(STARTER_TIER, new Item.Properties().durability(STARTER_DURABILITY).attributes(
 			ItemAttributeModifiers.builder()
-				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 2.2D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 2.3D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.2D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.build()
 		))
 	);
 	public static final DeferredHolder<Item, GreatswordItem> STARTER_GREATSWORD = REGISTRY.register("starter_greatsword", () ->
-		new GreatswordItem(STARTER_TIER, new Item.Properties().durability(STARTER_DURABILITY).attributes(GreatswordItem.createGreatswordAttributes(9.0F, -3.1F)))
+		new GreatswordItem(STARTER_TIER, new Item.Properties().durability(STARTER_DURABILITY).attributes(GreatswordItem.createGreatswordAttributes(6.5F, -3.1F)))
 	);
 	public static final DeferredHolder<Item, SpearItem> STARTER_SPEAR = REGISTRY.register("starter_spear", () ->
-		new SpearItem(STARTER_TIER, new Item.Properties().durability(STARTER_DURABILITY).attributes(TieredWeaponItem.createAttributes(STARTER_TIER, 3.5F, -2.6F, 0.0F)))
+		new SpearItem(STARTER_TIER, new Item.Properties().durability(STARTER_DURABILITY).attributes(TieredWeaponItem.createAttributes(STARTER_TIER, 3.2F, -2.6F, 0.0F)))
 	);
 	public static final DeferredHolder<Item, TachiItem> STARTER_TACHI = REGISTRY.register("starter_tachi", () ->
-		new TachiItem(STARTER_TIER, new Item.Properties().durability(STARTER_DURABILITY).attributes(TieredWeaponItem.createAttributes(STARTER_TIER, 4.5F, -2.6F, 0.0F)))
+		new TachiItem(STARTER_TIER, new Item.Properties().durability(STARTER_DURABILITY).attributes(TieredWeaponItem.createAttributes(STARTER_TIER, 3.8F, -2.6F, 0.0F)))
 	);
 	public static final DeferredHolder<Item, LongswordItem> STARTER_LONGSWORD = REGISTRY.register("starter_longsword", () ->
-		new LongswordItem(STARTER_TIER, new Item.Properties().durability(STARTER_DURABILITY).attributes(TieredWeaponItem.createAttributes(STARTER_TIER, 4.0F, -2.7F, 0.0F)))
+		new LongswordItem(STARTER_TIER, new Item.Properties().durability(STARTER_DURABILITY).attributes(TieredWeaponItem.createAttributes(STARTER_TIER, 3.5F, -2.7F, 0.0F)))
 	);
 	public static final DeferredHolder<Item, DaggerItem> STARTER_DAGGER = REGISTRY.register("starter_dagger", () ->
-		new DaggerItem(STARTER_TIER, new Item.Properties().durability(STARTER_DURABILITY).attributes(TieredWeaponItem.createAttributes(STARTER_TIER, 1.5F, -1.8F, 0.0F)))
+		new DaggerItem(STARTER_TIER, new Item.Properties().durability(STARTER_DURABILITY).attributes(TieredWeaponItem.createAttributes(STARTER_TIER, 1.7F, -1.8F, 0.0F)))
 	);
 	public static final DeferredHolder<Item, GloveItem> STARTER_GLOVE = REGISTRY.register("starter_glove", () ->
 		new GloveItem(new Item.Properties().durability(STARTER_DURABILITY).attributes(
 			ItemAttributeModifiers.builder()
-				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 1.4D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 1.6D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -1.7D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.build()
 		))
@@ -264,7 +264,7 @@ public final class EpicFightItems {
 			ItemAttributeModifiers.builder()
 				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 0.5D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.8D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-				.add(EpicFightAttributes.MAGIC_DAMAGE, new AttributeModifier(EpicFightMod.identifier("starter_staff_magic_damage"), 1.6D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(EpicFightAttributes.MAGIC_DAMAGE, new AttributeModifier(EpicFightMod.identifier("starter_staff_magic_damage"), 1.5D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.add(EpicFightAttributes.SPELL_POWER, new AttributeModifier(EpicFightMod.identifier("starter_staff_spell_power"), 0.05D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.build()
 		))
@@ -274,8 +274,8 @@ public final class EpicFightItems {
 			ItemAttributeModifiers.builder()
 				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 0.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-				.add(EpicFightAttributes.MAGIC_DAMAGE, new AttributeModifier(EpicFightMod.identifier("starter_grimoire_magic_damage"), 1.4D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
-				.add(EpicFightAttributes.SPELL_POWER, new AttributeModifier(EpicFightMod.identifier("starter_grimoire_spell_power"), 0.07D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(EpicFightAttributes.MAGIC_DAMAGE, new AttributeModifier(EpicFightMod.identifier("starter_grimoire_magic_damage"), 1.3D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(EpicFightAttributes.SPELL_POWER, new AttributeModifier(EpicFightMod.identifier("starter_grimoire_spell_power"), 0.06D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
 				.build()
 		))
 	);

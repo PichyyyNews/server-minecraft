@@ -173,8 +173,13 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
             }
 
             float mana = PlayerActiveSkillData.getMana(player);
-            if (mana < entry.manaCost()) {
-                player.sendSystemMessage(Component.literal("Not enough Mana (" + entry.manaCost() + ")").withStyle(ChatFormatting.AQUA), true);
+            double manaCut = Math.min(0.50D, yesman.epicfight.world.gear.MmoGearData.getEquippedAffixSum(
+                    player, yesman.epicfight.world.gear.MmoGearData.AffixType.MANA_COST_CUT) / 100.0D);
+            int effManaCost = entry.manaCost() > 0
+                    ? Math.max(1, (int) Math.round(entry.manaCost() * (1.0D - manaCut)))
+                    : 0;
+            if (mana < effManaCost) {
+                player.sendSystemMessage(Component.literal("Not enough Mana (" + effManaCost + ")").withStyle(ChatFormatting.AQUA), true);
                 return;
             }
 
@@ -184,7 +189,7 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
             AnimationAccessor<? extends StaticAnimation> anim = entry.firstAnim().get();
             if (anim == null) return;
 
-            PlayerActiveSkillData.setMana(player, mana - entry.manaCost());
+            PlayerActiveSkillData.setMana(player, mana - effManaCost);
             double cdr = yesman.epicfight.world.skilltree.PlayerSkillTreeData.getCooldownReduction(player);
             if (isCharged) {
                 charges[this.slot]--;

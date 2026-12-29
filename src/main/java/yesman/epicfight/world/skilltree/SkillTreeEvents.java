@@ -150,37 +150,103 @@ public final class SkillTreeEvents {
             event.setAmount(Math.max(0.0F, dmg));
         }
 
-        // AGI Affinity: reduce incoming projectile damage
+        // AGI Affinity + Gear PROJ_CUT: reduce incoming projectile damage
         if (victim instanceof ServerPlayer defender && event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)) {
             double mod = PlayerSkillTreeData.getTotals(defender).projectileDamageTakenModifier();
-            if (mod != 0.0D) {
-                event.setAmount((float) Math.max(0.0D, event.getAmount() * (1.0D + mod)));
+            double gearProjCut = yesman.epicfight.world.gear.MmoGearData.getEquippedAffixSum(
+                    defender, yesman.epicfight.world.gear.MmoGearData.AffixType.PROJ_CUT) / 100.0D;
+            double mult = Math.max(0.25D, (1.0D + mod) * (1.0D - Math.min(0.60D, gearProjCut)));
+            event.setAmount((float) Math.max(0.0D, event.getAmount() * mult));
+        }
+
+        // Gear UNDEAD_DEF: reduce damage taken from Undead mobs
+        if (victim instanceof ServerPlayer defender && event.getSource().getEntity() instanceof LivingEntity srcLiving
+                && (srcLiving.getType().is(net.minecraft.tags.EntityTypeTags.UNDEAD)
+                || srcLiving instanceof yesman.epicfight.world.entity.UndeadMobEntity)) {
+            double udef = yesman.epicfight.world.gear.MmoGearData.getEquippedAffixSum(
+                    defender, yesman.epicfight.world.gear.MmoGearData.AffixType.UNDEAD_DEF) / 100.0D;
+            if (udef > 0.0D) {
+                event.setAmount((float) Math.max(0.0D, event.getAmount() * (1.0D - Math.min(0.50D, udef))));
             }
         }
+
         boolean skipCrit = Boolean.TRUE.equals(SKIP_NEXT_CRIT.remove(victim.getUUID()));
+        boolean isCritHit = false;
         if (event.getSource().getEntity() instanceof ServerPlayer attacker) {
+            boolean isSkillHit = isActiveSkillHitTick(attacker);
             // PoE Min-Max weapon damage roll for normal melee & bow hits (Active Skills already rolled in ActiveSkillDamage)
-            if (!isActiveSkillHitTick(attacker)) {
+            if (!isSkillHit) {
                 double atkDelta = yesman.epicfight.world.gear.MmoGearData.rollWeaponAtkDelta(
                         attacker.getMainHandItem(), attacker.getRandom());
                 if (Math.abs(atkDelta) > 1.0E-4D) {
                     event.setAmount((float) Math.max(1.0D, event.getAmount() + atkDelta));
                 }
             }
+
+            // Contextual weapon % affixes (all live!)
+            double bonusPct = 0.0D;
+            double dist = attacker.distanceTo(victim);
+            if (dist <= 3.5D) {
+                bonusPct += yesman.epicfight.world.gear.MmoGearData.getEquippedAffixSum(
+                        attacker, yesman.epicfight.world.gear.MmoGearData.AffixType.CLOSE_RANGE_DMG);
+            } else if (dist >= 6.0D) {
+                bonusPct += yesman.epicfight.world.gear.MmoGearData.getEquippedAffixSum(
+                        attacker, yesman.epicfight.world.gear.MmoGearData.AffixType.FAR_RANGE_DMG);
+            }
+            if (isSkillHit) {
+                bonusPct += yesman.epicfight.world.gear.MmoGearData.getEquippedAffixSum(
+                        attacker, yesman.epicfight.world.gear.MmoGearData.AffixType.SKILL_DMG);
+            }
+            if (victim.getMaxHealth() > 0.0F && (victim.getHealth() / victim.getMaxHealth()) < 0.40F) {
+                bonusPct += yesman.epicfight.world.gear.MmoGearData.getEquippedAffixSum(
+                        attacker, yesman.epicfight.world.gear.MmoGearData.AffixType.EXECUTE_DMG);
+            }
+            if (victim.getType().is(net.minecraft.tags.EntityTypeTags.UNDEAD)
+                    || victim instanceof yesman.epicfight.world.entity.UndeadMobEntity) {
+                bonusPct += yesman.epicfight.world.gear.MmoGearData.getEquippedAffixSum(
+                        attacker, yesman.epicfight.world.gear.MmoGearData.AffixType.UNDEAD_DMG);
+            }
+            if (bonusPct > 0.0D) {
+                event.setAmount((float) (event.getAmount() * (1.0D + bonusPct / 100.0D)));
+            }
+
+            // Defender SKILL_DMG_CUT when struck by a player's active skill
+            if (isSkillHit && victim instanceof ServerPlayer defender) {
+                double cut = yesman.epicfight.world.gear.MmoGearData.getEquippedAffixSum(
+                        defender, yesman.epicfight.world.gear.MmoGearData.AffixType.SKILL_DMG_CUT) / 100.0D;
+                if (cut > 0.0D) {
+                    event.setAmount((float) Math.max(0.0D, event.getAmount() * (1.0D - Math.min(0.50D, cut))));
+                }
+            }
+
             if (!skipCrit) {
                 SkillTreeTotals totals = PlayerSkillTreeData.getTotals(attacker);
-                double critRate = totals.critRate();
+                double gearCritRate = yesman.epicfight.world.gear.MmoGearData.getEquippedAffixSum(
+                        attacker, yesman.epicfight.world.gear.MmoGearData.AffixType.CRIT_RATE) / 100.0D;
+                double critRate = Math.min(0.60D, totals.critRate() + gearCritRate);
                 if (critRate > 0.0 && attacker.getRandom().nextDouble() < critRate) {
-                    double critMultiplier = isActiveSkillHitTick(attacker)
-                            ? Math.min(SKILL_CRIT_MULTIPLIER_CAP, totals.critMultiplier())
-                            : totals.critMultiplier();
+                    double gearCritDmg = yesman.epicfight.world.gear.MmoGearData.getEquippedAffixSum(
+                            attacker, yesman.epicfight.world.gear.MmoGearData.AffixType.CRIT_DMG) / 100.0D;
+                    double rawMult = totals.critMultiplier() + gearCritDmg;
+                    double critMultiplier = isSkillHit
+                            ? Math.min(SKILL_CRIT_MULTIPLIER_CAP, rawMult)
+                            : Math.min(2.50D, rawMult);
+                    if (victim instanceof ServerPlayer defender) {
+                        double critRes = yesman.epicfight.world.gear.MmoGearData.getEquippedAffixSum(
+                                defender, yesman.epicfight.world.gear.MmoGearData.AffixType.CRIT_RES) / 100.0D;
+                        if (critRes > 0.0D) {
+                            critMultiplier = 1.0D + (critMultiplier - 1.0D) * (1.0D - Math.min(0.60D, critRes));
+                        }
+                    }
                     event.setAmount((float) (event.getAmount() * critMultiplier));
                     PENDING_CRITS.put(victim.getUUID(), Boolean.TRUE);
-                    return;
+                    isCritHit = true;
                 }
             }
         }
-        PENDING_CRITS.remove(victim.getUUID());
+        if (!isCritHit) {
+            PENDING_CRITS.remove(victim.getUUID());
+        }
     }
 
     @SubscribeEvent
@@ -193,6 +259,32 @@ public final class SkillTreeEvents {
         boolean wasCrit = Boolean.TRUE.equals(PENDING_CRITS.remove(victim.getUUID()));
         if (dealt <= 0.01F) {
             return;
+        }
+
+        // Gear LIFESTEAL affix (capped at 15% Max HP per hit to prevent PvP spike healing)
+        if (event.getSource().getEntity() instanceof ServerPlayer attacker && attacker.isAlive() && attacker != victim) {
+            double lsPct = yesman.epicfight.world.gear.MmoGearData.getEquippedAffixSum(
+                    attacker, yesman.epicfight.world.gear.MmoGearData.AffixType.LIFESTEAL) / 100.0D;
+            if (lsPct > 0.0D) {
+                float healAmt = (float) Math.min(attacker.getMaxHealth() * 0.15D, dealt * Math.min(0.25D, lsPct));
+                if (healAmt >= 0.25F) {
+                    attacker.heal(healAmt);
+                }
+            }
+        }
+
+        // Gear REFLECT (Thorns) affix on close melee attackers
+        if (victim instanceof ServerPlayer defender && event.getSource().getEntity() instanceof LivingEntity attacker
+                && attacker != defender && !event.getSource().is(net.minecraft.world.damagesource.DamageTypes.THORNS)
+                && !event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)) {
+            double reflPct = yesman.epicfight.world.gear.MmoGearData.getEquippedAffixSum(
+                    defender, yesman.epicfight.world.gear.MmoGearData.AffixType.REFLECT) / 100.0D;
+            if (reflPct > 0.0D && attacker.isAlive()) {
+                float thorns = (float) Math.min(20.0D, dealt * Math.min(0.30D, reflPct));
+                if (thorns >= 0.5F) {
+                    attacker.hurt(defender.damageSources().thorns(defender), thorns);
+                }
+            }
         }
 
         boolean isMagic = event.getSource().is(net.minecraft.world.damagesource.DamageTypes.MAGIC)
@@ -221,9 +313,11 @@ public final class SkillTreeEvents {
         if (entity.level().isClientSide()) {
             return;
         }
-        // Apply VIT Healing Received bonus cleanly on all healing received by players
+        // Apply VIT Healing Received + Gear HEAL_RECEIVED bonus cleanly on all healing received by players
         if (entity instanceof ServerPlayer sp && event.getAmount() > 0.0F) {
-            double healRec = PlayerSkillTreeData.getTotals(sp).healingReceived();
+            double healRec = PlayerSkillTreeData.getTotals(sp).healingReceived()
+                    + yesman.epicfight.world.gear.MmoGearData.getEquippedAffixSum(
+                            sp, yesman.epicfight.world.gear.MmoGearData.AffixType.HEAL_RECEIVED) / 100.0D;
             if (healRec > 0.0D) {
                 event.setAmount((float) (event.getAmount() * (1.0D + healRec)));
             }

@@ -339,9 +339,11 @@ public final class PlayerSkillTreeData {
         return getTotals(player).critMultiplier();
     }
 
-    /** Fraction of cooldown removed from active skills (0.18 = 18%), capped at 40%. */
+    /** Fraction of cooldown removed from active skills (0.18 = 18%), capped at 40%. Includes identified gear CDR! */
     public static double getCooldownReduction(Player player) {
-        return getTotals(player).cooldownReduction();
+        double gearCdr = yesman.epicfight.world.gear.MmoGearData.getEquippedAffixSum(
+                player, yesman.epicfight.world.gear.MmoGearData.AffixType.CDR) / 100.0D;
+        return Math.min(0.40D, getTotals(player).cooldownReduction() + gearCdr);
     }
 
     /** Total base flat Magic Damage (2.0 base + Staff/Grimoire gear + INT flat). */
