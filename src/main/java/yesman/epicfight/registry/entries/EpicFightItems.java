@@ -310,6 +310,98 @@ public final class EpicFightItems {
 	public static final DeferredHolder<Item, ArmorItem> ARCANE_LEGGINGS = registerRpgArmor("arcane_leggings", EpicFightArmorMaterials.ARCANE, ArmorItem.Type.LEGGINGS, 2.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.7D, 0.03D, 0.05D);
 	public static final DeferredHolder<Item, ArmorItem> ARCANE_BOOTS = registerRpgArmor("arcane_boots", EpicFightArmorMaterials.ARCANE, ArmorItem.Type.BOOTS, 2.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.5D, 0.03D, 0.04D);
 
+	// MMO Tier 2 Weapons (Lv.8-10, ~+30% over Starter; requires 5-8 allocated Passive branch points; reuses Starter visuals)
+	public static final DeferredHolder<Item, SwordItem> T2_SWORD = REGISTRY.register("t2_sword", () ->
+		new SwordItem(STARTER_TIER, new Item.Properties().rarity(Rarity.UNCOMMON).durability(STARTER_DURABILITY).attributes(
+			ItemAttributeModifiers.builder()
+				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 3.3D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.2D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.build()
+		))
+	);
+	public static final DeferredHolder<Item, GreatswordItem> T2_GREATSWORD = REGISTRY.register("t2_greatsword", () ->
+		new GreatswordItem(STARTER_TIER, new Item.Properties().rarity(Rarity.UNCOMMON).durability(STARTER_DURABILITY).attributes(GreatswordItem.createGreatswordAttributes(8.8F, -3.1F)))
+	);
+	public static final DeferredHolder<Item, SpearItem> T2_SPEAR = REGISTRY.register("t2_spear", () ->
+		new SpearItem(STARTER_TIER, new Item.Properties().rarity(Rarity.UNCOMMON).durability(STARTER_DURABILITY).attributes(TieredWeaponItem.createAttributes(STARTER_TIER, 4.5F, -2.6F, 0.0F)))
+	);
+	public static final DeferredHolder<Item, TachiItem> T2_TACHI = REGISTRY.register("t2_tachi", () ->
+		new TachiItem(STARTER_TIER, new Item.Properties().rarity(Rarity.UNCOMMON).durability(STARTER_DURABILITY).attributes(TieredWeaponItem.createAttributes(STARTER_TIER, 5.2F, -2.6F, 0.0F)))
+	);
+	public static final DeferredHolder<Item, LongswordItem> T2_LONGSWORD = REGISTRY.register("t2_longsword", () ->
+		new LongswordItem(STARTER_TIER, new Item.Properties().rarity(Rarity.UNCOMMON).durability(STARTER_DURABILITY).attributes(TieredWeaponItem.createAttributes(STARTER_TIER, 4.9F, -2.7F, 0.0F)))
+	);
+	public static final DeferredHolder<Item, DaggerItem> T2_DAGGER = REGISTRY.register("t2_dagger", () ->
+		new DaggerItem(STARTER_TIER, new Item.Properties().rarity(Rarity.UNCOMMON).durability(STARTER_DURABILITY).attributes(TieredWeaponItem.createAttributes(STARTER_TIER, 2.5F, -1.8F, 0.0F)))
+	);
+	public static final DeferredHolder<Item, GloveItem> T2_GLOVE = REGISTRY.register("t2_glove", () ->
+		new GloveItem(new Item.Properties().rarity(Rarity.UNCOMMON).durability(STARTER_DURABILITY).attributes(
+			ItemAttributeModifiers.builder()
+				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 2.4D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -1.7D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.build()
+		))
+	);
+	public static final DeferredHolder<Item, WeaponItem> T2_STAFF = REGISTRY.register("t2_staff", () ->
+		new WeaponItem(new Item.Properties().rarity(Rarity.UNCOMMON).durability(STARTER_DURABILITY).attributes(
+			ItemAttributeModifiers.builder()
+				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 0.8D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.8D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(EpicFightAttributes.MAGIC_DAMAGE, new AttributeModifier(EpicFightMod.identifier("t2_staff_magic_damage"), 2.4D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(EpicFightAttributes.SPELL_POWER, new AttributeModifier(EpicFightMod.identifier("t2_staff_spell_power"), 0.08D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.build()
+		))
+	);
+	public static final DeferredHolder<Item, WeaponItem> T2_GRIMOIRE = REGISTRY.register("t2_grimoire", () ->
+		new WeaponItem(new Item.Properties().rarity(Rarity.UNCOMMON).durability(STARTER_DURABILITY).attributes(
+			ItemAttributeModifiers.builder()
+				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 0.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(EpicFightAttributes.MAGIC_DAMAGE, new AttributeModifier(EpicFightMod.identifier("t2_grimoire_magic_damage"), 2.1D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(EpicFightAttributes.SPELL_POWER, new AttributeModifier(EpicFightMod.identifier("t2_grimoire_spell_power"), 0.09D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.build()
+		))
+	);
+	public static final DeferredHolder<Item, BowItem> T2_BOW = REGISTRY.register("t2_bow", () ->
+		new BowItem(new Item.Properties().rarity(Rarity.UNCOMMON).durability(STARTER_DURABILITY).attributes(
+			ItemAttributeModifiers.builder()
+				.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 2.7D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -3.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+				.build()
+		))
+	);
+	public static final DeferredHolder<Item, MmoShieldItem> T2_ROUND_SHIELD = REGISTRY.register("t2_round_shield", () ->
+		new MmoShieldItem(MmoShieldItem.Variant.ROUND, new Item.Properties().rarity(Rarity.UNCOMMON).durability(STARTER_DURABILITY).attributes(
+			ItemAttributeModifiers.builder()
+				.add(Attributes.ARMOR, new AttributeModifier(EpicFightMod.identifier("t2_round_shield_armor"), 4.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.OFFHAND)
+				.build()
+		))
+	);
+	public static final DeferredHolder<Item, MmoShieldItem> T2_TOWER_SHIELD = REGISTRY.register("t2_tower_shield", () ->
+		new MmoShieldItem(MmoShieldItem.Variant.TOWER, new Item.Properties().rarity(Rarity.UNCOMMON).durability(STARTER_DURABILITY).attributes(
+			ItemAttributeModifiers.builder()
+				.add(Attributes.ARMOR, new AttributeModifier(EpicFightMod.identifier("t2_tower_shield_armor"), 4.0D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.OFFHAND)
+				.add(Attributes.KNOCKBACK_RESISTANCE, new AttributeModifier(EpicFightMod.identifier("t2_tower_shield_kb"), 0.30D, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.OFFHAND)
+				.build()
+		))
+	);
+
+	// MMO Tier 2 Armor Sets (Lv.8-10, ~+25-30% over Starter; UNCOMMON rarity)
+	public static final DeferredHolder<Item, ArmorItem> T2_RAIDER_HELMET = registerRpgArmor("t2_raider_helmet", EpicFightArmorMaterials.RAIDER, ArmorItem.Type.HELMET, 3.0D, 0.0D, 0.8D, 0.04D, 0.0D, 0.0D, 0.0D, 0.0D, 0.03D, Rarity.UNCOMMON);
+	public static final DeferredHolder<Item, ArmorItem> T2_RAIDER_CHESTPLATE = registerRpgArmor("t2_raider_chestplate", EpicFightArmorMaterials.RAIDER, ArmorItem.Type.CHESTPLATE, 5.0D, 0.0D, 1.3D, 0.06D, 0.0D, 0.0D, 0.0D, 0.0D, 0.04D, Rarity.UNCOMMON);
+	public static final DeferredHolder<Item, ArmorItem> T2_RAIDER_LEGGINGS = registerRpgArmor("t2_raider_leggings", EpicFightArmorMaterials.RAIDER, ArmorItem.Type.LEGGINGS, 5.0D, 0.0D, 1.0D, 0.0D, 0.05D, 0.0D, 0.0D, 0.0D, 0.04D, Rarity.UNCOMMON);
+	public static final DeferredHolder<Item, ArmorItem> T2_RAIDER_BOOTS = registerRpgArmor("t2_raider_boots", EpicFightArmorMaterials.RAIDER, ArmorItem.Type.BOOTS, 3.0D, 0.0D, 0.8D, 0.0D, 0.05D, 0.0D, 0.0D, 0.0D, 0.03D, Rarity.UNCOMMON);
+
+	public static final DeferredHolder<Item, ArmorItem> T2_BULWARK_HELMET = registerRpgArmor("t2_bulwark_helmet", EpicFightArmorMaterials.BULWARK, ArmorItem.Type.HELMET, 4.0D, 13.0D, 0.0D, 0.0D, 0.0D, 0.12D, 0.0D, 0.0D, 0.06D, Rarity.UNCOMMON);
+	public static final DeferredHolder<Item, ArmorItem> T2_BULWARK_CHESTPLATE = registerRpgArmor("t2_bulwark_chestplate", EpicFightArmorMaterials.BULWARK, ArmorItem.Type.CHESTPLATE, 9.0D, 31.0D, 0.7D, 0.0D, 0.0D, 0.25D, 0.0D, 0.0D, 0.10D, Rarity.UNCOMMON);
+	public static final DeferredHolder<Item, ArmorItem> T2_BULWARK_LEGGINGS = registerRpgArmor("t2_bulwark_leggings", EpicFightArmorMaterials.BULWARK, ArmorItem.Type.LEGGINGS, 6.0D, 21.0D, 0.0D, 0.0D, 0.0D, 0.18D, 0.0D, 0.0D, 0.08D, Rarity.UNCOMMON);
+	public static final DeferredHolder<Item, ArmorItem> T2_BULWARK_BOOTS = registerRpgArmor("t2_bulwark_boots", EpicFightArmorMaterials.BULWARK, ArmorItem.Type.BOOTS, 3.0D, 13.0D, 0.0D, 0.0D, 0.0D, 0.12D, 0.0D, 0.0D, 0.06D, Rarity.UNCOMMON);
+
+	public static final DeferredHolder<Item, ArmorItem> T2_ARCANE_HELMET = registerRpgArmor("t2_arcane_helmet", EpicFightArmorMaterials.ARCANE, ArmorItem.Type.HELMET, 2.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.7D, 0.03D, 0.05D, Rarity.UNCOMMON);
+	public static final DeferredHolder<Item, ArmorItem> T2_ARCANE_CHESTPLATE = registerRpgArmor("t2_arcane_chestplate", EpicFightArmorMaterials.ARCANE, ArmorItem.Type.CHESTPLATE, 4.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 1.0D, 0.05D, 0.08D, Rarity.UNCOMMON);
+	public static final DeferredHolder<Item, ArmorItem> T2_ARCANE_LEGGINGS = registerRpgArmor("t2_arcane_leggings", EpicFightArmorMaterials.ARCANE, ArmorItem.Type.LEGGINGS, 3.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.9D, 0.04D, 0.06D, Rarity.UNCOMMON);
+	public static final DeferredHolder<Item, ArmorItem> T2_ARCANE_BOOTS = registerRpgArmor("t2_arcane_boots", EpicFightArmorMaterials.ARCANE, ArmorItem.Type.BOOTS, 2.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.7D, 0.03D, 0.05D, Rarity.UNCOMMON);
+
 	private static DeferredHolder<Item, ArmorItem> registerRpgArmor(
 			String id,
 			Holder<ArmorMaterial> material,
@@ -323,6 +415,24 @@ public final class EpicFightItems {
 			double magicDmg,
 			double spellPower,
 			double magicResist
+	) {
+		return registerRpgArmor(id, material, type, armor, maxHp, atkDmg, atkSpdPct, moveSpdPct, kbResist, magicDmg, spellPower, magicResist, Rarity.COMMON);
+	}
+
+	private static DeferredHolder<Item, ArmorItem> registerRpgArmor(
+			String id,
+			Holder<ArmorMaterial> material,
+			ArmorItem.Type type,
+			double armor,
+			double maxHp,
+			double atkDmg,
+			double atkSpdPct,
+			double moveSpdPct,
+			double kbResist,
+			double magicDmg,
+			double spellPower,
+			double magicResist,
+			Rarity rarity
 	) {
 		return REGISTRY.register(id, () -> {
 			EquipmentSlotGroup group = switch (type) {
@@ -342,7 +452,7 @@ public final class EpicFightItems {
 			if (magicDmg > 0.0D) b.add(EpicFightAttributes.MAGIC_DAMAGE, new AttributeModifier(EpicFightMod.identifier(id + "_mag"), magicDmg, AttributeModifier.Operation.ADD_VALUE), group);
 			if (spellPower > 0.0D) b.add(EpicFightAttributes.SPELL_POWER, new AttributeModifier(EpicFightMod.identifier(id + "_sp"), spellPower, AttributeModifier.Operation.ADD_VALUE), group);
 			if (magicResist > 0.0D) b.add(EpicFightAttributes.MAGIC_RESISTANCE, new AttributeModifier(EpicFightMod.identifier(id + "_mres"), magicResist, AttributeModifier.Operation.ADD_VALUE), group);
-			return new ArmorItem(material, type, new Item.Properties().durability(STARTER_DURABILITY).attributes(b.build()));
+			return new ArmorItem(material, type, new Item.Properties().rarity(rarity).durability(STARTER_DURABILITY).attributes(b.build()));
 		});
 	}
 	public static final DeferredHolder<Item, MortisBowItem> MORTIS_BOW = REGISTRY.register("mortis", () ->

@@ -1,0 +1,42 @@
+{
+  "parent": "epicfight:item/tachi",
+  "textures": {
+    "layer0": "epicfight:item/starter_tachi"
+  },
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        46
+      ],
+      "translation": [
+        0,
+        6.5,
+        1.8
+      ],
+      "scale": [
+        1.85,
+        1.85,
+        0.85
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -46
+      ],
+      "translation": [
+        0,
+        6.5,
+        1.8
+      ],
+      "scale": [
+        1.85,
+        1.85,
+        0.85
+      ]
+    }
+  }
+}

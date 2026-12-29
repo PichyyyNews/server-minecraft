@@ -110,14 +110,23 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
                     || entry.id().contains("roll")
                     || entry.id().contains("step")
                     || entry.id().contains("dodge");
-            if (!isDodge && yesman.epicfight.world.gear.MmoGearData.isWeapon(player.getMainHandItem())
-                    && !yesman.epicfight.world.gear.MmoGearData.isIdentified(player.getMainHandItem())) {
-                player.sendSystemMessage(
-                        net.minecraft.network.chat.Component.literal("Identify your weapon first!")
-                                .withStyle(net.minecraft.ChatFormatting.RED),
-                        true
-                );
-                return;
+            if (!isDodge && yesman.epicfight.world.gear.MmoGearData.isWeapon(player.getMainHandItem())) {
+                if (!yesman.epicfight.world.gear.MmoGearData.isIdentified(player.getMainHandItem())) {
+                    player.sendSystemMessage(
+                            net.minecraft.network.chat.Component.literal("Identify your weapon first!")
+                                    .withStyle(net.minecraft.ChatFormatting.RED),
+                            true
+                    );
+                    return;
+                }
+                if (!yesman.epicfight.world.gear.MmoGearRequirements.meets(player, player.getMainHandItem())) {
+                    player.sendSystemMessage(
+                            net.minecraft.network.chat.Component.literal("Requires " + yesman.epicfight.world.gear.MmoGearRequirements.formatShort(player.getMainHandItem()))
+                                    .withStyle(net.minecraft.ChatFormatting.RED),
+                            true
+                    );
+                    return;
+                }
             }
 
             if (this.action == ACTION_AIM_START) {

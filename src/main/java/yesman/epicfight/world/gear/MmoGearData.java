@@ -61,6 +61,8 @@ public final class MmoGearData {
     private static final String KEY_BASE_MAG_MIN = "base_mag_min";
     private static final String KEY_BASE_MAG_MAX = "base_mag_max";
     private static final String KEY_ROLLED_ACC = "rolled_acc";
+    private static final String KEY_SOCKETS = "sockets";
+    private static final String KEY_SOCKETED_RUNES = "socketed_runes";
 
     public enum GearRarity {
         COMMON(1, 1, 0xFFE5E7EB),
@@ -268,7 +270,32 @@ public final class MmoGearData {
             root.remove(KEY_BASE_MAG_MIN);
             root.remove(KEY_BASE_MAG_MAX);
             root.remove(KEY_ROLLED_ACC);
+            root.remove(KEY_SOCKETS);
+            root.remove(KEY_SOCKETED_RUNES);
         });
+    }
+
+    /** Number of Rune Sockets (0-3) rolled when this item was identified. */
+    public static int getSocketCount(ItemStack stack) {
+        CompoundTag root = readRoot(stack);
+        if (root == null || !root.getBoolean(KEY_IDENTIFIED)) return 0;
+        return Math.max(0, Math.min(3, root.getInt(KEY_SOCKETS)));
+    }
+
+    /** Number of runes currently slotted into sockets (future rune system ready). */
+    public static int getFilledSocketCount(ItemStack stack) {
+        CompoundTag root = readRoot(stack);
+        if (root == null || !root.contains(KEY_SOCKETED_RUNES, Tag.TAG_LIST)) return 0;
+        return Math.min(getSocketCount(stack), root.getList(KEY_SOCKETED_RUNES, Tag.TAG_STRING).size());
+    }
+
+    /** Weighted 0-3 socket roll: 0 (25%), 1 (35%), 2 (28%), 3 (12%). */
+    private static int rollSockets(RandomSource rng) {
+        int r = rng.nextInt(100);
+        if (r < 25) return 0;
+        if (r < 60) return 1;
+        if (r < 88) return 2;
+        return 3;
     }
 
     public static List<GearAffix> getAffixes(ItemStack stack) {
@@ -495,11 +522,13 @@ public final class MmoGearData {
         final double fAtkMin = rolledAtkMin, fAtkMax = rolledAtkMax;
         final double fMagMin = rolledMagMin, fMagMax = rolledMagMax;
         final CompoundTag fAcc = rolledAccTag;
+        final int fSockets = rollSockets(rng);
 
         writeRoot(stack, root -> {
             root.putBoolean(KEY_IDENTIFIED, true);
             root.putString(KEY_RARITY, useRarity.name());
             root.putString(KEY_IDENTIFIED_BY, identifierName == null ? "Unknown" : identifierName);
+            root.putInt(KEY_SOCKETS, fSockets);
             if (fHasAtk) {
                 root.putDouble(KEY_BASE_ATK_MIN, fAtkMin);
                 root.putDouble(KEY_BASE_ATK_MAX, fAtkMax);

@@ -129,7 +129,9 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
 
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return isWeaponItem(stack) && yesman.epicfight.world.gear.MmoGearData.isIdentified(stack);
+                return isWeaponItem(stack)
+                        && yesman.epicfight.world.gear.MmoGearData.isIdentified(stack)
+                        && yesman.epicfight.world.gear.MmoGearRequirements.meets(playerInventory.player, stack);
             }
         });
 
@@ -143,7 +145,8 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return isAllowedInOffhand(playerInventory.getItem(0), stack)
-                        && yesman.epicfight.world.gear.MmoGearData.isIdentified(stack);
+                        && yesman.epicfight.world.gear.MmoGearData.isIdentified(stack)
+                        && yesman.epicfight.world.gear.MmoGearRequirements.meets(playerInventory.player, stack);
             }
         });
 
@@ -206,7 +209,8 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
             public boolean mayPlace(ItemStack stack) {
                 Equipable equipable = Equipable.get(stack);
                 return equipable != null && equipable.getEquipmentSlot() == eq
-                        && yesman.epicfight.world.gear.MmoGearData.isIdentified(stack);
+                        && yesman.epicfight.world.gear.MmoGearData.isIdentified(stack)
+                        && yesman.epicfight.world.gear.MmoGearRequirements.meets(inv.player, stack);
             }
         };
     }
@@ -445,7 +449,8 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
             }
         } else {
             if (yesman.epicfight.world.gear.MmoGearData.isEquippableGear(stack)
-                    && !yesman.epicfight.world.gear.MmoGearData.isIdentified(stack)) {
+                    && (!yesman.epicfight.world.gear.MmoGearData.isIdentified(stack)
+                    || !yesman.epicfight.world.gear.MmoGearRequirements.meets(player, stack))) {
                 return ItemStack.EMPTY;
             }
             Equipable equipable = Equipable.get(stack);

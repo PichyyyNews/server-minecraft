@@ -174,12 +174,19 @@ public final class SkillTreeEvents {
         boolean isCritHit = false;
         if (event.getSource().getEntity() instanceof ServerPlayer attacker) {
             boolean isSkillHit = isActiveSkillHitTick(attacker);
-            // PoE Min-Max weapon damage roll for normal melee & bow hits (Active Skills already rolled in ActiveSkillDamage)
+            // PoE Min-Max weapon damage roll for normal melee & bow hits (strip bonus if req unmet!)
             if (!isSkillHit) {
-                double atkDelta = yesman.epicfight.world.gear.MmoGearData.rollWeaponAtkDelta(
-                        attacker.getMainHandItem(), attacker.getRandom());
-                if (Math.abs(atkDelta) > 1.0E-4D) {
-                    event.setAmount((float) Math.max(1.0D, event.getAmount() + atkDelta));
+                if (!yesman.epicfight.world.gear.MmoGearRequirements.meets(attacker, attacker.getMainHandItem())) {
+                    double strip = yesman.epicfight.world.gear.MmoGearData.getWeaponBaseFlatAtk(attacker.getMainHandItem());
+                    if (strip > 0.0D) {
+                        event.setAmount((float) Math.max(1.0D, event.getAmount() - strip));
+                    }
+                } else {
+                    double atkDelta = yesman.epicfight.world.gear.MmoGearData.rollWeaponAtkDelta(
+                            attacker.getMainHandItem(), attacker.getRandom());
+                    if (Math.abs(atkDelta) > 1.0E-4D) {
+                        event.setAmount((float) Math.max(1.0D, event.getAmount() + atkDelta));
+                    }
                 }
             }
 

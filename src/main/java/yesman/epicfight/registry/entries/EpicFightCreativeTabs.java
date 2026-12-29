@@ -63,6 +63,7 @@ public final class EpicFightCreativeTabs {
 							|| item == EpicFightItems.ARCANE_CHESTPLATE
 							|| item == EpicFightItems.ARCANE_LEGGINGS
 							|| item == EpicFightItems.ARCANE_BOOTS
+							|| item.getId().getPath().startsWith("t2_")
 							|| item == EpicFightItems.MORTIS_BOW) {
 						return;
 					}
@@ -143,6 +144,18 @@ public final class EpicFightCreativeTabs {
 				output.accept(EpicFightItems.STARTER_BOW.get());
 				output.accept(EpicFightItems.STARTER_ROUND_SHIELD.get());
 				output.accept(EpicFightItems.STARTER_TOWER_SHIELD.get());
+				output.accept(EpicFightItems.T2_SWORD.get());
+				output.accept(EpicFightItems.T2_GREATSWORD.get());
+				output.accept(EpicFightItems.T2_SPEAR.get());
+				output.accept(EpicFightItems.T2_TACHI.get());
+				output.accept(EpicFightItems.T2_LONGSWORD.get());
+				output.accept(EpicFightItems.T2_DAGGER.get());
+				output.accept(EpicFightItems.T2_GLOVE.get());
+				output.accept(EpicFightItems.T2_STAFF.get());
+				output.accept(EpicFightItems.T2_GRIMOIRE.get());
+				output.accept(EpicFightItems.T2_BOW.get());
+				output.accept(EpicFightItems.T2_ROUND_SHIELD.get());
+				output.accept(EpicFightItems.T2_TOWER_SHIELD.get());
 				output.accept(EpicFightItems.MORTIS_BOW.get());
 			})
 			.build()
@@ -166,6 +179,18 @@ public final class EpicFightCreativeTabs {
 				output.accept(EpicFightItems.ARCANE_CHESTPLATE.get());
 				output.accept(EpicFightItems.ARCANE_LEGGINGS.get());
 				output.accept(EpicFightItems.ARCANE_BOOTS.get());
+				output.accept(EpicFightItems.T2_RAIDER_HELMET.get());
+				output.accept(EpicFightItems.T2_RAIDER_CHESTPLATE.get());
+				output.accept(EpicFightItems.T2_RAIDER_LEGGINGS.get());
+				output.accept(EpicFightItems.T2_RAIDER_BOOTS.get());
+				output.accept(EpicFightItems.T2_BULWARK_HELMET.get());
+				output.accept(EpicFightItems.T2_BULWARK_CHESTPLATE.get());
+				output.accept(EpicFightItems.T2_BULWARK_LEGGINGS.get());
+				output.accept(EpicFightItems.T2_BULWARK_BOOTS.get());
+				output.accept(EpicFightItems.T2_ARCANE_HELMET.get());
+				output.accept(EpicFightItems.T2_ARCANE_CHESTPLATE.get());
+				output.accept(EpicFightItems.T2_ARCANE_LEGGINGS.get());
+				output.accept(EpicFightItems.T2_ARCANE_BOOTS.get());
 			})
 			.build()
 		);

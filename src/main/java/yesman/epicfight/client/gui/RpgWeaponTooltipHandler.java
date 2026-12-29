@@ -33,6 +33,7 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.item.CapabilityItem;
 import yesman.epicfight.world.capabilities.item.WeaponCapability;
 import yesman.epicfight.world.gear.MmoGearData;
+import yesman.epicfight.world.gear.MmoGearRequirements;
 import yesman.epicfight.world.item.AccessoryItem;
 import yesman.epicfight.world.item.MmoShieldItem;
 import yesman.epicfight.world.item.WeaponItem;
@@ -257,11 +258,11 @@ public final class RpgWeaponTooltipHandler {
             // Display-only Starter Set affinity tags (included in base stats, not double-added or counted as tree req)
             String pth = itemId.getPath();
             if (itemId.getNamespace().equals(EpicFightMod.MODID)) {
-                if (pth.startsWith("raider_")) {
+                if (pth.startsWith("raider_") || pth.startsWith("t2_raider_")) {
                     statTokens.add(Component.literal("STR +2").withColor(COL_PHYS));
-                } else if (pth.startsWith("bulwark_")) {
+                } else if (pth.startsWith("bulwark_") || pth.startsWith("t2_bulwark_")) {
                     statTokens.add(Component.literal("VIT +2").withColor(COL_HP));
-                } else if (pth.startsWith("arcane_")) {
+                } else if (pth.startsWith("arcane_") || pth.startsWith("t2_arcane_")) {
                     statTokens.add(Component.literal("INT +2").withColor(COL_MAG));
                 }
             }
@@ -290,13 +291,33 @@ public final class RpgWeaponTooltipHandler {
             }
         }
 
-        // Unidentified banner / Identified-by footer
+        // Unidentified banner / Requirements / Rune Sockets / Identified-by footer
         Component unidBadge = !identified
                 ? Component.literal("[UNIDENTIFIED] " + gearRarity.name()).withColor(0xFFFF6B6B)
                 : null;
         Component unidHint = !identified
                 ? Component.literal("Click Identify Scroll to reveal").withColor(0xFFFDE047)
                 : null;
+        Component reqLine = null;
+        boolean reqMet = true;
+        if (identified && MmoGearRequirements.hasRequirements(stack)) {
+            reqMet = MmoGearRequirements.meets(player, stack);
+            reqLine = Component.literal("Req: " + MmoGearRequirements.formatShort(stack))
+                    .withColor(reqMet ? 0xFF8BE28B : 0xFFFF6B6B);
+        }
+        int socketCount = identified && isGear ? MmoGearData.getSocketCount(stack) : 0;
+        int filledSockets = identified && isGear ? MmoGearData.getFilledSocketCount(stack) : 0;
+        Component socketLine = null;
+        if (socketCount > 0) {
+            MutableComponent sc = Component.literal("Sockets: ").withColor(0xFF94A3B8);
+            for (int i = 0; i < socketCount; i++) {
+                if (i > 0) sc.append(Component.literal(" "));
+                sc.append(i < filledSockets
+                        ? Component.literal("◆").withColor(0xFFFBBF24)
+                        : Component.literal("◇").withColor(0xFF67E8F9));
+            }
+            socketLine = sc;
+        }
         String identifiedBy = identified && isGear ? MmoGearData.getIdentifiedBy(stack) : "";
         Component idFooter = !identifiedBy.isEmpty()
                 ? Component.literal("Identified by " + identifiedBy).withColor(0xFF94A3B8)
@@ -311,6 +332,8 @@ public final class RpgWeaponTooltipHandler {
             ));
         }
 
+        final float opScale = 0.78F;
+        final float footerScale = 0.74F;
         int pad = 8;
         int iconSize = 16;
         int headerTextW = font.width(title);
@@ -319,19 +342,23 @@ public final class RpgWeaponTooltipHandler {
             contentW = Math.max(contentW, font.width(row));
         }
         for (Component al : affixLines) {
-            contentW = Math.max(contentW, font.width(al));
+            contentW = Math.max(contentW, Math.round(font.width(al) * opScale));
         }
         for (Component el : enchLines) {
             contentW = Math.max(contentW, font.width(el));
         }
         if (unidBadge != null) contentW = Math.max(contentW, font.width(unidBadge));
         if (unidHint != null) contentW = Math.max(contentW, font.width(unidHint));
-        if (idFooter != null) contentW = Math.max(contentW, Math.round(font.width(idFooter) * 0.78F));
+        if (reqLine != null) contentW = Math.max(contentW, Math.round(font.width(reqLine) * opScale));
+        if (socketLine != null) contentW = Math.max(contentW, Math.round(font.width(socketLine) * opScale));
+        if (idFooter != null) contentW = Math.max(contentW, Math.round(font.width(idFooter) * footerScale));
 
         int extraH = 0;
         if (unidBadge != null) extraH += 22;
-        if (!affixLines.isEmpty()) extraH += 5 + affixLines.size() * 10;
-        if (idFooter != null) extraH += 11;
+        if (reqLine != null) extraH += 9;
+        if (!affixLines.isEmpty()) extraH += 5 + affixLines.size() * 8;
+        if (socketLine != null) extraH += 10;
+        if (idFooter != null) extraH += 10;
 
         int cardW = contentW + pad * 2;
         int cardH = pad + 20 + statRows.size() * 12 + enchLines.size() * 10 + extraH + pad - 2;
@@ -343,7 +370,7 @@ public final class RpgWeaponTooltipHandler {
         if (x < 4) x = 4;
         if (y < 4) y = 4;
 
-        int borderCol = !identified ? 0xFFB83232 : COL_BORDER;
+        int borderCol = !identified ? 0xFFB83232 : (!reqMet ? 0xFFB85D2A : COL_BORDER);
         int headerBg = !identified ? 0xF52A1114 : COL_BG_HEADER;
 
         g.pose().pushPose();
@@ -367,6 +394,14 @@ public final class RpgWeaponTooltipHandler {
             g.drawString(font, unidHint, x + pad, cy, 0xFFFDE047, true);
             cy += 11;
         }
+        if (reqLine != null) {
+            g.pose().pushPose();
+            g.pose().translate(x + pad, cy, 0.0F);
+            g.pose().scale(opScale, opScale, 1.0F);
+            g.drawString(font, reqLine, 0, 0, reqMet ? 0xFF8BE28B : 0xFFFF6B6B, true);
+            g.pose().popPose();
+            cy += 9;
+        }
         for (Component row : statRows) {
             g.drawString(font, row, x + pad, cy, 0xFFFFFFFF, true);
             cy += 12;
@@ -375,9 +410,22 @@ public final class RpgWeaponTooltipHandler {
             g.fill(x + pad, cy + 1, x + cardW - pad, cy + 2, COL_DIVIDER);
             cy += 5;
             for (Component al : affixLines) {
-                g.drawString(font, al, x + pad, cy, 0xFFFFFFFF, true);
-                cy += 10;
+                g.pose().pushPose();
+                g.pose().translate(x + pad, cy, 0.0F);
+                g.pose().scale(opScale, opScale, 1.0F);
+                g.drawString(font, al, 0, 0, 0xFFFFFFFF, true);
+                g.pose().popPose();
+                cy += 8;
             }
+        }
+        if (socketLine != null) {
+            cy += 1;
+            g.pose().pushPose();
+            g.pose().translate(x + pad, cy, 0.0F);
+            g.pose().scale(opScale, opScale, 1.0F);
+            g.drawString(font, socketLine, 0, 0, 0xFFFFFFFF, true);
+            g.pose().popPose();
+            cy += 9;
         }
         for (Component el : enchLines) {
             g.drawString(font, el, x + pad, cy, COL_ENCH, true);
@@ -386,7 +434,7 @@ public final class RpgWeaponTooltipHandler {
         if (idFooter != null) {
             g.pose().pushPose();
             g.pose().translate(x + pad, cy + 2, 0.0F);
-            g.pose().scale(0.78F, 0.78F, 1.0F);
+            g.pose().scale(footerScale, footerScale, 1.0F);
             g.drawString(font, idFooter, 0, 0, 0xFF94A3B8, true);
             g.pose().popPose();
         }
