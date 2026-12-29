@@ -238,6 +238,17 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
                 carrying ? (dropHover ? 0.45F : 0.62F) : (dropHover ? 0.55F : 0.50F),
                 carrying ? (dropHover ? 0.45F : 0.62F) : (dropHover ? 0.55F : 0.48F),
                 carrying ? 0.98F : (dropHover ? 0.95F : 0.78F));
+
+        // --- UNIDENTIFIED GEAR RED BACKGROUND MARKER (behind item icons in every slot) ---
+        for (Slot s : this.menu.slots) {
+            if (s.hasItem() && yesman.epicfight.world.gear.MmoGearData.isEquippableGear(s.getItem())
+                    && !yesman.epicfight.world.gear.MmoGearData.isIdentified(s.getItem())) {
+                int sx0 = x0 + s.x;
+                int sy0 = y0 + s.y;
+                g.fill(sx0, sy0, sx0 + 16, sy0 + 16, 0x998C1818);
+                g.renderOutline(sx0, sy0, 16, 16, 0xCCF04040);
+            }
+        }
     }
 
     private void drawEquipSlotBg(GuiGraphics g, int x, int y, int menuSlotIdx, ResourceLocation icon) {

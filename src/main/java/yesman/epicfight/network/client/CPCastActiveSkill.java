@@ -106,6 +106,20 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
             ActiveSkillCatalog.Entry entry = ActiveSkillCatalog.get(skillId);
             if (entry == null || !PlayerActiveSkillData.getUnlocked(player).contains(skillId)) return;
 
+            boolean isDodge = this.action == ACTION_DODGE_DIR
+                    || entry.id().contains("roll")
+                    || entry.id().contains("step")
+                    || entry.id().contains("dodge");
+            if (!isDodge && yesman.epicfight.world.gear.MmoGearData.isWeapon(player.getMainHandItem())
+                    && !yesman.epicfight.world.gear.MmoGearData.isIdentified(player.getMainHandItem())) {
+                player.sendSystemMessage(
+                        net.minecraft.network.chat.Component.literal("Identify your weapon first!")
+                                .withStyle(net.minecraft.ChatFormatting.RED),
+                        true
+                );
+                return;
+            }
+
             if (this.action == ACTION_AIM_START) {
                 if (yesman.epicfight.world.activeskill.AwakenedMageVfxManager.isAimableSkill(entry.id())) {
                     int[] cdsCheck = PlayerActiveSkillData.getServerCooldowns(player.getUUID());

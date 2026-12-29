@@ -107,6 +107,43 @@ public final class MmoAdminCommand {
                 .then(buildPointsBranch("skill"))
                 .then(buildPointsBranch("all")));
 
+        // /mmo scroll [amount]
+        root.then(Commands.literal("scroll")
+                .executes(ctx -> giveScroll(ctx.getSource(), ctx.getSource().getPlayerOrException(), 10))
+                .then(Commands.argument("amount", IntegerArgumentType.integer(1, 64))
+                        .executes(ctx -> giveScroll(ctx.getSource(), ctx.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(ctx, "amount")))));
+
+        // /mmo identify (identifies item in caller's main hand)
+        root.then(Commands.literal("identify")
+                .executes(ctx -> identifyHeld(ctx.getSource(), ctx.getSource().getPlayerOrException())));
+
+        // /mmo give <player> <item> [identified|unidentified] [common|uncommon|rare|epic]
+        root.then(Commands.literal("give")
+                .then(Commands.argument("target", EntityArgument.player())
+                        .then(Commands.argument("item", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                .suggests((ctx, b) -> {
+                                    for (var key : net.minecraft.core.registries.BuiltInRegistries.ITEM.keySet()) {
+                                        if (key.getNamespace().equals(yesman.epicfight.main.EpicFightMod.MODID)) {
+                                            b.suggest(key.getPath());
+                                        }
+                                    }
+                                    return b.buildFuture();
+                                })
+                                .executes(ctx -> giveMmoItem(ctx.getSource(), EntityArgument.getPlayer(ctx, "target"),
+                                        com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "item"), true, null))
+                                .then(Commands.argument("state", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                        .suggests((ctx, b) -> { b.suggest("identified"); b.suggest("unidentified"); return b.buildFuture(); })
+                                        .executes(ctx -> giveMmoItem(ctx.getSource(), EntityArgument.getPlayer(ctx, "target"),
+                                                com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "item"),
+                                                !"unidentified".equalsIgnoreCase(com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "state")),
+                                                null))
+                                        .then(Commands.argument("rarity", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                                .suggests((ctx, b) -> { b.suggest("common"); b.suggest("uncommon"); b.suggest("rare"); b.suggest("epic"); return b.buildFuture(); })
+                                                .executes(ctx -> giveMmoItem(ctx.getSource(), EntityArgument.getPlayer(ctx, "target"),
+                                                        com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "item"),
+                                                        !"unidentified".equalsIgnoreCase(com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "state")),
+                                                        com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "rarity"))))))));
+
         dispatcher.register(root);
     }
 
@@ -355,6 +392,57 @@ public final class MmoAdminCommand {
                 ),
                 sp
         );
+    }
+
+    private static int giveScroll(CommandSourceStack src, ServerPlayer sp, int amount) {
+        net.minecraft.world.item.ItemStack st = new net.minecraft.world.item.ItemStack(yesman.epicfight.registry.entries.EpicFightItems.IDENTIFY_SCROLL.get(), amount);
+        if (!sp.getInventory().add(st)) {
+            sp.drop(st, false);
+        }
+        sendFeedback(src, List.of(sp), "Gave " + amount + "x Identify Scroll");
+        return 1;
+    }
+
+    private static int identifyHeld(CommandSourceStack src, ServerPlayer sp) {
+        net.minecraft.world.item.ItemStack held = sp.getMainHandItem();
+        if (held.isEmpty() || !yesman.epicfight.world.gear.MmoGearData.isEquippableGear(held)) {
+            src.sendFailure(Component.literal("[MMO] Hold an equippable gear item in main hand."));
+            return 0;
+        }
+        if (yesman.epicfight.world.gear.MmoGearData.isIdentified(held)) {
+            src.sendFailure(Component.literal("[MMO] Held item is already identified."));
+            return 0;
+        }
+        yesman.epicfight.world.gear.MmoGearData.identify(held, sp);
+        sp.inventoryMenu.broadcastChanges();
+        sendFeedback(src, List.of(sp), "Identified " + held.getHoverName().getString());
+        return 1;
+    }
+
+    private static int giveMmoItem(CommandSourceStack src, ServerPlayer target, String itemStr, boolean identified, String rarityStr) {
+        net.minecraft.resources.ResourceLocation id = itemStr.contains(":")
+                ? net.minecraft.resources.ResourceLocation.tryParse(itemStr)
+                : yesman.epicfight.main.EpicFightMod.identifier(itemStr);
+        if (id == null || !net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(id)) {
+            src.sendFailure(Component.literal("[MMO] Unknown item: " + itemStr));
+            return 0;
+        }
+        net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id);
+        net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(item);
+        if (yesman.epicfight.world.gear.MmoGearData.isEquippableGear(stack)) {
+            yesman.epicfight.world.gear.MmoGearData.GearRarity rarity = yesman.epicfight.world.gear.MmoGearData.GearRarity.parse(
+                    rarityStr, yesman.epicfight.world.gear.MmoGearData.GearRarity.fromItemRarity(stack.getRarity()));
+            if (identified) {
+                yesman.epicfight.world.gear.MmoGearData.identifyWith(stack, src.getTextName(), rarity, target.getRandom());
+            } else {
+                yesman.epicfight.world.gear.MmoGearData.setUnidentifiedRarity(stack, rarity);
+            }
+        }
+        if (!target.getInventory().add(stack)) {
+            target.drop(stack, false);
+        }
+        sendFeedback(src, List.of(target), "Gave " + itemStr + (identified ? " [IDENTIFIED]" : " [UNIDENTIFIED]"));
+        return 1;
     }
 
     private static void sendFeedback(CommandSourceStack src, Collection<ServerPlayer> targets, String message) {

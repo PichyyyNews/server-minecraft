@@ -158,16 +158,26 @@ public final class SkillTreeEvents {
             }
         }
         boolean skipCrit = Boolean.TRUE.equals(SKIP_NEXT_CRIT.remove(victim.getUUID()));
-        if (!skipCrit && event.getSource().getEntity() instanceof ServerPlayer attacker) {
-            SkillTreeTotals totals = PlayerSkillTreeData.getTotals(attacker);
-            double critRate = totals.critRate();
-            if (critRate > 0.0 && attacker.getRandom().nextDouble() < critRate) {
-                double critMultiplier = isActiveSkillHitTick(attacker)
-                        ? Math.min(SKILL_CRIT_MULTIPLIER_CAP, totals.critMultiplier())
-                        : totals.critMultiplier();
-                event.setAmount((float) (event.getAmount() * critMultiplier));
-                PENDING_CRITS.put(victim.getUUID(), Boolean.TRUE);
-                return;
+        if (event.getSource().getEntity() instanceof ServerPlayer attacker) {
+            // PoE Min-Max weapon damage roll for normal melee & bow hits (Active Skills already rolled in ActiveSkillDamage)
+            if (!isActiveSkillHitTick(attacker)) {
+                double atkDelta = yesman.epicfight.world.gear.MmoGearData.rollWeaponAtkDelta(
+                        attacker.getMainHandItem(), attacker.getRandom());
+                if (Math.abs(atkDelta) > 1.0E-4D) {
+                    event.setAmount((float) Math.max(1.0D, event.getAmount() + atkDelta));
+                }
+            }
+            if (!skipCrit) {
+                SkillTreeTotals totals = PlayerSkillTreeData.getTotals(attacker);
+                double critRate = totals.critRate();
+                if (critRate > 0.0 && attacker.getRandom().nextDouble() < critRate) {
+                    double critMultiplier = isActiveSkillHitTick(attacker)
+                            ? Math.min(SKILL_CRIT_MULTIPLIER_CAP, totals.critMultiplier())
+                            : totals.critMultiplier();
+                    event.setAmount((float) (event.getAmount() * critMultiplier));
+                    PENDING_CRITS.put(victim.getUUID(), Boolean.TRUE);
+                    return;
+                }
             }
         }
         PENDING_CRITS.remove(victim.getUUID());

@@ -141,17 +141,21 @@ public final class PlayerAccessoryData {
     public static void applyAttributes(Player player) {
         if (player == null || player.level().isClientSide()) return;
         ItemStack[] stacks = loadStacks(player);
-        double atk = 0, hp = 0, armor = 0, magic = 0, spell = 0, aspd = 0, mspd = 0, mres = 0;
+        double atk = 0, hp = 0, armor = 0, magic = 0, spell = 0, aspd = 0, mspd = 0, mres = 0, kb = 0;
         for (ItemStack st : stacks) {
             if (st != null && !st.isEmpty() && st.getItem() instanceof AccessoryItem acc) {
-                atk += acc.getFlatAtk();
-                hp += acc.getFlatHp();
-                armor += acc.getFlatArmor();
-                magic += acc.getFlatMagic();
-                spell += acc.getSpellPower();
-                aspd += acc.getAtkSpeedPct();
-                mspd += acc.getMoveSpeedPct();
-                mres += acc.getMagicResist();
+                if (!yesman.epicfight.world.gear.MmoGearData.isIdentified(st)) {
+                    continue;
+                }
+                atk += acc.getFlatAtk() + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.ADDED_PHYS);
+                hp += acc.getFlatHp() + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.FLAT_HP);
+                armor += acc.getFlatArmor() + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.FLAT_ARMOR);
+                magic += acc.getFlatMagic() + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.ADDED_MAG);
+                spell += acc.getSpellPower() + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.SPELL_POWER_PCT) / 100.0D;
+                aspd += acc.getAtkSpeedPct() + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.ATK_SPD_PCT) / 100.0D;
+                mspd += acc.getMoveSpeedPct() + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.MOVE_SPD_PCT) / 100.0D;
+                mres += acc.getMagicResist() + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.MAGIC_RES_PCT) / 100.0D;
+                kb += yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.KB_RESIST_PCT) / 100.0D;
             }
         }
         updateMod(player.getAttribute(Attributes.ATTACK_DAMAGE), MOD_ATK, atk, AttributeModifier.Operation.ADD_VALUE);
@@ -159,6 +163,7 @@ public final class PlayerAccessoryData {
         updateMod(player.getAttribute(Attributes.ARMOR), MOD_ARMOR, armor, AttributeModifier.Operation.ADD_VALUE);
         updateMod(player.getAttribute(Attributes.ATTACK_SPEED), MOD_ATK_SPD, aspd, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         updateMod(player.getAttribute(Attributes.MOVEMENT_SPEED), MOD_MOVE_SPD, mspd, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        updateMod(player.getAttribute(Attributes.KNOCKBACK_RESISTANCE), EpicFightMod.identifier("accessory_kb_res"), kb, AttributeModifier.Operation.ADD_VALUE);
         if (EpicFightAttributes.MAGIC_DAMAGE != null) {
             updateMod(player.getAttribute(EpicFightAttributes.MAGIC_DAMAGE), MOD_MAGIC, magic, AttributeModifier.Operation.ADD_VALUE);
         }

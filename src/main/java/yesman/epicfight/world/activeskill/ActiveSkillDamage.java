@@ -40,9 +40,11 @@ public final class ActiveSkillDamage {
         return player == null ? 1.0D : LAST_CAST_MULT.getOrDefault(player.getUUID(), 1.0D);
     }
 
-    /** Player's current raw Attack Damage (base + weapon + gear + STR tree). */
+    /** Player's current raw Attack Damage (base + weapon + gear + STR tree). Rolls PoE Min-Max range per hit! */
     public static double attackDamage(ServerPlayer player) {
-        return Math.max(1.0D, player.getAttributeValue(Attributes.ATTACK_DAMAGE));
+        double base = Math.max(1.0D, player.getAttributeValue(Attributes.ATTACK_DAMAGE));
+        double delta = yesman.epicfight.world.gear.MmoGearData.rollWeaponAtkDelta(player.getMainHandItem(), player.getRandom());
+        return Math.max(1.0D, base + delta);
     }
 
     /** Player's current Attack Speed. */
@@ -76,9 +78,11 @@ public final class ActiveSkillDamage {
         return 1.0D + PlayerSkillTreeData.getSpellPower(player);
     }
 
-    /** Player's current effective Magic Power: MagicDamage * (1 + SpellPower%). */
+    /** Player's current effective Magic Power: MagicDamage * (1 + SpellPower%). Rolls PoE Min-Max range per hit! */
     public static double magicDamage(ServerPlayer player) {
-        return PlayerSkillTreeData.getMagicDamage(player) * spellMult(player);
+        double base = PlayerSkillTreeData.getMagicDamage(player);
+        double delta = yesman.epicfight.world.gear.MmoGearData.rollWeaponMagDelta(player.getMainHandItem(), player.getRandom());
+        return Math.max(1.0D, base + delta) * spellMult(player);
     }
 
     /** Player's current Max Health (base + gear + tree + level). */

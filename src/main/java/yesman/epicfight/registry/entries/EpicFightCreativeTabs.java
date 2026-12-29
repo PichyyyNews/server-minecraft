@@ -82,6 +82,7 @@ public final class EpicFightCreativeTabs {
 				output.accept(EpicFightItems.APPEARANCE_TICKET.get());
 				output.accept(EpicFightItems.PASSIVE_RESET_SCROLL.get());
 				output.accept(EpicFightItems.SKILL_RESET_SCROLL.get());
+				output.accept(EpicFightItems.IDENTIFY_SCROLL.get());
 				output.accept(EpicFightItems.COPPER_SIGNET_RING.get());
 				output.accept(EpicFightItems.SILVER_ARCANE_RING.get());
 				output.accept(EpicFightItems.TRAVELER_AMULET.get());

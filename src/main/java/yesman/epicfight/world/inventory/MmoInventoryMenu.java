@@ -129,7 +129,7 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
 
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return isWeaponItem(stack);
+                return isWeaponItem(stack) && yesman.epicfight.world.gear.MmoGearData.isIdentified(stack);
             }
         });
 
@@ -142,7 +142,8 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
 
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return isAllowedInOffhand(playerInventory.getItem(0), stack);
+                return isAllowedInOffhand(playerInventory.getItem(0), stack)
+                        && yesman.epicfight.world.gear.MmoGearData.isIdentified(stack);
             }
         });
 
@@ -188,7 +189,8 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
 
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return PlayerAccessoryData.isAllowedInSlot(accIndex, stack);
+                return PlayerAccessoryData.isAllowedInSlot(accIndex, stack)
+                        && yesman.epicfight.world.gear.MmoGearData.isIdentified(stack);
             }
         };
     }
@@ -203,7 +205,8 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 Equipable equipable = Equipable.get(stack);
-                return equipable != null && equipable.getEquipmentSlot() == eq;
+                return equipable != null && equipable.getEquipmentSlot() == eq
+                        && yesman.epicfight.world.gear.MmoGearData.isIdentified(stack);
             }
         };
     }
@@ -355,6 +358,46 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
             }
         }
 
+        // Identify Scroll click (both LEFT & RIGHT click) onto any Unidentified gear slot!
+        if (slotId >= 0 && slotId < this.slots.size() && clickType == ClickType.PICKUP && !this.getCarried().isEmpty()
+                && this.getCarried().getItem() instanceof yesman.epicfight.world.item.IdentifyScrollItem) {
+            Slot targetSlot = this.slots.get(slotId);
+            if (targetSlot.hasItem() && yesman.epicfight.world.gear.MmoGearData.isEquippableGear(targetSlot.getItem())
+                    && !yesman.epicfight.world.gear.MmoGearData.isIdentified(targetSlot.getItem())) {
+                if (!player.level().isClientSide()) {
+                    boolean ok = yesman.epicfight.world.gear.MmoGearData.identify(targetSlot.getItem(), player);
+                    if (ok) {
+                        this.getCarried().shrink(1);
+                        targetSlot.setChanged();
+                        player.level().playSound(null, player.blockPosition(),
+                                net.minecraft.sounds.SoundEvents.ENCHANTMENT_TABLE_USE,
+                                net.minecraft.sounds.SoundSource.PLAYERS, 0.85F, 1.25F);
+                        player.level().playSound(null, player.blockPosition(),
+                                net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME,
+                                net.minecraft.sounds.SoundSource.PLAYERS, 0.75F, 1.35F);
+                        yesman.epicfight.world.gear.MmoGearData.GearRarity rarity =
+                                yesman.epicfight.world.gear.MmoGearData.getRarity(targetSlot.getItem());
+                        player.displayClientMessage(
+                                net.minecraft.network.chat.Component.literal("Identified ")
+                                        .withStyle(net.minecraft.ChatFormatting.GRAY)
+                                        .append(targetSlot.getItem().getHoverName().copy())
+                                        .append(net.minecraft.network.chat.Component.literal(" [" + rarity.name() + "]")
+                                                .withStyle(switch (rarity) {
+                                                    case UNCOMMON -> net.minecraft.ChatFormatting.GREEN;
+                                                    case RARE -> net.minecraft.ChatFormatting.YELLOW;
+                                                    case EPIC -> net.minecraft.ChatFormatting.LIGHT_PURPLE;
+                                                    default -> net.minecraft.ChatFormatting.WHITE;
+                                                })),
+                                true
+                        );
+                        this.playerInventory.setChanged();
+                        this.broadcastChanges();
+                    }
+                }
+                return;
+            }
+        }
+
         // Prevent hotbar SWAP (keys 1-9) from putting forbidden items into Weapon/Offhand/Quick Slots
         if (clickType == ClickType.SWAP) {
             return;
@@ -401,6 +444,10 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
                 return ItemStack.EMPTY;
             }
         } else {
+            if (yesman.epicfight.world.gear.MmoGearData.isEquippableGear(stack)
+                    && !yesman.epicfight.world.gear.MmoGearData.isIdentified(stack)) {
+                return ItemStack.EMPTY;
+            }
             Equipable equipable = Equipable.get(stack);
             if (stack.getItem() instanceof AccessoryItem acc) {
                 boolean moved = false;

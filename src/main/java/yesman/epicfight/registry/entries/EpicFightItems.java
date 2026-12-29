@@ -168,6 +168,7 @@ public final class EpicFightItems {
 	public static final DeferredHolder<Item, AppearanceTicketItem> APPEARANCE_TICKET = REGISTRY.register("appearance_ticket", () -> new AppearanceTicketItem(new Item.Properties().rarity(Rarity.RARE).stacksTo(16)));
 	public static final DeferredHolder<Item, PassiveResetScrollItem> PASSIVE_RESET_SCROLL = REGISTRY.register("passive_reset_scroll", () -> new PassiveResetScrollItem(new Item.Properties().rarity(Rarity.EPIC).stacksTo(16)));
 	public static final DeferredHolder<Item, SkillResetScrollItem> SKILL_RESET_SCROLL = REGISTRY.register("skill_reset_scroll", () -> new SkillResetScrollItem(new Item.Properties().rarity(Rarity.EPIC).stacksTo(16)));
+	public static final DeferredHolder<Item, yesman.epicfight.world.item.IdentifyScrollItem> IDENTIFY_SCROLL = REGISTRY.register("identify_scroll", () -> new yesman.epicfight.world.item.IdentifyScrollItem(new Item.Properties().rarity(Rarity.UNCOMMON).stacksTo(64)));
 
 	// Starter Accessories (Ring 1/2, Amulet, Bracelet)
 	public static final DeferredHolder<Item, yesman.epicfight.world.item.AccessoryItem> COPPER_SIGNET_RING = REGISTRY.register("copper_signet_ring", () ->
