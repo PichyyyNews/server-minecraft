@@ -147,14 +147,22 @@ public final class PlayerAccessoryData {
                 if (!yesman.epicfight.world.gear.MmoGearData.isIdentified(st)) {
                     continue;
                 }
-                atk += acc.getFlatAtk() + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.ADDED_PHYS);
-                hp += acc.getFlatHp() + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.FLAT_HP);
-                armor += acc.getFlatArmor() + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.FLAT_ARMOR);
-                magic += acc.getFlatMagic() + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.ADDED_MAG);
-                spell += acc.getSpellPower() + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.SPELL_POWER_PCT) / 100.0D;
-                aspd += acc.getAtkSpeedPct() + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.ATK_SPD_PCT) / 100.0D;
-                mspd += acc.getMoveSpeedPct() + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.MOVE_SPD_PCT) / 100.0D;
-                mres += acc.getMagicResist() + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.MAGIC_RES_PCT) / 100.0D;
+                atk += yesman.epicfight.world.gear.MmoGearData.getRolledAccessoryStat(st, "atk", acc.getFlatAtk())
+                        + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.ADDED_PHYS);
+                hp += yesman.epicfight.world.gear.MmoGearData.getRolledAccessoryStat(st, "hp", acc.getFlatHp())
+                        + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.FLAT_HP);
+                armor += yesman.epicfight.world.gear.MmoGearData.getRolledAccessoryStat(st, "armor", acc.getFlatArmor())
+                        + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.FLAT_ARMOR);
+                magic += yesman.epicfight.world.gear.MmoGearData.getRolledAccessoryStat(st, "magic", acc.getFlatMagic())
+                        + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.ADDED_MAG);
+                spell += yesman.epicfight.world.gear.MmoGearData.getRolledAccessoryStat(st, "spell", acc.getSpellPower())
+                        + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.SPELL_POWER_PCT) / 100.0D;
+                aspd += yesman.epicfight.world.gear.MmoGearData.getRolledAccessoryStat(st, "aspd", acc.getAtkSpeedPct())
+                        + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.ATK_SPD_PCT) / 100.0D;
+                mspd += yesman.epicfight.world.gear.MmoGearData.getRolledAccessoryStat(st, "mspd", acc.getMoveSpeedPct())
+                        + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.MOVE_SPD_PCT) / 100.0D;
+                mres += yesman.epicfight.world.gear.MmoGearData.getRolledAccessoryStat(st, "mres", acc.getMagicResist())
+                        + yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.MAGIC_RES_PCT) / 100.0D;
                 kb += yesman.epicfight.world.gear.MmoGearData.getAffixSum(st, yesman.epicfight.world.gear.MmoGearData.AffixType.KB_RESIST_PCT) / 100.0D;
             }
         }

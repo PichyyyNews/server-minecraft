@@ -181,14 +181,22 @@ public final class RpgWeaponTooltipHandler {
         // Hide ALL base stats, affinity tags & enchantments while Unidentified!
         if (identified) {
             if (isAccessory && item instanceof AccessoryItem acc) {
-                if (acc.getFlatAtk() != 0.0D) statTokens.add(Component.literal("+" + fmt(acc.getFlatAtk()) + " ATK").withColor(COL_PHYS));
-                if (acc.getFlatHp() != 0.0D) statTokens.add(Component.literal("+" + fmt(acc.getFlatHp()) + " HP").withColor(COL_HP));
-                if (acc.getFlatArmor() != 0.0D) statTokens.add(Component.literal("+" + fmt(acc.getFlatArmor()) + " ARM").withColor(COL_ARMOR));
-                if (acc.getFlatMagic() != 0.0D) statTokens.add(Component.literal("+" + fmt(acc.getFlatMagic()) + " MAG").withColor(COL_MAG));
-                if (acc.getSpellPower() != 0.0D) statTokens.add(Component.literal("+" + Math.round(acc.getSpellPower() * 100.0D) + "% SP").withColor(COL_MAG));
-                if (acc.getAtkSpeedPct() != 0.0D) statTokens.add(Component.literal("+" + Math.round(acc.getAtkSpeedPct() * 100.0D) + "% ASP").withColor(COL_ASP));
-                if (acc.getMoveSpeedPct() != 0.0D) statTokens.add(Component.literal("+" + Math.round(acc.getMoveSpeedPct() * 100.0D) + "% SPD").withColor(COL_SPD));
-                if (acc.getMagicResist() != 0.0D) statTokens.add(Component.literal("+" + Math.round(acc.getMagicResist() * 100.0D) + "% M.RES").withColor(0xFF818CF8));
+                double atk = MmoGearData.getRolledAccessoryStat(stack, "atk", acc.getFlatAtk());
+                double hp = MmoGearData.getRolledAccessoryStat(stack, "hp", acc.getFlatHp());
+                double arm = MmoGearData.getRolledAccessoryStat(stack, "armor", acc.getFlatArmor());
+                double mag = MmoGearData.getRolledAccessoryStat(stack, "magic", acc.getFlatMagic());
+                double sp = MmoGearData.getRolledAccessoryStat(stack, "spell", acc.getSpellPower());
+                double aspd = MmoGearData.getRolledAccessoryStat(stack, "aspd", acc.getAtkSpeedPct());
+                double mspd = MmoGearData.getRolledAccessoryStat(stack, "mspd", acc.getMoveSpeedPct());
+                double mres = MmoGearData.getRolledAccessoryStat(stack, "mres", acc.getMagicResist());
+                if (atk != 0.0D) statTokens.add(Component.literal("+" + fmt(atk) + " ATK").withColor(COL_PHYS));
+                if (hp != 0.0D) statTokens.add(Component.literal("+" + fmt(hp) + " HP").withColor(COL_HP));
+                if (arm != 0.0D) statTokens.add(Component.literal("+" + fmt(arm) + " ARM").withColor(COL_ARMOR));
+                if (mag != 0.0D) statTokens.add(Component.literal("+" + fmt(mag) + " MAG").withColor(COL_MAG));
+                if (sp != 0.0D) statTokens.add(Component.literal("+" + Math.round(sp * 100.0D) + "% SP").withColor(COL_MAG));
+                if (aspd != 0.0D) statTokens.add(Component.literal("+" + Math.round(aspd * 100.0D) + "% ASP").withColor(COL_ASP));
+                if (mspd != 0.0D) statTokens.add(Component.literal("+" + Math.round(mspd * 100.0D) + "% SPD").withColor(COL_SPD));
+                if (mres != 0.0D) statTokens.add(Component.literal("+" + Math.round(mres * 100.0D) + "% M.RES").withColor(0xFF818CF8));
             } else if (isArmor || isShield) {
                 if (hasArmor[0]) {
                     statTokens.add(Component.literal("+" + fmt(armorAdd[0]) + " ARM").withColor(COL_ARMOR));

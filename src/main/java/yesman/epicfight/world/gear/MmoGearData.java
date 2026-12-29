@@ -52,6 +52,11 @@ public final class MmoGearData {
     private static final String KEY_IDENTIFIED_BY = "identified_by";
     private static final String KEY_RARITY = "rarity";
     private static final String KEY_AFFIXES = "affixes";
+    private static final String KEY_BASE_ATK_MIN = "base_atk_min";
+    private static final String KEY_BASE_ATK_MAX = "base_atk_max";
+    private static final String KEY_BASE_MAG_MIN = "base_mag_min";
+    private static final String KEY_BASE_MAG_MAX = "base_mag_max";
+    private static final String KEY_ROLLED_ACC = "rolled_acc";
 
     public enum GearRarity {
         COMMON(1, 2, 0xFFE5E7EB),
@@ -305,8 +310,14 @@ public final class MmoGearData {
         return total[0];
     }
 
-    /** Base PoE Min-Max physical range of a weapon (including player base 1.0 for display symmetry). */
+    /** Base PoE Min-Max physical range of a weapon (uses permanently rolled NBT values once identified!). */
     public static DamageRange getWeaponBaseAtkRange(ItemStack stack) {
+        CompoundTag root = readRoot(stack);
+        if (root != null && root.getBoolean(KEY_IDENTIFIED) && root.contains(KEY_BASE_ATK_MIN, Tag.TAG_DOUBLE)) {
+            double mn = root.getDouble(KEY_BASE_ATK_MIN);
+            double mx = Math.max(mn, root.getDouble(KEY_BASE_ATK_MAX));
+            return new DamageRange(mn, mx);
+        }
         double flat = getWeaponBaseFlatAtk(stack);
         if (flat <= 0.0D) return new DamageRange(0.0D, 0.0D);
         double shown = flat + 1.0D; // matches tooltip total ATK (player base 1.0 + weapon)
@@ -316,14 +327,46 @@ public final class MmoGearData {
         return new DamageRange(mn, mx);
     }
 
-    /** Base PoE Min-Max magic range of a weapon (bonus MAG added by the weapon). */
+    /** Base PoE Min-Max magic range of a weapon (uses permanently rolled NBT values once identified!). */
     public static DamageRange getWeaponBaseMagRange(ItemStack stack) {
+        CompoundTag root = readRoot(stack);
+        if (root != null && root.getBoolean(KEY_IDENTIFIED) && root.contains(KEY_BASE_MAG_MIN, Tag.TAG_DOUBLE)) {
+            double mn = root.getDouble(KEY_BASE_MAG_MIN);
+            double mx = Math.max(mn, root.getDouble(KEY_BASE_MAG_MAX));
+            return new DamageRange(mn, mx);
+        }
         double flat = getWeaponBaseFlatMag(stack);
         if (flat <= 0.0D) return new DamageRange(0.0D, 0.0D);
         double spread = getWeaponSpread(stack);
         double mn = Math.max(1.0D, round1(flat * (1.0D - spread)));
         double mx = Math.max(mn, round1(flat * (1.0D + spread)));
         return new DamageRange(mn, mx);
+    }
+
+    /** Reads a rolled base stat for an identified AccessoryItem (falls back to item's default stat). */
+    public static double getRolledAccessoryStat(ItemStack stack, String key, double fallback) {
+        CompoundTag root = readRoot(stack);
+        if (root != null && root.getBoolean(KEY_IDENTIFIED) && root.contains(KEY_ROLLED_ACC, Tag.TAG_COMPOUND)) {
+            CompoundTag acc = root.getCompound(KEY_ROLLED_ACC);
+            if (acc.contains(key, Tag.TAG_DOUBLE)) {
+                return acc.getDouble(key);
+            }
+        }
+        return fallback;
+    }
+
+    private static double[] rarityMultBounds(GearRarity r) {
+        return switch (r) {
+            case UNCOMMON -> new double[]{0.90D, 1.15D};
+            case RARE -> new double[]{1.00D, 1.25D};
+            case EPIC -> new double[]{1.10D, 1.35D};
+            default -> new double[]{0.80D, 1.05D};
+        };
+    }
+
+    private static double rollMult(GearRarity r, RandomSource rng) {
+        double[] b = rarityMultBounds(r);
+        return b[0] + rng.nextDouble() * (b[1] - b[0]);
     }
 
     /**
@@ -406,10 +449,69 @@ public final class MmoGearData {
         int targetCount = useRarity.minAffixes() + rng.nextInt(useRarity.maxAffixes() - useRarity.minAffixes() + 1);
         List<GearAffix> rolled = rollAffixes(weapon, useRarity, targetCount, rng);
 
+        // 1) Roll weapon MAIN/BASE Min-Max damage ranges around item's base average!
+        double rolledAtkMin = 0.0D, rolledAtkMax = 0.0D;
+        double rolledMagMin = 0.0D, rolledMagMax = 0.0D;
+        boolean hasBaseAtk = false, hasBaseMag = false;
+        if (weapon) {
+            double spread = getWeaponSpread(stack);
+            double flatAtk = getWeaponBaseFlatAtk(stack);
+            if (flatAtk > 0.0D) {
+                hasBaseAtk = true;
+                double baseShown = flatAtk + 1.0D;
+                double center = baseShown * rollMult(useRarity, rng);
+                double widthMult = 0.70D + rng.nextDouble() * 0.70D; // varies how tight or swingy the roll is!
+                double lo = Math.max(1.0D, Math.floor(center * (1.0D - spread * widthMult)));
+                double hi = Math.max(lo + 1.0D, Math.ceil(center * (1.0D + spread * widthMult)));
+                rolledAtkMin = lo;
+                rolledAtkMax = hi;
+            }
+            double flatMag = getWeaponBaseFlatMag(stack);
+            if (flatMag > 0.0D) {
+                hasBaseMag = true;
+                double center = flatMag * rollMult(useRarity, rng);
+                double widthMult = 0.70D + rng.nextDouble() * 0.70D;
+                double lo = Math.max(1.0D, Math.floor(center * (1.0D - spread * widthMult)));
+                double hi = Math.max(lo + 1.0D, Math.ceil(center * (1.0D + spread * widthMult)));
+                rolledMagMin = lo;
+                rolledMagMax = hi;
+            }
+        }
+
+        // 2) Roll Accessory MAIN/BASE stats (single values, min >= 1 for integer stats)
+        CompoundTag rolledAccTag = null;
+        if (stack.getItem() instanceof AccessoryItem acc) {
+            rolledAccTag = new CompoundTag();
+            if (acc.getFlatAtk() > 0.0D) rolledAccTag.putDouble("atk", Math.max(0.5D, round1(acc.getFlatAtk() * rollMult(useRarity, rng))));
+            if (acc.getFlatHp() > 0.0D) rolledAccTag.putDouble("hp", Math.max(1.0D, Math.round(acc.getFlatHp() * rollMult(useRarity, rng))));
+            if (acc.getFlatArmor() > 0.0D) rolledAccTag.putDouble("armor", Math.max(1.0D, Math.round(acc.getFlatArmor() * rollMult(useRarity, rng))));
+            if (acc.getFlatMagic() > 0.0D) rolledAccTag.putDouble("magic", Math.max(0.5D, round1(acc.getFlatMagic() * rollMult(useRarity, rng))));
+            if (acc.getSpellPower() > 0.0D) rolledAccTag.putDouble("spell", Math.max(0.01D, round2(acc.getSpellPower() * rollMult(useRarity, rng))));
+            if (acc.getAtkSpeedPct() > 0.0D) rolledAccTag.putDouble("aspd", Math.max(0.01D, round2(acc.getAtkSpeedPct() * rollMult(useRarity, rng))));
+            if (acc.getMoveSpeedPct() > 0.0D) rolledAccTag.putDouble("mspd", Math.max(0.01D, round2(acc.getMoveSpeedPct() * rollMult(useRarity, rng))));
+            if (acc.getMagicResist() > 0.0D) rolledAccTag.putDouble("mres", Math.max(0.01D, round2(acc.getMagicResist() * rollMult(useRarity, rng))));
+        }
+
+        final boolean fHasAtk = hasBaseAtk, fHasMag = hasBaseMag;
+        final double fAtkMin = rolledAtkMin, fAtkMax = rolledAtkMax;
+        final double fMagMin = rolledMagMin, fMagMax = rolledMagMax;
+        final CompoundTag fAcc = rolledAccTag;
+
         writeRoot(stack, root -> {
             root.putBoolean(KEY_IDENTIFIED, true);
             root.putString(KEY_RARITY, useRarity.name());
             root.putString(KEY_IDENTIFIED_BY, identifierName == null ? "Unknown" : identifierName);
+            if (fHasAtk) {
+                root.putDouble(KEY_BASE_ATK_MIN, fAtkMin);
+                root.putDouble(KEY_BASE_ATK_MAX, fAtkMax);
+            }
+            if (fHasMag) {
+                root.putDouble(KEY_BASE_MAG_MIN, fMagMin);
+                root.putDouble(KEY_BASE_MAG_MAX, fMagMax);
+            }
+            if (fAcc != null) {
+                root.put(KEY_ROLLED_ACC, fAcc);
+            }
             ListTag list = new ListTag();
             for (GearAffix a : rolled) {
                 list.add(a.toTag());
@@ -417,7 +519,7 @@ public final class MmoGearData {
             root.put(KEY_AFFIXES, list);
         });
 
-        applyAffixAttributeModifiers(stack, rolled);
+        applyAffixAttributeModifiers(stack, rolled, useRarity, rng);
         return true;
     }
 
@@ -550,13 +652,13 @@ public final class MmoGearData {
     }
 
     /**
-     * Stamps non-range affixes onto ItemAttributeModifiers so Status UI, HP, Armor, ASPD, SPD, M.RES
-     * reflect identified bonuses automatically. Accessories read affixes dynamically in PlayerAccessoryData.
+     * Rolls base stats for Armor/Shield (keeping Weapon base ATK/MAG intact as the template reference
+     * so rolled Min-Max NBT values compute exact combat deltas!) and stamps all rolled affixes.
      */
-    private static void applyAffixAttributeModifiers(ItemStack stack, List<GearAffix> affixes) {
+    private static void applyAffixAttributeModifiers(ItemStack stack, List<GearAffix> affixes, GearRarity rarity, RandomSource rng) {
         Item item = stack.getItem();
         if (item instanceof AccessoryItem) {
-            return; // PlayerAccessoryData reads MmoGearData affixes directly
+            return; // PlayerAccessoryData reads MmoGearData rolled base + affixes directly
         }
         EquipmentSlotGroup group = EquipmentSlotGroup.MAINHAND;
         if (item instanceof ShieldItem) {
@@ -571,18 +673,49 @@ public final class MmoGearData {
             };
         }
 
-        // Start from existing item attribute modifiers (default or custom)
+        boolean weapon = isWeapon(stack);
+        // Start from existing item attribute modifiers (default or custom) and roll MAIN base stats on Armor/Shield!
         ItemAttributeModifiers base = stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, item.getDefaultAttributeModifiers(stack));
         ItemAttributeModifiers.Builder builder = ItemAttributeModifiers.builder();
+        boolean sawArmor = false;
         for (ItemAttributeModifiers.Entry e : base.modifiers()) {
             if (e.modifier().id().getNamespace().equals(EpicFightMod.MODID)
                     && e.modifier().id().getPath().startsWith("affix_")) {
                 continue;
             }
-            builder.add(e.attribute(), e.modifier(), e.slot());
+            double amt = e.modifier().amount();
+            // Roll main/base stats for Armor & Shield (and non-ATK/MAG main stats on weapons like ASPD/SP)
+            if (!weapon) {
+                if (e.attribute().equals(Attributes.ARMOR) && e.modifier().operation() == AttributeModifier.Operation.ADD_VALUE && amt > 0.0D) {
+                    sawArmor = true;
+                    amt = Math.max(1.0D, Math.round(amt * rollMult(rarity, rng)));
+                } else if (e.attribute().equals(Attributes.MAX_HEALTH) && e.modifier().operation() == AttributeModifier.Operation.ADD_VALUE && amt > 0.0D) {
+                    amt = Math.max(1.0D, Math.round(amt * rollMult(rarity, rng)));
+                } else if (e.attribute().equals(Attributes.ATTACK_DAMAGE) && e.modifier().operation() == AttributeModifier.Operation.ADD_VALUE && amt > 0.0D) {
+                    amt = Math.max(0.5D, round1(amt * rollMult(rarity, rng)));
+                } else if (EpicFightAttributes.MAGIC_DAMAGE != null && e.attribute().equals(EpicFightAttributes.MAGIC_DAMAGE) && amt > 0.0D) {
+                    amt = Math.max(0.5D, round1(amt * rollMult(rarity, rng)));
+                } else if (e.attribute().equals(Attributes.ATTACK_SPEED) && e.modifier().operation() != AttributeModifier.Operation.ADD_VALUE && amt > 0.0D) {
+                    amt = Math.max(0.01D, round2(amt * rollMult(rarity, rng)));
+                } else if (e.attribute().equals(Attributes.MOVEMENT_SPEED) && e.modifier().operation() != AttributeModifier.Operation.ADD_VALUE && amt > 0.0D) {
+                    amt = Math.max(0.01D, round2(amt * rollMult(rarity, rng)));
+                } else if (EpicFightAttributes.SPELL_POWER != null && e.attribute().equals(EpicFightAttributes.SPELL_POWER) && amt > 0.0D) {
+                    amt = Math.max(0.01D, round2(amt * rollMult(rarity, rng)));
+                } else if (EpicFightAttributes.MAGIC_RESISTANCE != null && e.attribute().equals(EpicFightAttributes.MAGIC_RESISTANCE) && amt > 0.0D) {
+                    amt = Math.max(0.01D, round2(amt * rollMult(rarity, rng)));
+                } else if (e.attribute().equals(Attributes.KNOCKBACK_RESISTANCE) && amt > 0.0D) {
+                    amt = Math.max(0.02D, round2(amt * rollMult(rarity, rng)));
+                }
+            } else if (EpicFightAttributes.SPELL_POWER != null && e.attribute().equals(EpicFightAttributes.SPELL_POWER) && amt > 0.0D) {
+                amt = Math.max(0.01D, round2(amt * rollMult(rarity, rng)));
+            }
+            builder.add(e.attribute(), new AttributeModifier(e.modifier().id(), amt, e.modifier().operation()), e.slot());
         }
-
-        boolean weapon = isWeapon(stack);
+        // Vanilla armor items that rely purely on ArmorMaterial.defense (no explicit ARMOR modifier)
+        if (!weapon && item instanceof ArmorItem armor && !sawArmor && armor.getDefense() > 0) {
+            double rolledArm = Math.max(1.0D, Math.round(armor.getDefense() * rollMult(rarity, rng)));
+            builder.add(Attributes.ARMOR, new AttributeModifier(EpicFightMod.identifier("rolled_base_armor"), rolledArm, AttributeModifier.Operation.ADD_VALUE), group);
+        }
         int idx = 0;
         for (GearAffix a : affixes) {
             ResourceLocation id = EpicFightMod.identifier("affix_" + a.type().name().toLowerCase(Locale.ROOT) + "_" + (idx++));
@@ -631,6 +764,10 @@ public final class MmoGearData {
 
     private static double round1(double v) {
         return Math.round(v * 10.0D) / 10.0D;
+    }
+
+    private static double round2(double v) {
+        return Math.round(v * 100.0D) / 100.0D;
     }
 
     private static CompoundTag readRoot(ItemStack stack) {
