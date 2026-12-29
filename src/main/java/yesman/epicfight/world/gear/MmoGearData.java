@@ -205,6 +205,31 @@ public final class MmoGearData {
         return root != null && root.getBoolean(KEY_IDENTIFIED);
     }
 
+    /** Generic masked title shown before an item is identified so its real name stays secret. */
+    public static String getUnidentifiedDisplayName(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return "Unidentified Item";
+        Item item = stack.getItem();
+        if (item instanceof AccessoryItem acc) {
+            return "Unidentified " + acc.getAccessoryType().getDisplayName();
+        }
+        if (item instanceof ShieldItem) {
+            return "Unidentified Shield";
+        }
+        if (item instanceof ArmorItem armor) {
+            return switch (armor.getType()) {
+                case HELMET -> "Unidentified Helmet";
+                case CHESTPLATE -> "Unidentified Chestplate";
+                case LEGGINGS -> "Unidentified Leggings";
+                case BOOTS -> "Unidentified Boots";
+                default -> "Unidentified Armor";
+            };
+        }
+        if (item instanceof BowItem) {
+            return "Unidentified Bow";
+        }
+        return "Unidentified Weapon";
+    }
+
     public static String getIdentifiedBy(ItemStack stack) {
         CompoundTag root = readRoot(stack);
         if (root == null || !root.contains(KEY_IDENTIFIED_BY, Tag.TAG_STRING)) return "";

@@ -70,11 +70,12 @@ public final class RpgWeaponTooltipHandler {
         LocalPlayer player = Minecraft.getInstance().player;
         if (stack.isEmpty() || player == null) return;
 
-        // Allow Epic Fight's Shift (Innate Skill) & Alt (Moveset Details) views to show normally
+        // Allow Epic Fight's Shift (Innate Skill) & Alt (Moveset Details) views only on Identified gear
+        boolean isIdentifiedForBypass = !MmoGearData.isEquippableGear(stack) || MmoGearData.isIdentified(stack);
         long window = Minecraft.getInstance().getWindow().getWindow();
-        if (InputManager.isActionPhysicallyActive(EpicFightInputAction.WEAPON_INNATE_SKILL_TOOLTIP)
+        if (isIdentifiedForBypass && (InputManager.isActionPhysicallyActive(EpicFightInputAction.WEAPON_INNATE_SKILL_TOOLTIP)
                 || GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT_ALT) == GLFW.GLFW_PRESS
-                || GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT_ALT) == GLFW.GLFW_PRESS) {
+                || GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT_ALT) == GLFW.GLFW_PRESS)) {
             return;
         }
 
@@ -165,7 +166,9 @@ public final class RpgWeaponTooltipHandler {
         int screenW = event.getScreenWidth();
         int screenH = event.getScreenHeight();
 
-        Component title = stack.getHoverName();
+        Component title = !identified
+                ? Component.literal(MmoGearData.getUnidentifiedDisplayName(stack))
+                : stack.getHoverName();
         int titleCol = !identified
                 ? 0xFFFF6B6B
                 : (isGear ? gearRarity.color()
@@ -175,81 +178,84 @@ public final class RpgWeaponTooltipHandler {
 
         List<Component> statTokens = new ArrayList<>();
 
-        if (isAccessory && item instanceof AccessoryItem acc) {
-            if (acc.getFlatAtk() != 0.0D) statTokens.add(Component.literal("+" + fmt(acc.getFlatAtk()) + " ATK").withColor(COL_PHYS));
-            if (acc.getFlatHp() != 0.0D) statTokens.add(Component.literal("+" + fmt(acc.getFlatHp()) + " HP").withColor(COL_HP));
-            if (acc.getFlatArmor() != 0.0D) statTokens.add(Component.literal("+" + fmt(acc.getFlatArmor()) + " ARM").withColor(COL_ARMOR));
-            if (acc.getFlatMagic() != 0.0D) statTokens.add(Component.literal("+" + fmt(acc.getFlatMagic()) + " MAG").withColor(COL_MAG));
-            if (acc.getSpellPower() != 0.0D) statTokens.add(Component.literal("+" + Math.round(acc.getSpellPower() * 100.0D) + "% SP").withColor(COL_MAG));
-            if (acc.getAtkSpeedPct() != 0.0D) statTokens.add(Component.literal("+" + Math.round(acc.getAtkSpeedPct() * 100.0D) + "% ASP").withColor(COL_ASP));
-            if (acc.getMoveSpeedPct() != 0.0D) statTokens.add(Component.literal("+" + Math.round(acc.getMoveSpeedPct() * 100.0D) + "% SPD").withColor(COL_SPD));
-            if (acc.getMagicResist() != 0.0D) statTokens.add(Component.literal("+" + Math.round(acc.getMagicResist() * 100.0D) + "% M.RES").withColor(0xFF818CF8));
-        } else if (isArmor || isShield) {
-            if (hasArmor[0]) {
-                statTokens.add(Component.literal("+" + fmt(armorAdd[0]) + " ARM").withColor(COL_ARMOR));
-            }
-            if (hasHp[0]) {
-                statTokens.add(Component.literal("+" + fmt(hpAdd[0]) + " HP").withColor(COL_HP));
-            }
-            if (hasAtk[0]) {
-                statTokens.add(Component.literal("+" + fmt(atkAdd[0]) + " ATK").withColor(COL_PHYS));
-            }
-            if (hasAspdPct[0]) {
-                statTokens.add(Component.literal("+" + fmt(aspdPct[0] * 100.0D) + "% ASP").withColor(COL_ASP));
-            }
-            if (hasMag[0]) {
-                statTokens.add(Component.literal("+" + fmt(magAdd[0]) + " MAG").withColor(COL_MAG));
-            }
-            if (hasSpell[0]) {
-                statTokens.add(Component.literal("+" + fmt(spellAdd[0] * 100.0D) + "% SP").withColor(COL_MAG));
-            }
-            if (hasSpd[0]) {
-                statTokens.add(Component.literal("+" + fmt(spdPct[0] * 100.0D) + "% SPD").withColor(COL_SPD));
-            }
-            if (hasKb[0]) {
-                statTokens.add(Component.literal("+" + fmt(kbAdd[0] * 100.0D) + "% KB").withColor(COL_KB));
-            }
-            if (hasMres[0]) {
-                statTokens.add(Component.literal("+" + fmt(mresAdd[0] * 100.0D) + "% M.RES").withColor(0xFF818CF8));
-            }
-            if (isShield) {
-                boolean tower = item instanceof MmoShieldItem mmo && mmo.isHeavy();
-                statTokens.add(Component.literal("M.BLK " + (tower ? "65%" : "45%")).withColor(0xFF818CF8));
-            }
-            if (item instanceof MmoShieldItem shield && statTokens.isEmpty()) {
-                statTokens.add(Component.literal("+" + Math.round(shield.getVariant().armor) + " ARM").withColor(COL_ARMOR));
-            }
-        } else {
-            // Weapons display PoE-style Min-Max damage ranges!
-            if (hasMag[0]) {
-                MmoGearData.DamageRange magRng = MmoGearData.getWeaponBaseMagRange(stack);
-                statTokens.add(Component.literal("+" + MmoGearData.formatRange(magRng.min(), magRng.max()) + " MAG").withColor(COL_MAG));
+        // Hide ALL base stats, affinity tags & enchantments while Unidentified!
+        if (identified) {
+            if (isAccessory && item instanceof AccessoryItem acc) {
+                if (acc.getFlatAtk() != 0.0D) statTokens.add(Component.literal("+" + fmt(acc.getFlatAtk()) + " ATK").withColor(COL_PHYS));
+                if (acc.getFlatHp() != 0.0D) statTokens.add(Component.literal("+" + fmt(acc.getFlatHp()) + " HP").withColor(COL_HP));
+                if (acc.getFlatArmor() != 0.0D) statTokens.add(Component.literal("+" + fmt(acc.getFlatArmor()) + " ARM").withColor(COL_ARMOR));
+                if (acc.getFlatMagic() != 0.0D) statTokens.add(Component.literal("+" + fmt(acc.getFlatMagic()) + " MAG").withColor(COL_MAG));
+                if (acc.getSpellPower() != 0.0D) statTokens.add(Component.literal("+" + Math.round(acc.getSpellPower() * 100.0D) + "% SP").withColor(COL_MAG));
+                if (acc.getAtkSpeedPct() != 0.0D) statTokens.add(Component.literal("+" + Math.round(acc.getAtkSpeedPct() * 100.0D) + "% ASP").withColor(COL_ASP));
+                if (acc.getMoveSpeedPct() != 0.0D) statTokens.add(Component.literal("+" + Math.round(acc.getMoveSpeedPct() * 100.0D) + "% SPD").withColor(COL_SPD));
+                if (acc.getMagicResist() != 0.0D) statTokens.add(Component.literal("+" + Math.round(acc.getMagicResist() * 100.0D) + "% M.RES").withColor(0xFF818CF8));
+            } else if (isArmor || isShield) {
+                if (hasArmor[0]) {
+                    statTokens.add(Component.literal("+" + fmt(armorAdd[0]) + " ARM").withColor(COL_ARMOR));
+                }
+                if (hasHp[0]) {
+                    statTokens.add(Component.literal("+" + fmt(hpAdd[0]) + " HP").withColor(COL_HP));
+                }
+                if (hasAtk[0]) {
+                    statTokens.add(Component.literal("+" + fmt(atkAdd[0]) + " ATK").withColor(COL_PHYS));
+                }
+                if (hasAspdPct[0]) {
+                    statTokens.add(Component.literal("+" + fmt(aspdPct[0] * 100.0D) + "% ASP").withColor(COL_ASP));
+                }
+                if (hasMag[0]) {
+                    statTokens.add(Component.literal("+" + fmt(magAdd[0]) + " MAG").withColor(COL_MAG));
+                }
                 if (hasSpell[0]) {
                     statTokens.add(Component.literal("+" + fmt(spellAdd[0] * 100.0D) + "% SP").withColor(COL_MAG));
                 }
-            } else if (hasAtk[0]) {
-                MmoGearData.DamageRange atkRng = MmoGearData.getWeaponBaseAtkRange(stack);
-                statTokens.add(Component.literal(MmoGearData.formatRange(atkRng.min(), atkRng.max()) + " ATK").withColor(COL_PHYS));
+                if (hasSpd[0]) {
+                    statTokens.add(Component.literal("+" + fmt(spdPct[0] * 100.0D) + "% SPD").withColor(COL_SPD));
+                }
+                if (hasKb[0]) {
+                    statTokens.add(Component.literal("+" + fmt(kbAdd[0] * 100.0D) + "% KB").withColor(COL_KB));
+                }
+                if (hasMres[0]) {
+                    statTokens.add(Component.literal("+" + fmt(mresAdd[0] * 100.0D) + "% M.RES").withColor(0xFF818CF8));
+                }
+                if (isShield) {
+                    boolean tower = item instanceof MmoShieldItem mmo && mmo.isHeavy();
+                    statTokens.add(Component.literal("M.BLK " + (tower ? "65%" : "45%")).withColor(0xFF818CF8));
+                }
+                if (item instanceof MmoShieldItem shield && statTokens.isEmpty()) {
+                    statTokens.add(Component.literal("+" + Math.round(shield.getVariant().armor) + " ARM").withColor(COL_ARMOR));
+                }
+            } else {
+                // Weapons display PoE-style Min-Max damage ranges!
+                if (hasMag[0]) {
+                    MmoGearData.DamageRange magRng = MmoGearData.getWeaponBaseMagRange(stack);
+                    statTokens.add(Component.literal("+" + MmoGearData.formatRange(magRng.min(), magRng.max()) + " MAG").withColor(COL_MAG));
+                    if (hasSpell[0]) {
+                        statTokens.add(Component.literal("+" + fmt(spellAdd[0] * 100.0D) + "% SP").withColor(COL_MAG));
+                    }
+                } else if (hasAtk[0]) {
+                    MmoGearData.DamageRange atkRng = MmoGearData.getWeaponBaseAtkRange(stack);
+                    statTokens.add(Component.literal(MmoGearData.formatRange(atkRng.min(), atkRng.max()) + " ATK").withColor(COL_PHYS));
+                }
+                if (hasAspd[0]) {
+                    double effAspd = Math.max(0.1D, player.getAttributeBaseValue(Attributes.ATTACK_SPEED) + aspdAdd[0]);
+                    statTokens.add(Component.literal(fmt(effAspd) + " ASP").withColor(COL_ASP));
+                }
+                if (hasMag[0] && hasAtk[0] && atkAdd[0] > 1.5D) {
+                    MmoGearData.DamageRange atkRng = MmoGearData.getWeaponBaseAtkRange(stack);
+                    statTokens.add(Component.literal(MmoGearData.formatRange(atkRng.min(), atkRng.max()) + " ATK").withColor(COL_PHYS));
+                }
             }
-            if (hasAspd[0]) {
-                double effAspd = Math.max(0.1D, player.getAttributeBaseValue(Attributes.ATTACK_SPEED) + aspdAdd[0]);
-                statTokens.add(Component.literal(fmt(effAspd) + " ASP").withColor(COL_ASP));
-            }
-            if (hasMag[0] && hasAtk[0] && atkAdd[0] > 1.5D) {
-                MmoGearData.DamageRange atkRng = MmoGearData.getWeaponBaseAtkRange(stack);
-                statTokens.add(Component.literal(MmoGearData.formatRange(atkRng.min(), atkRng.max()) + " ATK").withColor(COL_PHYS));
-            }
-        }
 
-        // Display-only Starter Set affinity tags (included in base stats, not double-added or counted as tree req)
-        String pth = itemId.getPath();
-        if (itemId.getNamespace().equals(EpicFightMod.MODID)) {
-            if (pth.startsWith("raider_")) {
-                statTokens.add(Component.literal("STR +2").withColor(COL_PHYS));
-            } else if (pth.startsWith("bulwark_")) {
-                statTokens.add(Component.literal("VIT +2").withColor(COL_HP));
-            } else if (pth.startsWith("arcane_")) {
-                statTokens.add(Component.literal("INT +2").withColor(COL_MAG));
+            // Display-only Starter Set affinity tags (included in base stats, not double-added or counted as tree req)
+            String pth = itemId.getPath();
+            if (itemId.getNamespace().equals(EpicFightMod.MODID)) {
+                if (pth.startsWith("raider_")) {
+                    statTokens.add(Component.literal("STR +2").withColor(COL_PHYS));
+                } else if (pth.startsWith("bulwark_")) {
+                    statTokens.add(Component.literal("VIT +2").withColor(COL_HP));
+                } else if (pth.startsWith("arcane_")) {
+                    statTokens.add(Component.literal("INT +2").withColor(COL_MAG));
+                }
             }
         }
 
@@ -298,12 +304,14 @@ public final class RpgWeaponTooltipHandler {
                 ? Component.literal("Identified by " + identifiedBy).withColor(0xFF94A3B8)
                 : null;
 
-        // Enchantments (if any)
+        // Enchantments (if any — hidden while Unidentified)
         List<Component> enchLines = new ArrayList<>();
-        ItemEnchantments enchs = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
-        enchs.entrySet().forEach(entry -> enchLines.add(
-                net.minecraft.world.item.enchantment.Enchantment.getFullname(entry.getKey(), entry.getIntValue())
-        ));
+        if (identified) {
+            ItemEnchantments enchs = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+            enchs.entrySet().forEach(entry -> enchLines.add(
+                    net.minecraft.world.item.enchantment.Enchantment.getFullname(entry.getKey(), entry.getIntValue())
+            ));
+        }
 
         int pad = 8;
         int iconSize = 16;
