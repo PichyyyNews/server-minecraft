@@ -1,0 +1,29 @@
+{
+    "renderer": "minecraft:shield",
+    "transforms": {
+        "mainhand": {
+            "Tool_R": {
+                "translation": [0.085, 0.02, -0.09],
+                "rotation": [-90.0, 0.0, 0.0],
+                "scale": [1.0, 1.0, 1.0]
+            },
+            "Chest": {
+                "translation": [0.0, 0.08, 0.14],
+                "rotation": [0.0, -90.0, 0.0],
+                "scale": [0.92, 0.92, 1.0]
+            }
+        },
+        "offhand": {
+            "Tool_L": {
+                "translation": [-0.085, 0.02, -0.09],
+                "rotation": [-90.0, 0.0, 0.0],
+                "scale": [1.0, 1.0, 1.0]
+            },
+            "Chest": {
+                "translation": [0.0, 0.08, 0.14],
+                "rotation": [0.0, 90.0, 0.0],
+                "scale": [0.92, 0.92, 1.0]
+            }
+        }
+    }
+}

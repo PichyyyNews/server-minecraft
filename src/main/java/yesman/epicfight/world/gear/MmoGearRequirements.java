@@ -60,6 +60,40 @@ public final class MmoGearRequirements {
                     }
                 }
             }
+        } else if (p.startsWith("t3_")) {
+            // Tier 3 Gear (Lv.18-20): 14-16 allocated passive branch points
+            switch (p) {
+                case "t3_greatsword" -> req.put(SkillTreeBranch.STR, 16);
+                case "t3_sword", "t3_longsword" -> {
+                    req.put(SkillTreeBranch.STR, 8);
+                    req.put(SkillTreeBranch.VIT, 6);
+                }
+                case "t3_spear" -> {
+                    req.put(SkillTreeBranch.STR, 8);
+                    req.put(SkillTreeBranch.AGI, 6);
+                }
+                case "t3_tachi" -> {
+                    req.put(SkillTreeBranch.STR, 6);
+                    req.put(SkillTreeBranch.AGI, 9);
+                }
+                case "t3_dagger", "t3_glove", "t3_bow" -> req.put(SkillTreeBranch.AGI, 14);
+                case "t3_staff", "t3_grimoire" -> req.put(SkillTreeBranch.INT, 14);
+                case "t3_round_shield" -> {
+                    req.put(SkillTreeBranch.AGI, 6);
+                    req.put(SkillTreeBranch.VIT, 6);
+                }
+                case "t3_tower_shield" -> req.put(SkillTreeBranch.VIT, 14);
+                default -> {
+                    if (p.startsWith("t3_raider_")) {
+                        req.put(SkillTreeBranch.STR, 8);
+                        req.put(SkillTreeBranch.AGI, 6);
+                    } else if (p.startsWith("t3_bulwark_")) {
+                        req.put(SkillTreeBranch.VIT, 14);
+                    } else if (p.startsWith("t3_arcane_")) {
+                        req.put(SkillTreeBranch.INT, 14);
+                    }
+                }
+            }
         }
         return req;
     }

@@ -1,7 +1,7 @@
 {
   "parent": "epicfight:item/longsword",
   "textures": {
-    "layer0": "epicfight:item/starter_longsword"
+    "layer0": "epicfight:item/t2_longsword"
   },
   "display": {
     "thirdperson_righthand": {

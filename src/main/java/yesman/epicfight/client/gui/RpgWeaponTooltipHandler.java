@@ -259,11 +259,11 @@ public final class RpgWeaponTooltipHandler {
             // Display-only Starter Set affinity tags (included in base stats, not double-added or counted as tree req)
             String pth = itemId.getPath();
             if (itemId.getNamespace().equals(EpicFightMod.MODID)) {
-                if (pth.startsWith("raider_") || pth.startsWith("t2_raider_")) {
+                if (pth.startsWith("raider_") || pth.startsWith("t2_raider_") || pth.startsWith("t3_raider_")) {
                     statTokens.add(Component.literal("STR +2").withColor(COL_PHYS));
-                } else if (pth.startsWith("bulwark_") || pth.startsWith("t2_bulwark_")) {
+                } else if (pth.startsWith("bulwark_") || pth.startsWith("t2_bulwark_") || pth.startsWith("t3_bulwark_")) {
                     statTokens.add(Component.literal("VIT +2").withColor(COL_HP));
-                } else if (pth.startsWith("arcane_") || pth.startsWith("t2_arcane_")) {
+                } else if (pth.startsWith("arcane_") || pth.startsWith("t2_arcane_") || pth.startsWith("t3_arcane_")) {
                     statTokens.add(Component.literal("INT +2").withColor(COL_MAG));
                 }
             }
