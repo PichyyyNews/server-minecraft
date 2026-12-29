@@ -4,7 +4,7 @@
   "base": {
     "parent": "epicfight:item/greatsword",
     "textures": {
-      "layer0": "epicfight:item/starter_greatsword"
+      "layer0": "epicfight:item/t3_greatsword"
     },
     "display": {
       "thirdperson_righthand": {
@@ -47,19 +47,19 @@
     "gui": {
       "parent": "minecraft:item/handheld",
       "textures": {
-        "layer0": "epicfight:item/starter_greatsword"
+        "layer0": "epicfight:item/t3_greatsword"
       }
     },
     "fixed": {
       "parent": "minecraft:item/handheld",
       "textures": {
-        "layer0": "epicfight:item/starter_greatsword"
+        "layer0": "epicfight:item/t3_greatsword"
       }
     },
     "ground": {
       "parent": "minecraft:item/handheld",
       "textures": {
-        "layer0": "epicfight:item/starter_greatsword"
+        "layer0": "epicfight:item/t3_greatsword"
       }
     }
   }

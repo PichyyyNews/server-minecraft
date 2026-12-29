@@ -8,19 +8,19 @@
     "gui": {
       "parent": "minecraft:item/generated",
       "textures": {
-        "layer0": "epicfight:item/starter_glove"
+        "layer0": "epicfight:item/t2_glove"
       }
     },
     "fixed": {
       "parent": "minecraft:item/generated",
       "textures": {
-        "layer0": "epicfight:item/starter_glove"
+        "layer0": "epicfight:item/t2_glove"
       }
     },
     "ground": {
       "parent": "minecraft:item/generated",
       "textures": {
-        "layer0": "epicfight:item/starter_glove"
+        "layer0": "epicfight:item/t2_glove"
       }
     }
   }

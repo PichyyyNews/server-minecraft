@@ -148,8 +148,8 @@ public final class FloatingGrimoireRenderer {
             ps.translate(ox - cam.x, oy - cam.y, oz - cam.z);
             // Face outward along player's look/body yaw, angled slightly so the open pages face diagonally toward the player & camera
             ps.mulPose(Axis.YP.rotationDegrees(-bodyYawDeg + 180.0F - 18.0F));
-            // Tilt back gently so it reads like a hovering lectern spellbook
-            float tiltX = Mth.lerp(open, 10.0F, 32.0F) + (float) Math.sin(timeSec * 1.7D) * 3.0F;
+            // Tilt upward gently so the open pages face UP toward the player's eyes like a hovering lectern!
+            float tiltX = Mth.lerp(open, -8.0F, -24.0F) + (float) Math.sin(timeSec * 1.7D) * 3.0F;
             ps.mulPose(Axis.XP.rotationDegrees(tiltX));
             ps.mulPose(Axis.ZP.rotationDegrees((float) Math.cos(timeSec * 1.4D) * 3.5F));
 

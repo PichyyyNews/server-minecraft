@@ -4,7 +4,7 @@
   "base": {
     "parent": "minecraft:item/handheld",
     "textures": {
-      "layer0": "epicfight:item/starter_staff"
+      "layer0": "epicfight:item/t2_staff"
     },
     "display": {
       "thirdperson_righthand": {
@@ -47,19 +47,19 @@
     "gui": {
       "parent": "minecraft:item/handheld",
       "textures": {
-        "layer0": "epicfight:item/starter_staff"
+        "layer0": "epicfight:item/t2_staff"
       }
     },
     "fixed": {
       "parent": "minecraft:item/handheld",
       "textures": {
-        "layer0": "epicfight:item/starter_staff"
+        "layer0": "epicfight:item/t2_staff"
       }
     },
     "ground": {
       "parent": "minecraft:item/handheld",
       "textures": {
-        "layer0": "epicfight:item/starter_staff"
+        "layer0": "epicfight:item/t2_staff"
       }
     }
   }
