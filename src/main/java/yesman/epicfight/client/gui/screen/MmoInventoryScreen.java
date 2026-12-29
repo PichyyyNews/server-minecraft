@@ -239,14 +239,19 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
                 carrying ? (dropHover ? 0.45F : 0.62F) : (dropHover ? 0.55F : 0.48F),
                 carrying ? 0.98F : (dropHover ? 0.95F : 0.78F));
 
-        // --- UNIDENTIFIED GEAR RED BACKGROUND MARKER (behind item icons in every slot) ---
+        // --- UNIDENTIFIED (RED) & UNMET REQUIREMENT (LIGHT ORANGE) SLOT MARKERS ---
         for (Slot s : this.menu.slots) {
-            if (s.hasItem() && yesman.epicfight.world.gear.MmoGearData.isEquippableGear(s.getItem())
-                    && !yesman.epicfight.world.gear.MmoGearData.isIdentified(s.getItem())) {
-                int sx0 = x0 + s.x;
-                int sy0 = y0 + s.y;
+            if (!s.hasItem() || !yesman.epicfight.world.gear.MmoGearData.isEquippableGear(s.getItem())) {
+                continue;
+            }
+            int sx0 = x0 + s.x;
+            int sy0 = y0 + s.y;
+            if (!yesman.epicfight.world.gear.MmoGearData.isIdentified(s.getItem())) {
                 g.fill(sx0, sy0, sx0 + 16, sy0 + 16, 0x998C1818);
                 g.renderOutline(sx0, sy0, 16, 16, 0xCCF04040);
+            } else if (!yesman.epicfight.world.gear.MmoGearRequirements.meets(player, s.getItem())) {
+                g.fill(sx0, sy0, sx0 + 16, sy0 + 16, 0x88D9822B);
+                g.renderOutline(sx0, sy0, 16, 16, 0xCCFFB86C);
             }
         }
     }
