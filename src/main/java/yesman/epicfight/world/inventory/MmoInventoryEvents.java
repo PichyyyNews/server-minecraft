@@ -30,6 +30,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.lwjgl.glfw.GLFW;
 import yesman.epicfight.client.gui.screen.CharacterCreationScreen;
 import yesman.epicfight.client.gui.screen.PassiveResetConfirmScreen;
+import yesman.epicfight.client.gui.screen.SkillResetConfirmScreen;
+import yesman.epicfight.config.ClientConfig;
 import yesman.epicfight.main.EpicFightMod;
 import yesman.epicfight.network.EpicFightNetworkManager;
 import yesman.epicfight.network.client.CPPickupNearestItem;
@@ -37,6 +39,7 @@ import yesman.epicfight.network.client.CPUseQuickSlot;
 import yesman.epicfight.world.item.AppearanceTicketItem;
 import yesman.epicfight.world.item.MmoShieldItem;
 import yesman.epicfight.world.item.PassiveResetScrollItem;
+import yesman.epicfight.world.item.SkillResetScrollItem;
 
 import java.util.Comparator;
 import java.util.List;
@@ -108,6 +111,7 @@ public final class MmoInventoryEvents {
 
     @SubscribeEvent
     public static void onPlayerClone(PlayerEvent.Clone event) {
+        PlayerAccessoryData.copyTag(event.getOriginal(), event.getEntity());
         if (event.isWasDeath()) {
             Player oldP = event.getOriginal();
             Player newP = event.getEntity();
@@ -132,6 +136,7 @@ public final class MmoInventoryEvents {
     @SubscribeEvent
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
+            PlayerAccessoryData.applyAttributes(sp);
             enforceServerSlotSync(sp);
         }
     }
@@ -139,6 +144,7 @@ public final class MmoInventoryEvents {
     @SubscribeEvent
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer sp) {
+            PlayerAccessoryData.applyAttributes(sp);
             enforceServerSlotSync(sp);
             sp.connection.send(new ClientboundSetExperiencePacket(sp.experienceProgress, sp.totalExperience, sp.experienceLevel));
         }
@@ -241,6 +247,13 @@ public final class MmoInventoryEvents {
 
             LocalPlayer player = mc.player;
             if (player != null && !player.isCreative() && !player.isSpectator()) {
+                // Force-hide Epic Fight debug & attribute overlays from regular players even if TOML is edited
+                ClientConfig.showEpicFightAttributesInTooltip = false;
+                ClientConfig.showTargetIndicator = false;
+                ClientConfig.enableTargetEntityGuide = false;
+                ClientConfig.healthBarVisibility = ClientConfig.HealthBarVisibility.NONE;
+                ClientConfig.mineBlockGuideOption = ClientConfig.BlockGuideOptions.NONE;
+
                 // MUST run in Pre tick BEFORE Minecraft.handleKeybinds() processes Q/F/E and 1-9 hotbar keys!
                 if (player.getInventory().selected != 0) {
                     player.getInventory().selected = 0;
@@ -411,6 +424,8 @@ public final class MmoInventoryEvents {
                         mc.setScreen(new CharacterCreationScreen());
                     } else if (stack.getItem() instanceof PassiveResetScrollItem) {
                         mc.setScreen(new PassiveResetConfirmScreen());
+                    } else if (stack.getItem() instanceof SkillResetScrollItem) {
+                        mc.setScreen(new SkillResetConfirmScreen());
                     } else if (QuickSlotUseManager.canHoldConsume(player, stack) && QuickSlotUseManager.getClientActiveSlot() != slot) {
                         int duration = stack.getUseDuration(player);
                         if (duration <= 0) duration = 32;

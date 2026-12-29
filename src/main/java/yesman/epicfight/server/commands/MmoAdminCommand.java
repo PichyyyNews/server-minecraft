@@ -139,8 +139,9 @@ public final class MmoAdminCommand {
             // 4. Clear native EpicFight learned/equipped skills
             clearNativeEpicFightSkills(sp);
 
-            // 5. Clear full Inventory (backpack, hotbar, armor, offhand)
+            // 5. Clear full Inventory (backpack, hotbar, armor, offhand, accessories)
             sp.getInventory().clearContent();
+            yesman.epicfight.world.inventory.PlayerAccessoryData.clear(sp);
             sp.getInventory().selected = 0;
             sp.inventoryMenu.broadcastChanges();
             if (sp.containerMenu != sp.inventoryMenu) {

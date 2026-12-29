@@ -168,6 +168,16 @@ public final class EpicFightItems {
 	public static final DeferredHolder<Item, AppearanceTicketItem> APPEARANCE_TICKET = REGISTRY.register("appearance_ticket", () -> new AppearanceTicketItem(new Item.Properties().rarity(Rarity.RARE).stacksTo(16)));
 	public static final DeferredHolder<Item, PassiveResetScrollItem> PASSIVE_RESET_SCROLL = REGISTRY.register("passive_reset_scroll", () -> new PassiveResetScrollItem(new Item.Properties().rarity(Rarity.EPIC).stacksTo(16)));
 	public static final DeferredHolder<Item, SkillResetScrollItem> SKILL_RESET_SCROLL = REGISTRY.register("skill_reset_scroll", () -> new SkillResetScrollItem(new Item.Properties().rarity(Rarity.EPIC).stacksTo(16)));
+
+	// Starter Accessories (Ring 1/2, Amulet, Bracelet)
+	public static final DeferredHolder<Item, yesman.epicfight.world.item.AccessoryItem> COPPER_SIGNET_RING = REGISTRY.register("copper_signet_ring", () ->
+		new yesman.epicfight.world.item.AccessoryItem(yesman.epicfight.world.item.AccessoryItem.Type.RING, new Item.Properties().rarity(Rarity.UNCOMMON), 0.5D, 4.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D));
+	public static final DeferredHolder<Item, yesman.epicfight.world.item.AccessoryItem> SILVER_ARCANE_RING = REGISTRY.register("silver_arcane_ring", () ->
+		new yesman.epicfight.world.item.AccessoryItem(yesman.epicfight.world.item.AccessoryItem.Type.RING, new Item.Properties().rarity(Rarity.UNCOMMON), 0.0D, 0.0D, 0.0D, 0.8D, 0.03D, 0.0D, 0.0D, 0.0D));
+	public static final DeferredHolder<Item, yesman.epicfight.world.item.AccessoryItem> TRAVELER_AMULET = REGISTRY.register("traveler_amulet", () ->
+		new yesman.epicfight.world.item.AccessoryItem(yesman.epicfight.world.item.AccessoryItem.Type.AMULET, new Item.Properties().rarity(Rarity.UNCOMMON), 0.0D, 10.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.04D, 0.0D));
+	public static final DeferredHolder<Item, yesman.epicfight.world.item.AccessoryItem> IRON_WARD_BRACELET = REGISTRY.register("iron_ward_bracelet", () ->
+		new yesman.epicfight.world.item.AccessoryItem(yesman.epicfight.world.item.AccessoryItem.Type.BRACELET, new Item.Properties().rarity(Rarity.UNCOMMON), 0.0D, 0.0D, 1.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.04D));
 	public static final DeferredHolder<Item, BlockItem> TRAINING_DUMMY = REGISTRY.register("training_dummy", () -> new BlockItem(EpicFightBlocks.TRAINING_DUMMY.get(), new Item.Properties()));
 	public static final DeferredHolder<Item, net.neoforged.neoforge.common.DeferredSpawnEggItem> ROTTING_SHAMBLER_SPAWN_EGG = REGISTRY.register("rotting_shambler_spawn_egg", () ->
 		new net.neoforged.neoforge.common.DeferredSpawnEggItem(EpicFightEntityTypes.ROTTING_SHAMBLER, 0x4E5E44, 0x9BB85A, new Item.Properties()));

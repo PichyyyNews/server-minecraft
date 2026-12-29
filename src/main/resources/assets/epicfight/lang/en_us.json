@@ -796,5 +796,9 @@
   "text.epicfight.stun_reduction": "Reduces stun time by",
   "text.epicfight.skill.category": "Skill Category: ",
   "text.epicfight.skill.name": "Skill: ",
-  "text.epicfigt.guard_skill_consumption": "Skill Consumption: "
+  "text.epicfigt.guard_skill_consumption": "Skill Consumption: ",
+  "item.epicfight.copper_signet_ring": "Copper Signet Ring",
+  "item.epicfight.silver_arcane_ring": "Silver Arcane Ring",
+  "item.epicfight.traveler_amulet": "Traveler Amulet",
+  "item.epicfight.iron_ward_bracelet": "Iron Ward Bracelet"
 }

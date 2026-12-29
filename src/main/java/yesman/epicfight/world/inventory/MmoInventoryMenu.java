@@ -30,6 +30,9 @@ import yesman.epicfight.world.item.GreatswordItem;
 import yesman.epicfight.world.item.LongswordItem;
 import yesman.epicfight.world.item.MmoPotionItem;
 import yesman.epicfight.world.item.PassiveResetScrollItem;
+import yesman.epicfight.world.item.SkillResetScrollItem;
+import yesman.epicfight.world.item.AccessoryItem;
+import net.minecraft.world.SimpleContainer;
 import yesman.epicfight.world.item.SpearItem;
 import yesman.epicfight.world.item.TachiItem;
 import yesman.epicfight.world.item.TieredWeaponItem;
@@ -53,6 +56,12 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
     public static final int IDX_QUICK_END = 9;
     public static final int IDX_BAG_START = 9;     // 9..35 -> inv slots 9..35
     public static final int IDX_BAG_END = 36;
+    public static final int IDX_ACC_START = 36;    // 36=Ring1, 37=Ring2, 38=Amulet, 39=Bracelet
+    public static final int IDX_RING1 = 36;
+    public static final int IDX_RING2 = 37;
+    public static final int IDX_AMULET = 38;
+    public static final int IDX_BRACELET = 39;
+    public static final int IDX_ACC_END = 40;
 
     // Symmetrical item coordinates matched 1:1 to inventory_frame.png (640x640 -> 224x224, k=0.35)
     public static final int WEAPON_X = 49;
@@ -70,15 +79,15 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
     public static final int BOOTS_X = 194;
     public static final int BOOTS_Y = 58;
 
-    // Placeholder accessory visual slot positions (drawn by MmoInventoryScreen)
-    public static final int RING1_X = 13;
-    public static final int RING1_Y = 95;
-    public static final int AMULET_X = 13;
-    public static final int AMULET_Y = 118;
-    public static final int RING2_X = 193;
-    public static final int RING2_Y = 95;
-    public static final int BRACELET_X = 193;
-    public static final int BRACELET_Y = 118;
+    // Persistent accessory slot positions (16x16 inner coordinates matching left/right armor columns)
+    public static final int RING1_X = 14;
+    public static final int RING1_Y = 96;
+    public static final int AMULET_X = 14;
+    public static final int AMULET_Y = 119;
+    public static final int RING2_X = 194;
+    public static final int RING2_Y = 96;
+    public static final int BRACELET_X = 194;
+    public static final int BRACELET_Y = 119;
 
     public static final int PORTRAIT_X = 82;
     public static final int PORTRAIT_Y = 32;
@@ -104,10 +113,12 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
     public static final int DROP_H = 16;
 
     private final Inventory playerInventory;
+    private final SimpleContainer accessoryContainer;
 
     public MmoInventoryMenu(int containerId, Inventory playerInventory) {
         super(EpicFightMenuTypes.MMO_INVENTORY.get(), containerId);
         this.playerInventory = playerInventory;
+        this.accessoryContainer = PlayerAccessoryData.createContainer(playerInventory.player);
 
         // 0: Main Weapon (real inventory slot 0 — locked hand, weapons ONLY!)
         this.addSlot(new Slot(playerInventory, 0, WEAPON_X, WEAPON_Y) {
@@ -160,6 +171,26 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
                 this.addSlot(new Slot(playerInventory, 9 + row * 9 + col, BAG_COLS[col], BAG_ROWS[row]));
             }
         }
+
+        // 36..39: Persistent Accessory Slots (Ring 1, Ring 2, Amulet, Bracelet)
+        this.addSlot(makeAccessorySlot(this.accessoryContainer, PlayerAccessoryData.SLOT_RING1, RING1_X, RING1_Y));
+        this.addSlot(makeAccessorySlot(this.accessoryContainer, PlayerAccessoryData.SLOT_RING2, RING2_X, RING2_Y));
+        this.addSlot(makeAccessorySlot(this.accessoryContainer, PlayerAccessoryData.SLOT_AMULET, AMULET_X, AMULET_Y));
+        this.addSlot(makeAccessorySlot(this.accessoryContainer, PlayerAccessoryData.SLOT_BRACELET, BRACELET_X, BRACELET_Y));
+    }
+
+    private static Slot makeAccessorySlot(SimpleContainer acc, int accIndex, int x, int y) {
+        return new Slot(acc, accIndex, x, y) {
+            @Override
+            public int getMaxStackSize() {
+                return 1;
+            }
+
+            @Override
+            public boolean mayPlace(ItemStack stack) {
+                return PlayerAccessoryData.isAllowedInSlot(accIndex, stack);
+            }
+        };
     }
 
     private static Slot makeArmorSlot(Inventory inv, int invIndex, int x, int y, EquipmentSlot eq) {
@@ -273,6 +304,7 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
         if (stack.getItem() instanceof MmoPotionItem) return true;
         if (stack.getItem() instanceof AppearanceTicketItem) return true;
         if (stack.getItem() instanceof PassiveResetScrollItem) return true;
+        if (stack.getItem() instanceof SkillResetScrollItem) return true;
         return false;
     }
 
@@ -364,13 +396,23 @@ public class MmoInventoryMenu extends AbstractContainerMenu {
         ItemStack stack = slot.getItem();
         ItemStack copy = stack.copy();
 
-        if (index < IDX_BAG_START) {
+        if (index < IDX_BAG_START || (index >= IDX_ACC_START && index < IDX_ACC_END)) {
             if (!this.moveItemStackTo(stack, IDX_BAG_START, IDX_BAG_END, false)) {
                 return ItemStack.EMPTY;
             }
         } else {
             Equipable equipable = Equipable.get(stack);
-            if (stack.getItem() instanceof ArmorItem && equipable != null) {
+            if (stack.getItem() instanceof AccessoryItem acc) {
+                boolean moved = false;
+                if (acc.getAccessoryType() == AccessoryItem.Type.RING) {
+                    moved = this.moveItemStackTo(stack, IDX_RING1, IDX_RING2 + 1, false);
+                } else if (acc.getAccessoryType() == AccessoryItem.Type.AMULET) {
+                    moved = this.moveItemStackTo(stack, IDX_AMULET, IDX_AMULET + 1, false);
+                } else if (acc.getAccessoryType() == AccessoryItem.Type.BRACELET) {
+                    moved = this.moveItemStackTo(stack, IDX_BRACELET, IDX_BRACELET + 1, false);
+                }
+                if (!moved) return ItemStack.EMPTY;
+            } else if (stack.getItem() instanceof ArmorItem && equipable != null) {
                 int target = switch (equipable.getEquipmentSlot()) {
                     case HEAD -> IDX_HELMET;
                     case CHEST -> IDX_CHEST;

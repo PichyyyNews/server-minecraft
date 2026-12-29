@@ -341,7 +341,10 @@ public class ControlEngine implements IEventBasedEngine {
     }
 
     private void openConfig() {
-    	this.minecraft.setScreen(new EpicFightSettingScreen(null, null));
+        if (this.player != null && !this.player.isCreative() && !this.player.hasPermissions(2)) {
+            return;
+        }
+        this.minecraft.setScreen(new EpicFightSettingScreen(null, null));
     }
 
     private void mayOpenEmoteWheel() {
@@ -351,6 +354,9 @@ public class ControlEngine implements IEventBasedEngine {
     }
 
     private void switchVanillaModelDebugging() {
+        if (this.player != null && !this.player.isCreative() && !this.player.hasPermissions(2)) {
+            return;
+        }
         boolean flag = ClientEngine.getInstance().switchVanillaModelDebuggingMode();
         this.minecraft.keyboardHandler.debugFeedbackTranslated(flag ? "debug.vanilla_model_debugging.on" : "debug.vanilla_model_debugging.off");
     }

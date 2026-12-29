@@ -31,6 +31,7 @@ import yesman.epicfight.world.inventory.MmoInventoryMenu;
 import yesman.epicfight.world.inventory.WeaponSheatheManager;
 import yesman.epicfight.world.item.AppearanceTicketItem;
 import yesman.epicfight.world.item.PassiveResetScrollItem;
+import yesman.epicfight.world.item.SkillResetScrollItem;
 
 /**
  * PoE2-inspired MMORPG Equipment & Inventory screen featuring a live rotatable
@@ -185,11 +186,19 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
         drawEquipSlotBg(g, x0 + MmoInventoryMenu.CHEST_X - 1, y0 + MmoInventoryMenu.CHEST_Y - 1, MmoInventoryMenu.IDX_CHEST, ICON_CHESTPLATE);
         drawEquipSlotBg(g, x0 + MmoInventoryMenu.BOOTS_X - 1, y0 + MmoInventoryMenu.BOOTS_Y - 1, MmoInventoryMenu.IDX_BOOTS, ICON_BOOTS);
 
-        // --- ACCESSORY PLACEHOLDER SLOTS (Ring 1, Amulet, Ring 2, Bracelet) ---
-        drawAccessoryPlaceholder(g, x0 + MmoInventoryMenu.RING1_X, y0 + MmoInventoryMenu.RING1_Y, ICON_RING, mouseX, mouseY);
-        drawAccessoryPlaceholder(g, x0 + MmoInventoryMenu.AMULET_X, y0 + MmoInventoryMenu.AMULET_Y, ICON_AMULET, mouseX, mouseY);
-        drawAccessoryPlaceholder(g, x0 + MmoInventoryMenu.RING2_X, y0 + MmoInventoryMenu.RING2_Y, ICON_RING, mouseX, mouseY);
-        drawAccessoryPlaceholder(g, x0 + MmoInventoryMenu.BRACELET_X, y0 + MmoInventoryMenu.BRACELET_Y, ICON_BRACELET, mouseX, mouseY);
+        // --- REAL ACCESSORY SLOTS (Ring 1, Amulet, Ring 2, Bracelet) ---
+        if (!this.menu.slots.get(MmoInventoryMenu.IDX_RING1).hasItem()) {
+            drawGhostIcon(g, ICON_RING, x0 + MmoInventoryMenu.RING1_X, y0 + MmoInventoryMenu.RING1_Y, 0.60F);
+        }
+        if (!this.menu.slots.get(MmoInventoryMenu.IDX_AMULET).hasItem()) {
+            drawGhostIcon(g, ICON_AMULET, x0 + MmoInventoryMenu.AMULET_X, y0 + MmoInventoryMenu.AMULET_Y, 0.60F);
+        }
+        if (!this.menu.slots.get(MmoInventoryMenu.IDX_RING2).hasItem()) {
+            drawGhostIcon(g, ICON_RING, x0 + MmoInventoryMenu.RING2_X, y0 + MmoInventoryMenu.RING2_Y, 0.60F);
+        }
+        if (!this.menu.slots.get(MmoInventoryMenu.IDX_BRACELET).hasItem()) {
+            drawGhostIcon(g, ICON_BRACELET, x0 + MmoInventoryMenu.BRACELET_X, y0 + MmoInventoryMenu.BRACELET_Y, 0.60F);
+        }
 
         // --- COMPACT SHEATHE / DRAW ICON SLOT (left of Quick Slots) ---
         boolean sheatheHover = inside(mouseX, mouseY, sx, sy, ss, ss);
@@ -234,13 +243,6 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
     private void drawEquipSlotBg(GuiGraphics g, int x, int y, int menuSlotIdx, ResourceLocation icon) {
         if (!this.menu.slots.get(menuSlotIdx).hasItem()) {
             drawGhostIcon(g, icon, x + 1, y + 1, 0.76F);
-        }
-    }
-
-    private void drawAccessoryPlaceholder(GuiGraphics g, int x, int y, ResourceLocation icon, int mouseX, int mouseY) {
-        drawGhostIcon(g, icon, x + 1, y + 1, 0.72F);
-        if (inside(mouseX, mouseY, x, y, 18, 18)) {
-            g.renderOutline(x, y, 18, 18, 0x88D9C7B4);
         }
     }
 
@@ -330,14 +332,18 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
             g.renderTooltip(this.font,
                     Component.literal(hidden ? "Helmet: Hidden (Click to Show)" : "Helmet: Visible (Click to Hide & Show Hair)"),
                     mouseX, mouseY);
-        } else if (inside(mouseX, mouseY, x0 + MmoInventoryMenu.RING1_X, y0 + MmoInventoryMenu.RING1_Y, 18, 18)) {
-            g.renderTooltip(this.font, Component.literal("Ring Slot (Coming Soon)"), mouseX, mouseY);
-        } else if (inside(mouseX, mouseY, x0 + MmoInventoryMenu.RING2_X, y0 + MmoInventoryMenu.RING2_Y, 18, 18)) {
-            g.renderTooltip(this.font, Component.literal("Ring Slot (Coming Soon)"), mouseX, mouseY);
-        } else if (inside(mouseX, mouseY, x0 + MmoInventoryMenu.AMULET_X, y0 + MmoInventoryMenu.AMULET_Y, 18, 18)) {
-            g.renderTooltip(this.font, Component.literal("Amulet Slot (Coming Soon)"), mouseX, mouseY);
-        } else if (inside(mouseX, mouseY, x0 + MmoInventoryMenu.BRACELET_X, y0 + MmoInventoryMenu.BRACELET_Y, 18, 18)) {
-            g.renderTooltip(this.font, Component.literal("Bracelet Slot (Coming Soon)"), mouseX, mouseY);
+        } else if (!this.menu.slots.get(MmoInventoryMenu.IDX_RING1).hasItem()
+                && inside(mouseX, mouseY, x0 + MmoInventoryMenu.RING1_X, y0 + MmoInventoryMenu.RING1_Y, 16, 16)) {
+            g.renderTooltip(this.font, Component.literal("Ring Slot 1"), mouseX, mouseY);
+        } else if (!this.menu.slots.get(MmoInventoryMenu.IDX_RING2).hasItem()
+                && inside(mouseX, mouseY, x0 + MmoInventoryMenu.RING2_X, y0 + MmoInventoryMenu.RING2_Y, 16, 16)) {
+            g.renderTooltip(this.font, Component.literal("Ring Slot 2"), mouseX, mouseY);
+        } else if (!this.menu.slots.get(MmoInventoryMenu.IDX_AMULET).hasItem()
+                && inside(mouseX, mouseY, x0 + MmoInventoryMenu.AMULET_X, y0 + MmoInventoryMenu.AMULET_Y, 16, 16)) {
+            g.renderTooltip(this.font, Component.literal("Amulet Slot"), mouseX, mouseY);
+        } else if (!this.menu.slots.get(MmoInventoryMenu.IDX_BRACELET).hasItem()
+                && inside(mouseX, mouseY, x0 + MmoInventoryMenu.BRACELET_X, y0 + MmoInventoryMenu.BRACELET_Y, 16, 16)) {
+            g.renderTooltip(this.font, Component.literal("Bracelet Slot"), mouseX, mouseY);
         } else if (inside(mouseX, mouseY, x0 + MmoInventoryMenu.SHEATHE_X, y0 + MmoInventoryMenu.SHEATHE_Y, MmoInventoryMenu.SHEATHE_SIZE, MmoInventoryMenu.SHEATHE_SIZE)) {
             g.renderTooltip(this.font, getSheatheLabel(), mouseX, mouseY);
         } else if (inside(mouseX, mouseY, x0 + MmoInventoryMenu.DROP_X, y0 + MmoInventoryMenu.DROP_Y, MmoInventoryMenu.DROP_W, MmoInventoryMenu.DROP_H)) {
@@ -410,6 +416,12 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
                 if (stack.getItem() instanceof PassiveResetScrollItem) {
                     if (this.minecraft != null) {
                         this.minecraft.setScreen(new PassiveResetConfirmScreen());
+                    }
+                    return true;
+                }
+                if (stack.getItem() instanceof SkillResetScrollItem) {
+                    if (this.minecraft != null) {
+                        this.minecraft.setScreen(new SkillResetConfirmScreen());
                     }
                     return true;
                 }

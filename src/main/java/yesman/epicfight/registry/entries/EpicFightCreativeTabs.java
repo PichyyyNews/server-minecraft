@@ -31,6 +31,10 @@ public final class EpicFightCreativeTabs {
 							|| item == EpicFightItems.APPEARANCE_TICKET
 							|| item == EpicFightItems.PASSIVE_RESET_SCROLL
 							|| item == EpicFightItems.SKILL_RESET_SCROLL
+							|| item == EpicFightItems.COPPER_SIGNET_RING
+							|| item == EpicFightItems.SILVER_ARCANE_RING
+							|| item == EpicFightItems.TRAVELER_AMULET
+							|| item == EpicFightItems.IRON_WARD_BRACELET
 							|| item == EpicFightItems.TRAINING_DUMMY
 							|| item == EpicFightItems.ROTTING_SHAMBLER_SPAWN_EGG
 							|| item == EpicFightItems.FERAL_GHOUL_SPAWN_EGG
@@ -78,6 +82,10 @@ public final class EpicFightCreativeTabs {
 				output.accept(EpicFightItems.APPEARANCE_TICKET.get());
 				output.accept(EpicFightItems.PASSIVE_RESET_SCROLL.get());
 				output.accept(EpicFightItems.SKILL_RESET_SCROLL.get());
+				output.accept(EpicFightItems.COPPER_SIGNET_RING.get());
+				output.accept(EpicFightItems.SILVER_ARCANE_RING.get());
+				output.accept(EpicFightItems.TRAVELER_AMULET.get());
+				output.accept(EpicFightItems.IRON_WARD_BRACELET.get());
 				output.accept(EpicFightItems.ROTTING_SHAMBLER_SPAWN_EGG.get());
 				output.accept(EpicFightItems.FERAL_GHOUL_SPAWN_EGG.get());
 				output.accept(EpicFightItems.WRETCHED_CRAWLER_SPAWN_EGG.get());
