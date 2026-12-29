@@ -135,7 +135,9 @@ public class AbstractClientPlayerPatch<T extends AbstractClientPlayer> extends P
             this.currentLivingMotion = baseLayerEvent.getMotion();
         }
 
-        boolean momentumSprint = this.currentLivingMotion == LivingMotions.RUN
+        boolean isUnarmedOrSheathed = isSheathed || this.original.getMainHandItem().isEmpty();
+        boolean momentumSprint = isUnarmedOrSheathed
+                && this.currentLivingMotion == LivingMotions.RUN
                 && yesman.epicfight.world.mmo.MmoSprintMomentumHandler.isMomentumActive(this.original);
         if (momentumSprint) {
             if (this.getClientAnimator().getLivingMotion(LivingMotions.SPRINT_MOMENTUM) != Animations.MIXAMO_SPRINT_RUNNING) {

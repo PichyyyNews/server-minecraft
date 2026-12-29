@@ -74,6 +74,20 @@ public final class MmoSprintMomentumHandler {
         return mod != null && mod.amount() >= MAX_SPEED_BONUS - 0.005D;
     }
 
+    /** True while the player is locked in Fall Flat or Standing Up (blocks standing flinch hit reactions). */
+    public static boolean isPlayingFallOrGetup(PlayerPatch<?> patch) {
+        if (patch == null) return false;
+        if (patch.getOriginal() != null && !patch.getOriginal().level().isClientSide()) {
+            Long lockUntil = LOCK_UNTIL_TICK.get(patch.getOriginal().getUUID());
+            if (lockUntil != null && patch.getOriginal().level().getGameTime() < lockUntil) {
+                return true;
+            }
+        }
+        var currentAnim = patch.getAnimator().getPlayerFor(null).getRealAnimation();
+        return (Animations.MIXAMO_FALL_FLAT != null && currentAnim == Animations.MIXAMO_FALL_FLAT)
+                || (Animations.MIXAMO_STANDING_UP != null && currentAnim == Animations.MIXAMO_STANDING_UP);
+    }
+
     private static void setMomentumSpeed(ServerPlayer sp, double bonus) {
         AttributeInstance attr = sp.getAttribute(Attributes.MOVEMENT_SPEED);
         if (attr == null) return;

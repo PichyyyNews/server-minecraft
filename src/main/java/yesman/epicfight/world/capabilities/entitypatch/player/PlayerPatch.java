@@ -730,6 +730,10 @@ public abstract class PlayerPatch<T extends Player> extends LivingEntityPatch<T>
 
 	@Override
 	public AnimationAccessor<? extends StaticAnimation> getHitAnimation(StunType stunType) {
+		if (yesman.epicfight.world.mmo.MmoSprintMomentumHandler.isPlayingFallOrGetup(this)) {
+			// Do not snap player upright into a standing flinch while knocked flat or standing back up
+			return null;
+		}
 		if (this.original.getVehicle() != null) {
 			return Animations.BIPED_HIT_ON_MOUNT;
 		} else {
