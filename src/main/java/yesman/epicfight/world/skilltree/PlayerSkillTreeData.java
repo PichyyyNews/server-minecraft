@@ -344,7 +344,7 @@ public final class PlayerSkillTreeData {
         return getTotals(player).cooldownReduction();
     }
 
-    /** Total base flat Magic Damage (5.0 base + Staff/Grimoire gear + INT flat). */
+    /** Total base flat Magic Damage (2.0 base + Staff/Grimoire gear + INT flat). */
     public static double getMagicDamage(Player player) {
         if (EpicFightAttributes.MAGIC_DAMAGE != null) {
             AttributeInstance inst = player.getAttribute(EpicFightAttributes.MAGIC_DAMAGE);
@@ -352,7 +352,7 @@ public final class PlayerSkillTreeData {
                 return Math.max(1.0D, inst.getValue());
             }
         }
-        return 5.0D + getTotals(player).flatMagicDamage();
+        return 2.0D + getTotals(player).flatMagicDamage();
     }
 
     /** Total Spell Power of the player (tree + gear attributes) as a fraction (0.325 = +32.5%). */

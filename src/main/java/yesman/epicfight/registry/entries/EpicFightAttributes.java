@@ -50,7 +50,7 @@ public final class EpicFightAttributes {
     public static final DeferredHolder<Attribute, Attribute> WEIGHT = REGISTRY.register("weight", () -> new RangedAttribute("attribute.name." + EpicFightMod.MODID + ".weight", 0.0D, 0.0D, 1024.0).setSyncable(true));
     public static final DeferredHolder<Attribute, Attribute> MAX_STRIKES = REGISTRY.register("max_strikes", () -> new RangedAttribute("attribute.name." + EpicFightMod.MODID + ".max_strikes", 1.0D, 1.0D, 1024.0).setSyncable(true));
     /** Base flat Magic Damage for spells/healing (separate from Attack Damage). Staff/Grimoire gear & INT branch add to it. */
-    public static final DeferredHolder<Attribute, Attribute> MAGIC_DAMAGE = REGISTRY.register("magic_damage", () -> new RangedAttribute("attribute.name." + EpicFightMod.MODID + ".magic_damage", 5.0D, 0.0D, 1024.0D).setSyncable(true));
+    public static final DeferredHolder<Attribute, Attribute> MAGIC_DAMAGE = REGISTRY.register("magic_damage", () -> new RangedAttribute("attribute.name." + EpicFightMod.MODID + ".magic_damage", 2.0D, 0.0D, 1024.0D).setSyncable(true));
     /** Spell Power as a fraction (0.325 = +32.5% magic damage / healing). Passive tree adds to it; gear and other mods may too. */
     public static final DeferredHolder<Attribute, Attribute> SPELL_POWER = REGISTRY.register("spell_power", () -> new RangedAttribute("attribute.name." + EpicFightMod.MODID + ".spell_power", 0.0D, 0.0D, 100.0D).setSyncable(true));
     /** Magic Resistance as a fraction (0.25 = 25% reduced incoming magic damage, capped at 75%). */
