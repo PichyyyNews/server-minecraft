@@ -62,6 +62,7 @@ public final class RpgWeaponTooltipHandler {
     private static final int COL_KB = 0xFFCBD5E1;     // Silver = Knockback Resist
     private static final int COL_ENCH = 0xFFA5B4FC;   // Soft indigo = Enchantments
     private static final int COL_SEP = 0xFF64748B;
+    private static final ResourceLocation TEX_SOCKET_EMPTY = EpicFightMod.identifier("textures/gui/runes/socket_empty.png");
 
     private RpgWeaponTooltipHandler() {}
 
@@ -306,18 +307,6 @@ public final class RpgWeaponTooltipHandler {
                     .withColor(reqMet ? 0xFF8BE28B : 0xFFFF6B6B);
         }
         int socketCount = identified && isGear ? MmoGearData.getSocketCount(stack) : 0;
-        int filledSockets = identified && isGear ? MmoGearData.getFilledSocketCount(stack) : 0;
-        Component socketLine = null;
-        if (socketCount > 0) {
-            MutableComponent sc = Component.literal("Sockets: ").withColor(0xFF94A3B8);
-            for (int i = 0; i < socketCount; i++) {
-                if (i > 0) sc.append(Component.literal(" "));
-                sc.append(i < filledSockets
-                        ? Component.literal("◆").withColor(0xFFFBBF24)
-                        : Component.literal("◇").withColor(0xFF67E8F9));
-            }
-            socketLine = sc;
-        }
         String identifiedBy = identified && isGear ? MmoGearData.getIdentifiedBy(stack) : "";
         Component idFooter = !identifiedBy.isEmpty()
                 ? Component.literal("Identified by " + identifiedBy).withColor(0xFF94A3B8)
@@ -334,6 +323,12 @@ public final class RpgWeaponTooltipHandler {
 
         final float opScale = 0.78F;
         final float footerScale = 0.74F;
+        final int sockSize = 10;
+        final int sockGap = 2;
+        int sockRowW = socketCount > 0 ? (socketCount * sockSize + (socketCount - 1) * sockGap) : 0;
+        int footerTextW = idFooter != null ? Math.round(font.width(idFooter) * footerScale) : 0;
+        int footerCombinedW = footerTextW + (idFooter != null && socketCount > 0 ? 8 : 0) + sockRowW;
+
         int pad = 8;
         int iconSize = 16;
         int headerTextW = font.width(title);
@@ -350,15 +345,13 @@ public final class RpgWeaponTooltipHandler {
         if (unidBadge != null) contentW = Math.max(contentW, font.width(unidBadge));
         if (unidHint != null) contentW = Math.max(contentW, font.width(unidHint));
         if (reqLine != null) contentW = Math.max(contentW, Math.round(font.width(reqLine) * opScale));
-        if (socketLine != null) contentW = Math.max(contentW, Math.round(font.width(socketLine) * opScale));
-        if (idFooter != null) contentW = Math.max(contentW, Math.round(font.width(idFooter) * footerScale));
+        if (footerCombinedW > 0) contentW = Math.max(contentW, footerCombinedW);
 
         int extraH = 0;
         if (unidBadge != null) extraH += 22;
         if (reqLine != null) extraH += 9;
         if (!affixLines.isEmpty()) extraH += 5 + affixLines.size() * 8;
-        if (socketLine != null) extraH += 10;
-        if (idFooter != null) extraH += 10;
+        if (idFooter != null || socketCount > 0) extraH += 12;
 
         int cardW = contentW + pad * 2;
         int cardH = pad + 20 + statRows.size() * 12 + enchLines.size() * 10 + extraH + pad - 2;
@@ -418,25 +411,30 @@ public final class RpgWeaponTooltipHandler {
                 cy += 8;
             }
         }
-        if (socketLine != null) {
-            cy += 1;
-            g.pose().pushPose();
-            g.pose().translate(x + pad, cy, 0.0F);
-            g.pose().scale(opScale, opScale, 1.0F);
-            g.drawString(font, socketLine, 0, 0, 0xFFFFFFFF, true);
-            g.pose().popPose();
-            cy += 9;
-        }
         for (Component el : enchLines) {
             g.drawString(font, el, x + pad, cy, COL_ENCH, true);
             cy += 10;
         }
-        if (idFooter != null) {
-            g.pose().pushPose();
-            g.pose().translate(x + pad, cy + 2, 0.0F);
-            g.pose().scale(footerScale, footerScale, 1.0F);
-            g.drawString(font, idFooter, 0, 0, 0xFF94A3B8, true);
-            g.pose().popPose();
+        if (idFooter != null || socketCount > 0) {
+            int fy = cy + 2;
+            if (idFooter != null) {
+                g.pose().pushPose();
+                g.pose().translate(x + pad, fy + 2, 0.0F);
+                g.pose().scale(footerScale, footerScale, 1.0F);
+                g.drawString(font, idFooter, 0, 0, 0xFF94A3B8, true);
+                g.pose().popPose();
+            }
+            if (socketCount > 0) {
+                int sxStart = x + cardW - pad - sockRowW;
+                com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+                com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(0, TEX_SOCKET_EMPTY);
+                com.mojang.blaze3d.systems.RenderSystem.texParameter(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, org.lwjgl.opengl.GL11.GL_TEXTURE_MIN_FILTER, org.lwjgl.opengl.GL11.GL_LINEAR);
+                com.mojang.blaze3d.systems.RenderSystem.texParameter(org.lwjgl.opengl.GL11.GL_TEXTURE_2D, org.lwjgl.opengl.GL11.GL_TEXTURE_MAG_FILTER, org.lwjgl.opengl.GL11.GL_LINEAR);
+                for (int i = 0; i < socketCount; i++) {
+                    g.blit(TEX_SOCKET_EMPTY, sxStart + i * (sockSize + sockGap), fy, 0.0F, 0.0F, sockSize, sockSize, sockSize, sockSize);
+                }
+                com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+            }
         }
 
         g.pose().popPose();
