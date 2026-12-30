@@ -117,6 +117,12 @@ public final class MmoAdminCommand {
         root.then(Commands.literal("identify")
                 .executes(ctx -> identifyHeld(ctx.getSource(), ctx.getSource().getPlayerOrException())));
 
+        // /mmo mining [targets] (preview test for exported-model.glb Mining animation)
+        root.then(Commands.literal("mining")
+                .executes(ctx -> playMiningAnim(ctx.getSource(), List.of(ctx.getSource().getPlayerOrException())))
+                .then(Commands.argument("targets", EntityArgument.players())
+                        .executes(ctx -> playMiningAnim(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets")))));
+
         // /mmo give <player> <item> [identified|unidentified] [common|uncommon|rare|epic]
         root.then(Commands.literal("give")
                 .then(Commands.argument("target", EntityArgument.player())
@@ -443,6 +449,23 @@ public final class MmoAdminCommand {
         }
         sendFeedback(src, List.of(target), "Gave " + itemStr + (identified ? " [IDENTIFIED]" : " [UNIDENTIFIED]"));
         return 1;
+    }
+
+    private static int playMiningAnim(CommandSourceStack src, Collection<ServerPlayer> targets) {
+        int played = 0;
+        for (ServerPlayer sp : targets) {
+            ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(sp, ServerPlayerPatch.class);
+            if (patch != null) {
+                patch.playAnimationSynchronized(yesman.epicfight.gameasset.Animations.MMO_MINING, 0.05F);
+                played++;
+            }
+        }
+        if (played == 0) {
+            src.sendFailure(Component.literal("[MMO] Could not play mining animation (no ServerPlayerPatch)."));
+            return 0;
+        }
+        sendFeedback(src, targets, "Playing mining animation (mmo_mining)");
+        return played;
     }
 
     private static void sendFeedback(CommandSourceStack src, Collection<ServerPlayer> targets, String message) {
