@@ -23,6 +23,7 @@ import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11;
 import yesman.epicfight.client.gui.RpgGuiTheme;
 import yesman.epicfight.client.input.EpicFightKeyMappings;
+import yesman.epicfight.client.renderer.shader.post.MmoShaderConfig;
 import yesman.epicfight.config.ClientConfig;
 import yesman.epicfight.main.EpicFightMod;
 import yesman.epicfight.network.EpicFightNetworkManager;
@@ -81,10 +82,10 @@ public class MmoSettingsScreen extends Screen {
     }
 
     private enum Preset {
-        LOW("LOW", "6ch · Fast", 6, 6, GraphicsStatus.FAST, ParticleStatus.MINIMAL, false, CloudStatus.OFF, 0, false, 0, 0.75D),
-        MEDIUM("MEDIUM", "8ch · Balanced", 8, 8, GraphicsStatus.FANCY, ParticleStatus.DECREASED, true, CloudStatus.FAST, 2, true, 3, 1.0D),
-        HIGH("HIGH", "12ch · Crisp", 12, 10, GraphicsStatus.FANCY, ParticleStatus.ALL, true, CloudStatus.FANCY, 4, true, 5, 1.0D),
-        ULTRA("ULTRA", "16ch · Max", 16, 12, GraphicsStatus.FABULOUS, ParticleStatus.ALL, true, CloudStatus.FANCY, 4, true, 7, 1.25D);
+        LOW("LOW", "6ch · Fast", 6, 6, GraphicsStatus.FAST, ParticleStatus.MINIMAL, false, CloudStatus.OFF, 0, false, 0, 0.75D, MmoShaderConfig.Quality.OFF),
+        MEDIUM("MEDIUM", "8ch · Balanced", 8, 8, GraphicsStatus.FANCY, ParticleStatus.DECREASED, true, CloudStatus.FAST, 2, true, 3, 1.0D, MmoShaderConfig.Quality.MEDIUM),
+        HIGH("HIGH", "12ch · Crisp", 12, 10, GraphicsStatus.FANCY, ParticleStatus.ALL, true, CloudStatus.FANCY, 4, true, 5, 1.0D, MmoShaderConfig.Quality.HIGH),
+        ULTRA("ULTRA", "16ch · Max", 16, 12, GraphicsStatus.FABULOUS, ParticleStatus.ALL, true, CloudStatus.FANCY, 4, true, 7, 1.25D, MmoShaderConfig.Quality.HIGH);
 
         final String label;
         final String sub;
@@ -94,9 +95,11 @@ public class MmoSettingsScreen extends Screen {
         final boolean shadows, ao;
         final CloudStatus clouds;
         final double entityDist;
+        final MmoShaderConfig.Quality shaderQuality;
 
         Preset(String label, String sub, int rd, int sim, GraphicsStatus gfx, ParticleStatus particles,
-               boolean shadows, CloudStatus clouds, int mipmap, boolean ao, int biome, double entityDist) {
+               boolean shadows, CloudStatus clouds, int mipmap, boolean ao, int biome, double entityDist,
+               MmoShaderConfig.Quality shaderQuality) {
             this.label = label;
             this.sub = sub;
             this.rd = rd;
@@ -109,6 +112,7 @@ public class MmoSettingsScreen extends Screen {
             this.ao = ao;
             this.biome = biome;
             this.entityDist = entityDist;
+            this.shaderQuality = shaderQuality;
         }
     }
 
@@ -389,7 +393,37 @@ public class MmoSettingsScreen extends Screen {
                 // Extra padding before Details so nothing peeks at the bottom edge of the viewport
                 y += 38;
 
-                // Row 5: Quick Graphics Detail toggles (cleanly below fold)
+                // Row 5: Built-in Dark Fantasy Shader controls
+                sections.add(new SectionDef(lx, y, fullW, "SHADER", true));
+                y += 18;
+                buttons.add(new ButtonDef(
+                        lx, y, halfW, 22, "Shader Quality", "",
+                        () -> MmoShaderConfig.getQuality().label,
+                        () -> MmoShaderConfig.getQuality() != MmoShaderConfig.Quality.OFF, false,
+                        () -> MmoShaderConfig.setQuality(MmoShaderConfig.getQuality().next())
+                ));
+                buttons.add(new ButtonDef(
+                        rx, y, halfW, 22, "SSAO Shadows", "",
+                        () -> MmoShaderConfig.isSsaoEnabled() ? "ON" : "OFF",
+                        () -> MmoShaderConfig.isSsaoEnabled() && MmoShaderConfig.getQuality().ssaoSamples > 0, false,
+                        () -> MmoShaderConfig.setSsaoEnabled(!MmoShaderConfig.isSsaoEnabled())
+                ));
+                y += 28;
+                buttons.add(new ButtonDef(
+                        lx, y, halfW, 22, "Bloom Glow", "",
+                        () -> MmoShaderConfig.isBloomEnabled() ? "ON" : "OFF",
+                        () -> MmoShaderConfig.isBloomEnabled() && MmoShaderConfig.getQuality().bloomPasses > 0, false,
+                        () -> MmoShaderConfig.setBloomEnabled(!MmoShaderConfig.isBloomEnabled())
+                ));
+                buttons.add(new ButtonDef(
+                        rx, y, halfW, 22, "Atmos Fog", "",
+                        () -> MmoShaderConfig.isFogEnabled() ? "ON" : "OFF",
+                        () -> MmoShaderConfig.isFogEnabled() && MmoShaderConfig.getQuality() != MmoShaderConfig.Quality.OFF, false,
+                        () -> MmoShaderConfig.setFogEnabled(!MmoShaderConfig.isFogEnabled())
+                ));
+                y += 32;
+
+                // Row 6: Quick Graphics Detail toggles (cleanly below fold)
                 sections.add(new SectionDef(lx, y, fullW, "DETAILS", true));
                 y += 18;
                 buttons.add(new ButtonDef(
@@ -639,7 +673,8 @@ public class MmoSettingsScreen extends Screen {
                 && opts.graphicsMode().get() == p.gfx
                 && opts.particles().get() == p.particles
                 && opts.entityShadows().get() == p.shadows
-                && opts.ambientOcclusion().get() == p.ao;
+                && opts.ambientOcclusion().get() == p.ao
+                && MmoShaderConfig.getQuality() == p.shaderQuality;
     }
 
     private void applyPreset(Minecraft mc, Preset p) {
@@ -655,6 +690,8 @@ public class MmoSettingsScreen extends Screen {
         opts.biomeBlendRadius().set(p.biome);
         opts.entityDistanceScaling().set(p.entityDist);
         opts.save();
+        boolean shaderOn = p.shaderQuality != MmoShaderConfig.Quality.OFF;
+        MmoShaderConfig.applyPreset(p.shaderQuality, shaderOn, shaderOn, shaderOn);
         if (mc.levelRenderer != null) {
             mc.levelRenderer.allChanged();
         }
