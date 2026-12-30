@@ -180,6 +180,8 @@ public final class EpicFightItems {
 	public static final DeferredHolder<Item, yesman.epicfight.world.item.AccessoryItem> IRON_WARD_BRACELET = REGISTRY.register("iron_ward_bracelet", () ->
 		new yesman.epicfight.world.item.AccessoryItem(yesman.epicfight.world.item.AccessoryItem.Type.BRACELET, new Item.Properties().rarity(Rarity.UNCOMMON), 0.0D, 0.0D, 1.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.04D));
 	public static final DeferredHolder<Item, BlockItem> TRAINING_DUMMY = REGISTRY.register("training_dummy", () -> new BlockItem(EpicFightBlocks.TRAINING_DUMMY.get(), new Item.Properties()));
+	public static final DeferredHolder<Item, BlockItem> ORE_ROCK_SMALL = REGISTRY.register("ore_rock_small", () -> new BlockItem(EpicFightBlocks.ORE_ROCK_SMALL.get(), new Item.Properties()));
+	public static final DeferredHolder<Item, BlockItem> ORE_ROCK_LARGE = REGISTRY.register("ore_rock_large", () -> new BlockItem(EpicFightBlocks.ORE_ROCK_LARGE.get(), new Item.Properties()));
 	public static final DeferredHolder<Item, net.neoforged.neoforge.common.DeferredSpawnEggItem> ROTTING_SHAMBLER_SPAWN_EGG = REGISTRY.register("rotting_shambler_spawn_egg", () ->
 		new net.neoforged.neoforge.common.DeferredSpawnEggItem(EpicFightEntityTypes.ROTTING_SHAMBLER, 0x4E5E44, 0x9BB85A, new Item.Properties()));
 	public static final DeferredHolder<Item, net.neoforged.neoforge.common.DeferredSpawnEggItem> FERAL_GHOUL_SPAWN_EGG = REGISTRY.register("feral_ghoul_spawn_egg", () ->

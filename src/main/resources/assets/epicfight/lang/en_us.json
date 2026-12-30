@@ -407,6 +407,8 @@
   "item.epicfight.passive_reset_scroll": "Passive Reset Scroll",
   "item.epicfight.skill_reset_scroll": "Skill Reset Scroll",
   "block.epicfight.training_dummy": "Training Dummy",
+  "block.epicfight.ore_rock_small": "Ore Crystal Rock (1x1)",
+  "block.epicfight.ore_rock_large": "Ore Crystal Rock (2x2)",
   "entity.epicfight.training_dummy": "Training Dummy",
   "entity.epicfight.rotting_shambler": "Rotting Shambler",
   "entity.epicfight.feral_ghoul": "Feral Ghoul",

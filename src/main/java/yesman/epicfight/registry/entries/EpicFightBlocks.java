@@ -9,6 +9,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import yesman.epicfight.main.EpicFightMod;
 import yesman.epicfight.world.level.block.FractureBlock;
+import yesman.epicfight.world.level.block.OreCrystalBlock;
 import yesman.epicfight.world.level.block.TrainingDummyBlock;
 
 public final class EpicFightBlocks {
@@ -20,5 +21,13 @@ public final class EpicFightBlocks {
 
 	public static final DeferredHolder<Block, TrainingDummyBlock> TRAINING_DUMMY = REGISTRY.register("training_dummy", () ->
 		new TrainingDummyBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.0F, 3600000.0F).sound(SoundType.WOOD).noOcclusion())
+	);
+
+	public static final DeferredHolder<Block, OreCrystalBlock> ORE_ROCK_SMALL = REGISTRY.register("ore_rock_small", () ->
+		new OreCrystalBlock(false, BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.5F, 6.0F).sound(SoundType.STONE).noOcclusion().requiresCorrectToolForDrops())
+	);
+
+	public static final DeferredHolder<Block, OreCrystalBlock> ORE_ROCK_LARGE = REGISTRY.register("ore_rock_large", () ->
+		new OreCrystalBlock(true, BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(3.5F, 8.0F).sound(SoundType.STONE).noOcclusion().requiresCorrectToolForDrops())
 	);
 }
