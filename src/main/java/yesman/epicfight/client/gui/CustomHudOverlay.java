@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -19,7 +20,11 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import yesman.epicfight.main.EpicFightMod;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 @EventBusSubscriber(modid = EpicFightMod.MODID, value = Dist.CLIENT)
 public final class CustomHudOverlay {
@@ -497,41 +502,174 @@ public final class CustomHudOverlay {
         int x = -cardW / 2;
         int y = 0;
 
-        g.pose().pushPose();
-        g.pose().translate(g.guiWidth() / 2.0F, 5.0F, 0.0F);
+        float originX = g.guiWidth() / 2.0F;
+        float originY = 5.0F;
         float tgtScale = TARGET_SCALE * yesman.epicfight.client.gui.screen.MmoSettingsScreen.getUiScaleMultiplier();
+
+        // Exact pixel wells measured from assets/epicfight/textures/gui/hud/target_card.png (280 x 62)
+        float sx = cardW / 280.0F;
+        float sy = cardH / 62.0F;
+
+        float portX = x + 14.0F * sx;
+        float portY = y + 13.0F * sy;
+        float portW = 35.0F * sx;
+        float portH = 36.0F * sy;
+
+        float nameWellX = x + 58.0F * sx;
+        float nameWellY = y + 13.0F * sy;
+        float nameWellW = 141.0F * sx;
+        float nameWellH = 12.0F * sy;
+        float nameCenterY = nameWellY + nameWellH * 0.5F;
+
+        float hpX = x + 58.0F * sx;
+        float hpY = y + 31.0F * sy;
+        float hpW = 208.0F * sx;
+        float hpH = 18.0F * sy;
+
+        g.pose().pushPose();
+        g.pose().translate(originX, originY, 0.0F);
         g.pose().scale(tgtScale, tgtScale, 1.0F);
 
         g.blit(TEX_TARGET_CARD, x, y, 0, 0, cardW, cardH, cardW, cardH);
 
-        // Left portrait box shows target armor shield icon + DR badge
+        // Left portrait well: live 3D entity preview fitted & scissored cleanly inside the frame
+        renderTargetPortrait(g, target, originX, originY, tgtScale, portX, portY, portW, portH);
+
+        // Name (centered straight inside the top-right recessed well)
+        float nameScale = 0.54F;
+        float maxNameW = nameWellW - 6.0F;
+        String mobName = trimToScaledWidth(mc, target.getDisplayName().getString(), maxNameW, nameScale);
+        drawScaledStringF(g, mc, mobName, nameWellX + 3.0F, nameCenterY - 3.5F * nameScale, 0xFFFFE57F, nameScale);
+
+        // Optional DR % badge cleanly aligned in the open strip to the right of the name well
         double mobArmor = Math.max(0.0D, target.getAttributeValue(Attributes.ARMOR));
         int mobDr = (int) Math.round((mobArmor / (mobArmor + 100.0D)) * 100.0D);
-        g.blit(TEX_ICON_ARMOR, x + 9, y + 6, 0, 0, 14, 14, 14, 14);
-        drawBarText(g, mc, String.valueOf(Math.round(mobArmor)), x + 16, y + 22, 0.50F, 0xFF9AC5FF);
-
-        // Name (top slot inside target card)
-        String mobName = target.getDisplayName().getString();
-        if (mobName.length() > 16) {
-            mobName = mobName.substring(0, 15) + "…";
-        }
-        drawScaledString(g, mc, mobName, x + 31, y + 6, 0xFFFFE57F, 0.64F);
         if (mobDr > 0) {
-            drawScaledString(g, mc, mobDr + "% DR", x + cardW - 36, y + 7, 0xFF9AC5FF, 0.52F);
+            float drScale = 0.48F;
+            String drText = mobDr + "% DR";
+            float drW = mc.font.width(drText) * drScale;
+            drawScaledStringF(g, mc, drText, hpX + hpW - 1.0F - drW, nameCenterY - 3.5F * drScale, 0xFF9AC5FF, drScale);
         }
 
-        // Bottom track inside target card: glossy HP fill UV-clipped by ratio (works cleanly under scaling!)
-        int bx = x + 30;
-        int by = y + 18;
-        int bw = cardW - 38;
-        int bh = 9;
-        int fillW = Math.round(bw * Mth.clamp(displayedTargetRatio, 0.0F, 1.0F));
+        // Bottom track inside target card: glossy HP fill fitted flush inside the recessed dark well
+        int texBarW = 116;
+        int texBarH = 10;
+        int fillW = Math.round(texBarW * Mth.clamp(displayedTargetRatio, 0.0F, 1.0F));
         if (fillW > 0) {
-            g.blit(TEX_BAR_FILL_HP, bx, by, 0.0F, 0.0F, fillW, bh, bw, bh);
+            g.pose().pushPose();
+            g.pose().translate(hpX, hpY, 0.0F);
+            g.pose().scale(hpW / texBarW, hpH / texBarH, 1.0F);
+            g.blit(TEX_BAR_FILL_HP, 0, 0, 0.0F, 0.0F, fillW, texBarH, texBarW, texBarH);
+            g.pose().popPose();
         }
-        drawBarText(g, mc, Math.round(hp) + " / " + Math.round(maxHp), bx + bw / 2, by + 2, 0.54F);
+        float hpTextScale = 0.56F;
+        String hpText = Math.round(hp) + " / " + Math.round(maxHp);
+        drawBarTextF(g, mc, hpText, hpX + hpW * 0.5F, hpY + hpH * 0.5F - 3.5F * hpTextScale, hpTextScale, 0xFFFFFFFF);
 
         g.pose().popPose();
+    }
+
+    private static void renderTargetPortrait(GuiGraphics g, LivingEntity target,
+                                             float originX, float originY, float tgtScale,
+                                             float portX, float portY, float portW, float portH) {
+        float entH = Math.max(0.45F, target.getBbHeight());
+        float entW = Math.max(0.45F, target.getBbWidth());
+        float scaleByH = (portH - 3.8F) / entH;
+        float scaleByW = (portW - 3.8F) / (entW * 1.25F);
+        float entScale = Mth.clamp(Math.min(scaleByH, scaleByW), 2.5F, 18.0F);
+
+        float centerX = portX + portW * 0.5F;
+        float centerY = portY + portH * 0.5F;
+        float anchorY = centerY + (entH * entScale) * 0.5F;
+
+        int scL = (int) Math.floor(originX + (portX + 0.15F) * tgtScale);
+        int scT = (int) Math.floor(originY + (portY + 0.15F) * tgtScale);
+        int scR = (int) Math.ceil(originX + (portX + portW - 0.15F) * tgtScale);
+        int scB = (int) Math.ceil(originY + (portY + portH - 0.15F) * tgtScale);
+        if (scR <= scL || scB <= scT) return;
+
+        float prevBody = target.yBodyRot, prevBodyO = target.yBodyRotO;
+        float prevYaw = target.getYRot(), prevYawO = target.yRotO;
+        float prevHead = target.yHeadRot, prevHeadO = target.yHeadRotO;
+        float prevPitch = target.getXRot(), prevPitchO = target.xRotO;
+
+        PlayerPatch<?> playerPatch = (target instanceof Player p)
+                ? EpicFightCapabilities.getEntityPatch(p, PlayerPatch.class)
+                : null;
+        float prevPatchYaw = 0.0F, prevPatchYawO = 0.0F;
+        if (playerPatch != null) {
+            prevPatchYaw = playerPatch.getYRot();
+            prevPatchYawO = playerPatch.getYRotO();
+        }
+
+        // Slight 3/4 view facing inward toward the target name & HP bar
+        float previewYaw = 158.0F;
+        float previewHeadYaw = 166.0F;
+        boolean rendered = false;
+        try {
+            if (playerPatch != null) {
+                playerPatch.setModelYRot(previewYaw, false);
+                playerPatch.setYRotO(previewYaw);
+            }
+            target.yBodyRot = previewYaw;
+            target.yBodyRotO = previewYaw;
+            target.setYRot(previewYaw);
+            target.yRotO = previewYaw;
+            target.yHeadRot = previewHeadYaw;
+            target.yHeadRotO = previewHeadYaw;
+            target.setXRot(0.0F);
+            target.xRotO = 0.0F;
+
+            Quaternionf pose = new Quaternionf().rotateZ((float) Math.PI);
+            Quaternionf cam = new Quaternionf();
+
+            g.enableScissor(scL, scT, scR, scB);
+            InventoryScreen.renderEntityInInventory(g, centerX, anchorY, entScale, new Vector3f(0.0F, 0.0F, 0.0F), pose, cam, target);
+            g.disableScissor();
+            rendered = true;
+        } catch (Throwable ignored) {
+            try {
+                g.disableScissor();
+            } catch (Throwable ignored2) {}
+        } finally {
+            target.yBodyRot = prevBody;
+            target.yBodyRotO = prevBodyO;
+            target.setYRot(prevYaw);
+            target.yRotO = prevYawO;
+            target.yHeadRot = prevHead;
+            target.yHeadRotO = prevHeadO;
+            target.setXRot(prevPitch);
+            target.xRotO = prevPitchO;
+            if (playerPatch != null) {
+                playerPatch.setModelYRot(prevPatchYaw, false);
+                playerPatch.setYRotO(prevPatchYawO);
+            }
+            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+        }
+
+        if (!rendered) {
+            g.blit(TEX_ICON_ARMOR, Math.round(centerX - 6.5F), Math.round(centerY - 6.5F), 0, 0, 13, 13, 13, 13);
+        }
+    }
+
+    private static String trimToScaledWidth(Minecraft mc, String text, float maxScaledWidth, float scale) {
+        if (mc.font.width(text) * scale <= maxScaledWidth) {
+            return text;
+        }
+        String ellipsis = "…";
+        float avail = maxScaledWidth - mc.font.width(ellipsis) * scale;
+        if (avail <= 0.0F) {
+            return ellipsis;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (mc.font.width(sb.toString() + c) * scale > avail) {
+                break;
+            }
+            sb.append(c);
+        }
+        return sb.append(ellipsis).toString();
     }
 
     private static void drawTexturedBar(GuiGraphics g, ResourceLocation frameTex, ResourceLocation fillTex,
@@ -570,23 +708,32 @@ public final class CustomHudOverlay {
     }
 
     private static void drawScaledString(GuiGraphics g, Minecraft mc, String text, int x, int y, int color, float scale) {
+        drawScaledStringF(g, mc, text, x, y, color, scale);
+    }
+
+    private static void drawScaledStringF(GuiGraphics g, Minecraft mc, String text, float x, float y, int color, float scale) {
         g.pose().pushPose();
-        g.pose().translate(x, y, 0);
+        g.pose().translate(x, y, 0.0F);
         g.pose().scale(scale, scale, 1.0F);
         g.drawString(mc.font, text, 0, 0, color, true);
         g.pose().popPose();
     }
 
     private static void drawBarText(GuiGraphics g, Minecraft mc, String text, int centerX, int y, float scale) {
-        drawBarText(g, mc, text, centerX, y, scale, 0xFFFFFFFF);
+        drawBarTextF(g, mc, text, centerX, y, scale, 0xFFFFFFFF);
     }
 
     private static void drawBarText(GuiGraphics g, Minecraft mc, String text, int centerX, int y, float scale, int color) {
+        drawBarTextF(g, mc, text, centerX, y, scale, color);
+    }
+
+    private static void drawBarTextF(GuiGraphics g, Minecraft mc, String text, float centerX, float y, float scale, int color) {
         g.pose().pushPose();
-        g.pose().translate(centerX, y, 0);
+        g.pose().translate(centerX, y, 0.0F);
         g.pose().scale(scale, scale, 1.0F);
-        int textWidth = mc.font.width(text);
-        g.drawString(mc.font, text, -textWidth / 2, 0, color, true);
+        float textWidth = mc.font.width(text);
+        g.pose().translate(-textWidth * 0.5F, 0.0F, 0.0F);
+        g.drawString(mc.font, text, 0, 0, color, true);
         g.pose().popPose();
     }
 
