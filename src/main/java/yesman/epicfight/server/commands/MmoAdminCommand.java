@@ -117,9 +117,13 @@ public final class MmoAdminCommand {
         root.then(Commands.literal("identify")
                 .executes(ctx -> identifyHeld(ctx.getSource(), ctx.getSource().getPlayerOrException())));
 
-        // /mmo mining [targets] (preview test for exported-model.glb Mining animation)
+        // /mmo mining [stop|targets] (looping preview test for exported-model.glb Mining animation)
         root.then(Commands.literal("mining")
                 .executes(ctx -> playMiningAnim(ctx.getSource(), List.of(ctx.getSource().getPlayerOrException())))
+                .then(Commands.literal("stop")
+                        .executes(ctx -> stopMiningAnim(ctx.getSource(), List.of(ctx.getSource().getPlayerOrException())))
+                        .then(Commands.argument("targets", EntityArgument.players())
+                                .executes(ctx -> stopMiningAnim(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets")))))
                 .then(Commands.argument("targets", EntityArgument.players())
                         .executes(ctx -> playMiningAnim(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets")))));
 
@@ -464,8 +468,21 @@ public final class MmoAdminCommand {
             src.sendFailure(Component.literal("[MMO] Could not play mining animation (no ServerPlayerPatch)."));
             return 0;
         }
-        sendFeedback(src, targets, "Playing mining animation (mmo_mining)");
+        sendFeedback(src, targets, "Playing looping mining animation (use '/mmo mining stop' to stop)");
         return played;
+    }
+
+    private static int stopMiningAnim(CommandSourceStack src, Collection<ServerPlayer> targets) {
+        int stopped = 0;
+        for (ServerPlayer sp : targets) {
+            ServerPlayerPatch patch = EpicFightCapabilities.getEntityPatch(sp, ServerPlayerPatch.class);
+            if (patch != null) {
+                patch.playAnimationSynchronized(yesman.epicfight.gameasset.Animations.BIPED_IDLE, 0.12F);
+                stopped++;
+            }
+        }
+        sendFeedback(src, targets, "Stopped mining animation");
+        return stopped;
     }
 
     private static void sendFeedback(CommandSourceStack src, Collection<ServerPlayer> targets, String message) {
