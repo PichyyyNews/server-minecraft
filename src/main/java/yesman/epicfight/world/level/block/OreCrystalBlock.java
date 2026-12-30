@@ -18,20 +18,21 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Decorative & mineable MMO Crystal Ore Rock node block (1x1 small & 2x2 large).
- * Places flush against any clicked surface (floor, ceiling, or wall) like an amethyst cluster/log,
+ * Low-poly vanilla-like MMO Crystal Ore Rock node block (size: 0 = 1x1, 1 = 2x2, 2 = 3x3).
+ * Places flush against any clicked surface (floor, ceiling, or wall) like a log/amethyst cluster,
  * and rotates 0/90/180/270° around the normal axis when placed on floors or ceilings.
  */
 public class OreCrystalBlock extends DirectionalBlock {
     public static final MapCodec<OreCrystalBlock> CODEC = RecordCodecBuilder.mapCodec(instance ->
         instance.group(
-            Codec.BOOL.fieldOf("large").forGetter(b -> b.large),
+            Codec.INT.fieldOf("size").forGetter(b -> b.size),
             propertiesCodec()
         ).apply(instance, OreCrystalBlock::new)
     );
 
     public static final IntegerProperty SPIN = IntegerProperty.create("spin", 0, 3);
 
+    // 1x1 small
     private static final VoxelShape SMALL_UP    = Block.box(2.0D, 0.0D, 2.0D, 14.0D, 15.0D, 14.0D);
     private static final VoxelShape SMALL_DOWN  = Block.box(2.0D, 1.0D, 2.0D, 14.0D, 16.0D, 14.0D);
     private static final VoxelShape SMALL_NORTH = Block.box(2.0D, 2.0D, 1.0D, 14.0D, 14.0D, 16.0D);
@@ -39,20 +40,29 @@ public class OreCrystalBlock extends DirectionalBlock {
     private static final VoxelShape SMALL_EAST  = Block.box(0.0D, 2.0D, 2.0D, 15.0D, 14.0D, 14.0D);
     private static final VoxelShape SMALL_WEST  = Block.box(1.0D, 2.0D, 2.0D, 16.0D, 14.0D, 14.0D);
 
-    // Large 2x2 crystal cluster: generous selection hitbox while keeping collision safe inside 1x1x1.5 bounds
-    private static final VoxelShape LARGE_SELECT_UP    = Block.box(-4.0D, 0.0D, -4.0D, 20.0D, 24.0D, 20.0D);
-    private static final VoxelShape LARGE_SELECT_DOWN  = Block.box(-4.0D, -8.0D, -4.0D, 20.0D, 16.0D, 20.0D);
-    private static final VoxelShape LARGE_SELECT_NORTH = Block.box(-4.0D, -4.0D, -8.0D, 20.0D, 20.0D, 16.0D);
-    private static final VoxelShape LARGE_SELECT_SOUTH = Block.box(-4.0D, -4.0D, 0.0D, 20.0D, 20.0D, 24.0D);
-    private static final VoxelShape LARGE_SELECT_EAST  = Block.box(0.0D, -4.0D, -4.0D, 24.0D, 20.0D, 20.0D);
-    private static final VoxelShape LARGE_SELECT_WEST  = Block.box(-8.0D, -4.0D, -4.0D, 16.0D, 20.0D, 20.0D);
-    private static final VoxelShape LARGE_COLLIDE      = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 16.0D, 16.0D);
+    // 2x2 large
+    private static final VoxelShape LARGE_UP    = Block.box(-4.0D, 0.0D, -4.0D, 20.0D, 24.0D, 20.0D);
+    private static final VoxelShape LARGE_DOWN  = Block.box(-4.0D, -8.0D, -4.0D, 20.0D, 16.0D, 20.0D);
+    private static final VoxelShape LARGE_NORTH = Block.box(-4.0D, -4.0D, -8.0D, 20.0D, 20.0D, 16.0D);
+    private static final VoxelShape LARGE_SOUTH = Block.box(-4.0D, -4.0D, 0.0D, 20.0D, 20.0D, 24.0D);
+    private static final VoxelShape LARGE_EAST  = Block.box(0.0D, -4.0D, -4.0D, 24.0D, 20.0D, 20.0D);
+    private static final VoxelShape LARGE_WEST  = Block.box(-8.0D, -4.0D, -4.0D, 16.0D, 20.0D, 20.0D);
 
-    private final boolean large;
+    // 3x3 huge
+    private static final VoxelShape HUGE_UP    = Block.box(-10.0D, 0.0D, -10.0D, 26.0D, 30.0D, 26.0D);
+    private static final VoxelShape HUGE_DOWN  = Block.box(-10.0D, -14.0D, -10.0D, 26.0D, 16.0D, 26.0D);
+    private static final VoxelShape HUGE_NORTH = Block.box(-10.0D, -10.0D, -14.0D, 26.0D, 26.0D, 16.0D);
+    private static final VoxelShape HUGE_SOUTH = Block.box(-10.0D, -10.0D, 0.0D, 26.0D, 26.0D, 30.0D);
+    private static final VoxelShape HUGE_EAST  = Block.box(0.0D, -10.0D, -10.0D, 30.0D, 26.0D, 26.0D);
+    private static final VoxelShape HUGE_WEST  = Block.box(-14.0D, -10.0D, -10.0D, 16.0D, 26.0D, 26.0D);
 
-    public OreCrystalBlock(boolean large, Properties properties) {
+    private static final VoxelShape CORE_COLLIDE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 16.0D, 16.0D);
+
+    private final int size;
+
+    public OreCrystalBlock(int size, Properties properties) {
         super(properties);
-        this.large = large;
+        this.size = size;
         this.registerDefaultState(this.stateDefinition.any()
             .setValue(FACING, Direction.UP)
             .setValue(SPIN, 0));
@@ -97,14 +107,24 @@ public class OreCrystalBlock extends DirectionalBlock {
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         Direction f = state.getValue(FACING);
-        if (this.large) {
+        if (this.size == 2) {
             return switch (f) {
-                case UP -> LARGE_SELECT_UP;
-                case DOWN -> LARGE_SELECT_DOWN;
-                case NORTH -> LARGE_SELECT_NORTH;
-                case SOUTH -> LARGE_SELECT_SOUTH;
-                case EAST -> LARGE_SELECT_EAST;
-                case WEST -> LARGE_SELECT_WEST;
+                case UP -> HUGE_UP;
+                case DOWN -> HUGE_DOWN;
+                case NORTH -> HUGE_NORTH;
+                case SOUTH -> HUGE_SOUTH;
+                case EAST -> HUGE_EAST;
+                case WEST -> HUGE_WEST;
+            };
+        }
+        if (this.size == 1) {
+            return switch (f) {
+                case UP -> LARGE_UP;
+                case DOWN -> LARGE_DOWN;
+                case NORTH -> LARGE_NORTH;
+                case SOUTH -> LARGE_SOUTH;
+                case EAST -> LARGE_EAST;
+                case WEST -> LARGE_WEST;
             };
         }
         return switch (f) {
@@ -119,6 +139,6 @@ public class OreCrystalBlock extends DirectionalBlock {
 
     @Override
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return this.large ? LARGE_COLLIDE : this.getShape(state, level, pos, context);
+        return this.size > 0 ? CORE_COLLIDE : this.getShape(state, level, pos, context);
     }
 }

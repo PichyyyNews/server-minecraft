@@ -38,6 +38,7 @@ public final class EpicFightCreativeTabs {
 							|| item == EpicFightItems.TRAINING_DUMMY
 							|| item == EpicFightItems.ORE_ROCK_SMALL
 							|| item == EpicFightItems.ORE_ROCK_LARGE
+							|| item == EpicFightItems.ORE_ROCK_HUGE
 							|| item == EpicFightItems.ROTTING_SHAMBLER_SPAWN_EGG
 							|| item == EpicFightItems.FERAL_GHOUL_SPAWN_EGG
 							|| item == EpicFightItems.WRETCHED_CRAWLER_SPAWN_EGG
@@ -127,6 +128,7 @@ public final class EpicFightCreativeTabs {
 				output.accept(EpicFightItems.TRAINING_DUMMY.get());
 				output.accept(EpicFightItems.ORE_ROCK_SMALL.get());
 				output.accept(EpicFightItems.ORE_ROCK_LARGE.get());
+				output.accept(EpicFightItems.ORE_ROCK_HUGE.get());
 			})
 			.build()
 		);

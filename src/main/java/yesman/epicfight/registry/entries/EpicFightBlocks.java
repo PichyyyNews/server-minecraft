@@ -24,10 +24,14 @@ public final class EpicFightBlocks {
 	);
 
 	public static final DeferredHolder<Block, OreCrystalBlock> ORE_ROCK_SMALL = REGISTRY.register("ore_rock_small", () ->
-		new OreCrystalBlock(false, BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.5F, 6.0F).sound(SoundType.STONE).noOcclusion().requiresCorrectToolForDrops())
+		new OreCrystalBlock(0, BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(2.5F, 6.0F).sound(SoundType.STONE).noOcclusion().requiresCorrectToolForDrops())
 	);
 
 	public static final DeferredHolder<Block, OreCrystalBlock> ORE_ROCK_LARGE = REGISTRY.register("ore_rock_large", () ->
-		new OreCrystalBlock(true, BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(3.5F, 8.0F).sound(SoundType.STONE).noOcclusion().requiresCorrectToolForDrops())
+		new OreCrystalBlock(1, BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(3.5F, 8.0F).sound(SoundType.STONE).noOcclusion().requiresCorrectToolForDrops())
+	);
+
+	public static final DeferredHolder<Block, OreCrystalBlock> ORE_ROCK_HUGE = REGISTRY.register("ore_rock_huge", () ->
+		new OreCrystalBlock(2, BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(4.5F, 10.0F).sound(SoundType.STONE).noOcclusion().requiresCorrectToolForDrops())
 	);
 }
