@@ -43,6 +43,7 @@ public final class EpicFightCreativeTabs {
 							|| item == EpicFightItems.FERAL_GHOUL_SPAWN_EGG
 							|| item == EpicFightItems.WRETCHED_CRAWLER_SPAWN_EGG
 							|| item == EpicFightItems.HYTALE_SKELETON_SPAWN_EGG
+							|| item == EpicFightItems.HYTALE_SKELETON_ZOMBIE_SPAWN_EGG
 							|| item == EpicFightItems.STARTER_SWORD
 							|| item == EpicFightItems.STARTER_GREATSWORD
 							|| item == EpicFightItems.STARTER_SPEAR
@@ -97,6 +98,7 @@ public final class EpicFightCreativeTabs {
 				output.accept(EpicFightItems.FERAL_GHOUL_SPAWN_EGG.get());
 				output.accept(EpicFightItems.WRETCHED_CRAWLER_SPAWN_EGG.get());
 				output.accept(EpicFightItems.HYTALE_SKELETON_SPAWN_EGG.get());
+				output.accept(EpicFightItems.HYTALE_SKELETON_ZOMBIE_SPAWN_EGG.get());
 				output.accept(EpicFightItems.HEALTH_POTION_1.get());
 				output.accept(EpicFightItems.HEALTH_POTION_2.get());
 				output.accept(EpicFightItems.HEALTH_POTION_3.get());

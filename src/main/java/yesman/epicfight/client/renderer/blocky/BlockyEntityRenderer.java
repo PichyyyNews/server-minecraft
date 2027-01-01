@@ -30,6 +30,10 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
     private final ResourceLocation walkAnimLoc;
     private final ResourceLocation runAnimLoc;
     private final ResourceLocation deathAnimLoc;
+    private final ResourceLocation attackAnimLoc;
+    private final ResourceLocation attack2AnimLoc;
+    private final ResourceLocation attack3AnimLoc;
+    private final ResourceLocation hurtAnimLoc;
     private final float modelScale;
 
     private BlockyModel model;
@@ -37,6 +41,10 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
     private BlockyAnimation walkAnim;
     private BlockyAnimation runAnim;
     private BlockyAnimation deathAnim;
+    private BlockyAnimation attackAnim;
+    private BlockyAnimation attack2Anim;
+    private BlockyAnimation attack3Anim;
+    private BlockyAnimation hurtAnim;
     private boolean loaded = false;
 
     // Reusable scratch vectors/quaternions (render thread only)
@@ -46,16 +54,26 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
 
     public BlockyEntityRenderer(EntityRendererProvider.Context ctx, String folderName, float modelScale,
                                 boolean hasAttachment0) {
+        this(ctx, folderName, "animations", modelScale, hasAttachment0, false);
+    }
+
+    public BlockyEntityRenderer(EntityRendererProvider.Context ctx, String folderName, String animSubdir,
+                                float modelScale, boolean hasAttachment0, boolean hasCombatAnims) {
         super(ctx);
         String base = "blockymodels/" + folderName + "/";
+        String animBase = base + animSubdir + "/";
         this.modelLoc = EpicFightMod.identifier(base + folderName + ".blockymodel");
         this.textureLoc = EpicFightMod.identifier(base + folderName + ".png");
         this.attachModelLoc = hasAttachment0 ? EpicFightMod.identifier(base + "attachments/attachment_0.blockymodel") : null;
         this.attachTexLoc = hasAttachment0 ? EpicFightMod.identifier(base + "attachments/attachment_0.png") : null;
-        this.idleAnimLoc = EpicFightMod.identifier(base + "animations/Idle.blockyanim");
-        this.walkAnimLoc = EpicFightMod.identifier(base + "animations/Walk.blockyanim");
-        this.runAnimLoc = EpicFightMod.identifier(base + "animations/Run.blockyanim");
-        this.deathAnimLoc = EpicFightMod.identifier(base + "animations/Death.blockyanim");
+        this.idleAnimLoc = EpicFightMod.identifier(animBase + "Idle.blockyanim");
+        this.walkAnimLoc = EpicFightMod.identifier(animBase + "Walk.blockyanim");
+        this.runAnimLoc = EpicFightMod.identifier(animBase + "Run.blockyanim");
+        this.deathAnimLoc = EpicFightMod.identifier(animBase + "Death.blockyanim");
+        this.attackAnimLoc = hasCombatAnims ? EpicFightMod.identifier(animBase + "Attack.blockyanim") : null;
+        this.attack2AnimLoc = hasCombatAnims ? EpicFightMod.identifier(animBase + "Attack2.blockyanim") : null;
+        this.attack3AnimLoc = hasCombatAnims ? EpicFightMod.identifier(animBase + "Attack3.blockyanim") : null;
+        this.hurtAnimLoc = hasCombatAnims ? EpicFightMod.identifier(animBase + "Hurt.blockyanim") : null;
         this.modelScale = modelScale;
         this.shadowRadius = 0.50F;
     }
@@ -71,6 +89,10 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
         this.walkAnim = BlockyAnimation.load(this.walkAnimLoc);
         this.runAnim = BlockyAnimation.load(this.runAnimLoc);
         this.deathAnim = BlockyAnimation.load(this.deathAnimLoc);
+        if (this.attackAnimLoc != null) this.attackAnim = BlockyAnimation.load(this.attackAnimLoc);
+        if (this.attack2AnimLoc != null) this.attack2Anim = BlockyAnimation.load(this.attack2AnimLoc);
+        if (this.attack3AnimLoc != null) this.attack3Anim = BlockyAnimation.load(this.attack3AnimLoc);
+        if (this.hurtAnimLoc != null) this.hurtAnim = BlockyAnimation.load(this.hurtAnimLoc);
     }
 
     @Override
@@ -94,17 +116,30 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
         if (!entity.isAlive() || entity.deathTime > 0) {
             anim = this.deathAnim;
             frameTime = (entity.deathTime + partialTick) * 3.0F;
+        } else if (entity instanceof yesman.epicfight.world.entity.HytaleSkeletonZombieEntity z && z.getAttackTimer() > 0 && this.attackAnim != null) {
+            int variant = z.getAttackVariant();
+            anim = switch (variant) {
+                case 1 -> (this.attack2Anim != null) ? this.attack2Anim : this.attackAnim;
+                case 2 -> (this.attack3Anim != null) ? this.attack3Anim : this.attackAnim;
+                default -> this.attackAnim;
+            };
+            float progress = 1.0F - Mth.clamp((z.getAttackTimer() - partialTick) / z.getAttackMaxTicks(), 0.0F, 1.0F);
+            frameTime = progress * anim.duration;
+        } else if (entity.hurtTime > 0 && this.hurtAnim != null) {
+            anim = this.hurtAnim;
+            float progress = 1.0F - Mth.clamp((entity.hurtTime - partialTick) / 10.0F, 0.0F, 1.0F);
+            frameTime = progress * (anim.duration * 0.65F);
         } else {
             float speed = entity.walkAnimation.speed(partialTick);
             float walkPos = entity.walkAnimation.position(partialTick);
             if (speed > 0.68F || (entity.isAggressive() && speed > 0.56F)) {
                 anim = this.runAnim;
-                // Sync stride directly to traveled distance (Run.blockyanim is 30 frames)
-                frameTime = walkPos * 3.75F;
+                // Sync stride directly to traveled distance
+                frameTime = walkPos * (this.runAnim.duration / 8.0F);
             } else if (speed > 0.04F) {
                 anim = this.walkAnim;
-                // Sync stride directly to traveled distance (Walk.blockyanim is 60 frames)
-                frameTime = walkPos * 6.0F;
+                // Sync stride directly to traveled distance
+                frameTime = walkPos * (this.walkAnim.duration / 10.0F);
             } else {
                 anim = this.idleAnim;
                 frameTime = (entity.tickCount + partialTick) * 3.0F;

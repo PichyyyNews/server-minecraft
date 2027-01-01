@@ -85,6 +85,8 @@ public final class ClientModBusEvent {
 		event.registerEntityRenderer(EpicFightEntityTypes.WRETCHED_CRAWLER.get(), yesman.epicfight.client.renderer.entity.UndeadHumanoidRenderer::new);
 		event.registerEntityRenderer(EpicFightEntityTypes.HYTALE_SKELETON.get(),
 			ctx -> new yesman.epicfight.client.renderer.blocky.BlockyEntityRenderer<>(ctx, "skeleton", 0.0165F, true));
+		event.registerEntityRenderer(EpicFightEntityTypes.HYTALE_SKELETON_ZOMBIE.get(),
+			ctx -> new yesman.epicfight.client.renderer.blocky.BlockyEntityRenderer<>(ctx, "skeleton", "animations_zombie", 0.0165F, true, true));
 		event.registerBlockEntityRenderer(EpicFightBlockEntities.FRACTURE.get(), FractureBlockRenderer::new);
         ClientEngine.getInstance().getAuthHelper().loadPlayerSkin();
 	}

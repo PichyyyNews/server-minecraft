@@ -85,6 +85,12 @@ public final class EpicFightEntityTypes {
 		EntityType.Builder.<yesman.epicfight.world.entity.HytaleSkeletonEntity>of(yesman.epicfight.world.entity.HytaleSkeletonEntity::new, MobCategory.MONSTER)
 			.sized(0.65F, 2.0F).clientTrackingRange(8).build("hytale_skeleton")
 		);
+
+	// Second test mob: same Hytale skeleton.blockymodel, driven by converted Mixamo Not_So_Scary_Zombie_Pack animations
+	public static final DeferredHolder<EntityType<?>, EntityType<yesman.epicfight.world.entity.HytaleSkeletonZombieEntity>> HYTALE_SKELETON_ZOMBIE = REGISTRY.register("hytale_skeleton_zombie", () ->
+		EntityType.Builder.<yesman.epicfight.world.entity.HytaleSkeletonZombieEntity>of(yesman.epicfight.world.entity.HytaleSkeletonZombieEntity::new, MobCategory.MONSTER)
+			.sized(0.65F, 2.0F).clientTrackingRange(8).build("hytale_skeleton_zombie")
+		);
 	
 	public static void registerSpawnPlacementsEvent(final RegisterSpawnPlacementsEvent event) {
 		event.register(WITHER_SKELETON_MINION.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkAnyLightMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.OR);
