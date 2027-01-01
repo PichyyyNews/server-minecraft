@@ -143,10 +143,13 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
         this.tmpNodeQuat.set(node.orientation).mul(this.tmpQuat);
         poseStack.mulPose(this.tmpNodeQuat);
 
-        // 3) Render geometry (if visible)
+        // 3) Hytale spec: shapeOffset shifts BOTH this node's shape AND all child node pivots!
+        //    (shapeStretch ONLY scales this node's shape, NOT its children.)
+        poseStack.translate(node.shapeOffset.x, node.shapeOffset.y, node.shapeOffset.z);
+
+        // 4) Render geometry (if visible)
         if (vis && node.shapeType != BlockyModel.ShapeType.NONE && !node.faces.isEmpty()) {
             poseStack.pushPose();
-            poseStack.translate(node.shapeOffset.x, node.shapeOffset.y, node.shapeOffset.z);
 
             float sx = node.shapeStretch.x;
             float sy = node.shapeStretch.y;
@@ -170,7 +173,7 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
             poseStack.popPose();
         }
 
-        // 4) Recurse to children (NOT affected by parent's shapeOffset / shapeStretch!)
+        // 5) Recurse to children (inheriting position + orientation + shapeOffset)
         for (BlockyModel.Node child : node.children) {
             renderNode(child, anim, t, poseStack, buffers, packedLight, overlay);
         }
