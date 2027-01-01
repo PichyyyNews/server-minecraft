@@ -113,7 +113,8 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
         float t = anim.normalizeTime(frameTime);
 
         float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
-        int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0 || entity.deathTime > 0));
+        // Clean render without vanilla red hurt/death flash overlay
+        int overlay = OverlayTexture.NO_OVERLAY;
 
         poseStack.pushPose();
         // MC yaw 0 faces +Z south; Hytale +Z is front -> rotate -bodyYaw so mob walks face-forward!
