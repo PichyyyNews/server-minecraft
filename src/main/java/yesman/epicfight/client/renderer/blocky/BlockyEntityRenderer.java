@@ -16,6 +16,8 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import yesman.epicfight.main.EpicFightMod;
 
+import java.util.WeakHashMap;
+
 /**
  * Reusable native renderer for ANY Hytale .blockymodel + .blockyanim Mob entity in Minecraft 1.21.1.
  * Handles hierarchical bone animation, negative-stretch mirroring, per-face UV mirror/angle,
@@ -47,9 +49,27 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
     private BlockyAnimation hurtAnim;
     private boolean loaded = false;
 
+    // Smooth per-entity animation crossfade & hysteresis state (auto-freed when entity is GC'd)
+    private enum AnimState { IDLE, WALK, RUN, ATTACK, ATTACK2, ATTACK3, HURT, DEATH }
+
+    private static final class AnimBlendState {
+        AnimState state = AnimState.IDLE;
+        BlockyAnimation curAnim;
+        float curTime;
+        BlockyAnimation prevAnim;
+        float prevTime;
+        float blendElapsed = 1.0F;
+        float blendDuration = 0.20F;
+        long lastNanos = 0L;
+    }
+
+    private final WeakHashMap<Mob, AnimBlendState> blendStates = new WeakHashMap<>();
+
     // Reusable scratch vectors/quaternions (render thread only)
     private final Vector3f tmpPos = new Vector3f();
+    private final Vector3f tmpPrevPos = new Vector3f();
     private final Quaternionf tmpQuat = new Quaternionf();
+    private final Quaternionf tmpPrevQuat = new Quaternionf();
     private final Quaternionf tmpNodeQuat = new Quaternionf();
 
     public BlockyEntityRenderer(EntityRendererProvider.Context ctx, String folderName, float modelScale,
@@ -108,44 +128,104 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
             return;
         }
 
-        // Select animation cleanly based on live entity movement speed (Hytale timeline is 60 FPS -> 3.0 frames per MC tick)
-        // Note: MC walkAnimation.speed = clamp(blocksPerTick * 4.0, 0, 1)
-        //   ~0.00 = Idle | ~0.35-0.60 = Normal Walk | ~0.72-1.00 = Chase/Run
-        BlockyAnimation anim;
-        float frameTime;
+        AnimBlendState bs = this.blendStates.computeIfAbsent(entity, k -> new AnimBlendState());
+        long nowNanos = System.nanoTime();
+        float dt = (bs.lastNanos == 0L) ? 0.016F : Mth.clamp((nowNanos - bs.lastNanos) * 1.0e-9F, 0.0F, 0.05F);
+        bs.lastNanos = nowNanos;
+
+        // Choose target animation state with hysteresis to eliminate flickering on speed thresholds
+        AnimState nextState;
         if (!entity.isAlive() || entity.deathTime > 0) {
-            anim = this.deathAnim;
-            frameTime = (entity.deathTime + partialTick) * 3.0F;
-        } else if (entity instanceof yesman.epicfight.world.entity.HytaleSkeletonZombieEntity z && z.getAttackTimer() > 0 && this.attackAnim != null) {
-            int variant = z.getAttackVariant();
-            anim = switch (variant) {
-                case 1 -> (this.attack2Anim != null) ? this.attack2Anim : this.attackAnim;
-                case 2 -> (this.attack3Anim != null) ? this.attack3Anim : this.attackAnim;
-                default -> this.attackAnim;
+            nextState = AnimState.DEATH;
+        } else if (entity instanceof yesman.epicfight.world.entity.HytaleSkeletonZombieEntity z
+                && z.getAttackTimer() > 0 && this.attackAnim != null) {
+            nextState = switch (z.getAttackVariant()) {
+                case 1 -> (this.attack2Anim != null) ? AnimState.ATTACK2 : AnimState.ATTACK;
+                case 2 -> (this.attack3Anim != null) ? AnimState.ATTACK3 : AnimState.ATTACK;
+                default -> AnimState.ATTACK;
             };
-            float progress = 1.0F - Mth.clamp((z.getAttackTimer() - partialTick) / z.getAttackMaxTicks(), 0.0F, 1.0F);
-            frameTime = progress * anim.duration;
         } else if (entity.hurtTime > 0 && this.hurtAnim != null) {
-            anim = this.hurtAnim;
-            float progress = 1.0F - Mth.clamp((entity.hurtTime - partialTick) / 10.0F, 0.0F, 1.0F);
-            frameTime = progress * (anim.duration * 0.65F);
+            nextState = AnimState.HURT;
         } else {
             float speed = entity.walkAnimation.speed(partialTick);
-            float walkPos = entity.walkAnimation.position(partialTick);
-            if (speed > 0.68F || (entity.isAggressive() && speed > 0.56F)) {
-                anim = this.runAnim;
-                // Sync stride directly to traveled distance
-                frameTime = walkPos * (this.runAnim.duration / 8.0F);
-            } else if (speed > 0.04F) {
-                anim = this.walkAnim;
-                // Sync stride directly to traveled distance
-                frameTime = walkPos * (this.walkAnim.duration / 10.0F);
+            boolean aggro = entity.isAggressive();
+            if (bs.state == AnimState.RUN) {
+                if (speed < 0.03F) nextState = AnimState.IDLE;
+                else if (speed < 0.52F && !(aggro && speed > 0.44F)) nextState = AnimState.WALK;
+                else nextState = AnimState.RUN;
+            } else if (bs.state == AnimState.WALK) {
+                if (speed < 0.03F) nextState = AnimState.IDLE;
+                else if (speed > 0.72F || (aggro && speed > 0.58F)) nextState = AnimState.RUN;
+                else nextState = AnimState.WALK;
             } else {
-                anim = this.idleAnim;
-                frameTime = (entity.tickCount + partialTick) * 3.0F;
+                if (speed > 0.72F || (aggro && speed > 0.62F)) nextState = AnimState.RUN;
+                else if (speed > 0.08F) nextState = AnimState.WALK;
+                else nextState = AnimState.IDLE;
             }
         }
-        float t = anim.normalizeTime(frameTime);
+
+        BlockyAnimation nextAnim = switch (nextState) {
+            case DEATH -> this.deathAnim;
+            case ATTACK -> this.attackAnim;
+            case ATTACK2 -> this.attack2Anim;
+            case ATTACK3 -> this.attack3Anim;
+            case HURT -> this.hurtAnim;
+            case RUN -> this.runAnim;
+            case WALK -> this.walkAnim;
+            default -> this.idleAnim;
+        };
+
+        // Start smooth crossfade when state changes
+        if (bs.curAnim == null) {
+            bs.curAnim = nextAnim;
+            bs.state = nextState;
+            bs.blendElapsed = 1.0F;
+        } else if (nextState != bs.state || nextAnim != bs.curAnim) {
+            bs.prevAnim = bs.curAnim;
+            bs.prevTime = bs.curTime;
+            bs.curAnim = nextAnim;
+            bs.state = nextState;
+            bs.blendElapsed = 0.0F;
+            boolean isAction = (nextState == AnimState.ATTACK || nextState == AnimState.ATTACK2
+                    || nextState == AnimState.ATTACK3 || nextState == AnimState.HURT);
+            bs.blendDuration = (nextState == AnimState.DEATH) ? 0.14F : (isAction ? 0.10F : 0.22F);
+            if (isAction || nextState == AnimState.DEATH) {
+                bs.curTime = 0.0F;
+            }
+        }
+
+        // Advance blend timer and continuous animation timelines smoothly (60 FPS Hytale units)
+        bs.blendElapsed = Math.min(bs.blendDuration, bs.blendElapsed + dt);
+        float blendAlpha = (bs.blendDuration > 1e-4F) ? (bs.blendElapsed / bs.blendDuration) : 1.0F;
+        // Smoothstep crossfade curve
+        blendAlpha = blendAlpha * blendAlpha * (3.0F - 2.0F * blendAlpha);
+
+        if (nextState == AnimState.DEATH) {
+            bs.curTime = (entity.deathTime + partialTick) * 3.0F;
+        } else if ((nextState == AnimState.ATTACK || nextState == AnimState.ATTACK2 || nextState == AnimState.ATTACK3)
+                && entity instanceof yesman.epicfight.world.entity.HytaleSkeletonZombieEntity z) {
+            float progress = 1.0F - Mth.clamp((z.getAttackTimer() - partialTick) / z.getAttackMaxTicks(), 0.0F, 1.0F);
+            bs.curTime = progress * bs.curAnim.duration;
+        } else if (nextState == AnimState.HURT) {
+            float progress = 1.0F - Mth.clamp((entity.hurtTime - partialTick) / 10.0F, 0.0F, 1.0F);
+            bs.curTime = progress * (bs.curAnim.duration * 0.65F);
+        } else if (nextState == AnimState.WALK) {
+            float speed = Mth.clamp(entity.walkAnimation.speed(partialTick) / 0.50F, 0.65F, 1.35F);
+            bs.curTime += dt * 60.0F * speed;
+        } else if (nextState == AnimState.RUN) {
+            float speed = Mth.clamp(entity.walkAnimation.speed(partialTick) / 0.78F, 0.75F, 1.40F);
+            bs.curTime += dt * 60.0F * speed;
+        } else {
+            bs.curTime += dt * 60.0F;
+        }
+
+        if (bs.prevAnim != null && !bs.prevAnim.holdLastKeyframe) {
+            bs.prevTime += dt * 60.0F;
+        }
+
+        float tCur = bs.curAnim.normalizeTime(bs.curTime);
+        float tPrev = (bs.prevAnim != null) ? bs.prevAnim.normalizeTime(bs.prevTime) : 0.0F;
+        BlockyAnimation prevForBlend = (blendAlpha < 0.999F) ? bs.prevAnim : null;
 
         float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
         // Clean render without vanilla red hurt/death flash overlay
@@ -157,30 +237,39 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
         poseStack.scale(this.modelScale, this.modelScale, this.modelScale);
 
         for (BlockyModel.Node root : this.model.roots) {
-            renderNode(root, anim, t, poseStack, buffers, packedLight, overlay);
+            renderNode(root, bs.curAnim, tCur, prevForBlend, tPrev, blendAlpha, poseStack, buffers, packedLight, overlay);
         }
 
         poseStack.popPose();
         super.render(entity, entityYaw, partialTick, poseStack, buffers, packedLight);
     }
 
-    private void renderNode(BlockyModel.Node node, BlockyAnimation anim, float t,
+    private void renderNode(BlockyModel.Node node,
+                            BlockyAnimation anim, float t,
+                            BlockyAnimation prevAnim, float tPrev, float blendAlpha,
                             PoseStack poseStack, MultiBufferSource buffers, int packedLight, int overlay) {
         BlockyAnimation.NodeTrack track = anim.getTrack(node.name);
         boolean vis = anim.sampleVisible(track, t, node.visible);
 
         poseStack.pushPose();
 
-        // 1) Node pivot position + animation delta
+        // 1) Node pivot position + smoothly crossfaded animation delta
         anim.samplePosition(track, t, this.tmpPos);
+        anim.sampleOrientation(track, t, this.tmpQuat);
+        if (prevAnim != null) {
+            BlockyAnimation.NodeTrack prevTrack = prevAnim.getTrack(node.name);
+            prevAnim.samplePosition(prevTrack, tPrev, this.tmpPrevPos);
+            prevAnim.sampleOrientation(prevTrack, tPrev, this.tmpPrevQuat);
+            this.tmpPrevPos.lerp(this.tmpPos, blendAlpha, this.tmpPos);
+            this.tmpPrevQuat.slerp(this.tmpQuat, blendAlpha, this.tmpQuat);
+        }
         poseStack.translate(
                 node.position.x + this.tmpPos.x,
                 node.position.y + this.tmpPos.y,
                 node.position.z + this.tmpPos.z
         );
 
-        // 2) Node rest orientation * animation delta orientation
-        anim.sampleOrientation(track, t, this.tmpQuat);
+        // 2) Node rest orientation * crossfaded animation delta orientation
         this.tmpNodeQuat.set(node.orientation).mul(this.tmpQuat);
         poseStack.mulPose(this.tmpNodeQuat);
 
@@ -216,7 +305,7 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
 
         // 5) Recurse to children (inheriting position + orientation + shapeOffset)
         for (BlockyModel.Node child : node.children) {
-            renderNode(child, anim, t, poseStack, buffers, packedLight, overlay);
+            renderNode(child, anim, t, prevAnim, tPrev, blendAlpha, poseStack, buffers, packedLight, overlay);
         }
 
         poseStack.popPose();

@@ -8,6 +8,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -20,6 +21,9 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import yesman.epicfight.world.damagesource.EpicFightDamageSource;
+import yesman.epicfight.world.damagesource.EpicFightDamageSources;
+import yesman.epicfight.world.damagesource.StunType;
 
 /**
  * Second test mob sharing Hytale's skeleton.blockymodel, but driven by converted
@@ -73,14 +77,26 @@ public class HytaleSkeletonZombieEntity extends Monster {
 
     @Override
     public boolean doHurtTarget(Entity target) {
-        boolean hit = super.doHurtTarget(target);
+        int variant = this.random.nextInt(3);
+        int maxTicks = switch (variant) {
+            case 1 -> 24; // Attack2 (zombie punching)
+            case 2 -> 34; // Attack3 (zombie headbutt)
+            default -> 38; // Attack (zombie claw)
+        };
+        float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        float impact = (variant == 2) ? 2.4F : 1.7F;
+        double kb = (variant == 2) ? 0.55D : 0.40D;
+
+        EpicFightDamageSource src = EpicFightDamageSources.mobAttack(this)
+                .setStunType(StunType.SHORT)
+                .setBaseImpact(impact);
+        boolean hit = target.hurt(src, dmg);
+        if (hit && target instanceof LivingEntity living && !this.level().isClientSide()) {
+            double dx = this.getX() - living.getX();
+            double dz = this.getZ() - living.getZ();
+            living.knockback(kb, dx, dz);
+        }
         if (!this.level().isClientSide()) {
-            int variant = this.random.nextInt(3);
-            int maxTicks = switch (variant) {
-                case 1 -> 22; // Attack2 (zombie punching ~1.03s)
-                case 2 -> 32; // Attack3 (zombie headbutt ~2.6s played crisp)
-                default -> 36; // Attack (zombie attack ~4.6s played crisp)
-            };
             this.entityData.set(DATA_ATTACK_VARIANT, variant);
             this.entityData.set(DATA_ATTACK_MAX_TICKS, maxTicks);
             this.entityData.set(DATA_ATTACK_TIMER, maxTicks);

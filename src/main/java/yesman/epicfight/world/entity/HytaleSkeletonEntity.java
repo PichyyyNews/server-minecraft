@@ -5,6 +5,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -17,6 +18,9 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import yesman.epicfight.world.damagesource.EpicFightDamageSource;
+import yesman.epicfight.world.damagesource.EpicFightDamageSources;
+import yesman.epicfight.world.damagesource.StunType;
 
 /**
  * Test mob rendered natively from Hytale .blockymodel + .blockyanim assets (no conversion required!).
@@ -46,6 +50,21 @@ public class HytaleSkeletonEntity extends Monster {
 
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
         this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        EpicFightDamageSource src = EpicFightDamageSources.mobAttack(this)
+                .setStunType(StunType.SHORT)
+                .setBaseImpact(1.6F);
+        boolean hit = target.hurt(src, dmg);
+        if (hit && target instanceof LivingEntity living && !this.level().isClientSide()) {
+            double dx = this.getX() - living.getX();
+            double dz = this.getZ() - living.getZ();
+            living.knockback(0.38D, dx, dz);
+        }
+        return hit;
     }
 
     // Death.blockyanim is 70 frames at 60 FPS (~24 MC ticks) + 3.0s (60 ticks) hold on final pose = 84 ticks total
