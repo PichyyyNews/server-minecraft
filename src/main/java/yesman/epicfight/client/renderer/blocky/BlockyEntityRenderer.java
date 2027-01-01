@@ -130,8 +130,12 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
 
         AnimBlendState bs = this.blendStates.computeIfAbsent(entity, k -> new AnimBlendState());
         long nowNanos = System.nanoTime();
-        float dt = (bs.lastNanos == 0L) ? 0.016F : Mth.clamp((nowNanos - bs.lastNanos) * 1.0e-9F, 0.0F, 0.05F);
-        bs.lastNanos = nowNanos;
+        long elapsedNanos = (bs.lastNanos == 0L) ? 16_000_000L : (nowNanos - bs.lastNanos);
+        // Guard against double-advancing when rendered twice in the same frame (e.g. world + Target HUD portrait)
+        float dt = (elapsedNanos < 1_000_000L) ? 0.0F : Mth.clamp(elapsedNanos * 1.0e-9F, 0.0F, 0.05F);
+        if (dt > 0.0F || bs.lastNanos == 0L) {
+            bs.lastNanos = nowNanos;
+        }
 
         // Choose target animation state with hysteresis to eliminate flickering on speed thresholds
         AnimState nextState;
@@ -201,14 +205,17 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
         blendAlpha = blendAlpha * blendAlpha * (3.0F - 2.0F * blendAlpha);
 
         if (nextState == AnimState.DEATH) {
-            bs.curTime = (entity.deathTime + partialTick) * 3.0F;
+            bs.curTime = Math.min(bs.curAnim.duration, bs.curTime + dt * 60.0F);
         } else if ((nextState == AnimState.ATTACK || nextState == AnimState.ATTACK2 || nextState == AnimState.ATTACK3)
                 && entity instanceof yesman.epicfight.world.entity.HytaleSkeletonZombieEntity z) {
-            float progress = 1.0F - Mth.clamp((z.getAttackTimer() - partialTick) / z.getAttackMaxTicks(), 0.0F, 1.0F);
-            bs.curTime = progress * bs.curAnim.duration;
+            // Pure client-clock playback scaled smoothly to attack duration (zero network tick sawtooth!)
+            float atkDurSec = Math.max(0.4F, z.getAttackMaxTicks() / 20.0F);
+            float playRate = bs.curAnim.duration / (atkDurSec * 60.0F);
+            bs.curTime = Math.min(bs.curAnim.duration, bs.curTime + dt * 60.0F * playRate);
         } else if (nextState == AnimState.HURT) {
-            float progress = 1.0F - Mth.clamp((entity.hurtTime - partialTick) / 10.0F, 0.0F, 1.0F);
-            bs.curTime = progress * (bs.curAnim.duration * 0.65F);
+            // Play hurt flinch cleanly on client clock (~0.5s) without hurtTime packet stutter
+            float playRate = (bs.curAnim.duration * 0.65F) / 30.0F;
+            bs.curTime = Math.min(bs.curAnim.duration, bs.curTime + dt * 60.0F * playRate);
         } else if (nextState == AnimState.WALK) {
             float speed = Mth.clamp(entity.walkAnimation.speed(partialTick) / 0.50F, 0.65F, 1.35F);
             bs.curTime += dt * 60.0F * speed;

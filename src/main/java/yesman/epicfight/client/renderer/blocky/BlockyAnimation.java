@@ -70,22 +70,26 @@ public final class BlockyAnimation {
         }
         VecKf a, b;
         float u;
+        float span;
         if (this.holdLastKeyframe) {
             if (t <= kfs.get(0).time) { outDelta.set(kfs.get(0).value); return; }
             if (t >= kfs.get(kfs.size() - 1).time) { outDelta.set(kfs.get(kfs.size() - 1).value); return; }
             int idx = findSegment(kfs, t);
             a = kfs.get(idx);
             b = kfs.get(idx + 1);
-            u = (t - a.time) / Math.max(1e-4F, b.time - a.time);
+            span = b.time - a.time;
+            u = (t - a.time) / Math.max(1e-4F, span);
         } else {
             int idx = findWrapSegment(kfs, t);
             a = kfs.get(idx);
             b = kfs.get((idx + 1) % kfs.size());
-            float span = (idx == kfs.size() - 1) ? (this.duration - a.time + b.time) : (b.time - a.time);
+            span = (idx == kfs.size() - 1) ? (this.duration - a.time + b.time) : (b.time - a.time);
             float dt = (t >= a.time) ? (t - a.time) : (this.duration - a.time + t);
             u = dt / Math.max(1e-4F, span);
         }
-        if (a.smooth) u = u * u * (3.0F - 2.0F * u);
+        // Only apply smoothstep easing on sparse handcrafted keyframes (span >= 5 frames).
+        // On dense baked 30fps Mixamo curves (span ~2 frames), smoothstep zeros velocity 30x/sec causing visible shudder!
+        if (a.smooth && span >= 5.0F) u = u * u * (3.0F - 2.0F * u);
         a.value.lerp(b.value, Math.max(0.0F, Math.min(1.0F, u)), outDelta);
     }
 
@@ -99,22 +103,25 @@ public final class BlockyAnimation {
         }
         QuatKf a, b;
         float u;
+        float span;
         if (this.holdLastKeyframe) {
             if (t <= kfs.get(0).time) { outDelta.set(kfs.get(0).value); return; }
             if (t >= kfs.get(kfs.size() - 1).time) { outDelta.set(kfs.get(kfs.size() - 1).value); return; }
             int idx = findQuatSegment(kfs, t);
             a = kfs.get(idx);
             b = kfs.get(idx + 1);
-            u = (t - a.time) / Math.max(1e-4F, b.time - a.time);
+            span = b.time - a.time;
+            u = (t - a.time) / Math.max(1e-4F, span);
         } else {
             int idx = findWrapQuatSegment(kfs, t);
             a = kfs.get(idx);
             b = kfs.get((idx + 1) % kfs.size());
-            float span = (idx == kfs.size() - 1) ? (this.duration - a.time + b.time) : (b.time - a.time);
+            span = (idx == kfs.size() - 1) ? (this.duration - a.time + b.time) : (b.time - a.time);
             float dt = (t >= a.time) ? (t - a.time) : (this.duration - a.time + t);
             u = dt / Math.max(1e-4F, span);
         }
-        if (a.smooth) u = u * u * (3.0F - 2.0F * u);
+        // Linear slerp on dense baked 30fps curves eliminates 30Hz stop-start jitter!
+        if (a.smooth && span >= 5.0F) u = u * u * (3.0F - 2.0F * u);
         a.value.slerp(b.value, Math.max(0.0F, Math.min(1.0F, u)), outDelta);
     }
 
