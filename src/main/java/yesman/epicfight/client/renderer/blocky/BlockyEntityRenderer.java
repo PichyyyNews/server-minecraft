@@ -1,0 +1,298 @@
+package yesman.epicfight.client.renderer.blocky;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Mob;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import yesman.epicfight.main.EpicFightMod;
+
+/**
+ * Reusable native renderer for ANY Hytale .blockymodel + .blockyanim Mob entity in Minecraft 1.21.1.
+ * Handles hierarchical bone animation, negative-stretch mirroring, per-face UV mirror/angle,
+ * attached glowing eyes (fullbright), hit flash overlay, and Idle/Walk/Run/Death switching.
+ */
+public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
+    private final ResourceLocation modelLoc;
+    private final ResourceLocation textureLoc;
+    private final ResourceLocation attachModelLoc;
+    private final ResourceLocation attachTexLoc;
+    private final ResourceLocation idleAnimLoc;
+    private final ResourceLocation walkAnimLoc;
+    private final ResourceLocation runAnimLoc;
+    private final ResourceLocation deathAnimLoc;
+    private final float modelScale;
+
+    private BlockyModel model;
+    private BlockyAnimation idleAnim;
+    private BlockyAnimation walkAnim;
+    private BlockyAnimation runAnim;
+    private BlockyAnimation deathAnim;
+    private boolean loaded = false;
+
+    // Reusable scratch vectors/quaternions (render thread only)
+    private final Vector3f tmpPos = new Vector3f();
+    private final Quaternionf tmpQuat = new Quaternionf();
+    private final Quaternionf tmpNodeQuat = new Quaternionf();
+
+    public BlockyEntityRenderer(EntityRendererProvider.Context ctx, String folderName, float modelScale,
+                                boolean hasAttachment0) {
+        super(ctx);
+        String base = "blockymodels/" + folderName + "/";
+        this.modelLoc = EpicFightMod.identifier(base + folderName + ".blockymodel");
+        this.textureLoc = EpicFightMod.identifier(base + folderName + ".png");
+        this.attachModelLoc = hasAttachment0 ? EpicFightMod.identifier(base + "attachments/attachment_0.blockymodel") : null;
+        this.attachTexLoc = hasAttachment0 ? EpicFightMod.identifier(base + "attachments/attachment_0.png") : null;
+        this.idleAnimLoc = EpicFightMod.identifier(base + "animations/Idle.blockyanim");
+        this.walkAnimLoc = EpicFightMod.identifier(base + "animations/Walk.blockyanim");
+        this.runAnimLoc = EpicFightMod.identifier(base + "animations/Run.blockyanim");
+        this.deathAnimLoc = EpicFightMod.identifier(base + "animations/Death.blockyanim");
+        this.modelScale = modelScale;
+        this.shadowRadius = 0.50F;
+    }
+
+    private void ensureLoaded() {
+        if (this.loaded) return;
+        this.loaded = true;
+        this.model = BlockyModel.load(this.modelLoc, this.textureLoc);
+        if (this.attachModelLoc != null && this.attachTexLoc != null) {
+            this.model.attach(this.attachModelLoc, this.attachTexLoc);
+        }
+        this.idleAnim = BlockyAnimation.load(this.idleAnimLoc);
+        this.walkAnim = BlockyAnimation.load(this.walkAnimLoc);
+        this.runAnim = BlockyAnimation.load(this.runAnimLoc);
+        this.deathAnim = BlockyAnimation.load(this.deathAnimLoc);
+    }
+
+    @Override
+    public ResourceLocation getTextureLocation(T entity) {
+        return this.textureLoc;
+    }
+
+    @Override
+    public void render(T entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
+        ensureLoaded();
+        if (this.model == null || this.model.roots.isEmpty()) {
+            super.render(entity, entityYaw, partialTick, poseStack, buffers, packedLight);
+            return;
+        }
+
+        // Select animation cleanly based on live entity state (Hytale timeline is 60 FPS -> 3.0 frames per MC tick)
+        BlockyAnimation anim;
+        float frameTime;
+        if (!entity.isAlive() || entity.deathTime > 0) {
+            anim = this.deathAnim;
+            frameTime = (entity.deathTime + partialTick) * 3.0F;
+        } else {
+            float speed = entity.walkAnimation.speed(partialTick);
+            if (speed > 0.34F || entity.isAggressive() && speed > 0.22F) {
+                anim = this.runAnim;
+                frameTime = (entity.tickCount + partialTick) * 3.0F;
+            } else if (speed > 0.04F) {
+                anim = this.walkAnim;
+                frameTime = (entity.tickCount + partialTick) * 3.0F;
+            } else {
+                anim = this.idleAnim;
+                frameTime = (entity.tickCount + partialTick) * 3.0F;
+            }
+        }
+        float t = anim.normalizeTime(frameTime);
+
+        float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
+        int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0 || entity.deathTime > 0));
+
+        poseStack.pushPose();
+        // Hytale +Z is forward -> rotate 180° - bodyYaw so mob faces its actual walking/target direction!
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
+        poseStack.scale(this.modelScale, this.modelScale, this.modelScale);
+
+        for (BlockyModel.Node root : this.model.roots) {
+            renderNode(root, anim, t, poseStack, buffers, packedLight, overlay);
+        }
+
+        poseStack.popPose();
+        super.render(entity, entityYaw, partialTick, poseStack, buffers, packedLight);
+    }
+
+    private void renderNode(BlockyModel.Node node, BlockyAnimation anim, float t,
+                            PoseStack poseStack, MultiBufferSource buffers, int packedLight, int overlay) {
+        BlockyAnimation.NodeTrack track = anim.getTrack(node.name);
+        boolean vis = anim.sampleVisible(track, t, node.visible);
+
+        poseStack.pushPose();
+
+        // 1) Node pivot position + animation delta
+        anim.samplePosition(track, t, this.tmpPos);
+        poseStack.translate(
+                node.position.x + this.tmpPos.x,
+                node.position.y + this.tmpPos.y,
+                node.position.z + this.tmpPos.z
+        );
+
+        // 2) Node rest orientation * animation delta orientation
+        anim.sampleOrientation(track, t, this.tmpQuat);
+        this.tmpNodeQuat.set(node.orientation).mul(this.tmpQuat);
+        poseStack.mulPose(this.tmpNodeQuat);
+
+        // 3) Render geometry (if visible)
+        if (vis && node.shapeType != BlockyModel.ShapeType.NONE && !node.faces.isEmpty()) {
+            poseStack.pushPose();
+            poseStack.translate(node.shapeOffset.x, node.shapeOffset.y, node.shapeOffset.z);
+
+            float sx = node.shapeStretch.x;
+            float sy = node.shapeStretch.y;
+            float sz = node.shapeStretch.z;
+            poseStack.scale(sx, sy, sz);
+
+            int light = node.fullbright ? LightTexture.FULL_BRIGHT : packedLight;
+            RenderType rt = node.fullbright
+                    ? RenderType.eyes(node.texture)
+                    : RenderType.entityCutoutNoCull(node.texture);
+            VertexConsumer vc = buffers.getBuffer(rt);
+
+            PoseStack.Pose pose = poseStack.last();
+            boolean flipNormal = (sx * sy * sz) < 0.0F;
+
+            if (node.shapeType == BlockyModel.ShapeType.BOX) {
+                emitBox(vc, pose, node, light, overlay, flipNormal);
+            } else if (node.shapeType == BlockyModel.ShapeType.QUAD) {
+                emitQuad(vc, pose, node, light, overlay, flipNormal);
+            }
+            poseStack.popPose();
+        }
+
+        // 4) Recurse to children (NOT affected by parent's shapeOffset / shapeStretch!)
+        for (BlockyModel.Node child : node.children) {
+            renderNode(child, anim, t, poseStack, buffers, packedLight, overlay);
+        }
+
+        poseStack.popPose();
+    }
+
+    private static void emitBox(VertexConsumer vc, PoseStack.Pose pose,
+                                BlockyModel.Node node, int light, int overlay, boolean flipNormal) {
+        float hx = node.shapeSize.x * 0.5F;
+        float hy = node.shapeSize.y * 0.5F;
+        float hz = node.shapeSize.z * 0.5F;
+        float tw = node.texWidth;
+        float th = node.texHeight;
+        int wX = Math.round(node.shapeSize.x);
+        int wY = Math.round(node.shapeSize.y);
+        int wZ = Math.round(node.shapeSize.z);
+        float ns = flipNormal ? -1.0F : 1.0F;
+
+        // FRONT (+Z)
+        BlockyModel.FaceUv f = node.faces.get("front");
+        if (f != null) {
+            emitFace(vc, pose, f, tw, th, wX, wY, light, overlay,
+                    -hx,  hy,  hz,   hx,  hy,  hz,   hx, -hy,  hz,  -hx, -hy,  hz,
+                    0, 0, ns);
+        }
+        // BACK (-Z)
+        BlockyModel.FaceUv b = node.faces.get("back");
+        if (b != null) {
+            emitFace(vc, pose, b, tw, th, wX, wY, light, overlay,
+                     hx,  hy, -hz,  -hx,  hy, -hz,  -hx, -hy, -hz,   hx, -hy, -hz,
+                    0, 0, -ns);
+        }
+        // RIGHT (-X in Hytale: character's right arm is at X=-15!)
+        BlockyModel.FaceUv r = node.faces.get("right");
+        if (r != null) {
+            emitFace(vc, pose, r, tw, th, wZ, wY, light, overlay,
+                    -hx,  hy, -hz,  -hx,  hy,  hz,  -hx, -hy,  hz,  -hx, -hy, -hz,
+                    -ns, 0, 0);
+        }
+        // LEFT (+X in Hytale: character's left arm is at X=+15!)
+        BlockyModel.FaceUv l = node.faces.get("left");
+        if (l != null) {
+            emitFace(vc, pose, l, tw, th, wZ, wY, light, overlay,
+                     hx,  hy,  hz,   hx,  hy, -hz,   hx, -hy, -hz,   hx, -hy,  hz,
+                    ns, 0, 0);
+        }
+        // TOP (+Y)
+        BlockyModel.FaceUv t = node.faces.get("top");
+        if (t != null) {
+            emitFace(vc, pose, t, tw, th, wX, wZ, light, overlay,
+                    -hx,  hy, -hz,   hx,  hy, -hz,   hx,  hy,  hz,  -hx,  hy,  hz,
+                    0, ns, 0);
+        }
+        // BOTTOM (-Y)
+        BlockyModel.FaceUv bt = node.faces.get("bottom");
+        if (bt != null) {
+            emitFace(vc, pose, bt, tw, th, wX, wZ, light, overlay,
+                    -hx, -hy,  hz,   hx, -hy,  hz,   hx, -hy, -hz,  -hx, -hy, -hz,
+                    0, -ns, 0);
+        }
+    }
+
+    private static void emitQuad(VertexConsumer vc, PoseStack.Pose pose,
+                                 BlockyModel.Node node, int light, int overlay, boolean flipNormal) {
+        BlockyModel.FaceUv f = node.faces.get("front");
+        if (f == null) return;
+        float hx = node.shapeSize.x * 0.5F;
+        float hy = node.shapeSize.y * 0.5F;
+        float ns = flipNormal ? -1.0F : 1.0F;
+        emitFace(vc, pose, f, node.texWidth, node.texHeight,
+                Math.round(node.shapeSize.x), Math.round(node.shapeSize.y), light, overlay,
+                -hx,  hy, 0.0F,   hx,  hy, 0.0F,   hx, -hy, 0.0F,  -hx, -hy, 0.0F,
+                0, 0, ns);
+    }
+
+    private static void emitFace(VertexConsumer vc, PoseStack.Pose pose,
+                                 BlockyModel.FaceUv uv, float tw, float th, int faceW, int faceH,
+                                 int light, int overlay,
+                                 float x0, float y0, float z0,
+                                 float x1, float y1, float z1,
+                                 float x2, float y2, float z2,
+                                 float x3, float y3, float z3,
+                                 float nx, float ny, float nz) {
+        int ang = ((uv.angle() % 360) + 360) % 360;
+        boolean swap = (ang == 90 || ang == 270);
+        float pw = swap ? faceH : faceW;
+        float ph = swap ? faceW : faceH;
+
+        float u0 = uv.ox() / tw;
+        float v0 = uv.oy() / th;
+        float u1 = (uv.ox() + pw) / tw;
+        float v1 = (uv.oy() + ph) / th;
+
+        // 4 corners in TL, TR, BR, BL order
+        float[] cu = { u0, u1, u1, u0 };
+        float[] cv = { v0, v0, v1, v1 };
+
+        // Apply UV rotation
+        int shift = (ang / 90) & 3;
+        float[] ru = new float[4];
+        float[] rv = new float[4];
+        for (int i = 0; i < 4; i++) {
+            int src = (i + shift) & 3;
+            ru[i] = cu[src];
+            rv[i] = cv[src];
+        }
+
+        // Apply UV mirror (swap horizontal TL<->TR & BL<->BR, or vertical TL<->BL & TR<->BR)
+        if (uv.mirrorX()) {
+            float tu = ru[0], tv = rv[0]; ru[0] = ru[1]; rv[0] = rv[1]; ru[1] = tu; rv[1] = tv;
+            tu = ru[3]; tv = rv[3]; ru[3] = ru[2]; rv[3] = rv[2]; ru[2] = tu; rv[2] = tv;
+        }
+        if (uv.mirrorY()) {
+            float tu = ru[0], tv = rv[0]; ru[0] = ru[3]; rv[0] = rv[3]; ru[3] = tu; rv[3] = tv;
+            tu = ru[1]; tv = rv[1]; ru[1] = ru[2]; rv[1] = rv[2]; ru[2] = tu; rv[2] = tv;
+        }
+
+        // Emit counter-clockwise quad (MC default front face)
+        vc.addVertex(pose, x0, y0, z0).setColor(255, 255, 255, 255).setUv(ru[0], rv[0]).setOverlay(overlay).setLight(light).setNormal(pose, nx, ny, nz);
+        vc.addVertex(pose, x3, y3, z3).setColor(255, 255, 255, 255).setUv(ru[3], rv[3]).setOverlay(overlay).setLight(light).setNormal(pose, nx, ny, nz);
+        vc.addVertex(pose, x2, y2, z2).setColor(255, 255, 255, 255).setUv(ru[2], rv[2]).setOverlay(overlay).setLight(light).setNormal(pose, nx, ny, nz);
+        vc.addVertex(pose, x1, y1, z1).setColor(255, 255, 255, 255).setUv(ru[1], rv[1]).setOverlay(overlay).setLight(light).setNormal(pose, nx, ny, nz);
+    }
+}

@@ -412,6 +412,8 @@
   "block.epicfight.ore_rock_huge": "Ore Crystal Rock (3x3)",
   "entity.epicfight.training_dummy": "Training Dummy",
   "entity.epicfight.rotting_shambler": "Rotting Shambler",
+  "entity.epicfight.hytale_skeleton": "Hytale Skeleton (Test)",
+  "item.epicfight.hytale_skeleton_spawn_egg": "Hytale Skeleton Spawn Egg",
   "entity.epicfight.feral_ghoul": "Feral Ghoul",
   "entity.epicfight.wretched_crawler": "Wretched Crawler",
   "item.epicfight.rotting_shambler_spawn_egg": "Rotting Shambler Spawn Egg",
