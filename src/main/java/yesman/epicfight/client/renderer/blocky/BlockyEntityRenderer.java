@@ -86,7 +86,9 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
             return;
         }
 
-        // Select animation cleanly based on live entity state (Hytale timeline is 60 FPS -> 3.0 frames per MC tick)
+        // Select animation cleanly based on live entity movement speed (Hytale timeline is 60 FPS -> 3.0 frames per MC tick)
+        // Note: MC walkAnimation.speed = clamp(blocksPerTick * 4.0, 0, 1)
+        //   ~0.00 = Idle | ~0.35-0.60 = Normal Walk | ~0.72-1.00 = Chase/Run
         BlockyAnimation anim;
         float frameTime;
         if (!entity.isAlive() || entity.deathTime > 0) {
@@ -94,12 +96,15 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
             frameTime = (entity.deathTime + partialTick) * 3.0F;
         } else {
             float speed = entity.walkAnimation.speed(partialTick);
-            if (speed > 0.34F || entity.isAggressive() && speed > 0.22F) {
+            float walkPos = entity.walkAnimation.position(partialTick);
+            if (speed > 0.68F || (entity.isAggressive() && speed > 0.56F)) {
                 anim = this.runAnim;
-                frameTime = (entity.tickCount + partialTick) * 3.0F;
+                // Sync stride directly to traveled distance (Run.blockyanim is 30 frames)
+                frameTime = walkPos * 3.75F;
             } else if (speed > 0.04F) {
                 anim = this.walkAnim;
-                frameTime = (entity.tickCount + partialTick) * 3.0F;
+                // Sync stride directly to traveled distance (Walk.blockyanim is 60 frames)
+                frameTime = walkPos * 6.0F;
             } else {
                 anim = this.idleAnim;
                 frameTime = (entity.tickCount + partialTick) * 3.0F;
@@ -111,8 +116,8 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
         int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0 || entity.deathTime > 0));
 
         poseStack.pushPose();
-        // Hytale +Z is forward -> rotate 180° - bodyYaw so mob faces its actual walking/target direction!
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
+        // MC yaw 0 faces +Z south; Hytale +Z is front -> rotate -bodyYaw so mob walks face-forward!
+        poseStack.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
         poseStack.scale(this.modelScale, this.modelScale, this.modelScale);
 
         for (BlockyModel.Node root : this.model.roots) {
