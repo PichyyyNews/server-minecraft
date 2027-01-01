@@ -247,13 +247,20 @@ public class MmoInventoryScreen extends AbstractContainerScreen<MmoInventoryMenu
             int sx0 = x0 + s.x;
             int sy0 = y0 + s.y;
             if (!yesman.epicfight.world.gear.MmoGearData.isIdentified(s.getItem())) {
-                g.fill(sx0, sy0, sx0 + 16, sy0 + 16, 0x998C1818);
-                g.renderOutline(sx0, sy0, 16, 16, 0xCCF04040);
+                drawSubtleSlotFrame(g, sx0, sy0, 0x2E7A1E1E, 0x66D94B4B);
             } else if (!yesman.epicfight.world.gear.MmoGearRequirements.meets(player, s.getItem())) {
-                g.fill(sx0, sy0, sx0 + 16, sy0 + 16, 0x88D9822B);
-                g.renderOutline(sx0, sy0, 16, 16, 0xCCFFB86C);
+                drawSubtleSlotFrame(g, sx0, sy0, 0x29A86A22, 0x66E0A252);
             }
         }
+    }
+
+    private static void drawSubtleSlotFrame(GuiGraphics g, int x, int y, int fillColor, int borderColor) {
+        g.fill(x, y, x + 16, y + 16, fillColor);
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0.0F);
+        g.pose().scale(0.5F, 0.5F, 1.0F);
+        g.renderOutline(0, 0, 32, 32, borderColor);
+        g.pose().popPose();
     }
 
     private void drawEquipSlotBg(GuiGraphics g, int x, int y, int menuSlotIdx, ResourceLocation icon) {
