@@ -52,8 +52,9 @@ public class HytaleSkeletonZombieEntity extends Monster {
     private static final EntityDataAccessor<Integer> DATA_ATTACK_MAX_TICKS =
             SynchedEntityData.defineId(HytaleSkeletonZombieEntity.class, EntityDataSerializers.INT);
 
-    // Death.blockyanim is 70 frames at 60 FPS (~24 MC ticks) + 3.0s (60 ticks) hold = 84 ticks total
-    private static final int DEATH_REMOVE_TICKS = 84;
+    // Death.blockyanim is 70 frames at 60 FPS (~24 MC ticks) + 1.5s solid hold (30 ticks) + 1.5s smooth fade (30 ticks) = 84 ticks total
+    public static final int DEATH_FADE_START_TICKS = 54;
+    public static final int DEATH_REMOVE_TICKS = 84;
 
     private final Set<Integer> hitThisSwing = new HashSet<>();
     private int attackCooldownTicks = 0;
@@ -84,7 +85,7 @@ public class HytaleSkeletonZombieEntity extends Monster {
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(2, new TimedZombieAttackGoal(this, 1.18D));
-        this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.78D));
+        this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.42D));
         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
         this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
 
@@ -225,7 +226,7 @@ public class HytaleSkeletonZombieEntity extends Monster {
     protected void tickDeath() {
         ++this.deathTime;
         if (this.deathTime >= DEATH_REMOVE_TICKS && !this.level().isClientSide() && !this.isRemoved()) {
-            this.level().broadcastEntityEvent(this, (byte) 60);
+            // Silent removal (no vanilla byte-60 death smoke poof; model fades out smoothly in BlockyEntityRenderer)
             this.remove(Entity.RemovalReason.KILLED);
         }
     }
