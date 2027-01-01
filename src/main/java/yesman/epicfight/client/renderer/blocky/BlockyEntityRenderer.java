@@ -264,38 +264,36 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
                                  float x3, float y3, float z3,
                                  float nx, float ny, float nz) {
         int ang = ((uv.angle() % 360) + 360) % 360;
-        boolean swap = (ang == 90 || ang == 270);
-        float pw = swap ? faceH : faceW;
-        float ph = swap ? faceW : faceH;
-
-        float u0 = uv.ox() / tw;
-        float v0 = uv.oy() / th;
-        float u1 = (uv.ox() + pw) / tw;
-        float v1 = (uv.oy() + ph) / th;
-
-        // 4 corners in TL, TR, BR, BL order
-        float[] cu = { u0, u1, u1, u0 };
-        float[] cv = { v0, v0, v1, v1 };
-
-        // Apply UV rotation
-        int shift = (ang / 90) & 3;
-        float[] ru = new float[4];
-        float[] rv = new float[4];
-        for (int i = 0; i < 4; i++) {
-            int src = (i + shift) & 3;
-            ru[i] = cu[src];
-            rv[i] = cv[src];
+        // Official Hytale .blockymodel UV basis formula (pixel space, Y-down):
+        //   mirrorX/mirrorY negate the signed UV span FROM the anchor (ox, oy)
+        //   so a mirrored face extends to (ox - w, oy) or (ox, oy - h), NOT past the right/bottom edge!
+        //   angle rotates the signed (u, v) basis vectors around the anchor (ox, oy).
+        float ux = uv.mirrorX() ? -faceW : faceW;
+        float uy = 0.0F;
+        float vx = 0.0F;
+        float vy = uv.mirrorY() ? -faceH : faceH;
+        float rx, ry, qx, qy;
+        switch (ang) {
+            case 90  -> { rx = -uy; ry =  ux; qx = -vy; qy =  vx; }
+            case 180 -> { rx = -ux; ry = -uy; qx = -vx; qy = -vy; }
+            case 270 -> { rx =  uy; ry = -ux; qx =  vy; qy = -vx; }
+            default  -> { rx =  ux; ry =  uy; qx =  vx; qy =  vy; }
         }
-
-        // Apply UV mirror (swap horizontal TL<->TR & BL<->BR, or vertical TL<->BL & TR<->BR)
-        if (uv.mirrorX()) {
-            float tu = ru[0], tv = rv[0]; ru[0] = ru[1]; rv[0] = rv[1]; ru[1] = tu; rv[1] = tv;
-            tu = ru[3]; tv = rv[3]; ru[3] = ru[2]; rv[3] = rv[2]; ru[2] = tu; rv[2] = tv;
-        }
-        if (uv.mirrorY()) {
-            float tu = ru[0], tv = rv[0]; ru[0] = ru[3]; rv[0] = rv[3]; ru[3] = tu; rv[3] = tv;
-            tu = ru[1]; tv = rv[1]; ru[1] = ru[2]; rv[1] = rv[2]; ru[2] = tu; rv[2] = tv;
-        }
+        float ox = uv.ox();
+        float oy = uv.oy();
+        // 4 corners in TL, TR, BR, BL order normalized by texture dimensions
+        float[] ru = {
+            ox / tw,
+            (ox + rx) / tw,
+            (ox + rx + qx) / tw,
+            (ox + qx) / tw
+        };
+        float[] rv = {
+            oy / th,
+            (oy + ry) / th,
+            (oy + ry + qy) / th,
+            (oy + qy) / th
+        };
 
         // Emit counter-clockwise quad (MC default front face)
         vc.addVertex(pose, x0, y0, z0).setColor(255, 255, 255, 255).setUv(ru[0], rv[0]).setOverlay(overlay).setLight(light).setNormal(pose, nx, ny, nz);
