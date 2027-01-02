@@ -40,6 +40,7 @@ public final class BlockyModel {
         public final Vector3f shapeOffset;
         public final Vector3f shapeStretch;
         public final Vector3f shapeSize;
+        public final String quadNormal;
         public final boolean visible;
         public final boolean doubleSided;
         public final boolean fullbright;
@@ -51,6 +52,7 @@ public final class BlockyModel {
 
         public Node(String name, Vector3f position, Quaternionf orientation,
                     ShapeType shapeType, Vector3f shapeOffset, Vector3f shapeStretch, Vector3f shapeSize,
+                    String quadNormal,
                     boolean visible, boolean doubleSided, boolean fullbright,
                     Map<String, FaceUv> faces, ResourceLocation texture, int texWidth, int texHeight) {
             this.name = name;
@@ -60,6 +62,7 @@ public final class BlockyModel {
             this.shapeOffset = shapeOffset;
             this.shapeStretch = shapeStretch;
             this.shapeSize = shapeSize;
+            this.quadNormal = (quadNormal != null && !quadNormal.isEmpty()) ? quadNormal : "+Z";
             this.visible = visible;
             this.doubleSided = doubleSided;
             this.fullbright = fullbright;
@@ -139,8 +142,11 @@ public final class BlockyModel {
     }
 
     /**
-     * Recursively merge Hytale attachment piece hierarchies into matching bones in the base skeleton
-     * (prevents duplicate Belly/Chest/Arm wrapper nodes that cause detached/warped clothing during animations!).
+     * Recursively merge Hytale attachment piece hierarchies into matching BASE skeleton bones.
+     * Crucially, this continues checking for base-bone wrappers even inside shaped nodes
+     * (e.g. Tshirt1 [box] -> R-Arm [none] -> Sleeve1 [box] / R-Forearm [none] -> Sleeve1 [box])
+     * so sleeves & forearm cuffs ALWAYS bind to and animate with the real skeleton bones,
+     * and attachment nodes NEVER overwrite base bone entries in {@code this.byName}.
      */
     private int mergeAttachmentChildren(JsonArray children, Node parentBone, Vector3f mirrorScale,
                                         ResourceLocation texLoc, int tw, int th) {
@@ -152,26 +158,43 @@ public final class BlockyModel {
             JsonObject sh = chObj.has("shape") && chObj.get("shape").isJsonObject() ? chObj.getAsJsonObject("shape") : null;
             String stType = (sh != null && sh.has("type")) ? sh.get("type").getAsString() : "none";
 
-            // If this node is an empty bone-reference wrapper matching an existing base skeleton bone,
-            // recurse directly into that real bone so animations drive the armor/cloth accurately!
+            // Empty bone-reference wrapper matching an existing base skeleton bone -> redirect children straight to it!
             Node existing = (!chName.isEmpty()) ? this.byName.get(chName) : null;
             if (existing != null && "none".equalsIgnoreCase(stType) && chObj.has("children")) {
                 count += mergeAttachmentChildren(chObj.getAsJsonArray("children"), existing, new Vector3f(1.0F), texLoc, tw, th);
                 continue;
             }
 
-            Node child = parseNode(chObj, texLoc, tw, th, this.byName);
+            // Parse ONLY this node (do NOT register into this.byName and do NOT blindly recurse children without merging!)
+            Node child = parseSingleNode(chObj, texLoc, tw, th);
             if (applyMirror) {
                 child.position.mul(mirrorScale);
                 child.shapeStretch.mul(mirrorScale);
             }
             parentBone.children.add(child);
             count++;
+
+            if (chObj.has("children") && chObj.getAsJsonArray("children").size() > 0) {
+                count += mergeAttachmentChildren(chObj.getAsJsonArray("children"), child, new Vector3f(1.0F), texLoc, tw, th);
+            }
         }
         return count;
     }
 
     private static Node parseNode(JsonObject obj, ResourceLocation tex, int tw, int th, Map<String, Node> index) {
+        Node node = parseSingleNode(obj, tex, tw, th);
+        if (!node.name.isEmpty()) {
+            index.put(node.name, node);
+        }
+        if (obj.has("children") && obj.get("children").isJsonArray()) {
+            for (JsonElement ch : obj.getAsJsonArray("children")) {
+                node.children.add(parseNode(ch.getAsJsonObject(), tex, tw, th, index));
+            }
+        }
+        return node;
+    }
+
+    private static Node parseSingleNode(JsonObject obj, ResourceLocation tex, int tw, int th) {
         String name = obj.has("name") ? obj.get("name").getAsString() : "";
         Vector3f pos = vec3(obj, "position", 0.0F);
         Quaternionf orient = quat(obj, "orientation");
@@ -180,6 +203,7 @@ public final class BlockyModel {
         Vector3f offset = new Vector3f(0.0F);
         Vector3f stretch = new Vector3f(1.0F);
         Vector3f size = new Vector3f(0.0F);
+        String quadNormal = "+Z";
         boolean visible = true;
         boolean doubleSided = false;
         boolean fullbright = false;
@@ -198,8 +222,14 @@ public final class BlockyModel {
             String shade = sh.has("shadingMode") ? sh.get("shadingMode").getAsString() : "flat";
             fullbright = "fullbright".equalsIgnoreCase(shade);
 
-            if (sh.has("settings") && sh.getAsJsonObject("settings").has("size")) {
-                size = vec3(sh.getAsJsonObject("settings"), "size", 0.0F);
+            if (sh.has("settings") && sh.get("settings").isJsonObject()) {
+                JsonObject st = sh.getAsJsonObject("settings");
+                if (st.has("size")) {
+                    size = vec3(st, "size", 0.0F);
+                }
+                if (st.has("normal") && st.get("normal").isJsonPrimitive()) {
+                    quadNormal = st.get("normal").getAsString().trim().toUpperCase();
+                }
             }
             if (sh.has("textureLayout") && sh.get("textureLayout").isJsonObject()) {
                 JsonObject tl = sh.getAsJsonObject("textureLayout");
@@ -224,16 +254,7 @@ public final class BlockyModel {
             }
         }
 
-        Node node = new Node(name, pos, orient, shapeType, offset, stretch, size, visible, doubleSided, fullbright, faces, tex, tw, th);
-        if (!name.isEmpty()) {
-            index.put(name, node);
-        }
-        if (obj.has("children") && obj.get("children").isJsonArray()) {
-            for (JsonElement ch : obj.getAsJsonArray("children")) {
-                node.children.add(parseNode(ch.getAsJsonObject(), tex, tw, th, index));
-            }
-        }
-        return node;
+        return new Node(name, pos, orient, shapeType, offset, stretch, size, quadNormal, visible, doubleSided, fullbright, faces, tex, tw, th);
     }
 
     private static Vector3f vec3(JsonObject parent, String key, float def) {

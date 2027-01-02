@@ -453,11 +453,25 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
         if (f == null) return;
         float hx = node.shapeSize.x * 0.5F;
         float hy = node.shapeSize.y * 0.5F;
-        float ns = flipNormal ? -1.0F : 1.0F;
-        emitFace(vc, pose, f, node.texWidth, node.texHeight,
-                Math.round(node.shapeSize.x), Math.round(node.shapeSize.y), light, overlay, rCol, gCol, bCol, aCol,
-                -hx,  hy, 0.0F,   hx,  hy, 0.0F,   hx, -hy, 0.0F,  -hx, -hy, 0.0F,
-                0, 0, ns);
+        int fw = Math.round(node.shapeSize.x);
+        int fh = Math.round(node.shapeSize.y);
+        // Honor Hytale shape.settings.normal (+Z, -Z, +X, -X, +Y, -Y) so side skirt panels
+        // (e.g. Mage L_Side_Cloth_1/2 [+X], R_Side_Cloth_1/2 [-X]) wrap properly around the hips!
+        // Note: pose's normal matrix already carries scale sign inversion, so pass unflipped axis normals.
+        switch (node.quadNormal) {
+            case "+X" -> emitFace(vc, pose, f, node.texWidth, node.texHeight, fw, fh, light, overlay, rCol, gCol, bCol, aCol,
+                    0.0F,  hy,  hx,   0.0F,  hy, -hx,   0.0F, -hy, -hx,   0.0F, -hy,  hx,   1,  0,  0);
+            case "-X" -> emitFace(vc, pose, f, node.texWidth, node.texHeight, fw, fh, light, overlay, rCol, gCol, bCol, aCol,
+                    0.0F,  hy, -hx,   0.0F,  hy,  hx,   0.0F, -hy,  hx,   0.0F, -hy, -hx,  -1,  0,  0);
+            case "-Z" -> emitFace(vc, pose, f, node.texWidth, node.texHeight, fw, fh, light, overlay, rCol, gCol, bCol, aCol,
+                     hx,  hy, 0.0F,   -hx,  hy, 0.0F,   -hx, -hy, 0.0F,    hx, -hy, 0.0F,   0,  0, -1);
+            case "+Y" -> emitFace(vc, pose, f, node.texWidth, node.texHeight, fw, fh, light, overlay, rCol, gCol, bCol, aCol,
+                    -hx, 0.0F, -hy,    hx, 0.0F, -hy,    hx, 0.0F,  hy,   -hx, 0.0F,  hy,   0,  1,  0);
+            case "-Y" -> emitFace(vc, pose, f, node.texWidth, node.texHeight, fw, fh, light, overlay, rCol, gCol, bCol, aCol,
+                    -hx, 0.0F,  hy,    hx, 0.0F,  hy,    hx, 0.0F, -hy,   -hx, 0.0F, -hy,   0, -1,  0);
+            default   -> emitFace(vc, pose, f, node.texWidth, node.texHeight, fw, fh, light, overlay, rCol, gCol, bCol, aCol,
+                    -hx,  hy, 0.0F,    hx,  hy, 0.0F,    hx, -hy, 0.0F,   -hx, -hy, 0.0F,   0,  0,  1);
+        }
     }
 
     private static void emitFace(VertexConsumer vc, PoseStack.Pose pose,

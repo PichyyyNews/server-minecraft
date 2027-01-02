@@ -53,6 +53,7 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
         BlockyAnimation curAnim, prevAnim;
         float curTime, prevTime;
         float blendElapsed = 1.0F, blendDuration = 0.18F;
+        int lastHurtTime = 0;
         long lastNanos = 0L;
     }
 
@@ -171,6 +172,9 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
         float dt = (elapsedNanos < 1_000_000L) ? 0.0F : Mth.clamp(elapsedNanos * 1.0e-9F, 0.0F, 0.05F);
         if (dt > 0.0F || bs.lastNanos == 0L) bs.lastNanos = now;
 
+        boolean freshHit = (entity.hurtTime > bs.lastHurtTime && entity.hurtTime > 0);
+        bs.lastHurtTime = entity.hurtTime;
+
         int act = entity.getAction();
         AnimState nextState;
         if (!entity.isAlive() || entity.deathTime > 0) {
@@ -190,7 +194,7 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
         } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_SEARCH
                 && entity.walkAnimation.speed(partialTick) < 0.05F) {
             nextState = AnimState.SEARCH;
-        } else if (entity.hurtTime > 0) {
+        } else if (entity.hurtTime > 0 && (freshHit || bs.state != AnimState.HURT || bs.curAnim == null || bs.curTime < bs.curAnim.duration - 0.5F)) {
             nextState = AnimState.HURT;
         } else {
             // Combine walkAnimation.speed with actual horizontal delta so legs ALWAYS stride whenever moving
@@ -241,10 +245,17 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
                     || nextState == AnimState.STUN || nextState == AnimState.HURT
                     || nextState == AnimState.ATK_PRI || nextState == AnimState.ATK_SEC || nextState == AnimState.ATK_TER);
             bs.blendDuration = (nextState == AnimState.DEATH) ? 0.14F
-                    : (nextState == AnimState.SPAWN ? 0.05F : (oneShot ? 0.10F : 0.22F));
+                    : (nextState == AnimState.SPAWN ? 0.05F : (oneShot ? 0.08F : 0.18F));
             if (oneShot || nextState == AnimState.DEATH || nextState == AnimState.SEARCH) {
                 bs.curTime = 0.0F;
             }
+        } else if (nextState == AnimState.HURT && freshHit) {
+            // Re-trigger flinch cleanly on consecutive hits instead of freezing on last frame
+            bs.prevAnim = bs.curAnim;
+            bs.prevTime = bs.curTime;
+            bs.blendElapsed = 0.0F;
+            bs.blendDuration = 0.06F;
+            bs.curTime = 0.0F;
         }
 
         bs.blendElapsed = Math.min(bs.blendDuration, bs.blendElapsed + dt);
@@ -260,8 +271,8 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
             float playRate = bs.curAnim.duration / (durSec * 60.0F);
             bs.curTime = Math.min(bs.curAnim.duration, bs.curTime + dt * 60.0F * playRate);
         } else if (nextState == AnimState.HURT) {
-            float playRate = (bs.curAnim.duration * 0.65F) / 30.0F;
-            bs.curTime = Math.min(bs.curAnim.duration, bs.curTime + dt * 60.0F * playRate);
+            // Play native Hytale hurt recoil + smooth recovery at full 1:1 60fps speed (~0.43s)
+            bs.curTime = Math.min(bs.curAnim.duration, bs.curTime + dt * 60.0F);
         } else if (nextState == AnimState.WALK) {
             float spd = Mth.clamp(entity.walkAnimation.speed(partialTick) / 0.50F, 0.65F, 1.35F);
             bs.curTime += dt * 60.0F * spd;
