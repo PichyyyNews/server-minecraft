@@ -36,6 +36,10 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
     private final ResourceLocation attack2AnimLoc;
     private final ResourceLocation attack3AnimLoc;
     private final ResourceLocation hurtAnimLoc;
+    private final ResourceLocation spawnAnimLoc;
+    private final ResourceLocation alertedAnimLoc;
+    private final ResourceLocation stunAnimLoc;
+    private final ResourceLocation searchAnimLoc;
     private final float modelScale;
 
     private BlockyModel model;
@@ -47,10 +51,14 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
     private BlockyAnimation attack2Anim;
     private BlockyAnimation attack3Anim;
     private BlockyAnimation hurtAnim;
+    private BlockyAnimation spawnAnim;
+    private BlockyAnimation alertedAnim;
+    private BlockyAnimation stunAnim;
+    private BlockyAnimation searchAnim;
     private boolean loaded = false;
 
     // Smooth per-entity animation crossfade & hysteresis state (auto-freed when entity is GC'd)
-    private enum AnimState { IDLE, WALK, RUN, ATTACK, ATTACK2, ATTACK3, HURT, DEATH }
+    private enum AnimState { IDLE, SEARCH, WALK, RUN, SPAWN, ALERTED, ATTACK, ATTACK2, ATTACK3, HURT, STUN, DEATH }
 
     private static final class AnimBlendState {
         AnimState state = AnimState.IDLE;
@@ -100,6 +108,10 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
         this.attack2AnimLoc = hasCombatAnims ? EpicFightMod.identifier(animBase + "Attack2.blockyanim") : null;
         this.attack3AnimLoc = hasCombatAnims ? EpicFightMod.identifier(animBase + "Attack3.blockyanim") : null;
         this.hurtAnimLoc = hasCombatAnims ? EpicFightMod.identifier(animBase + "Hurt.blockyanim") : null;
+        this.spawnAnimLoc = hasCombatAnims ? EpicFightMod.identifier(animBase + "Spawn.blockyanim") : null;
+        this.alertedAnimLoc = hasCombatAnims ? EpicFightMod.identifier(animBase + "Alerted.blockyanim") : null;
+        this.stunAnimLoc = hasCombatAnims ? EpicFightMod.identifier(animBase + "Stun.blockyanim") : null;
+        this.searchAnimLoc = hasCombatAnims ? EpicFightMod.identifier(animBase + "Search.blockyanim") : null;
         this.modelScale = modelScale;
         this.shadowRadius = 0.50F;
     }
@@ -119,6 +131,10 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
         if (this.attack2AnimLoc != null) this.attack2Anim = BlockyAnimation.load(this.attack2AnimLoc);
         if (this.attack3AnimLoc != null) this.attack3Anim = BlockyAnimation.load(this.attack3AnimLoc);
         if (this.hurtAnimLoc != null) this.hurtAnim = BlockyAnimation.load(this.hurtAnimLoc);
+        if (this.spawnAnimLoc != null) this.spawnAnim = BlockyAnimation.load(this.spawnAnimLoc);
+        if (this.alertedAnimLoc != null) this.alertedAnim = BlockyAnimation.load(this.alertedAnimLoc);
+        if (this.stunAnimLoc != null) this.stunAnim = BlockyAnimation.load(this.stunAnimLoc);
+        if (this.searchAnimLoc != null) this.searchAnim = BlockyAnimation.load(this.searchAnimLoc);
     }
 
     @Override
@@ -147,6 +163,20 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
         AnimState nextState;
         if (!entity.isAlive() || entity.deathTime > 0) {
             nextState = AnimState.DEATH;
+        } else if (entity instanceof yesman.epicfight.world.entity.HytaleSkeletonZombieEntity z && z.getActionTimer() > 0) {
+            int act = z.getAction();
+            if (act == yesman.epicfight.world.entity.HytaleSkeletonZombieEntity.ACTION_SPAWN && this.spawnAnim != null) {
+                nextState = AnimState.SPAWN;
+            } else if (act == yesman.epicfight.world.entity.HytaleSkeletonZombieEntity.ACTION_STUN && this.stunAnim != null) {
+                nextState = AnimState.STUN;
+            } else if (act == yesman.epicfight.world.entity.HytaleSkeletonZombieEntity.ACTION_ALERTED && this.alertedAnim != null) {
+                nextState = AnimState.ALERTED;
+            } else if (act == yesman.epicfight.world.entity.HytaleSkeletonZombieEntity.ACTION_SEARCH && this.searchAnim != null
+                    && entity.walkAnimation.speed(partialTick) < 0.05F) {
+                nextState = AnimState.SEARCH;
+            } else {
+                nextState = AnimState.IDLE;
+            }
         } else if (entity instanceof yesman.epicfight.world.entity.HytaleSkeletonZombieEntity z
                 && z.getAttackTimer() > 0 && this.attackAnim != null) {
             nextState = switch (z.getAttackVariant()) {
@@ -176,6 +206,10 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
 
         BlockyAnimation nextAnim = switch (nextState) {
             case DEATH -> this.deathAnim;
+            case SPAWN -> this.spawnAnim;
+            case ALERTED -> this.alertedAnim;
+            case STUN -> this.stunAnim;
+            case SEARCH -> this.searchAnim;
             case ATTACK -> this.attackAnim;
             case ATTACK2 -> this.attack2Anim;
             case ATTACK3 -> this.attack3Anim;
@@ -197,9 +231,12 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
             bs.state = nextState;
             bs.blendElapsed = 0.0F;
             boolean isAction = (nextState == AnimState.ATTACK || nextState == AnimState.ATTACK2
-                    || nextState == AnimState.ATTACK3 || nextState == AnimState.HURT);
-            bs.blendDuration = (nextState == AnimState.DEATH) ? 0.14F : (isAction ? 0.10F : 0.22F);
-            if (isAction || nextState == AnimState.DEATH) {
+                    || nextState == AnimState.ATTACK3 || nextState == AnimState.HURT
+                    || nextState == AnimState.SPAWN || nextState == AnimState.ALERTED
+                    || nextState == AnimState.STUN);
+            bs.blendDuration = (nextState == AnimState.DEATH) ? 0.14F
+                    : (nextState == AnimState.SPAWN ? 0.05F : (isAction ? 0.10F : 0.22F));
+            if (isAction || nextState == AnimState.DEATH || nextState == AnimState.SEARCH) {
                 bs.curTime = 0.0F;
             }
         }
@@ -212,6 +249,11 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
 
         if (nextState == AnimState.DEATH) {
             bs.curTime = Math.min(bs.curAnim.duration, bs.curTime + dt * 60.0F);
+        } else if ((nextState == AnimState.SPAWN || nextState == AnimState.ALERTED || nextState == AnimState.STUN)
+                && entity instanceof yesman.epicfight.world.entity.HytaleSkeletonZombieEntity z) {
+            float actDurSec = Math.max(0.4F, z.getActionMaxTicks() / 20.0F);
+            float playRate = bs.curAnim.duration / (actDurSec * 60.0F);
+            bs.curTime = Math.min(bs.curAnim.duration, bs.curTime + dt * 60.0F * playRate);
         } else if ((nextState == AnimState.ATTACK || nextState == AnimState.ATTACK2 || nextState == AnimState.ATTACK3)
                 && entity instanceof yesman.epicfight.world.entity.HytaleSkeletonZombieEntity z) {
             // Pure client-clock playback scaled smoothly to attack duration (zero network tick sawtooth!)
