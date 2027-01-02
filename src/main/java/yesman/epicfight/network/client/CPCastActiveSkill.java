@@ -97,6 +97,16 @@ public record CPCastActiveSkill(int slot, int action, float aimYaw, float aimPit
                 return;
             }
             if (yesman.epicfight.world.activeskill.MartialArtistVfxManager.isServerLocked(player)) return;
+            if (!player.isCreative()) {
+                var safeZone = yesman.epicfight.world.zone.MmoZoneSavedData.findZoneAt(player.level(), player.getX(), player.getY(), player.getZ());
+                if (safeZone != null && safeZone.noSkills) {
+                    player.displayClientMessage(
+                            Component.literal("Skills are disabled in " + safeZone.name).withStyle(ChatFormatting.RED),
+                            true
+                    );
+                    return;
+                }
+            }
             if (this.slot < 0 || this.slot >= ActiveSkillCatalog.SLOT_COUNT) return;
 
             List<String> slots = PlayerActiveSkillData.getSlots(player);

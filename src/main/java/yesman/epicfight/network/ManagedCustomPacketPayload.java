@@ -72,6 +72,8 @@ public interface ManagedCustomPacketPayload extends CustomPacketPayload {
 	CustomPacketPayload.Type<SPDamageIndicator> CLIENT_BOUND_DAMAGE_INDICATOR = registerPayloadType(SPDamageIndicator.class, EpicFightMod.MODID, "client_bound_damage_indicator");
 	CustomPacketPayload.Type<SPOpenMmoSpawner> CLIENT_BOUND_OPEN_MMO_SPAWNER = registerPayloadType(SPOpenMmoSpawner.class, EpicFightMod.MODID, "client_bound_open_mmo_spawner");
 	CustomPacketPayload.Type<CPMmoSpawnerAction> SERVER_BOUND_MMO_SPAWNER_ACTION = registerPayloadType(CPMmoSpawnerAction.class, EpicFightMod.MODID, "server_bound_mmo_spawner_action");
+	CustomPacketPayload.Type<SPZoneSync> CLIENT_BOUND_ZONE_SYNC = registerPayloadType(SPZoneSync.class, EpicFightMod.MODID, "client_bound_zone_sync");
+	CustomPacketPayload.Type<CPMmoZoneAction> SERVER_BOUND_MMO_ZONE_ACTION = registerPayloadType(CPMmoZoneAction.class, EpicFightMod.MODID, "server_bound_mmo_zone_action");
 	CustomPacketPayload.Type<CPChangeSkill> SERVER_BOUND_CHANGE_SKILL = registerPayloadType(CPChangeSkill.class, EpicFightMod.MODID, "server_bound_change_skill");
 	CustomPacketPayload.Type<CPSkillRequest> SERVER_BOUND_EXECUTE_SKILL = registerPayloadType(CPSkillRequest.class, EpicFightMod.MODID, "server_bound_skill_request");
 	CustomPacketPayload.Type<CPModifyEntityModelYRot> SERVER_BOUND_MODIFY_ENTITY_PATCH_Y_ROT = registerPayloadType(CPModifyEntityModelYRot.class, EpicFightMod.MODID, "server_bound_modify_entitypatch_y_rot");

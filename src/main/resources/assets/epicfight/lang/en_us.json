@@ -411,6 +411,7 @@
   "block.epicfight.ore_rock_large": "Ore Crystal Rock (2x2)",
   "block.epicfight.ore_rock_huge": "Ore Crystal Rock (3x3)",
   "block.epicfight.mmo_spawner": "MMO Mob Spawner",
+  "item.epicfight.zone_wand": "Zone Wand (Admin)",
   "entity.epicfight.training_dummy": "Training Dummy",
   "entity.epicfight.rotting_shambler": "Rotting Shambler",
   "entity.epicfight.hytale_skeleton": "Hytale Skeleton (Test)",

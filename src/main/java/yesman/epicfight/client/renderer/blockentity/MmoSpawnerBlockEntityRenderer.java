@@ -42,7 +42,7 @@ public class MmoSpawnerBlockEntityRenderer implements BlockEntityRenderer<MmoSpa
     public void render(MmoSpawnerBlockEntity be, float partialTicks, PoseStack poseStack,
                        MultiBufferSource buffers, int packedLight, int packedOverlay) {
         Minecraft mc = Minecraft.getInstance();
-        if (!MmoSpawnerBlock.isAdmin(mc.player)) {
+        if (!MmoSpawnerBlock.canView(mc.player)) {
             return;
         }
 

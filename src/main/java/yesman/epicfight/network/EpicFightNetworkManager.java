@@ -303,6 +303,16 @@ public class EpicFightNetworkManager {
 	    		, yesman.epicfight.network.client.CPMmoSpawnerAction.STREAM_CODEC
 	    		, yesman.epicfight.network.client.CPMmoSpawnerAction::handle
 	    	)
+	    	.playToClient(
+	    		  ManagedCustomPacketPayload.CLIENT_BOUND_ZONE_SYNC
+	    		, yesman.epicfight.network.server.SPZoneSync.STREAM_CODEC
+	    		, yesman.epicfight.network.server.SPZoneSync::handle
+	    	)
+	    	.playToServer(
+	    		  ManagedCustomPacketPayload.SERVER_BOUND_MMO_ZONE_ACTION
+	    		, yesman.epicfight.network.client.CPMmoZoneAction.STREAM_CODEC
+	    		, yesman.epicfight.network.client.CPMmoZoneAction::handle
+	    	)
 	    	.playToServer(
 	    		  ManagedCustomPacketPayload.SERVER_BOUND_CHANGE_SKILL
 	    		, CPChangeSkill.STREAM_CODEC

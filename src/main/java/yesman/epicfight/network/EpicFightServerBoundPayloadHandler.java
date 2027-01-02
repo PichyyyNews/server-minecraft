@@ -61,8 +61,17 @@ public interface EpicFightServerBoundPayloadHandler {
 	
 	static void handleChangePlayerMode(final CPChangePlayerMode data, final IPayloadContext context) {
 		EpicFightCapabilities.getUnparameterizedEntityPatch(context.player(), ServerPlayerPatch.class).ifPresent(playerpatch -> {
+			ServerPlayer sp = playerpatch.getOriginal();
+			if (data.mode() == PlayerPatch.PlayerMode.EPICFIGHT && !sp.isCreative()) {
+				var zone = yesman.epicfight.world.zone.MmoZoneSavedData.findZoneAt(sp.level(), sp.getX(), sp.getY(), sp.getZ());
+				if (zone != null && zone.noWeapons) {
+					sp.displayClientMessage(net.minecraft.network.chat.Component.literal("Combat mode disabled in " + zone.name).withStyle(net.minecraft.ChatFormatting.RED), true);
+					EpicFightNetworkManager.sendToPlayer(SPModifyPlayerData.setPlayerMode(sp.getId(), PlayerPatch.PlayerMode.VANILLA), sp);
+					return;
+				}
+			}
 			playerpatch.toMode(data.mode(), false);
-			EpicFightNetworkManager.sendToAllPlayerTrackingThisEntity(SPModifyPlayerData.setPlayerMode(playerpatch.getOriginal().getId(), playerpatch.getPlayerMode()), playerpatch.getOriginal());
+			EpicFightNetworkManager.sendToAllPlayerTrackingThisEntity(SPModifyPlayerData.setPlayerMode(sp.getId(), playerpatch.getPlayerMode()), sp);
 		});
 	}
 	
@@ -96,6 +105,14 @@ public interface EpicFightServerBoundPayloadHandler {
 	
 	static void handleExecuteSkill(final CPSkillRequest data, final IPayloadContext context) {
 		EpicFightCapabilities.getUnparameterizedEntityPatch(context.player(), ServerPlayerPatch.class).ifPresent(playerpatch -> {
+			ServerPlayer sp = playerpatch.getOriginal();
+			if (!sp.isCreative()) {
+				var zone = yesman.epicfight.world.zone.MmoZoneSavedData.findZoneAt(sp.level(), sp.getX(), sp.getY(), sp.getZ());
+				if (zone != null && zone.noSkills) {
+					sp.displayClientMessage(net.minecraft.network.chat.Component.literal("Skills disabled in " + zone.name).withStyle(net.minecraft.ChatFormatting.RED), true);
+					return;
+				}
+			}
 			SkillContainer skillContainer = playerpatch.getSkill(data.skillSlot());
 			
 			switch (data.workType()) {

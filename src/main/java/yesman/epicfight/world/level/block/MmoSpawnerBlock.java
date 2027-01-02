@@ -54,20 +54,26 @@ public class MmoSpawnerBlock extends BaseEntityBlock {
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         if (context instanceof EntityCollisionContext ecc && ecc.getEntity() instanceof Player p) {
-            if (isAdmin(p)) {
+            if (canView(p)) {
                 return Shapes.block();
             }
         }
         return Shapes.empty();
     }
 
+    /** Visible/targetable/clickable strictly in Creative mode so Survival tests hide spawners even for OP accounts. */
+    public static boolean canView(@Nullable Player player) {
+        return player != null && player.isCreative();
+    }
+
+    /** Server-side admin authorization for spawner packets/edits. */
     public static boolean isAdmin(@Nullable Player player) {
         return player != null && (player.isCreative() || player.hasPermissions(2));
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        if (!isAdmin(player)) {
+        if (!canView(player)) {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide() && player instanceof ServerPlayer sp) {
