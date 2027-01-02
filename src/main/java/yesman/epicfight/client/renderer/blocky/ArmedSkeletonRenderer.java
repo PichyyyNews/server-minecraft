@@ -33,6 +33,7 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
     private static final float BASE_SCALE = 0.0165F;
     private static final String HY = "blockymodels/skeleton/animations_hytale_native/";
     private static final String GS = "blockymodels/skeleton/animations_greatsword/";
+    private static final String GS_EFX = "blockymodels/skeleton/animations_greatsword_efx/";
     private static final String ARMED = "blockymodels/skeleton/animations_armed/";
 
     private final String modelFolder;
@@ -44,10 +45,10 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
     private BlockyModel model;
     private ResourceLocation texLoc;
     private BlockyAnimation idleAnim, searchAnim, walkAnim, runAnim, spawnAnim, alertedAnim, hurtAnim, stunAnim, deathAnim;
-    private BlockyAnimation primaryAnim, secondaryAnim, tertiaryAnim;
+    private BlockyAnimation primaryAnim, secondaryAnim, tertiaryAnim, fourthAnim, fifthAnim;
     private boolean loaded = false;
 
-    private enum AnimState { IDLE, SEARCH, WALK, RUN, SPAWN, ALERTED, HURT, STUN, ATK_PRI, ATK_SEC, ATK_TER, DEATH }
+    private enum AnimState { IDLE, SEARCH, WALK, RUN, SPAWN, ALERTED, HURT, STUN, ATK_PRI, ATK_SEC, ATK_TER, ATK_4, ATK_5, DEATH }
 
     private static final class BlendState {
         AnimState state = AnimState.IDLE;
@@ -135,18 +136,21 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
                 this.tertiaryAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "SwingDown.blockyanim"));
             }
             case GREATSWORD -> {
-                // Hybrid Great_Sword_Pack (Mixamo) + shared Spawn stand-up (44t) for full 2H moveset!
-                this.idleAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Idle.blockyanim"));
-                this.walkAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Walk.blockyanim"));
-                this.runAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Run.blockyanim"));
+                // Exact epicfightx player Greatsword stance + full 5-hit left-click combo loop (Tool_R -> R-Hand)
+                // Hybrid with Great_Sword_Pack for Alerted/Search/Hurt/Stun/Death + shared Spawn stand_up_1!
+                this.idleAnim = BlockyAnimation.load(EpicFightMod.identifier(GS_EFX + "Idle.blockyanim"));
+                this.walkAnim = BlockyAnimation.load(EpicFightMod.identifier(GS_EFX + "Walk.blockyanim"));
+                this.runAnim = BlockyAnimation.load(EpicFightMod.identifier(GS_EFX + "Run.blockyanim"));
                 this.searchAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Search.blockyanim"));
                 this.alertedAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Alerted.blockyanim"));
                 this.hurtAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Hurt.blockyanim"));
                 this.stunAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Stun.blockyanim"));
                 this.deathAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Death.blockyanim"));
-                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Slash1.blockyanim"));
-                this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Slash2.blockyanim"));
-                this.tertiaryAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "SpinAttack.blockyanim"));
+                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(GS_EFX + "Auto1.blockyanim"));
+                this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(GS_EFX + "Auto2.blockyanim"));
+                this.tertiaryAnim = BlockyAnimation.load(EpicFightMod.identifier(GS_EFX + "Auto3.blockyanim"));
+                this.fourthAnim = BlockyAnimation.load(EpicFightMod.identifier(GS_EFX + "Auto4.blockyanim"));
+                this.fifthAnim = BlockyAnimation.load(EpicFightMod.identifier(GS_EFX + "Auto5.blockyanim"));
             }
             case ARCHER -> {
                 this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "BowShoot.blockyanim"));
@@ -201,6 +205,10 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
             nextState = AnimState.ATK_SEC;
         } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_ATK_TERTIARY) {
             nextState = AnimState.ATK_TER;
+        } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_ATK_FOURTH) {
+            nextState = AnimState.ATK_4;
+        } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_ATK_FIFTH) {
+            nextState = AnimState.ATK_5;
         } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_SEARCH
                 && entity.walkAnimation.speed(partialTick) < 0.05F) {
             nextState = AnimState.SEARCH;
@@ -235,6 +243,8 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
             case ATK_PRI -> this.primaryAnim;
             case ATK_SEC -> this.secondaryAnim;
             case ATK_TER -> this.tertiaryAnim;
+            case ATK_4 -> (this.fourthAnim != null) ? this.fourthAnim : this.primaryAnim;
+            case ATK_5 -> (this.fifthAnim != null) ? this.fifthAnim : this.primaryAnim;
             case HURT -> this.hurtAnim;
             case RUN -> this.runAnim;
             case WALK -> this.walkAnim;
@@ -253,7 +263,8 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
             bs.blendElapsed = 0.0F;
             boolean oneShot = (nextState == AnimState.SPAWN || nextState == AnimState.ALERTED
                     || nextState == AnimState.STUN || nextState == AnimState.HURT
-                    || nextState == AnimState.ATK_PRI || nextState == AnimState.ATK_SEC || nextState == AnimState.ATK_TER);
+                    || nextState == AnimState.ATK_PRI || nextState == AnimState.ATK_SEC
+                    || nextState == AnimState.ATK_TER || nextState == AnimState.ATK_4 || nextState == AnimState.ATK_5);
             bs.blendDuration = (nextState == AnimState.DEATH) ? 0.14F
                     : (nextState == AnimState.SPAWN ? 0.05F : (oneShot ? 0.08F : 0.18F));
             if (oneShot || nextState == AnimState.DEATH || nextState == AnimState.SEARCH) {
@@ -276,7 +287,8 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
             bs.curTime = Math.min(bs.curAnim.duration, bs.curTime + dt * 60.0F);
         } else if (nextState == AnimState.SPAWN || nextState == AnimState.ALERTED
                 || nextState == AnimState.STUN || nextState == AnimState.ATK_PRI
-                || nextState == AnimState.ATK_SEC || nextState == AnimState.ATK_TER) {
+                || nextState == AnimState.ATK_SEC || nextState == AnimState.ATK_TER
+                || nextState == AnimState.ATK_4 || nextState == AnimState.ATK_5) {
             float durSec = Math.max(0.35F, entity.getActionMaxTicks() / 20.0F);
             float playRate = bs.curAnim.duration / (durSec * 60.0F);
             bs.curTime = Math.min(bs.curAnim.duration, bs.curTime + dt * 60.0F * playRate);
@@ -422,11 +434,9 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
         float inv = (1.0F / worldScale) * (alpha < 0.99F ? alpha : 1.0F);
         poseStack.scale(inv, inv, inv);
         // Verified exact matrix transform (det=+1) converting MC ItemInHandLayer frame into Hytale hand bone space:
-        //   - Weapons/Bow: Rx(+90) * Ry(180) maps item blade-tip (+Y) -> Hytale +Z forward, spine (+Z) -> +Y up.
-        //   - Greatsword (Mixamo 2H pack): extra Rx(-42) pitch (net Rx(+48)*Ry(180)) aligns blade to true
-        //     LeftHand->RightHand grip vector (-0.06,+0.66,+0.75): clears skull during Idle/Walk & slashes edge-first!
+        //   - Weapons/Bow/Greatsword (Tool_R -> R-Hand): Rx(+90) * Ry(180) maps item blade-tip (+Y) -> Hytale +Z forward, spine (+Z) -> +Y up.
         //   - Shield on L-Forearm: Rx(+90) maps shield outward normal (+X) -> Hytale +X left-outward!
-        poseStack.mulPose(Axis.XP.rotationDegrees(isGreatsword ? 48.0F : 90.0F));
+        poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
         if (!isShield) {
             poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
         }
