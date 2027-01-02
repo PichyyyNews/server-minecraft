@@ -388,19 +388,20 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
                 ItemStack main = entity.getMainHandItem();
                 if (!main.isEmpty()) {
                     renderHeldItem(entity, main, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
-                            0.0F, 0.0F, 0.0F, poseStack, buffers, packedLight, overlay, worldScale, alpha, false);
+                            0.0F, 0.0F, 0.0F, poseStack, buffers, packedLight, overlay, worldScale, alpha,
+                            false, this.archetype == ArmedSkeletonEntity.Archetype.GREATSWORD);
                 }
             } else if ("L-Hand".equals(node.name) && this.archetype == ArmedSkeletonEntity.Archetype.ARCHER) {
                 ItemStack off = entity.getOffhandItem();
                 if (!off.isEmpty()) {
                     renderHeldItem(entity, off, ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
-                            0.0F, 0.0F, 0.0F, poseStack, buffers, packedLight, overlay, worldScale, alpha, false);
+                            0.0F, 0.0F, 0.0F, poseStack, buffers, packedLight, overlay, worldScale, alpha, false, false);
                 }
             } else if ("L-Forearm".equals(node.name) && this.archetype == ArmedSkeletonEntity.Archetype.SHIELD) {
                 ItemStack off = entity.getOffhandItem();
                 if (!off.isEmpty()) {
                     renderHeldItem(entity, off, ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
-                            4.5F, 0.0F, 0.0F, poseStack, buffers, packedLight, overlay, worldScale, alpha, true);
+                            4.5F, 0.0F, 0.0F, poseStack, buffers, packedLight, overlay, worldScale, alpha, true, false);
                 }
             }
         }
@@ -414,15 +415,18 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
 
     private static void renderHeldItem(ArmedSkeletonEntity entity, ItemStack stack, ItemDisplayContext ctx,
                                        float ox, float oy, float oz, PoseStack poseStack, MultiBufferSource buffers,
-                                       int light, int overlay, float worldScale, float alpha, boolean isShield) {
+                                       int light, int overlay, float worldScale, float alpha,
+                                       boolean isShield, boolean isGreatsword) {
         poseStack.pushPose();
         poseStack.translate(ox, oy, oz);
         float inv = (1.0F / worldScale) * (alpha < 0.99F ? alpha : 1.0F);
         poseStack.scale(inv, inv, inv);
         // Verified exact matrix transform (det=+1) converting MC ItemInHandLayer frame into Hytale hand bone space:
-        //   - Weapons/Bow: Rx(+90) * Ry(180) maps item blade-tip (+Y) -> Hytale +Z forward, spine (+Z) -> +Y up!
+        //   - Weapons/Bow: Rx(+90) * Ry(180) maps item blade-tip (+Y) -> Hytale +Z forward, spine (+Z) -> +Y up.
+        //   - Greatsword (Mixamo 2H pack): extra Rx(-42) pitch (net Rx(+48)*Ry(180)) aligns blade to true
+        //     LeftHand->RightHand grip vector (-0.06,+0.66,+0.75): clears skull during Idle/Walk & slashes edge-first!
         //   - Shield on L-Forearm: Rx(+90) maps shield outward normal (+X) -> Hytale +X left-outward!
-        poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
+        poseStack.mulPose(Axis.XP.rotationDegrees(isGreatsword ? 48.0F : 90.0F));
         if (!isShield) {
             poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
         }
