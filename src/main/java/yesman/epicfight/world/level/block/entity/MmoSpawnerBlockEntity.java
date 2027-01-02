@@ -37,9 +37,13 @@ import java.util.List;
 import java.util.UUID;
 
 public class MmoSpawnerBlockEntity extends BlockEntity {
-    public record SpawnEntry(String entityId, int weight) {
+    public record SpawnEntry(String entityId, int weight, int count) {
         public SpawnEntry {
             weight = Math.max(1, Math.min(1000, weight));
+            count = Math.max(0, Math.min(50, count));
+        }
+        public SpawnEntry(String entityId, int weight) {
+            this(entityId, weight, 0);
         }
     }
 
@@ -88,7 +92,8 @@ public class MmoSpawnerBlockEntity extends BlockEntity {
         }
 
         // Countdown & spawn new mobs (only if enabled, pool non-empty, and a player is nearby)
-        if (be.enabled && !be.entries.isEmpty() && be.spawnedUuids.size() < be.maxAlive) {
+        int cap = be.getEffectiveMaxAlive();
+        if (be.enabled && !be.entries.isEmpty() && be.spawnedUuids.size() < cap) {
             if (be.tickCounter % 20 == 0 && !be.hasNearbyPlayer(sl)) {
                 return;
             }
@@ -102,7 +107,7 @@ public class MmoSpawnerBlockEntity extends BlockEntity {
                     be.pushSyncIfChanged(sl);
                 }
             }
-        } else if (be.spawnedUuids.size() >= be.maxAlive) {
+        } else if (be.spawnedUuids.size() >= cap) {
             be.respawnTimerTicks = be.respawnSeconds * 20;
         }
 
@@ -173,7 +178,8 @@ public class MmoSpawnerBlockEntity extends BlockEntity {
         if (changed) {
             setChanged();
             // If we just dropped from full to not-full, start timer smoothly
-            if (this.spawnedUuids.size() == this.maxAlive - 1 && this.respawnTimerTicks > this.respawnSeconds * 20) {
+            int cap = getEffectiveMaxAlive();
+            if (this.spawnedUuids.size() == cap - 1 && this.respawnTimerTicks > this.respawnSeconds * 20) {
                 this.respawnTimerTicks = this.respawnSeconds * 20;
             }
         }
@@ -239,8 +245,19 @@ public class MmoSpawnerBlockEntity extends BlockEntity {
         return ok;
     }
 
+    public int getEffectiveMaxAlive() {
+        int quotaSum = 0;
+        boolean hasAuto = false;
+        for (SpawnEntry e : this.entries) {
+            if (e.count() > 0) quotaSum += e.count();
+            else hasAuto = true;
+        }
+        if (hasAuto) return Math.max(this.maxAlive, quotaSum);
+        return quotaSum > 0 ? quotaSum : this.maxAlive;
+    }
+
     private boolean spawnOneMob(ServerLevel sl) {
-        SpawnEntry chosen = pickWeightedEntry(sl.random);
+        SpawnEntry chosen = pickNextEntry(sl);
         if (chosen == null) return false;
         ResourceLocation id = ResourceLocation.tryParse(chosen.entityId());
         if (id == null) return false;
@@ -297,17 +314,52 @@ public class MmoSpawnerBlockEntity extends BlockEntity {
     }
 
     @Nullable
-    private SpawnEntry pickWeightedEntry(RandomSource rand) {
+    private SpawnEntry pickNextEntry(ServerLevel sl) {
+        // 1) Count live mobs per entityId currently owned by this spawner
+        java.util.Map<String, Integer> aliveByType = new java.util.HashMap<>();
+        for (UUID id : this.spawnedUuids) {
+            Entity e = sl.getEntity(id);
+            if (e != null && e.isAlive()) {
+                ResourceLocation key = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType());
+                String keyStr = key.toString();
+                aliveByType.put(keyStr, aliveByType.getOrDefault(keyStr, 0) + 1);
+            }
+        }
+
+        // 2) Prioritize any entry with a fixed quota (count > 0) that hasn't reached its quota yet
+        List<SpawnEntry> deficient = new ArrayList<>();
+        List<SpawnEntry> autoPool = new ArrayList<>();
+        for (SpawnEntry entry : this.entries) {
+            if (entry.count() > 0) {
+                if (aliveByType.getOrDefault(entry.entityId(), 0) < entry.count()) {
+                    deficient.add(entry);
+                }
+            } else {
+                autoPool.add(entry);
+            }
+        }
+        if (!deficient.isEmpty()) {
+            return pickWeightedFromList(deficient, sl.random);
+        }
+        // 3) Fill any remaining slots up to maxAlive from auto (count == 0) weighted pool
+        if (!autoPool.isEmpty() && this.spawnedUuids.size() < this.maxAlive) {
+            return pickWeightedFromList(autoPool, sl.random);
+        }
+        return null;
+    }
+
+    @Nullable
+    private static SpawnEntry pickWeightedFromList(List<SpawnEntry> list, RandomSource rand) {
+        if (list.isEmpty()) return null;
         int total = 0;
-        for (SpawnEntry e : this.entries) total += Math.max(1, e.weight());
-        if (total <= 0) return null;
-        int roll = rand.nextInt(total);
+        for (SpawnEntry e : list) total += Math.max(1, e.weight());
+        int roll = rand.nextInt(Math.max(1, total));
         int acc = 0;
-        for (SpawnEntry e : this.entries) {
+        for (SpawnEntry e : list) {
             acc += Math.max(1, e.weight());
             if (roll < acc) return e;
         }
-        return this.entries.get(0);
+        return list.get(0);
     }
 
     private double[] findSafeSpawnPos(ServerLevel sl, RandomSource rand, double radius) {
@@ -355,7 +407,7 @@ public class MmoSpawnerBlockEntity extends BlockEntity {
         if (tag.contains("LeashRadius")) this.leashRadius = Mth.clamp(tag.getDouble("LeashRadius"), Math.max(4.0D, this.spawnRadius + 1.0D), 64.0D);
         if (tag.contains("ActivationRange")) this.activationRange = Mth.clamp(tag.getDouble("ActivationRange"), 12.0D, 96.0D);
         if (tag.contains("RespawnSeconds")) this.respawnSeconds = Mth.clamp(tag.getInt("RespawnSeconds"), 1, 600);
-        if (tag.contains("MaxAlive")) this.maxAlive = Mth.clamp(tag.getInt("MaxAlive"), 1, 20);
+        if (tag.contains("MaxAlive")) this.maxAlive = Mth.clamp(tag.getInt("MaxAlive"), 1, 50);
         if (tag.contains("MinLevel")) this.minLevel = Mth.clamp(tag.getInt("MinLevel"), 1, 100);
         if (tag.contains("MaxLevel")) this.maxLevel = Mth.clamp(tag.getInt("MaxLevel"), 1, 100);
         if (this.maxLevel < this.minLevel) {
@@ -370,8 +422,9 @@ public class MmoSpawnerBlockEntity extends BlockEntity {
                 CompoundTag et = list.getCompound(i);
                 String id = et.getString("Id");
                 int w = et.getInt("Weight");
+                int c = et.contains("Count") ? et.getInt("Count") : 0;
                 if (!id.isEmpty()) {
-                    this.entries.add(new SpawnEntry(id, Math.max(1, w)));
+                    this.entries.add(new SpawnEntry(id, Math.max(1, w), Math.max(0, c)));
                 }
             }
         }
@@ -404,6 +457,7 @@ public class MmoSpawnerBlockEntity extends BlockEntity {
             CompoundTag et = new CompoundTag();
             et.putString("Id", e.entityId());
             et.putInt("Weight", e.weight());
+            et.putInt("Count", e.count());
             list.add(et);
         }
         tag.put("Entries", list);

@@ -48,7 +48,7 @@ public class MmoSpawnerBlockEntityRenderer implements BlockEntityRenderer<MmoSpa
 
         boolean enabled = be.isEnabled();
         int alive = be.getSyncedAliveCount();
-        int maxAlive = be.getMaxAlive();
+        int maxAlive = be.getEffectiveMaxAlive();
         int nextSec = Math.max(0, (be.getSyncedRespawnTicks() + 19) / 20);
 
         float cr, cg, cb;
