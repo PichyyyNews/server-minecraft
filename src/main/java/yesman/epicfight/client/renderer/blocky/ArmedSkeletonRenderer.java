@@ -33,7 +33,7 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
     private static final float BASE_SCALE = 0.0165F;
     private static final String SHARED = "blockymodels/skeleton/animations_zombie/";
     private static final String ARMED = "blockymodels/skeleton/animations_armed/";
-    private static final String EF = "blockymodels/skeleton/animations_epicfight/";
+    private static final String EFX = "blockymodels/skeleton/animations_efx/";
 
     private final String modelFolder;
     private final String eyeTexFile;
@@ -115,11 +115,18 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
             );
         }
 
-        // Approved Mixamo/Orbis reactions + upright Epic Fight player locomotion!
-        boolean isGS = (this.archetype == ArmedSkeletonEntity.Archetype.GREATSWORD);
-        this.idleAnim = BlockyAnimation.load(EpicFightMod.identifier(EF + (isGS ? "Idle_GS.blockyanim" : "Idle.blockyanim")));
-        this.walkAnim = BlockyAnimation.load(EpicFightMod.identifier(EF + (isGS ? "Walk_GS.blockyanim" : "Walk.blockyanim")));
-        this.runAnim = BlockyAnimation.load(EpicFightMod.identifier(EF + (isGS ? "Run_GS.blockyanim" : "Run.blockyanim")));
+        // Weapon-matched upright Epic Fight Extra (epicfightx) locomotion & stances!
+        String stance = switch (this.archetype) {
+            case GREATSWORD -> "GS";
+            case SHIELD -> "Shield";
+            case ARCHER -> "Bow";
+            case MAGE -> "Staff";
+            default -> "Sword";
+        };
+        String runStance = "Shield".equals(stance) ? "Sword" : stance;
+        this.idleAnim = BlockyAnimation.load(EpicFightMod.identifier(EFX + "Idle_" + stance + ".blockyanim"));
+        this.walkAnim = BlockyAnimation.load(EpicFightMod.identifier(EFX + "Walk_" + stance + ".blockyanim"));
+        this.runAnim = BlockyAnimation.load(EpicFightMod.identifier(EFX + "Run_" + runStance + ".blockyanim"));
         this.searchAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Search.blockyanim"));
         this.spawnAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Spawn.blockyanim"));
         this.alertedAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Alerted.blockyanim"));
@@ -127,15 +134,15 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
         this.stunAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Stun.blockyanim"));
         this.deathAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Death.blockyanim"));
 
-        // Archetype combat clips: player Epic Fight combos for Sword/Greatsword/Shield, Mixamo for Archer/Mage!
+        // Archetype combat clips: epicfightx normal weapon swings for Sword/Greatsword/Shield, Mixamo for Archer/Mage!
         switch (this.archetype) {
             case FIGHTER, SHIELD -> {
-                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EF + "SwordAuto1.blockyanim"));
-                this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EF + "SwordAuto2.blockyanim"));
+                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EFX + "SwordAuto1.blockyanim"));
+                this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EFX + "SwordAuto2.blockyanim"));
             }
             case GREATSWORD -> {
-                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EF + "GreatswordAuto1.blockyanim"));
-                this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EF + "GreatswordAuto2.blockyanim"));
+                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EFX + "GreatswordAuto1.blockyanim"));
+                this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EFX + "GreatswordAuto2.blockyanim"));
             }
             case ARCHER -> {
                 this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "BowShoot.blockyanim"));

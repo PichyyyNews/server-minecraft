@@ -297,41 +297,41 @@ public class ArmedSkeletonEntity extends Monster {
 
     private void handleCombatFrame(int action, int elapsed) {
         switch (this.archetype) {
-            case FIGHTER -> { // Epic Fight player SwordAuto1 (18t, peak 2..5) & SwordAuto2 (18t, peak 3..7)
+            case FIGHTER -> { // epicfightx SwordAuto1 (22t, peak 3..6) & SwordAuto2 (22t, peak 3..6)
                 if (action == ACTION_ATK_PRIMARY) {
-                    if (elapsed == 1) playWhoosh(false);
-                    if (elapsed >= 2 && elapsed <= 5) {
+                    if (elapsed == 2) playWhoosh(false);
+                    if (elapsed >= 3 && elapsed <= 6) {
                         sweepMelee(1.45F, 1.15F, 0.95F, 0.22F, 1.00F, 1.70F, 0.36D, true, false);
                     }
                 } else {
                     if (elapsed == 2) playWhoosh(false);
-                    if (elapsed >= 3 && elapsed <= 7) {
+                    if (elapsed >= 3 && elapsed <= 6) {
                         sweepMelee(1.40F, 1.10F, 0.95F, 0.25F, 1.10F, 1.95F, 0.42D, true, false);
                     }
                 }
             }
-            case GREATSWORD -> { // Epic Fight player GreatswordAuto1 (28t, peak 4..8) & GreatswordAuto2 (36t, peak 9..13)
+            case GREATSWORD -> { // epicfightx GreatswordAuto1 (34t, peak 5..10) & GreatswordAuto2 (38t, sweep 20..26)
                 if (action == ACTION_ATK_PRIMARY) {
-                    if (elapsed == 2) playWhoosh(true);
-                    if (elapsed >= 4 && elapsed <= 8) {
+                    if (elapsed == 4) playWhoosh(true);
+                    if (elapsed >= 5 && elapsed <= 10) {
                         sweepMelee(1.85F, 1.50F, 1.15F, 0.15F, 1.25F, 2.75F, 0.68D, true, true);
                     }
                 } else {
-                    if (elapsed == 7) playWhoosh(true);
-                    if (elapsed >= 9 && elapsed <= 13) {
+                    if (elapsed == 18) playWhoosh(true);
+                    if (elapsed >= 20 && elapsed <= 26) {
                         sweepMelee(1.80F, 1.45F, 1.10F, 0.18F, 1.10F, 2.40F, 0.58D, true, true);
                     }
                 }
             }
-            case SHIELD -> { // Epic Fight player SwordAuto1 (18t, peak 2..5) & SwordAuto2 (18t, peak 3..7)
+            case SHIELD -> { // epicfightx SwordAuto1 (22t, peak 3..6) & SwordAuto2 (22t, peak 3..6)
                 if (action == ACTION_ATK_PRIMARY) {
-                    if (elapsed == 1) playWhoosh(false);
-                    if (elapsed >= 2 && elapsed <= 5) {
+                    if (elapsed == 2) playWhoosh(false);
+                    if (elapsed >= 3 && elapsed <= 6) {
                         sweepMelee(1.40F, 1.10F, 0.95F, 0.25F, 1.00F, 1.65F, 0.36D, true, false);
                     }
                 } else {
                     if (elapsed == 2) playWhoosh(false);
-                    if (elapsed >= 3 && elapsed <= 7) {
+                    if (elapsed >= 3 && elapsed <= 6) {
                         sweepMelee(1.35F, 1.10F, 0.95F, 0.28F, 0.95F, 2.10F, 0.50D, true, false);
                     }
                 }
@@ -603,17 +603,17 @@ public class ArmedSkeletonEntity extends Monster {
                 boolean useSec = this.mob.getRandom().nextFloat() < 0.42F;
                 switch (this.mob.archetype) {
                     case FIGHTER -> {
-                        int dur = 18;
+                        int dur = 22;
                         this.mob.startAction(useSec ? ACTION_ATK_SECONDARY : ACTION_ATK_PRIMARY, dur);
                         this.mob.attackCooldownTicks = dur + 12 + this.mob.getRandom().nextInt(10);
                     }
                     case GREATSWORD -> {
-                        int dur = useSec ? 36 : 28;
+                        int dur = useSec ? 38 : 34;
                         this.mob.startAction(useSec ? ACTION_ATK_SECONDARY : ACTION_ATK_PRIMARY, dur);
                         this.mob.attackCooldownTicks = dur + 18 + this.mob.getRandom().nextInt(12);
                     }
                     case SHIELD -> {
-                        int dur = 18;
+                        int dur = 22;
                         this.mob.startAction(useSec ? ACTION_ATK_SECONDARY : ACTION_ATK_PRIMARY, dur);
                         this.mob.attackCooldownTicks = dur + 16 + this.mob.getRandom().nextInt(12);
                     }
