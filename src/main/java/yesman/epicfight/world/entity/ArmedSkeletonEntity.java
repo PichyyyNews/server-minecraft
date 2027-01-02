@@ -290,7 +290,13 @@ public class ArmedSkeletonEntity extends Monster {
                 }
 
                 if (rem - 1 <= 0) {
-                    clearAction();
+                    // Mage automatically transitions from WandCharge -> WandCast release!
+                    if (this.archetype == Archetype.MAGE && action == ACTION_ATK_PRIMARY) {
+                        fireMagicBolt();
+                        startAction(ACTION_ATK_TERTIARY, 8);
+                    } else {
+                        clearAction();
+                    }
                 } else {
                     this.entityData.set(DATA_ACTION_TIMER, rem - 1);
                 }
@@ -304,61 +310,56 @@ public class ArmedSkeletonEntity extends Monster {
 
     private void handleCombatFrame(int action, int elapsed) {
         switch (this.archetype) {
-            case FIGHTER, SHIELD -> { // Exact official epicfightx data/*.json trail/hit windows!
+            case FIGHTER, SHIELD -> { // Native Hytale 3-hit combo: SwingLeft (16t, 7..10) -> SwingRight (16t, 7..10) -> SwingDown (16t, 8..11)
                 float dmgBase = (this.archetype == Archetype.SHIELD) ? 0.95F : 1.00F;
-                if (action == ACTION_ATK_PRIMARY) { // sword_auto1 (22t = 1.10s, data 0.10..0.30s -> ticks 2..6)
-                    if (elapsed == 1) playWhoosh(false);
-                    if (elapsed >= 2 && elapsed <= 6) {
-                        float u = (elapsed - 2) / 4.0F;
-                        sweepWeaponArc(0.55F, 1.95F, -0.75F + u * 1.50F, 0.42F, 0.85F, dmgBase, 1.65F, 0.34D, true, false);
+                if (action == ACTION_ATK_PRIMARY) {
+                    if (elapsed == 5) playWhoosh(false);
+                    if (elapsed >= 7 && elapsed <= 10) {
+                        float u = (elapsed - 7) / 3.0F;
+                        sweepWeaponArc(0.55F, 1.95F, -0.75F + u * 1.50F, 0.45F, 0.90F, dmgBase, 1.65F, 0.34D, true, false);
                     }
-                } else if (action == ACTION_ATK_SECONDARY) { // sword_auto2 (22t = 1.10s, data 0.15..0.40s -> ticks 3..9)
-                    if (elapsed == 2) playWhoosh(false);
-                    if (elapsed >= 3 && elapsed <= 9) {
-                        float u = (elapsed - 3) / 6.0F;
-                        sweepWeaponArc(0.55F, 1.95F, 0.75F - u * 1.50F, 0.42F, 0.85F, dmgBase * 1.05F, 1.80F, 0.38D, true, false);
+                } else if (action == ACTION_ATK_SECONDARY) {
+                    if (elapsed == 5) playWhoosh(false);
+                    if (elapsed >= 7 && elapsed <= 10) {
+                        float u = (elapsed - 7) / 3.0F;
+                        sweepWeaponArc(0.55F, 1.95F, 0.75F - u * 1.50F, 0.45F, 0.90F, dmgBase * 1.05F, 1.80F, 0.38D, true, false);
                     }
-                } else if (action == ACTION_ATK_TERTIARY) { // sword_auto3 (26t = 1.30s, data 0.10..0.30s -> ticks 2..6)
-                    if (elapsed == 1) playWhoosh(true);
-                    if (elapsed >= 2 && elapsed <= 6) {
-                        float u = (elapsed - 2) / 4.0F;
-                        sweepWeaponArc(0.55F, 2.25F, -0.45F + u * 0.90F, 0.48F, 0.95F, dmgBase * 1.25F, 2.30F, 0.56D, true, true);
-                    }
-                }
-            }
-            case GREATSWORD -> { // Exact official epicfightx data/*.json trail/hit windows!
-                if (action == ACTION_ATK_PRIMARY) { // greatsword_auto1 (40t = 2.00s, data 0.20..0.80s -> ticks 4..16)
-                    if (elapsed == 3) playWhoosh(true);
-                    if (elapsed >= 4 && elapsed <= 16) {
-                        float u = (elapsed - 4) / 12.0F;
-                        sweepWeaponArc(0.65F, 2.75F, -1.05F + u * 2.10F, 0.58F, 1.05F, 1.15F, 2.65F, 0.62D, true, true);
-                    }
-                } else if (action == ACTION_ATK_SECONDARY) { // greatsword_auto2 (44t = 2.20s, data 0.20..0.80s -> ticks 4..16)
-                    if (elapsed == 3) playWhoosh(true);
-                    if (elapsed >= 4 && elapsed <= 16) {
-                        float u = (elapsed - 4) / 12.0F;
-                        sweepWeaponArc(0.65F, 2.95F, 1.15F - u * 2.30F, 0.62F, 1.10F, 1.30F, 3.00F, 0.78D, true, true);
+                } else if (action == ACTION_ATK_TERTIARY) {
+                    if (elapsed == 6) playWhoosh(true);
+                    if (elapsed >= 8 && elapsed <= 11) {
+                        float u = (elapsed - 8) / 3.0F;
+                        sweepWeaponArc(0.55F, 2.20F, -0.35F + u * 0.70F, 0.50F, 0.95F, dmgBase * 1.20F, 2.20F, 0.52D, true, true);
                     }
                 }
             }
-            case ARCHER -> {
-                if (elapsed == 26 && !this.rangedFiredThisAction) {
+            case GREATSWORD -> { // Temporary clean native Hytale swings until dedicated Greatsword anim is added
+                if (action == ACTION_ATK_PRIMARY) { // SwingDown heavy (24t, peak 12..16)
+                    if (elapsed == 10) playWhoosh(true);
+                    if (elapsed >= 12 && elapsed <= 16) {
+                        float u = (elapsed - 12) / 4.0F;
+                        sweepWeaponArc(0.65F, 2.65F, -0.45F + u * 0.90F, 0.58F, 1.05F, 1.20F, 2.65F, 0.62D, true, true);
+                    }
+                } else if (action == ACTION_ATK_SECONDARY) { // SwingLeft heavy (22t, peak 9..14)
+                    if (elapsed == 7) playWhoosh(true);
+                    if (elapsed >= 9 && elapsed <= 14) {
+                        float u = (elapsed - 9) / 5.0F;
+                        sweepWeaponArc(0.65F, 2.75F, -0.95F + u * 1.90F, 0.58F, 1.05F, 1.25F, 2.85F, 0.72D, true, true);
+                    }
+                }
+            }
+            case ARCHER -> { // Native Hytale BowShoot (25t = 1.25s, exact release t0=1.00s -> tick 20!)
+                if (elapsed == 20 && !this.rangedFiredThisAction) {
                     this.rangedFiredThisAction = true;
                     fireArrow();
                 }
             }
-            case MAGE -> {
+            case MAGE -> { // Native Hytale WandCharge (20t = 1.00s) -> auto fires MagicBolt & plays WandCast (8t)!
                 if (action == ACTION_ATK_PRIMARY) {
-                    // Charge particle glow at hand during windup!
-                    if (elapsed >= 4 && elapsed <= 18 && this.level() instanceof ServerLevel sl) {
+                    if (elapsed >= 3 && elapsed <= 19 && this.level() instanceof ServerLevel sl) {
                         Vec3 hPos = this.getEyePosition().add(getForwardVec().scale(0.8D)).add(0.0D, -0.2D, 0.0D);
-                        sl.sendParticles(ParticleTypes.WITCH, hPos.x, hPos.y, hPos.z, 2, 0.15, 0.15, 0.15, 0.01);
+                        sl.sendParticles(ParticleTypes.WITCH, hPos.x, hPos.y, hPos.z, 2, 0.14, 0.14, 0.14, 0.01);
                     }
-                    if (elapsed == 19 && !this.rangedFiredThisAction) {
-                        this.rangedFiredThisAction = true;
-                        fireMagicBolt();
-                    }
-                } else { // Close-range defensive MagicWave AoE knockback (38 ticks, burst @ 18)
+                } else if (action == ACTION_ATK_SECONDARY) {
                     if (elapsed == 18 && !this.rangedFiredThisAction) {
                         this.rangedFiredThisAction = true;
                         castMagicWave();
@@ -654,33 +655,31 @@ public class ArmedSkeletonEntity extends Monster {
                             case 2 -> ACTION_ATK_TERTIARY;
                             default -> ACTION_ATK_PRIMARY;
                         };
-                        int dur = (step == 2) ? 26 : 22;
+                        int dur = 16;
                         this.mob.startAction(action, dur);
                         if (step < 2) {
-                            // Chain quickly into next hit of the 3-hit combo!
                             this.mob.comboStep = step + 1;
-                            this.mob.comboWindowTicks = dur + 28;
+                            this.mob.comboWindowTicks = dur + 22;
                             this.mob.attackCooldownTicks = dur + 3;
                         } else {
-                            // Full combo finished -> punish window pause
                             this.mob.comboStep = 0;
                             this.mob.comboWindowTicks = 0;
-                            this.mob.attackCooldownTicks = dur + 22 + this.mob.getRandom().nextInt(14);
+                            this.mob.attackCooldownTicks = dur + 20 + this.mob.getRandom().nextInt(12);
                         }
                     }
                     case GREATSWORD -> {
                         int step = this.mob.comboStep % 2;
                         int action = (step == 0) ? ACTION_ATK_PRIMARY : ACTION_ATK_SECONDARY;
-                        int dur = (step == 0) ? 40 : 44;
+                        int dur = (step == 0) ? 24 : 22;
                         this.mob.startAction(action, dur);
                         if (step == 0) {
                             this.mob.comboStep = 1;
-                            this.mob.comboWindowTicks = dur + 34;
+                            this.mob.comboWindowTicks = dur + 26;
                             this.mob.attackCooldownTicks = dur + 4;
                         } else {
                             this.mob.comboStep = 0;
                             this.mob.comboWindowTicks = 0;
-                            this.mob.attackCooldownTicks = dur + 28 + this.mob.getRandom().nextInt(16);
+                            this.mob.attackCooldownTicks = dur + 24 + this.mob.getRandom().nextInt(14);
                         }
                     }
                     default -> {}
@@ -712,9 +711,9 @@ public class ArmedSkeletonEntity extends Monster {
             if (los && distSq <= maxRange * maxRange && this.mob.attackCooldownTicks <= 0) {
                 this.mob.getNavigation().stop();
                 this.mob.lookAt(target, 45.0F, 45.0F);
-                int dur = isMage ? 34 : 36;
+                int dur = isMage ? 20 : 25; // WandCharge 20t -> WandCast 8t | BowShoot 25t (release @ 20t)
                 this.mob.startAction(ACTION_ATK_PRIMARY, dur);
-                this.mob.attackCooldownTicks = dur + (isMage ? 26 : 22) + this.mob.getRandom().nextInt(18);
+                this.mob.attackCooldownTicks = dur + (isMage ? 30 : 22) + this.mob.getRandom().nextInt(16);
                 return;
             }
 

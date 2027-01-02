@@ -31,9 +31,8 @@ import java.util.WeakHashMap;
  */
 public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
     private static final float BASE_SCALE = 0.0165F;
-    private static final String SHARED = "blockymodels/skeleton/animations_zombie/";
+    private static final String HY = "blockymodels/skeleton/animations_hytale_native/";
     private static final String ARMED = "blockymodels/skeleton/animations_armed/";
-    private static final String EFX = "blockymodels/skeleton/animations_efx/";
 
     private final String modelFolder;
     private final String eyeTexFile;
@@ -115,46 +114,38 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
             );
         }
 
-        // Weapon-matched upright Epic Fight Extra (epicfightx) locomotion & stances!
-        String stance = switch (this.archetype) {
-            case GREATSWORD -> "GS";
-            case SHIELD -> "Shield";
-            case ARCHER -> "Bow";
-            case MAGE -> "Staff";
-            default -> "Sword";
-        };
-        String runStance = "Shield".equals(stance) ? "Sword" : stance;
-        this.idleAnim = BlockyAnimation.load(EpicFightMod.identifier(EFX + "Idle_" + stance + ".blockyanim"));
-        this.walkAnim = BlockyAnimation.load(EpicFightMod.identifier(EFX + "Walk_" + stance + ".blockyanim"));
-        this.runAnim = BlockyAnimation.load(EpicFightMod.identifier(EFX + "Run_" + runStance + ".blockyanim"));
-        this.searchAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Search.blockyanim"));
-        this.spawnAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Spawn.blockyanim"));
-        this.alertedAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Alerted.blockyanim"));
-        this.hurtAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Hurt.blockyanim"));
-        this.stunAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Stun.blockyanim"));
-        this.deathAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Death.blockyanim"));
+        // Pure native Hytale Skeleton animations (100% rig-matched, zero skull/chest clipping!)
+        this.idleAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "Idle.blockyanim"));
+        this.walkAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "Walk.blockyanim"));
+        this.runAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "Run.blockyanim"));
+        this.searchAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "Search.blockyanim"));
+        this.spawnAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "Spawn.blockyanim"));
+        this.alertedAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "Alerted.blockyanim"));
+        this.hurtAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "Hurt.blockyanim"));
+        this.stunAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "Stun.blockyanim"));
+        this.deathAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "Death.blockyanim"));
 
-        // Archetype combat clips: epicfightx normal weapon swings for Sword/Greatsword/Shield, Mixamo for Archer/Mage!
+        // Native Hytale combat clips (Greatsword & Shield use clean native swings as temporary placeholder until custom anims are added)
         switch (this.archetype) {
             case FIGHTER, SHIELD -> {
-                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EFX + "SwordAuto1.blockyanim"));
-                this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EFX + "SwordAuto2.blockyanim"));
-                this.tertiaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EFX + "SwordAuto3.blockyanim"));
+                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "SwingLeft.blockyanim"));
+                this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "SwingRight.blockyanim"));
+                this.tertiaryAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "SwingDown.blockyanim"));
             }
             case GREATSWORD -> {
-                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EFX + "GreatswordAuto1.blockyanim"));
-                this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EFX + "GreatswordAuto2.blockyanim"));
-                this.tertiaryAnim = this.secondaryAnim;
+                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "SwingDown.blockyanim"));
+                this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "SwingLeft.blockyanim"));
+                this.tertiaryAnim = this.primaryAnim;
             }
             case ARCHER -> {
-                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "BowShoot.blockyanim"));
+                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "BowShoot.blockyanim"));
                 this.secondaryAnim = this.primaryAnim;
                 this.tertiaryAnim = this.primaryAnim;
             }
             case MAGE -> {
-                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "MagicBolt.blockyanim"));
+                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "WandCharge.blockyanim"));
                 this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "MagicWave.blockyanim"));
-                this.tertiaryAnim = this.secondaryAnim;
+                this.tertiaryAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "WandCast.blockyanim"));
             }
         }
     }
@@ -374,9 +365,8 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
             if ("R-Hand".equals(node.name)) {
                 ItemStack main = entity.getMainHandItem();
                 if (!main.isEmpty()) {
-                    float ox = (this.archetype == ArmedSkeletonEntity.Archetype.GREATSWORD) ? -1.5F : 0.0F;
                     renderHeldItem(entity, main, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
-                            ox, 0.0F, 0.0F, poseStack, buffers, packedLight, overlay, worldScale, alpha, false);
+                            0.0F, 0.0F, 0.0F, poseStack, buffers, packedLight, overlay, worldScale, alpha, false);
                 }
             } else if ("L-Hand".equals(node.name) && this.archetype == ArmedSkeletonEntity.Archetype.ARCHER) {
                 ItemStack off = entity.getOffhandItem();
