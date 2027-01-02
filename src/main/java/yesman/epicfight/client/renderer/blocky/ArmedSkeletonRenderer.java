@@ -232,7 +232,8 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
             nextState = AnimState.ROLL_FWD;
         } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_ROLL_BACK) {
             nextState = AnimState.ROLL_BACK;
-        } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_ATK_PRIMARY) {
+        } else if (entity.getActionTimer() > 0 && (act == ArmedSkeletonEntity.ACTION_ATK_PRIMARY
+                || act == ArmedSkeletonEntity.ACTION_SUMMON)) {
             nextState = AnimState.ATK_PRI;
         } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_ATK_SECONDARY) {
             nextState = AnimState.ATK_SEC;

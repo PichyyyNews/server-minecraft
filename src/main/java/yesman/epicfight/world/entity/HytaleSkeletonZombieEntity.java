@@ -73,6 +73,8 @@ public class HytaleSkeletonZombieEntity extends Monster {
             SynchedEntityData.defineId(HytaleSkeletonZombieEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_ACTION_MAX_TICKS =
             SynchedEntityData.defineId(HytaleSkeletonZombieEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_MMO_LEVEL =
+            SynchedEntityData.defineId(HytaleSkeletonZombieEntity.class, EntityDataSerializers.INT);
 
     // Death.blockyanim is 70 frames at 60 FPS (~24 MC ticks) + 1.5s solid hold (30 ticks) + 1.5s smooth fade (30 ticks) = 84 ticks total
     public static final int DEATH_FADE_START_TICKS = 54;
@@ -83,10 +85,11 @@ public class HytaleSkeletonZombieEntity extends Monster {
     private int alertCooldownTicks = 0;
     private int searchCooldownTicks = 140;
     private boolean spawnedPlayed = false;
+    private boolean levelInitialized = false;
 
     public HytaleSkeletonZombieEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
-        this.xpReward = 10;
+        this.xpReward = 0; // Handled directly by MmoSkeletonLootAndLevel (1-3 / 1 / 0 EXP)
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -107,6 +110,58 @@ public class HytaleSkeletonZombieEntity extends Monster {
         builder.define(DATA_ACTION, ACTION_NONE);
         builder.define(DATA_ACTION_TIMER, 0);
         builder.define(DATA_ACTION_MAX_TICKS, 20);
+        builder.define(DATA_MMO_LEVEL, 1);
+    }
+
+    public int getMmoLevel() {
+        return this.entityData.get(DATA_MMO_LEVEL);
+    }
+
+    public void setMmoLevel(int level) {
+        int clamped = Math.max(MmoSkeletonLootAndLevel.MIN_LEVEL, Math.min(MmoSkeletonLootAndLevel.MAX_LEVEL, level));
+        this.entityData.set(DATA_MMO_LEVEL, clamped);
+        this.levelInitialized = true;
+        MmoSkeletonLootAndLevel.applyLevelScaling(this, clamped, 40.0D, 4.0D);
+    }
+
+    @Override
+    public net.minecraft.network.chat.Component getName() {
+        return MmoSkeletonLootAndLevel.formatLevelName(super.getName(), getMmoLevel());
+    }
+
+    @Override
+    public boolean isAlliedTo(Entity entity) {
+        return MmoSkeletonLootAndLevel.isSkeletonAlly(entity) || super.isAlliedTo(entity);
+    }
+
+    @Override
+    protected int getBaseExperienceReward() {
+        return 0;
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        if (!this.level().isClientSide() && !this.dead) {
+            MmoSkeletonLootAndLevel.handleDeathRewards(this, getMmoLevel(), source,
+                    yesman.epicfight.registry.entries.EpicFightItems.CRACKED_BONE.get());
+        }
+        super.die(source);
+    }
+
+    @Override
+    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("MmoLevel", getMmoLevel());
+        tag.putBoolean("MmoLevelInit", this.levelInitialized);
+    }
+
+    @Override
+    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("MmoLevel")) {
+            this.entityData.set(DATA_MMO_LEVEL, Math.max(1, tag.getInt("MmoLevel")));
+            this.levelInitialized = tag.getBoolean("MmoLevelInit");
+        }
     }
 
     @Override
@@ -152,6 +207,10 @@ public class HytaleSkeletonZombieEntity extends Monster {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        // Ignore friendly fire from skeleton allies (e.g., stray arrows or AoE)
+        if (MmoSkeletonLootAndLevel.isSkeletonAlly(source.getEntity())) {
+            return false;
+        }
         boolean damaged = super.hurt(source, amount);
         if (damaged && !this.level().isClientSide() && this.isAlive()) {
             // Trigger visible Mixamo recoil stun on heavy hits (>= 6 dmg) or when not already spawning
@@ -174,6 +233,9 @@ public class HytaleSkeletonZombieEntity extends Monster {
     public void tick() {
         super.tick();
         if (!this.level().isClientSide()) {
+            if (!this.levelInitialized && this.isAlive()) {
+                setMmoLevel(MmoSkeletonLootAndLevel.rollLevel(this.random));
+            }
             if (!this.spawnedPlayed && this.isAlive()) {
                 this.spawnedPlayed = true;
                 startAction(ACTION_SPAWN, 44); // ~2.2s rising from the ground (Mixamo stand up)
@@ -262,9 +324,7 @@ public class HytaleSkeletonZombieEntity extends Monster {
         List<LivingEntity> victims = this.level().getEntitiesOfClass(
                 LivingEntity.class, hitbox,
                 e -> e != this && e.isAlive()
-                        && !(e instanceof HytaleSkeletonZombieEntity)
-                        && !(e instanceof HytaleSkeletonEntity)
-                        && !(e instanceof OrbisSkeletonEntity)
+                        && !MmoSkeletonLootAndLevel.isSkeletonAlly(e)
                         && !this.hitThisSwing.contains(e.getId())
         );
 

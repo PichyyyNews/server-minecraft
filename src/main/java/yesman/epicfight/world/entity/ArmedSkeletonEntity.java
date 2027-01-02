@@ -74,6 +74,7 @@ public class ArmedSkeletonEntity extends Monster {
     public static final int ACTION_STEP_BACK = 10;    // Reactive backstep dodge (short i-frames)
     public static final int ACTION_ROLL_FWD = 11;     // Long-gap forward roll closer (i-frames)
     public static final int ACTION_ROLL_BACK = 12;    // Shield-break retreat roll (i-frames)
+    public static final int ACTION_SUMMON = 13;       // Mage ultimate: summon skeleton minions rising around it!
 
     public static final int DEATH_FADE_START_TICKS = 54;
     public static final int DEATH_REMOVE_TICKS = 84;
@@ -86,6 +87,8 @@ public class ArmedSkeletonEntity extends Monster {
             SynchedEntityData.defineId(ArmedSkeletonEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_BLOCKING =
             SynchedEntityData.defineId(ArmedSkeletonEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_MMO_LEVEL =
+            SynchedEntityData.defineId(ArmedSkeletonEntity.class, EntityDataSerializers.INT);
 
     private static final class ActiveBolt {
         Vec3 pos;
@@ -104,6 +107,7 @@ public class ArmedSkeletonEntity extends Monster {
     private int alertCooldownTicks = 0;
     private int searchCooldownTicks = 140;
     private int secondaryCooldownTicks = 0;
+    private int summonCooldownTicks = 130; // Mage ultimate ready ~6.5s into first fight, then every 24-30s!
     private int comboStep = 0;
     private int comboWindowTicks = 0;
     private int dodgeCooldownTicks = 0;
@@ -116,15 +120,12 @@ public class ArmedSkeletonEntity extends Monster {
     private boolean rangedFiredThisAction = false;
     private boolean spawnedPlayed = false;
     private boolean gearEquipped = false;
+    private boolean levelInitialized = false;
 
     public ArmedSkeletonEntity(EntityType<? extends Monster> type, Level level, Archetype archetype) {
         super(type, level);
         this.archetype = archetype;
-        this.xpReward = switch (archetype) {
-            case GREATSWORD -> 18;
-            case SHIELD, MAGE -> 15;
-            default -> 12;
-        };
+        this.xpReward = 0; // Handled directly by MmoSkeletonLootAndLevel (1-3 / 1 / 0 EXP)
     }
 
     public static ArmedSkeletonEntity createFighter(EntityType<? extends Monster> t, Level l) {
@@ -185,6 +186,74 @@ public class ArmedSkeletonEntity extends Monster {
         builder.define(DATA_ACTION_TIMER, 0);
         builder.define(DATA_ACTION_MAX_TICKS, 20);
         builder.define(DATA_BLOCKING, false);
+        builder.define(DATA_MMO_LEVEL, 1);
+    }
+
+    public int getMmoLevel() {
+        return this.entityData.get(DATA_MMO_LEVEL);
+    }
+
+    public void setMmoLevel(int level) {
+        int clamped = Math.max(MmoSkeletonLootAndLevel.MIN_LEVEL, Math.min(MmoSkeletonLootAndLevel.MAX_LEVEL, level));
+        this.entityData.set(DATA_MMO_LEVEL, clamped);
+        this.levelInitialized = true;
+        double baseHp = switch (this.archetype) {
+            case GREATSWORD -> 65.0D;
+            case SHIELD -> 55.0D;
+            case FIGHTER -> 45.0D;
+            case MAGE -> 35.0D;
+            case ARCHER -> 32.0D;
+        };
+        double baseDmg = switch (this.archetype) {
+            case GREATSWORD -> 7.0D;
+            case FIGHTER, MAGE -> 5.0D;
+            case SHIELD, ARCHER -> 4.0D;
+        };
+        MmoSkeletonLootAndLevel.applyLevelScaling(this, clamped, baseHp, baseDmg);
+    }
+
+    @Override
+    public net.minecraft.network.chat.Component getName() {
+        return MmoSkeletonLootAndLevel.formatLevelName(super.getName(), getMmoLevel());
+    }
+
+    @Override
+    public boolean isAlliedTo(Entity entity) {
+        return MmoSkeletonLootAndLevel.isSkeletonAlly(entity) || super.isAlliedTo(entity);
+    }
+
+    @Override
+    protected int getBaseExperienceReward() {
+        return 0;
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        if (!this.level().isClientSide() && !this.dead) {
+            net.minecraft.world.item.Item preferred = switch (this.archetype) {
+                case ARCHER -> EpicFightItems.BROKEN_ARROW.get();
+                case MAGE -> EpicFightItems.TATTERED_CLOTH.get();
+                default -> EpicFightItems.CRACKED_BONE.get();
+            };
+            MmoSkeletonLootAndLevel.handleDeathRewards(this, getMmoLevel(), source, preferred);
+        }
+        super.die(source);
+    }
+
+    @Override
+    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("MmoLevel", getMmoLevel());
+        tag.putBoolean("MmoLevelInit", this.levelInitialized);
+    }
+
+    @Override
+    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("MmoLevel")) {
+            this.entityData.set(DATA_MMO_LEVEL, Math.max(1, tag.getInt("MmoLevel")));
+            this.levelInitialized = tag.getBoolean("MmoLevelInit");
+        }
     }
 
     @Override
@@ -249,6 +318,10 @@ public class ArmedSkeletonEntity extends Monster {
         boolean breakTriggered = false;
         Vec3 preVel = this.getDeltaMovement();
         if (!this.level().isClientSide() && this.isAlive()) {
+            // Completely ignore friendly fire from skeleton allies (arrows, magic waves, stray swings)
+            if (MmoSkeletonLootAndLevel.isSkeletonAlly(source.getEntity())) {
+                return false;
+            }
             int curAct = this.getAction();
             int curRem = this.getActionTimer();
             if (curRem > 0 && (curAct == ACTION_STEP_BACK || curAct == ACTION_ROLL_FWD || curAct == ACTION_ROLL_BACK)) {
@@ -361,6 +434,9 @@ public class ArmedSkeletonEntity extends Monster {
         super.tick();
         if (!this.level().isClientSide()) {
             ensureStarterGear();
+            if (!this.levelInitialized && this.isAlive()) {
+                setMmoLevel(MmoSkeletonLootAndLevel.rollLevel(this.random));
+            }
             if (!this.spawnedPlayed && this.isAlive()) {
                 this.spawnedPlayed = true;
                 startAction(ACTION_SPAWN, 44);
@@ -369,6 +445,9 @@ public class ArmedSkeletonEntity extends Monster {
             if (this.alertCooldownTicks > 0) this.alertCooldownTicks--;
             if (this.searchCooldownTicks > 0) this.searchCooldownTicks--;
             if (this.secondaryCooldownTicks > 0) this.secondaryCooldownTicks--;
+            if (this.summonCooldownTicks > 0 && this.archetype == Archetype.MAGE && this.getTarget() != null) {
+                this.summonCooldownTicks--;
+            }
             if (this.dodgeCooldownTicks > 0) this.dodgeCooldownTicks--;
             if (this.rollCooldownTicks > 0) this.rollCooldownTicks--;
             if (this.reactiveBlockWindowTicks > 0) this.reactiveBlockWindowTicks--;
@@ -403,6 +482,8 @@ public class ArmedSkeletonEntity extends Monster {
                         this.setDeltaMovement(this.dodgeDir.x * spd, cur.y, this.dodgeDir.z * spd);
                         this.hasImpulse = true;
                     }
+                } else if (action == ACTION_SUMMON) {
+                    handleSummonUltimateFrame(elapsed);
                 } else if (action == ACTION_SEARCH && this.getTarget() != null) {
                     clearAction();
                     return;
@@ -607,7 +688,15 @@ public class ArmedSkeletonEntity extends Monster {
     private void fireArrow() {
         LivingEntity target = this.getTarget();
         if (target == null) return;
-        AbstractArrow arrow = new Arrow(this.level(), this, new ItemStack(net.minecraft.world.item.Items.ARROW), null);
+        AbstractArrow arrow = new Arrow(this.level(), this, new ItemStack(net.minecraft.world.item.Items.ARROW), null) {
+            @Override
+            protected boolean canHitEntity(Entity e) {
+                if (MmoSkeletonLootAndLevel.isSkeletonAlly(e)) {
+                    return false; // Arrows pass harmlessly through all skeleton allies!
+                }
+                return super.canHitEntity(e);
+            }
+        };
         arrow.setBaseDamage(this.getAttributeValue(Attributes.ATTACK_DAMAGE));
         arrow.setPos(this.getX(), this.getEyeY() - 0.15D, this.getZ());
         double dx = target.getX() - this.getX();
@@ -617,6 +706,52 @@ public class ArmedSkeletonEntity extends Monster {
         arrow.shoot(dx, dy + horiz * 0.16D, dz, 1.65F, 5.0F);
         this.playSound(SoundEvents.SKELETON_SHOOT, 1.0F, 0.95F + this.random.nextFloat() * 0.15F);
         this.level().addFreshEntity(arrow);
+    }
+
+    private void handleSummonUltimateFrame(int elapsed) {
+        if (!(this.level() instanceof ServerLevel sl)) return;
+        if (elapsed == 0) {
+            sl.playSound(null, this.getX(), this.getY() + 1.0D, this.getZ(),
+                    SoundEvents.EVOKER_PREPARE_SUMMON, SoundSource.HOSTILE, 1.15F, 0.95F);
+        }
+        // Rising purple arcane summoning ring around the Mage
+        if (elapsed >= 2 && elapsed <= 24) {
+            double rad = 2.6D;
+            for (int i = 0; i < 6; i++) {
+                double ang = (elapsed * 0.35D) + (Math.PI * 2.0D * i / 6.0D);
+                sl.sendParticles(ParticleTypes.WITCH,
+                        this.getX() + Math.cos(ang) * rad, this.getY() + 0.18D + (elapsed * 0.03D),
+                        this.getZ() + Math.sin(ang) * rad, 1, 0.05, 0.12, 0.05, 0.02);
+                sl.sendParticles(ParticleTypes.PORTAL,
+                        this.getX() + Math.cos(ang) * rad, this.getY() + 0.35D,
+                        this.getZ() + Math.sin(ang) * rad, 1, 0.08, 0.18, 0.08, 0.12);
+            }
+        }
+        // Climax: summon 3 unarmed Skeleton minions slowly rising from the ground in a ring!
+        if (elapsed == 24 && !this.rangedFiredThisAction) {
+            this.rangedFiredThisAction = true;
+            sl.playSound(null, this.getX(), this.getY() + 1.0D, this.getZ(),
+                    SoundEvents.EVOKER_CAST_SPELL, SoundSource.HOSTILE, 1.15F, 0.90F);
+            int count = 3;
+            LivingEntity tgt = this.getTarget();
+            for (int i = 0; i < count; i++) {
+                double ang = (Math.PI * 2.0D * i / count) + this.random.nextDouble() * 0.4D;
+                double mx = this.getX() + Math.cos(ang) * 2.4D;
+                double mz = this.getZ() + Math.sin(ang) * 2.4D;
+                double my = this.getY();
+                HytaleSkeletonZombieEntity minion = yesman.epicfight.registry.entries.EpicFightEntityTypes.HYTALE_SKELETON_ZOMBIE.get().create(sl);
+                if (minion != null) {
+                    minion.moveTo(mx, my, mz, this.getYRot(), 0.0F);
+                    minion.setMmoLevel(Math.max(1, Math.min(5, getMmoLevel())));
+                    if (tgt != null && tgt.isAlive()) minion.setTarget(tgt);
+                    sl.addFreshEntity(minion);
+                    // Force slow rising stand-up animation around the Mage!
+                    minion.startAction(HytaleSkeletonZombieEntity.ACTION_SPAWN, 48);
+                    sl.sendParticles(ParticleTypes.WITCH, mx, my + 0.4D, mz, 14, 0.32, 0.45, 0.32, 0.05);
+                    sl.sendParticles(ParticleTypes.SOUL, mx, my + 0.2D, mz, 6, 0.25, 0.30, 0.25, 0.04);
+                }
+            }
+        }
     }
 
     private void fireMagicBolt() {
@@ -647,9 +782,9 @@ public class ArmedSkeletonEntity extends Monster {
         float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.95F;
         for (LivingEntity v : this.level().getEntitiesOfClass(LivingEntity.class, box,
                 e -> e != this && e.isAlive() && !isSkeletonAlly(e))) {
-            EpicFightDamageSource src = EpicFightDamageSources.mobAttack(this)
-                    .setStunType(StunType.SHORT).setBaseImpact(2.2F);
-            if (v.hurt(src, dmg)) {
+            // Pure Magic Damage (reduced by MAGIC_RESISTANCE & Shield Magic Block, shows purple floating number!)
+            DamageSource magicSrc = this.damageSources().indirectMagic(this, this);
+            if (v.hurt(magicSrc, dmg)) {
                 v.knockback(0.85D, this.getX() - v.getX(), this.getZ() - v.getZ());
                 this.level().playSound(null, v.getX(), v.getY() + 1.0D, v.getZ(),
                         EpicFightSounds.BLUNT_HIT_HARD.get(), SoundSource.HOSTILE, 0.85F, 1.25F);
@@ -679,11 +814,11 @@ public class ArmedSkeletonEntity extends Monster {
                     e -> e != this && e.isAlive() && !isSkeletonAlly(e));
             if (!hits.isEmpty()) {
                 LivingEntity v = hits.get(0);
-                EpicFightDamageSource src = EpicFightDamageSources.mobAttack(this)
-                        .setStunType(StunType.SHORT).setBaseImpact(1.5F);
-                if (v.hurt(src, b.damage)) {
+                // Pure Magic Damage (respects MAGIC_RESISTANCE & Shield Magic Block, shows purple floating number!)
+                DamageSource magicSrc = this.damageSources().indirectMagic(this, this);
+                if (v.hurt(magicSrc, b.damage)) {
                     sl.playSound(null, b.pos.x, b.pos.y, b.pos.z,
-                            EpicFightSounds.BLUNT_HIT.get(), SoundSource.HOSTILE, 0.90F, 1.35F);
+                            SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.HOSTILE, 0.90F, 1.25F);
                     v.knockback(0.35D, -b.vel.x, -b.vel.z);
                 }
                 sl.sendParticles(ParticleTypes.WITCH, b.pos.x, b.pos.y, b.pos.z, 16, 0.30, 0.30, 0.30, 0.08);
@@ -945,6 +1080,25 @@ public class ArmedSkeletonEntity extends Monster {
             boolean isMage = (this.mob.archetype == Archetype.MAGE);
             double minRange = isMage ? 7.0D : 6.5D;
             double maxRange = isMage ? 15.0D : 14.5D;
+
+            // Mage ultimate: rarely summon 3 unarmed Skeleton minions rising around the Mage!
+            if (isMage && this.mob.summonCooldownTicks <= 0 && this.mob.attackCooldownTicks <= 10) {
+                int nearbyMinions = this.mob.level().getEntitiesOfClass(
+                        HytaleSkeletonZombieEntity.class,
+                        this.mob.getBoundingBox().inflate(14.0D),
+                        LivingEntity::isAlive
+                ).size();
+                if (nearbyMinions < 5) {
+                    this.mob.getNavigation().stop();
+                    this.mob.lookAt(target, 45.0F, 45.0F);
+                    this.mob.startAction(ACTION_SUMMON, 34);
+                    this.mob.attackCooldownTicks = 44;
+                    this.mob.summonCooldownTicks = 480 + this.mob.getRandom().nextInt(140); // 24-31s
+                    return;
+                } else {
+                    this.mob.summonCooldownTicks = 120;
+                }
+            }
 
             // Mage defensive AoE wave when player rushes too close!
             if (isMage && distSq < 13.0D && this.mob.secondaryCooldownTicks <= 0 && this.mob.attackCooldownTicks <= 10) {

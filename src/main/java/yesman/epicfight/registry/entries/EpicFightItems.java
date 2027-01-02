@@ -574,4 +574,15 @@ public final class EpicFightItems {
 				.build()
 		))
 	);
+
+	// Skeleton Lv.1-5 Monster Drops (30% chance)
+	public static final DeferredHolder<Item, Item> CRACKED_BONE = REGISTRY.register("cracked_bone", () ->
+		new Item(new Item.Properties().rarity(Rarity.COMMON).stacksTo(64))
+	);
+	public static final DeferredHolder<Item, Item> BROKEN_ARROW = REGISTRY.register("broken_arrow", () ->
+		new Item(new Item.Properties().rarity(Rarity.COMMON).stacksTo(64))
+	);
+	public static final DeferredHolder<Item, Item> TATTERED_CLOTH = REGISTRY.register("tattered_cloth", () ->
+		new Item(new Item.Properties().rarity(Rarity.COMMON).stacksTo(64))
+	);
 }
