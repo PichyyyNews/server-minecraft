@@ -195,6 +195,16 @@ public final class EpicFightItems {
 		new net.neoforged.neoforge.common.DeferredSpawnEggItem(EpicFightEntityTypes.HYTALE_SKELETON_ZOMBIE, 0x9C927E, 0xD94B4B, new Item.Properties()));
 	public static final DeferredHolder<Item, net.neoforged.neoforge.common.DeferredSpawnEggItem> ORBIS_SKELETON_SPAWN_EGG = REGISTRY.register("orbis_skeleton_spawn_egg", () ->
 		new net.neoforged.neoforge.common.DeferredSpawnEggItem(EpicFightEntityTypes.ORBIS_SKELETON, 0xE5DCC8, 0x2CE0FF, new Item.Properties()));
+	public static final DeferredHolder<Item, net.neoforged.neoforge.common.DeferredSpawnEggItem> SKELETON_FIGHTER_SPAWN_EGG = REGISTRY.register("skeleton_fighter_spawn_egg", () ->
+		new net.neoforged.neoforge.common.DeferredSpawnEggItem(EpicFightEntityTypes.SKELETON_FIGHTER, 0x6B4828, 0xD94B4B, new Item.Properties()));
+	public static final DeferredHolder<Item, net.neoforged.neoforge.common.DeferredSpawnEggItem> SKELETON_GREATSWORD_SPAWN_EGG = REGISTRY.register("skeleton_greatsword_spawn_egg", () ->
+		new net.neoforged.neoforge.common.DeferredSpawnEggItem(EpicFightEntityTypes.SKELETON_GREATSWORD, 0x52371E, 0xF0C040, new Item.Properties()));
+	public static final DeferredHolder<Item, net.neoforged.neoforge.common.DeferredSpawnEggItem> SKELETON_SHIELD_SPAWN_EGG = REGISTRY.register("skeleton_shield_spawn_egg", () ->
+		new net.neoforged.neoforge.common.DeferredSpawnEggItem(EpicFightEntityTypes.SKELETON_SHIELD, 0x5C4B38, 0xEE8A30, new Item.Properties()));
+	public static final DeferredHolder<Item, net.neoforged.neoforge.common.DeferredSpawnEggItem> SKELETON_ARCHER_SPAWN_EGG = REGISTRY.register("skeleton_archer_spawn_egg", () ->
+		new net.neoforged.neoforge.common.DeferredSpawnEggItem(EpicFightEntityTypes.SKELETON_ARCHER, 0x4E5730, 0x39E6FF, new Item.Properties()));
+	public static final DeferredHolder<Item, net.neoforged.neoforge.common.DeferredSpawnEggItem> SKELETON_MAGE_SPAWN_EGG = REGISTRY.register("skeleton_mage_spawn_egg", () ->
+		new net.neoforged.neoforge.common.DeferredSpawnEggItem(EpicFightEntityTypes.SKELETON_MAGE, 0x2F4728, 0xB44CFF, new Item.Properties()));
 	public static final DeferredHolder<Item, Item> MARTIAL_ARTIST_VFX = REGISTRY.register("martial_artist_vfx", () -> new Item(new Item.Properties().stacksTo(1)));
 	public static final DeferredHolder<Item, Item> AWAKENED_CLERIC_VFX = REGISTRY.register("awakened_cleric_vfx", () -> new Item(new Item.Properties().stacksTo(1)));
 

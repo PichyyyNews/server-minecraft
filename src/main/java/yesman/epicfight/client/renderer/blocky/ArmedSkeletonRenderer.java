@@ -1,0 +1,406 @@
+package yesman.epicfight.client.renderer.blocky;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import yesman.epicfight.main.EpicFightMod;
+import yesman.epicfight.world.entity.ArmedSkeletonEntity;
+
+import java.util.WeakHashMap;
+
+/**
+ * Multi-part Hytale armored skeleton renderer for all 5 ArmedSkeletonEntity archetypes.
+ * Combines:
+ *   - Armored orbis_mobs .blockymodel + armor/robe/boot/eye attachments
+ *   - Shared approved Mixamo animation foundation (Spawn/Idle/Walk/Run/Hurt/Stun/Death + Alerted/Search)
+ *   - Archetype Mixamo combat clips (SwordSlash, ShieldBash, GreatswordCast, BowShoot, MagicBolt, MagicWave)
+ *   - True 3D held Starter weapons & shields attached directly to R-Hand / L-Hand / L-Forearm bones!
+ */
+public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
+    private static final float BASE_SCALE = 0.0165F;
+    private static final String SHARED = "blockymodels/skeleton/animations_zombie/";
+    private static final String ARMED = "blockymodels/skeleton/animations_armed/";
+
+    private final String modelFolder;
+    private final String eyeTexFile;
+    private final int extraAttachCount; // attachments 1..N (armor, boots, robe, hood, quiver)
+    private final float extraScale;
+    private final ArmedSkeletonEntity.Archetype archetype;
+
+    private BlockyModel model;
+    private ResourceLocation texLoc;
+    private BlockyAnimation idleAnim, searchAnim, walkAnim, runAnim, spawnAnim, alertedAnim, hurtAnim, stunAnim, deathAnim;
+    private BlockyAnimation primaryAnim, secondaryAnim;
+    private boolean loaded = false;
+
+    private enum AnimState { IDLE, SEARCH, WALK, RUN, SPAWN, ALERTED, HURT, STUN, ATK_PRI, ATK_SEC, DEATH }
+
+    private static final class BlendState {
+        AnimState state = AnimState.IDLE;
+        BlockyAnimation curAnim, prevAnim;
+        float curTime, prevTime;
+        float blendElapsed = 1.0F, blendDuration = 0.18F;
+        long lastNanos = 0L;
+    }
+
+    private final WeakHashMap<ArmedSkeletonEntity, BlendState> states = new WeakHashMap<>();
+    private final Vector3f tmpPos = new Vector3f();
+    private final Vector3f tmpPrevPos = new Vector3f();
+    private final Quaternionf tmpQuat = new Quaternionf();
+    private final Quaternionf tmpPrevQuat = new Quaternionf();
+    private final Quaternionf tmpNodeQuat = new Quaternionf();
+
+    public ArmedSkeletonRenderer(EntityRendererProvider.Context ctx, ArmedSkeletonEntity.Archetype archetype) {
+        super(ctx);
+        this.archetype = archetype;
+        this.shadowRadius = (archetype == ArmedSkeletonEntity.Archetype.GREATSWORD) ? 0.56F : 0.50F;
+        switch (archetype) {
+            case FIGHTER -> {
+                this.modelFolder = "skeleton_fighter"; this.eyeTexFile = "attachment_0_red.png";
+                this.extraAttachCount = 2; this.extraScale = 1.00F;
+            }
+            case GREATSWORD -> {
+                this.modelFolder = "skeleton_fighter"; this.eyeTexFile = "attachment_0_amber.png";
+                this.extraAttachCount = 2; this.extraScale = 1.07F;
+            }
+            case SHIELD -> {
+                this.modelFolder = "skeleton_fighter"; this.eyeTexFile = "attachment_0_orange.png";
+                this.extraAttachCount = 2; this.extraScale = 1.02F;
+            }
+            case ARCHER -> {
+                this.modelFolder = "skeleton_archer"; this.eyeTexFile = "attachment_0.png";
+                this.extraAttachCount = 4; this.extraScale = 1.00F;
+            }
+            case MAGE -> {
+                this.modelFolder = "skeleton_mage"; this.eyeTexFile = "attachment_0_purple.png";
+                this.extraAttachCount = 3; this.extraScale = 1.00F;
+            }
+            default -> {
+                this.modelFolder = "skeleton_fighter"; this.eyeTexFile = "attachment_0_red.png";
+                this.extraAttachCount = 2; this.extraScale = 1.00F;
+            }
+        }
+    }
+
+    private void ensureLoaded() {
+        if (this.loaded) return;
+        this.loaded = true;
+        String base = "blockymodels/" + this.modelFolder + "/";
+        this.texLoc = EpicFightMod.identifier(base + this.modelFolder + ".png");
+        this.model = BlockyModel.load(EpicFightMod.identifier(base + this.modelFolder + ".blockymodel"), this.texLoc);
+        // Eyes attachment (index 0)
+        this.model.attach(
+                EpicFightMod.identifier(base + "attachments/attachment_0.blockymodel"),
+                EpicFightMod.identifier(base + "attachments/" + this.eyeTexFile)
+        );
+        // Armor / robe / boots / hood attachments (indices 1..N)
+        for (int i = 1; i <= this.extraAttachCount; i++) {
+            this.model.attach(
+                    EpicFightMod.identifier(base + "attachments/attachment_" + i + ".blockymodel"),
+                    EpicFightMod.identifier(base + "attachments/attachment_" + i + ".png")
+            );
+        }
+
+        // Approved Mixamo + Orbis foundation animations
+        this.idleAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Idle.blockyanim"));
+        this.searchAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Search.blockyanim"));
+        this.walkAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Walk.blockyanim"));
+        this.runAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Run.blockyanim"));
+        this.spawnAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Spawn.blockyanim"));
+        this.alertedAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Alerted.blockyanim"));
+        this.hurtAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Hurt.blockyanim"));
+        this.stunAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Stun.blockyanim"));
+        this.deathAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Death.blockyanim"));
+
+        // Archetype Mixamo combat clips
+        switch (this.archetype) {
+            case FIGHTER -> {
+                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "SwordSlash.blockyanim"));
+                this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "ShieldBash.blockyanim"));
+            }
+            case GREATSWORD -> {
+                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "GreatswordCast.blockyanim"));
+                this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "SwordSlash.blockyanim"));
+            }
+            case SHIELD -> {
+                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "SwordSlash.blockyanim"));
+                this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "ShieldBash.blockyanim"));
+            }
+            case ARCHER -> {
+                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "BowShoot.blockyanim"));
+                this.secondaryAnim = this.primaryAnim;
+            }
+            case MAGE -> {
+                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "MagicBolt.blockyanim"));
+                this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "MagicWave.blockyanim"));
+            }
+        }
+    }
+
+    @Override
+    public ResourceLocation getTextureLocation(ArmedSkeletonEntity entity) {
+        ensureLoaded();
+        return this.texLoc;
+    }
+
+    @Override
+    public void render(ArmedSkeletonEntity entity, float entityYaw, float partialTick,
+                       PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
+        ensureLoaded();
+        if (this.model == null || this.model.roots.isEmpty()) {
+            super.render(entity, entityYaw, partialTick, poseStack, buffers, packedLight);
+            return;
+        }
+
+        BlendState bs = this.states.computeIfAbsent(entity, k -> new BlendState());
+        long now = System.nanoTime();
+        long elapsedNanos = (bs.lastNanos == 0L) ? 16_000_000L : (now - bs.lastNanos);
+        float dt = (elapsedNanos < 1_000_000L) ? 0.0F : Mth.clamp(elapsedNanos * 1.0e-9F, 0.0F, 0.05F);
+        if (dt > 0.0F || bs.lastNanos == 0L) bs.lastNanos = now;
+
+        int act = entity.getAction();
+        AnimState nextState;
+        if (!entity.isAlive() || entity.deathTime > 0) {
+            nextState = AnimState.DEATH;
+        } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_SPAWN) {
+            nextState = AnimState.SPAWN;
+        } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_STUN) {
+            nextState = AnimState.STUN;
+        } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_ALERTED) {
+            nextState = AnimState.ALERTED;
+        } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_ATK_PRIMARY) {
+            nextState = AnimState.ATK_PRI;
+        } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_ATK_SECONDARY) {
+            nextState = AnimState.ATK_SEC;
+        } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_SEARCH
+                && entity.walkAnimation.speed(partialTick) < 0.05F) {
+            nextState = AnimState.SEARCH;
+        } else if (entity.hurtTime > 0) {
+            nextState = AnimState.HURT;
+        } else {
+            float speed = entity.walkAnimation.speed(partialTick);
+            boolean aggro = entity.isAggressive();
+            if (bs.state == AnimState.RUN) {
+                if (speed < 0.03F) nextState = AnimState.IDLE;
+                else if (speed < 0.52F && !(aggro && speed > 0.44F)) nextState = AnimState.WALK;
+                else nextState = AnimState.RUN;
+            } else if (bs.state == AnimState.WALK) {
+                if (speed < 0.03F) nextState = AnimState.IDLE;
+                else if (speed > 0.72F || (aggro && speed > 0.58F)) nextState = AnimState.RUN;
+                else nextState = AnimState.WALK;
+            } else {
+                if (speed > 0.72F || (aggro && speed > 0.62F)) nextState = AnimState.RUN;
+                else if (speed > 0.08F) nextState = AnimState.WALK;
+                else nextState = AnimState.IDLE;
+            }
+        }
+
+        BlockyAnimation nextAnim = switch (nextState) {
+            case DEATH -> this.deathAnim;
+            case SPAWN -> this.spawnAnim;
+            case ALERTED -> this.alertedAnim;
+            case STUN -> this.stunAnim;
+            case SEARCH -> this.searchAnim;
+            case ATK_PRI -> this.primaryAnim;
+            case ATK_SEC -> this.secondaryAnim;
+            case HURT -> this.hurtAnim;
+            case RUN -> this.runAnim;
+            case WALK -> this.walkAnim;
+            default -> this.idleAnim;
+        };
+
+        if (bs.curAnim == null) {
+            bs.curAnim = nextAnim;
+            bs.state = nextState;
+            bs.blendElapsed = 1.0F;
+        } else if (nextState != bs.state || nextAnim != bs.curAnim) {
+            bs.prevAnim = bs.curAnim;
+            bs.prevTime = bs.curTime;
+            bs.curAnim = nextAnim;
+            bs.state = nextState;
+            bs.blendElapsed = 0.0F;
+            boolean oneShot = (nextState == AnimState.SPAWN || nextState == AnimState.ALERTED
+                    || nextState == AnimState.STUN || nextState == AnimState.HURT
+                    || nextState == AnimState.ATK_PRI || nextState == AnimState.ATK_SEC);
+            bs.blendDuration = (nextState == AnimState.DEATH) ? 0.14F
+                    : (nextState == AnimState.SPAWN ? 0.05F : (oneShot ? 0.10F : 0.22F));
+            if (oneShot || nextState == AnimState.DEATH || nextState == AnimState.SEARCH) {
+                bs.curTime = 0.0F;
+            }
+        }
+
+        bs.blendElapsed = Math.min(bs.blendDuration, bs.blendElapsed + dt);
+        float blendAlpha = (bs.blendDuration > 1e-4F) ? (bs.blendElapsed / bs.blendDuration) : 1.0F;
+        blendAlpha = blendAlpha * blendAlpha * (3.0F - 2.0F * blendAlpha);
+
+        if (nextState == AnimState.DEATH) {
+            bs.curTime = Math.min(bs.curAnim.duration, bs.curTime + dt * 60.0F);
+        } else if (nextState == AnimState.SPAWN || nextState == AnimState.ALERTED
+                || nextState == AnimState.STUN || nextState == AnimState.ATK_PRI || nextState == AnimState.ATK_SEC) {
+            float durSec = Math.max(0.35F, entity.getActionMaxTicks() / 20.0F);
+            float playRate = bs.curAnim.duration / (durSec * 60.0F);
+            bs.curTime = Math.min(bs.curAnim.duration, bs.curTime + dt * 60.0F * playRate);
+        } else if (nextState == AnimState.HURT) {
+            float playRate = (bs.curAnim.duration * 0.65F) / 30.0F;
+            bs.curTime = Math.min(bs.curAnim.duration, bs.curTime + dt * 60.0F * playRate);
+        } else if (nextState == AnimState.WALK) {
+            float spd = Mth.clamp(entity.walkAnimation.speed(partialTick) / 0.50F, 0.65F, 1.35F);
+            bs.curTime += dt * 60.0F * spd;
+        } else if (nextState == AnimState.RUN) {
+            float spd = Mth.clamp(entity.walkAnimation.speed(partialTick) / 0.78F, 0.75F, 1.40F);
+            bs.curTime += dt * 60.0F * spd;
+        } else {
+            bs.curTime += dt * 60.0F;
+        }
+
+        if (bs.prevAnim != null && !bs.prevAnim.holdLastKeyframe) {
+            bs.prevTime += dt * 60.0F;
+        }
+
+        float tCur = bs.curAnim.normalizeTime(bs.curTime);
+        float tPrev = (bs.prevAnim != null) ? bs.prevAnim.normalizeTime(bs.prevTime) : 0.0F;
+        BlockyAnimation prevForBlend = (blendAlpha < 0.999F) ? bs.prevAnim : null;
+
+        float alpha = 1.0F;
+        if (entity.deathTime > 0) {
+            float dp = entity.deathTime + partialTick;
+            if (dp > ArmedSkeletonEntity.DEATH_FADE_START_TICKS) {
+                float u = Mth.clamp((dp - ArmedSkeletonEntity.DEATH_FADE_START_TICKS)
+                        / (float) (ArmedSkeletonEntity.DEATH_REMOVE_TICKS - ArmedSkeletonEntity.DEATH_FADE_START_TICKS), 0.0F, 1.0F);
+                alpha = 1.0F - u * u * (3.0F - 2.0F * u);
+            }
+        }
+        this.shadowStrength = alpha;
+        if (alpha <= 0.01F) return;
+        int alphaByte = Mth.clamp(Math.round(alpha * 255.0F), 0, 255);
+
+        float scale = BASE_SCALE * this.extraScale;
+        float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
+
+        poseStack.pushPose();
+        poseStack.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
+        poseStack.scale(scale, scale, scale);
+
+        for (BlockyModel.Node root : this.model.roots) {
+            renderNode(entity, root, bs.curAnim, tCur, prevForBlend, tPrev, blendAlpha,
+                    poseStack, buffers, packedLight, OverlayTexture.NO_OVERLAY, alphaByte, alpha, scale);
+        }
+
+        poseStack.popPose();
+        super.render(entity, entityYaw, partialTick, poseStack, buffers, packedLight);
+    }
+
+    private void renderNode(ArmedSkeletonEntity entity, BlockyModel.Node node,
+                            BlockyAnimation anim, float t,
+                            BlockyAnimation prevAnim, float tPrev, float blendAlpha,
+                            PoseStack poseStack, MultiBufferSource buffers,
+                            int packedLight, int overlay, int alphaByte, float alpha, float worldScale) {
+        BlockyAnimation.NodeTrack track = anim.getTrack(node.name);
+        boolean vis = anim.sampleVisible(track, t, node.visible);
+
+        poseStack.pushPose();
+        anim.samplePosition(track, t, this.tmpPos);
+        anim.sampleOrientation(track, t, this.tmpQuat);
+        if (prevAnim != null) {
+            BlockyAnimation.NodeTrack prevTrack = prevAnim.getTrack(node.name);
+            prevAnim.samplePosition(prevTrack, tPrev, this.tmpPrevPos);
+            prevAnim.sampleOrientation(prevTrack, tPrev, this.tmpPrevQuat);
+            this.tmpPrevPos.lerp(this.tmpPos, blendAlpha, this.tmpPos);
+            this.tmpPrevQuat.slerp(this.tmpQuat, blendAlpha, this.tmpQuat);
+        }
+        poseStack.translate(
+                node.position.x + this.tmpPos.x,
+                node.position.y + this.tmpPos.y,
+                node.position.z + this.tmpPos.z
+        );
+        this.tmpNodeQuat.set(node.orientation).mul(this.tmpQuat);
+        poseStack.mulPose(this.tmpNodeQuat);
+        poseStack.translate(node.shapeOffset.x, node.shapeOffset.y, node.shapeOffset.z);
+
+        // Shield bearer subtle guard raise pose on L-Arm/L-Forearm? Handled nicely by shield attachment position!
+        if (vis && node.shapeType != BlockyModel.ShapeType.NONE && !node.faces.isEmpty()) {
+            poseStack.pushPose();
+            float sx = node.shapeStretch.x, sy = node.shapeStretch.y, sz = node.shapeStretch.z;
+            poseStack.scale(sx, sy, sz);
+
+            int light = node.fullbright ? LightTexture.FULL_BRIGHT : packedLight;
+            boolean fading = alphaByte < 252;
+            RenderType rt = node.fullbright
+                    ? RenderType.eyes(node.texture)
+                    : (fading ? RenderType.entityTranslucent(node.texture) : RenderType.entityCutoutNoCull(node.texture));
+            VertexConsumer vc = buffers.getBuffer(rt);
+            int rgb = node.fullbright ? alphaByte : 255;
+
+            PoseStack.Pose pose = poseStack.last();
+            boolean flipNormal = (sx * sy * sz) < 0.0F;
+            if (node.shapeType == BlockyModel.ShapeType.BOX) {
+                BlockyEntityRenderer.emitBox(vc, pose, node, light, overlay, flipNormal, rgb, rgb, rgb, alphaByte);
+            } else if (node.shapeType == BlockyModel.ShapeType.QUAD) {
+                BlockyEntityRenderer.emitQuad(vc, pose, node, light, overlay, flipNormal, rgb, rgb, rgb, alphaByte);
+            }
+            poseStack.popPose();
+        }
+
+        // Render true 3D held Starter weapons/bow/shield attached directly to skeletal hand/forearm bones!
+        if (alpha > 0.25F) {
+            if ("R-Hand".equals(node.name)) {
+                ItemStack main = entity.getMainHandItem();
+                if (!main.isEmpty()) {
+                    renderHeldItem(entity, main, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
+                            0.0F, -2.0F, 1.5F, poseStack, buffers, packedLight, overlay, worldScale, alpha, false);
+                }
+            } else if ("L-Hand".equals(node.name) && this.archetype == ArmedSkeletonEntity.Archetype.ARCHER) {
+                ItemStack off = entity.getOffhandItem();
+                if (!off.isEmpty()) {
+                    renderHeldItem(entity, off, ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
+                            0.0F, -1.0F, 2.0F, poseStack, buffers, packedLight, overlay, worldScale, alpha, false);
+                }
+            } else if ("L-Forearm".equals(node.name) && this.archetype == ArmedSkeletonEntity.Archetype.SHIELD) {
+                ItemStack off = entity.getOffhandItem();
+                if (!off.isEmpty()) {
+                    renderHeldItem(entity, off, ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
+                            2.5F, -4.0F, 1.5F, poseStack, buffers, packedLight, overlay, worldScale, alpha, true);
+                }
+            }
+        }
+
+        for (BlockyModel.Node child : node.children) {
+            renderNode(entity, child, anim, t, prevAnim, tPrev, blendAlpha,
+                    poseStack, buffers, packedLight, overlay, alphaByte, alpha, worldScale);
+        }
+        poseStack.popPose();
+    }
+
+    private static void renderHeldItem(ArmedSkeletonEntity entity, ItemStack stack, ItemDisplayContext ctx,
+                                       float ox, float oy, float oz, PoseStack poseStack, MultiBufferSource buffers,
+                                       int light, int overlay, float worldScale, float alpha, boolean isShield) {
+        poseStack.pushPose();
+        poseStack.translate(ox, oy, oz);
+        float inv = (1.0F / worldScale) * (alpha < 0.99F ? alpha : 1.0F);
+        poseStack.scale(inv, inv, inv);
+        // Flip Hytale +Z forward -> MC player-hand -Z forward so all calibrated Starter weapon transforms match 1:1!
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
+        if (isShield) {
+            // Pull slightly outward along skeleton's left forearm
+            poseStack.translate(0.08F, -0.05F, 0.06F);
+        }
+        Minecraft.getInstance().getItemRenderer().renderStatic(
+                entity, stack, ctx, ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
+                poseStack, buffers, entity.level(), light, overlay, entity.getId()
+        );
+        poseStack.popPose();
+    }
+}

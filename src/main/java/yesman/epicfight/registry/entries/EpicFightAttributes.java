@@ -107,6 +107,11 @@ public final class EpicFightAttributes {
 			event.put(EpicFightEntityTypes.HYTALE_SKELETON.get(), yesman.epicfight.world.entity.HytaleSkeletonEntity.createAttributes().build());
 			event.put(EpicFightEntityTypes.HYTALE_SKELETON_ZOMBIE.get(), yesman.epicfight.world.entity.HytaleSkeletonZombieEntity.createAttributes().build());
 			event.put(EpicFightEntityTypes.ORBIS_SKELETON.get(), yesman.epicfight.world.entity.OrbisSkeletonEntity.createAttributes().build());
+			event.put(EpicFightEntityTypes.SKELETON_FIGHTER.get(), yesman.epicfight.world.entity.ArmedSkeletonEntity.createAttributes(yesman.epicfight.world.entity.ArmedSkeletonEntity.Archetype.FIGHTER).build());
+			event.put(EpicFightEntityTypes.SKELETON_GREATSWORD.get(), yesman.epicfight.world.entity.ArmedSkeletonEntity.createAttributes(yesman.epicfight.world.entity.ArmedSkeletonEntity.Archetype.GREATSWORD).build());
+			event.put(EpicFightEntityTypes.SKELETON_SHIELD.get(), yesman.epicfight.world.entity.ArmedSkeletonEntity.createAttributes(yesman.epicfight.world.entity.ArmedSkeletonEntity.Archetype.SHIELD).build());
+			event.put(EpicFightEntityTypes.SKELETON_ARCHER.get(), yesman.epicfight.world.entity.ArmedSkeletonEntity.createAttributes(yesman.epicfight.world.entity.ArmedSkeletonEntity.Archetype.ARCHER).build());
+			event.put(EpicFightEntityTypes.SKELETON_MAGE.get(), yesman.epicfight.world.entity.ArmedSkeletonEntity.createAttributes(yesman.epicfight.world.entity.ArmedSkeletonEntity.Archetype.MAGE).build());
 		}
 		
 		@SubscribeEvent

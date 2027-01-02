@@ -1,0 +1,676 @@
+package yesman.epicfight.world.entity;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import yesman.epicfight.registry.entries.EpicFightItems;
+import yesman.epicfight.registry.entries.EpicFightSounds;
+import yesman.epicfight.world.damagesource.EpicFightDamageSource;
+import yesman.epicfight.world.damagesource.EpicFightDamageSources;
+import yesman.epicfight.world.damagesource.StunType;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Parameterized Armed Skeleton archetype built from orbis_mobs Hytale armored models +
+ * our approved Mixamo animation foundation (Spawn/Idle/Walk/Run/Hurt/Stun/Death + Alerted/Search) +
+ * archetype-specific Mixamo combat animations & true 3D held Starter gear!
+ *
+ * Archetypes:
+ *   - FIGHTER    (starter_sword)                         : agile duelist, slash & bash combo
+ *   - GREATSWORD (starter_greatsword, 1.07x scale)       : heavy bruiser, wide cleave & slam
+ *   - SHIELD     (starter_sword + starter_round_shield)  : blocks 55% frontal melee damage, opens on swing
+ *   - ARCHER     (starter_bow)                           : kites 7..14 blocks, shoots real arrows on release
+ *   - MAGE       (starter_staff)                         : kites 8..15 blocks, fires arcane bolt + close AoE wave
+ */
+public class ArmedSkeletonEntity extends Monster {
+    public enum Archetype { FIGHTER, GREATSWORD, SHIELD, ARCHER, MAGE }
+
+    public static final int ACTION_NONE = 0;
+    public static final int ACTION_SPAWN = 1;
+    public static final int ACTION_ALERTED = 2;
+    public static final int ACTION_STUN = 3;
+    public static final int ACTION_SEARCH = 4;
+    public static final int ACTION_ATK_PRIMARY = 5;   // SwordSlash / GreatswordCast / BowShoot / MagicBolt
+    public static final int ACTION_ATK_SECONDARY = 6; // ShieldBash / SwordSlash(heavy) / MagicWave
+
+    public static final int DEATH_FADE_START_TICKS = 54;
+    public static final int DEATH_REMOVE_TICKS = 84;
+
+    private static final EntityDataAccessor<Integer> DATA_ACTION =
+            SynchedEntityData.defineId(ArmedSkeletonEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_ACTION_TIMER =
+            SynchedEntityData.defineId(ArmedSkeletonEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_ACTION_MAX_TICKS =
+            SynchedEntityData.defineId(ArmedSkeletonEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_BLOCKING =
+            SynchedEntityData.defineId(ArmedSkeletonEntity.class, EntityDataSerializers.BOOLEAN);
+
+    private static final class ActiveBolt {
+        Vec3 pos;
+        final Vec3 vel;
+        final float damage;
+        int lifeTicks;
+        ActiveBolt(Vec3 pos, Vec3 vel, float damage, int lifeTicks) {
+            this.pos = pos; this.vel = vel; this.damage = damage; this.lifeTicks = lifeTicks;
+        }
+    }
+
+    public final Archetype archetype;
+    private final Set<Integer> hitThisSwing = new HashSet<>();
+    private final List<ActiveBolt> activeBolts = new ArrayList<>();
+    private int attackCooldownTicks = 0;
+    private int alertCooldownTicks = 0;
+    private int searchCooldownTicks = 140;
+    private int secondaryCooldownTicks = 0;
+    private boolean rangedFiredThisAction = false;
+    private boolean spawnedPlayed = false;
+    private boolean gearEquipped = false;
+
+    public ArmedSkeletonEntity(EntityType<? extends Monster> type, Level level, Archetype archetype) {
+        super(type, level);
+        this.archetype = archetype;
+        this.xpReward = switch (archetype) {
+            case GREATSWORD -> 18;
+            case SHIELD, MAGE -> 15;
+            default -> 12;
+        };
+    }
+
+    public static ArmedSkeletonEntity createFighter(EntityType<? extends Monster> t, Level l) {
+        return new ArmedSkeletonEntity(t, l, Archetype.FIGHTER);
+    }
+    public static ArmedSkeletonEntity createGreatsword(EntityType<? extends Monster> t, Level l) {
+        return new ArmedSkeletonEntity(t, l, Archetype.GREATSWORD);
+    }
+    public static ArmedSkeletonEntity createShield(EntityType<? extends Monster> t, Level l) {
+        return new ArmedSkeletonEntity(t, l, Archetype.SHIELD);
+    }
+    public static ArmedSkeletonEntity createArcher(EntityType<? extends Monster> t, Level l) {
+        return new ArmedSkeletonEntity(t, l, Archetype.ARCHER);
+    }
+    public static ArmedSkeletonEntity createMage(EntityType<? extends Monster> t, Level l) {
+        return new ArmedSkeletonEntity(t, l, Archetype.MAGE);
+    }
+
+    public static AttributeSupplier.Builder createAttributes(Archetype a) {
+        double hp = switch (a) {
+            case GREATSWORD -> 65.0D;
+            case SHIELD -> 55.0D;
+            case FIGHTER -> 45.0D;
+            case MAGE -> 35.0D;
+            case ARCHER -> 32.0D;
+        };
+        double dmg = switch (a) {
+            case GREATSWORD -> 7.0D;
+            case FIGHTER, MAGE -> 5.0D;
+            case SHIELD, ARCHER -> 4.0D;
+        };
+        double spd = switch (a) {
+            case GREATSWORD -> 0.23D;
+            case SHIELD -> 0.24D;
+            case FIGHTER -> 0.26D;
+            case ARCHER, MAGE -> 0.25D;
+        };
+        double armor = switch (a) {
+            case SHIELD -> 5.0D;
+            case GREATSWORD -> 4.0D;
+            case FIGHTER -> 3.0D;
+            default -> 1.0D;
+        };
+        double follow = (a == Archetype.ARCHER || a == Archetype.MAGE) ? 30.0D : 26.0D;
+        return Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, hp)
+                .add(Attributes.MOVEMENT_SPEED, spd)
+                .add(Attributes.ATTACK_DAMAGE, dmg)
+                .add(Attributes.FOLLOW_RANGE, follow)
+                .add(Attributes.ARMOR, armor)
+                .add(Attributes.KNOCKBACK_RESISTANCE, a == Archetype.GREATSWORD ? 0.35D : (a == Archetype.SHIELD ? 0.25D : 0.0D));
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_ACTION, ACTION_NONE);
+        builder.define(DATA_ACTION_TIMER, 0);
+        builder.define(DATA_ACTION_MAX_TICKS, 20);
+        builder.define(DATA_BLOCKING, false);
+    }
+
+    @Override
+    protected void registerGoals() {
+        this.goalSelector.addGoal(0, new FloatGoal(this));
+        this.goalSelector.addGoal(2, new ArmedSkeletonGoal(this));
+        this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.42D));
+        this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+
+        this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
+        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    private void ensureStarterGear() {
+        if (this.gearEquipped || this.level().isClientSide()) return;
+        this.gearEquipped = true;
+        switch (this.archetype) {
+            case FIGHTER -> this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(EpicFightItems.STARTER_SWORD.get()));
+            case GREATSWORD -> this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(EpicFightItems.STARTER_GREATSWORD.get()));
+            case SHIELD -> {
+                this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(EpicFightItems.STARTER_SWORD.get()));
+                this.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(EpicFightItems.STARTER_ROUND_SHIELD.get()));
+            }
+            case ARCHER -> this.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(EpicFightItems.STARTER_BOW.get()));
+            case MAGE -> this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(EpicFightItems.STARTER_STAFF.get()));
+        }
+        // Keep starter gear purely visual (don't flood drops)
+        this.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
+        this.setDropChance(EquipmentSlot.OFFHAND, 0.0F);
+    }
+
+    public void startAction(int action, int maxTicks) {
+        if (this.level().isClientSide() || !this.isAlive()) return;
+        this.hitThisSwing.clear();
+        this.rangedFiredThisAction = false;
+        this.entityData.set(DATA_ACTION, action);
+        this.entityData.set(DATA_ACTION_MAX_TICKS, Math.max(1, maxTicks));
+        this.entityData.set(DATA_ACTION_TIMER, Math.max(1, maxTicks));
+    }
+
+    public void clearAction() {
+        if (this.level().isClientSide()) return;
+        this.hitThisSwing.clear();
+        this.rangedFiredThisAction = false;
+        this.entityData.set(DATA_ACTION, ACTION_NONE);
+        this.entityData.set(DATA_ACTION_TIMER, 0);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!this.level().isClientSide() && this.isAlive()) {
+            // SHIELD skeleton blocks 55% frontal melee/projectile damage while guard is raised!
+            if (this.archetype == Archetype.SHIELD && isBlocking() && source.getEntity() != null) {
+                Entity atk = source.getEntity();
+                float yawRad = this.yBodyRot * ((float) Math.PI / 180.0F);
+                double fx = -Mth.sin(yawRad), fz = Mth.cos(yawRad);
+                double tx = atk.getX() - this.getX(), tz = atk.getZ() - this.getZ();
+                double len = Math.hypot(tx, tz);
+                if (len > 0.05D && ((tx / len) * fx + (tz / len) * fz) > 0.25D) {
+                    amount *= 0.45F;
+                    this.level().playSound(null, this.getX(), this.getY() + 1.0D, this.getZ(),
+                            SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 1.0F, 0.90F + this.random.nextFloat() * 0.20F);
+                }
+            }
+        }
+        boolean damaged = super.hurt(source, amount);
+        if (damaged && !this.level().isClientSide() && this.isAlive()) {
+            float stunThresh = (this.archetype == Archetype.GREATSWORD) ? 11.0F : 7.0F;
+            if (amount >= stunThresh && this.getAction() != ACTION_SPAWN) {
+                clearAction();
+                startAction(ACTION_STUN, 22);
+                this.entityData.set(DATA_BLOCKING, false);
+            }
+        }
+        return damaged;
+    }
+
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        return false; // Real hits are strictly animation-synced inside tick()
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!this.level().isClientSide()) {
+            ensureStarterGear();
+            if (!this.spawnedPlayed && this.isAlive()) {
+                this.spawnedPlayed = true;
+                startAction(ACTION_SPAWN, 44);
+            }
+            if (this.attackCooldownTicks > 0) this.attackCooldownTicks--;
+            if (this.alertCooldownTicks > 0) this.alertCooldownTicks--;
+            if (this.searchCooldownTicks > 0) this.searchCooldownTicks--;
+            if (this.secondaryCooldownTicks > 0) this.secondaryCooldownTicks--;
+
+            tickActiveBolts();
+
+            int action = this.entityData.get(DATA_ACTION);
+            int rem = this.entityData.get(DATA_ACTION_TIMER);
+            if (rem > 0 && this.isAlive()) {
+                int maxT = Math.max(1, this.entityData.get(DATA_ACTION_MAX_TICKS));
+                int elapsed = maxT - rem;
+
+                if (action == ACTION_ATK_PRIMARY || action == ACTION_ATK_SECONDARY) {
+                    handleCombatFrame(action, elapsed);
+                } else if (action == ACTION_SEARCH && this.getTarget() != null) {
+                    clearAction();
+                    return;
+                }
+
+                if (rem - 1 <= 0) {
+                    clearAction();
+                } else {
+                    this.entityData.set(DATA_ACTION_TIMER, rem - 1);
+                }
+            } else if (this.isAlive() && this.getTarget() == null
+                    && this.getNavigation().isDone() && this.searchCooldownTicks <= 0 && this.random.nextInt(45) == 0) {
+                startAction(ACTION_SEARCH, 80);
+                this.searchCooldownTicks = 240 + this.random.nextInt(140);
+            }
+        }
+    }
+
+    private void handleCombatFrame(int action, int elapsed) {
+        switch (this.archetype) {
+            case FIGHTER -> {
+                if (action == ACTION_ATK_PRIMARY) {
+                    if (elapsed == 8) playWhoosh(false);
+                    if (elapsed >= 10 && elapsed <= 14) {
+                        sweepMelee(1.45F, 1.15F, 0.95F, 0.22F, 1.00F, 1.70F, 0.36D, true, false);
+                    }
+                } else {
+                    if (elapsed == 7) playWhoosh(false);
+                    if (elapsed >= 9 && elapsed <= 13) {
+                        sweepMelee(1.40F, 1.00F, 0.95F, 0.30F, 1.10F, 2.00F, 0.45D, true, false);
+                    }
+                }
+            }
+            case GREATSWORD -> {
+                if (action == ACTION_ATK_PRIMARY) { // Heavy GreatswordCast cleave (36 ticks, peak 21..26)
+                    if (elapsed == 18) playWhoosh(true);
+                    if (elapsed >= 21 && elapsed <= 26) {
+                        sweepMelee(1.85F, 1.50F, 1.15F, 0.15F, 1.25F, 2.75F, 0.68D, true, true);
+                    }
+                } else { // Slow heavy SwordSlash sweep (32 ticks, peak 14..18)
+                    if (elapsed == 12) playWhoosh(true);
+                    if (elapsed >= 14 && elapsed <= 18) {
+                        sweepMelee(1.75F, 1.40F, 1.10F, 0.20F, 1.05F, 2.35F, 0.56D, true, true);
+                    }
+                }
+            }
+            case SHIELD -> {
+                if (action == ACTION_ATK_PRIMARY) { // Sword slash (24 ticks, peak 10..14)
+                    if (elapsed == 8) playWhoosh(false);
+                    if (elapsed >= 10 && elapsed <= 14) {
+                        sweepMelee(1.40F, 1.10F, 0.95F, 0.25F, 1.00F, 1.65F, 0.36D, true, false);
+                    }
+                } else { // Shield bash / thrust (22 ticks, peak 9..13)
+                    if (elapsed == 7) playWhoosh(false);
+                    if (elapsed >= 9 && elapsed <= 13) {
+                        sweepMelee(1.30F, 1.05F, 0.95F, 0.35F, 0.85F, 2.50F, 0.72D, false, true);
+                    }
+                }
+            }
+            case ARCHER -> {
+                if (elapsed == 26 && !this.rangedFiredThisAction) {
+                    this.rangedFiredThisAction = true;
+                    fireArrow();
+                }
+            }
+            case MAGE -> {
+                if (action == ACTION_ATK_PRIMARY) {
+                    // Charge particle glow at hand during windup!
+                    if (elapsed >= 4 && elapsed <= 18 && this.level() instanceof ServerLevel sl) {
+                        Vec3 hPos = this.getEyePosition().add(getForwardVec().scale(0.8D)).add(0.0D, -0.2D, 0.0D);
+                        sl.sendParticles(ParticleTypes.WITCH, hPos.x, hPos.y, hPos.z, 2, 0.15, 0.15, 0.15, 0.01);
+                    }
+                    if (elapsed == 19 && !this.rangedFiredThisAction) {
+                        this.rangedFiredThisAction = true;
+                        fireMagicBolt();
+                    }
+                } else { // Close-range defensive MagicWave AoE knockback (38 ticks, burst @ 18)
+                    if (elapsed == 18 && !this.rangedFiredThisAction) {
+                        this.rangedFiredThisAction = true;
+                        castMagicWave();
+                    }
+                }
+            }
+        }
+    }
+
+    private Vec3 getForwardVec() {
+        float rad = this.yBodyRot * ((float) Math.PI / 180.0F);
+        return new Vec3(-Mth.sin(rad), 0.0D, Mth.cos(rad));
+    }
+
+    private void playWhoosh(boolean heavy) {
+        this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                heavy ? EpicFightSounds.WHOOSH_BIG.get() : EpicFightSounds.WHOOSH.get(),
+                SoundSource.HOSTILE, heavy ? 0.90F : 0.70F, 0.88F + this.random.nextFloat() * 0.22F);
+    }
+
+    private void sweepMelee(float fwdDist, float halfW, float halfH, float coneDot,
+                            float dmgMult, float impact, double kb, boolean blade, boolean heavy) {
+        Vec3 fwd = getForwardVec();
+        Vec3 center = new Vec3(this.getX() + fwd.x * fwdDist, this.getY() + 1.0D, this.getZ() + fwd.z * fwdDist);
+        AABB box = new AABB(center.x - halfW, center.y - halfH, center.z - halfW,
+                center.x + halfW, center.y + halfH, center.z + halfW);
+
+        float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * dmgMult;
+        List<LivingEntity> victims = this.level().getEntitiesOfClass(
+                LivingEntity.class, box,
+                e -> e != this && e.isAlive() && !isSkeletonAlly(e) && !this.hitThisSwing.contains(e.getId())
+        );
+
+        for (LivingEntity v : victims) {
+            double toX = v.getX() - this.getX(), toZ = v.getZ() - this.getZ();
+            double len = Math.hypot(toX, toZ);
+            if (len > 0.05D && ((toX / len) * fwd.x + (toZ / len) * fwd.z) < coneDot) continue;
+            if (!this.hasLineOfSight(v)) continue;
+
+            this.hitThisSwing.add(v.getId());
+            EpicFightDamageSource src = EpicFightDamageSources.mobAttack(this)
+                    .setStunType(StunType.SHORT)
+                    .setBaseImpact(impact);
+            if (v.hurt(src, dmg)) {
+                SoundEvent hitSfx = blade
+                        ? (heavy ? EpicFightSounds.BLUNT_HIT_HARD.get() : EpicFightSounds.BLADE_HIT.get())
+                        : (heavy ? EpicFightSounds.BLUNT_HIT_HARD.get() : EpicFightSounds.BLUNT_HIT.get());
+                this.level().playSound(null, v.getX(), v.getY() + 1.0D, v.getZ(),
+                        hitSfx, SoundSource.HOSTILE, heavy ? 1.05F : 0.90F, 0.90F + this.random.nextFloat() * 0.20F);
+                v.knockback(kb, this.getX() - v.getX(), this.getZ() - v.getZ());
+            }
+        }
+    }
+
+    private void fireArrow() {
+        LivingEntity target = this.getTarget();
+        if (target == null) return;
+        AbstractArrow arrow = new Arrow(this.level(), this, new ItemStack(net.minecraft.world.item.Items.ARROW), null);
+        arrow.setBaseDamage(this.getAttributeValue(Attributes.ATTACK_DAMAGE));
+        arrow.setPos(this.getX(), this.getEyeY() - 0.15D, this.getZ());
+        double dx = target.getX() - this.getX();
+        double dy = target.getY(0.55D) - arrow.getY();
+        double dz = target.getZ() - this.getZ();
+        double horiz = Math.sqrt(dx * dx + dz * dz);
+        arrow.shoot(dx, dy + horiz * 0.16D, dz, 1.65F, 5.0F);
+        this.playSound(SoundEvents.SKELETON_SHOOT, 1.0F, 0.95F + this.random.nextFloat() * 0.15F);
+        this.level().addFreshEntity(arrow);
+    }
+
+    private void fireMagicBolt() {
+        LivingEntity target = this.getTarget();
+        if (target == null) return;
+        Vec3 start = this.getEyePosition().add(getForwardVec().scale(0.85D)).add(0.0D, -0.15D, 0.0D);
+        Vec3 aim = target.position().add(0.0D, target.getBbHeight() * 0.55D, 0.0D).subtract(start);
+        Vec3 dir = aim.lengthSqr() > 1e-4 ? aim.normalize() : getForwardVec();
+        float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        this.activeBolts.add(new ActiveBolt(start, dir.scale(0.68D), dmg, 55));
+        this.level().playSound(null, start.x, start.y, start.z,
+                SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 0.75F, 1.45F);
+    }
+
+    private void castMagicWave() {
+        if (this.level() instanceof ServerLevel sl) {
+            sl.playSound(null, this.getX(), this.getY() + 0.5D, this.getZ(),
+                    EpicFightSounds.SLAM_LIGHT.get(), SoundSource.HOSTILE, 0.95F, 1.25F);
+            for (int i = 0; i < 24; i++) {
+                double ang = (Math.PI * 2.0D) * (i / 24.0D);
+                double px = this.getX() + Math.cos(ang) * 3.4D;
+                double pz = this.getZ() + Math.sin(ang) * 3.4D;
+                sl.sendParticles(ParticleTypes.WITCH, px, this.getY() + 0.6D, pz, 2, 0.15, 0.3, 0.15, 0.04);
+                sl.sendParticles(ParticleTypes.PORTAL, px, this.getY() + 0.8D, pz, 1, 0.1, 0.2, 0.1, 0.15);
+            }
+        }
+        AABB box = this.getBoundingBox().inflate(3.8D, 1.4D, 3.8D);
+        float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * 0.95F;
+        for (LivingEntity v : this.level().getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != this && e.isAlive() && !isSkeletonAlly(e))) {
+            EpicFightDamageSource src = EpicFightDamageSources.mobAttack(this)
+                    .setStunType(StunType.SHORT).setBaseImpact(2.2F);
+            if (v.hurt(src, dmg)) {
+                v.knockback(0.85D, this.getX() - v.getX(), this.getZ() - v.getZ());
+                this.level().playSound(null, v.getX(), v.getY() + 1.0D, v.getZ(),
+                        EpicFightSounds.BLUNT_HIT_HARD.get(), SoundSource.HOSTILE, 0.85F, 1.25F);
+            }
+        }
+    }
+
+    private void tickActiveBolts() {
+        if (this.activeBolts.isEmpty() || !(this.level() instanceof ServerLevel sl)) return;
+        Iterator<ActiveBolt> it = this.activeBolts.iterator();
+        while (it.hasNext()) {
+            ActiveBolt b = it.next();
+            b.pos = b.pos.add(b.vel);
+            b.lifeTicks--;
+            sl.sendParticles(ParticleTypes.WITCH, b.pos.x, b.pos.y, b.pos.z, 3, 0.10, 0.10, 0.10, 0.01);
+            sl.sendParticles(ParticleTypes.END_ROD, b.pos.x, b.pos.y, b.pos.z, 1, 0.04, 0.04, 0.04, 0.0);
+
+            BlockPos bp = BlockPos.containing(b.pos);
+            if (!sl.isEmptyBlock(bp) && sl.getBlockState(bp).isSolidRender(sl, bp)) {
+                sl.sendParticles(ParticleTypes.WITCH, b.pos.x, b.pos.y, b.pos.z, 12, 0.25, 0.25, 0.25, 0.05);
+                it.remove();
+                continue;
+            }
+            AABB hitBox = new AABB(b.pos.x - 0.45, b.pos.y - 0.45, b.pos.z - 0.45,
+                    b.pos.x + 0.45, b.pos.y + 0.45, b.pos.z + 0.45);
+            List<LivingEntity> hits = sl.getEntitiesOfClass(LivingEntity.class, hitBox,
+                    e -> e != this && e.isAlive() && !isSkeletonAlly(e));
+            if (!hits.isEmpty()) {
+                LivingEntity v = hits.get(0);
+                EpicFightDamageSource src = EpicFightDamageSources.mobAttack(this)
+                        .setStunType(StunType.SHORT).setBaseImpact(1.5F);
+                if (v.hurt(src, b.damage)) {
+                    sl.playSound(null, b.pos.x, b.pos.y, b.pos.z,
+                            EpicFightSounds.BLUNT_HIT.get(), SoundSource.HOSTILE, 0.90F, 1.35F);
+                    v.knockback(0.35D, -b.vel.x, -b.vel.z);
+                }
+                sl.sendParticles(ParticleTypes.WITCH, b.pos.x, b.pos.y, b.pos.z, 16, 0.30, 0.30, 0.30, 0.08);
+                it.remove();
+                continue;
+            }
+            if (b.lifeTicks <= 0) it.remove();
+        }
+    }
+
+    private static boolean isSkeletonAlly(Entity e) {
+        return e instanceof ArmedSkeletonEntity
+                || e instanceof HytaleSkeletonZombieEntity
+                || e instanceof HytaleSkeletonEntity
+                || e instanceof OrbisSkeletonEntity;
+    }
+
+    public int getAction() { return this.entityData.get(DATA_ACTION); }
+    public int getActionTimer() { return this.entityData.get(DATA_ACTION_TIMER); }
+    public int getActionMaxTicks() { return Math.max(1, this.entityData.get(DATA_ACTION_MAX_TICKS)); }
+    public boolean isBlocking() { return this.entityData.get(DATA_BLOCKING); }
+
+    @Override
+    protected void tickDeath() {
+        ++this.deathTime;
+        if (this.deathTime >= DEATH_REMOVE_TICKS && !this.level().isClientSide() && !this.isRemoved()) {
+            this.remove(Entity.RemovalReason.KILLED);
+        }
+    }
+
+    @Override protected SoundEvent getAmbientSound() { return SoundEvents.SKELETON_AMBIENT; }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.SKELETON_HURT; }
+    @Override protected SoundEvent getDeathSound() { return SoundEvents.SKELETON_DEATH; }
+    @Override protected void playStepSound(BlockPos pos, BlockState state) { this.playSound(SoundEvents.SKELETON_STEP, 0.15F, 1.0F); }
+
+    private static final class ArmedSkeletonGoal extends Goal {
+        private final ArmedSkeletonEntity mob;
+        private int recalcPathTicks = 0;
+        private int strafeDir = 1;
+        private int strafeTimer = 0;
+
+        ArmedSkeletonGoal(ArmedSkeletonEntity mob) {
+            this.mob = mob;
+            this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override public boolean canUse() { LivingEntity t = this.mob.getTarget(); return t != null && t.isAlive(); }
+        @Override public boolean canContinueToUse() {
+            LivingEntity t = this.mob.getTarget();
+            return t != null && t.isAlive() && this.mob.isWithinRestriction(t.blockPosition());
+        }
+        @Override public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void start() {
+            this.mob.setAggressive(true);
+            this.recalcPathTicks = 0;
+            if (this.mob.alertCooldownTicks <= 0 && this.mob.getActionTimer() <= 0) {
+                this.mob.startAction(ACTION_ALERTED, 18);
+                this.mob.alertCooldownTicks = 160;
+                this.mob.playSound(SoundEvents.SKELETON_AMBIENT, 0.85F, 1.15F);
+            }
+        }
+
+        @Override
+        public void stop() {
+            this.mob.setAggressive(false);
+            this.mob.entityData.set(DATA_BLOCKING, false);
+            this.mob.getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity target = this.mob.getTarget();
+            if (target == null) return;
+            this.mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
+
+            int act = this.mob.getAction();
+            int timer = this.mob.getActionTimer();
+            if (timer > 0) {
+                this.mob.entityData.set(DATA_BLOCKING, false);
+                this.mob.getNavigation().stop();
+                if (act == ACTION_ALERTED) {
+                    this.mob.lookAt(target, 35.0F, 35.0F);
+                } else if (act == ACTION_ATK_PRIMARY || act == ACTION_ATK_SECONDARY) {
+                    boolean ranged = (this.mob.archetype == Archetype.ARCHER || this.mob.archetype == Archetype.MAGE);
+                    if (ranged || (this.mob.getActionMaxTicks() - timer < 5)) {
+                        this.mob.lookAt(target, 35.0F, 35.0F);
+                    }
+                }
+                return;
+            }
+
+            double distSq = this.mob.distanceToSqr(target);
+            boolean los = this.mob.hasLineOfSight(target);
+
+            if (this.mob.archetype == Archetype.ARCHER || this.mob.archetype == Archetype.MAGE) {
+                tickRanged(target, distSq, los);
+            } else {
+                tickMelee(target, distSq, los);
+            }
+        }
+
+        private void tickMelee(LivingEntity target, double distSq, boolean los) {
+            double reach = (this.mob.archetype == Archetype.GREATSWORD) ? 3.15D : 2.55D;
+            // Shield skeleton keeps guard raised while advancing/waiting between attacks!
+            this.mob.entityData.set(DATA_BLOCKING, this.mob.archetype == Archetype.SHIELD && los && distSq < 64.0D);
+
+            if (distSq <= reach * reach && this.mob.attackCooldownTicks <= 0 && los) {
+                this.mob.getNavigation().stop();
+                this.mob.lookAt(target, 45.0F, 45.0F);
+                this.mob.entityData.set(DATA_BLOCKING, false);
+                boolean useSec = this.mob.getRandom().nextFloat() < 0.42F;
+                switch (this.mob.archetype) {
+                    case FIGHTER -> {
+                        int dur = useSec ? 22 : 24;
+                        this.mob.startAction(useSec ? ACTION_ATK_SECONDARY : ACTION_ATK_PRIMARY, dur);
+                        this.mob.attackCooldownTicks = dur + 10 + this.mob.getRandom().nextInt(10);
+                    }
+                    case GREATSWORD -> {
+                        int dur = useSec ? 32 : 36;
+                        this.mob.startAction(useSec ? ACTION_ATK_SECONDARY : ACTION_ATK_PRIMARY, dur);
+                        this.mob.attackCooldownTicks = dur + 16 + this.mob.getRandom().nextInt(12);
+                    }
+                    case SHIELD -> {
+                        int dur = useSec ? 22 : 24;
+                        this.mob.startAction(useSec ? ACTION_ATK_SECONDARY : ACTION_ATK_PRIMARY, dur);
+                        this.mob.attackCooldownTicks = dur + 18 + this.mob.getRandom().nextInt(12);
+                    }
+                    default -> {}
+                }
+                return;
+            }
+            if (--this.recalcPathTicks <= 0) {
+                this.recalcPathTicks = 6;
+                double chase = (this.mob.archetype == Archetype.GREATSWORD) ? 1.05D : (this.mob.archetype == Archetype.SHIELD ? 1.02D : 1.18D);
+                this.mob.getNavigation().moveTo(target, chase);
+            }
+        }
+
+        private void tickRanged(LivingEntity target, double distSq, boolean los) {
+            boolean isMage = (this.mob.archetype == Archetype.MAGE);
+            double minRange = isMage ? 7.0D : 6.5D;
+            double maxRange = isMage ? 15.0D : 14.5D;
+
+            // Mage defensive AoE wave when player rushes too close!
+            if (isMage && distSq < 13.0D && this.mob.secondaryCooldownTicks <= 0 && this.mob.attackCooldownTicks <= 10) {
+                this.mob.getNavigation().stop();
+                this.mob.lookAt(target, 45.0F, 45.0F);
+                this.mob.startAction(ACTION_ATK_SECONDARY, 38);
+                this.mob.attackCooldownTicks = 48;
+                this.mob.secondaryCooldownTicks = 160;
+                return;
+            }
+
+            if (los && distSq <= maxRange * maxRange && this.mob.attackCooldownTicks <= 0) {
+                this.mob.getNavigation().stop();
+                this.mob.lookAt(target, 45.0F, 45.0F);
+                int dur = isMage ? 34 : 36;
+                this.mob.startAction(ACTION_ATK_PRIMARY, dur);
+                this.mob.attackCooldownTicks = dur + (isMage ? 26 : 22) + this.mob.getRandom().nextInt(18);
+                return;
+            }
+
+            if (--this.strafeTimer <= 0) {
+                this.strafeTimer = 30 + this.mob.getRandom().nextInt(30);
+                this.strafeDir = this.mob.getRandom().nextBoolean() ? 1 : -1;
+            }
+
+            if (--this.recalcPathTicks <= 0) {
+                this.recalcPathTicks = 8;
+                if (distSq < minRange * minRange) {
+                    // Back away from player while keeping facing
+                    Vec3 away = this.mob.position().subtract(target.position()).normalize();
+                    Vec3 dest = this.mob.position().add(away.scale(5.0D));
+                    this.mob.getNavigation().moveTo(dest.x, dest.y, dest.z, 1.05D);
+                } else if (!los || distSq > maxRange * maxRange) {
+                    this.mob.getNavigation().moveTo(target, 1.12D);
+                } else {
+                    // Gentle kiting strafe
+                    this.mob.getMoveControl().strafe(0.0F, 0.35F * this.strafeDir);
+                }
+            }
+        }
+    }
+}

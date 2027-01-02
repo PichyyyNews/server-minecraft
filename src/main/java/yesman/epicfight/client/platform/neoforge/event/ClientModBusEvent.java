@@ -89,6 +89,16 @@ public final class ClientModBusEvent {
 			ctx -> new yesman.epicfight.client.renderer.blocky.BlockyEntityRenderer<>(ctx, "skeleton", "animations_zombie", 0.0165F, true, true, "attachment_0_red.png"));
 		event.registerEntityRenderer(EpicFightEntityTypes.ORBIS_SKELETON.get(),
 			yesman.epicfight.client.renderer.blocky.OrbisSkeletonRenderer::new);
+		event.registerEntityRenderer(EpicFightEntityTypes.SKELETON_FIGHTER.get(),
+			ctx -> new yesman.epicfight.client.renderer.blocky.ArmedSkeletonRenderer(ctx, yesman.epicfight.world.entity.ArmedSkeletonEntity.Archetype.FIGHTER));
+		event.registerEntityRenderer(EpicFightEntityTypes.SKELETON_GREATSWORD.get(),
+			ctx -> new yesman.epicfight.client.renderer.blocky.ArmedSkeletonRenderer(ctx, yesman.epicfight.world.entity.ArmedSkeletonEntity.Archetype.GREATSWORD));
+		event.registerEntityRenderer(EpicFightEntityTypes.SKELETON_SHIELD.get(),
+			ctx -> new yesman.epicfight.client.renderer.blocky.ArmedSkeletonRenderer(ctx, yesman.epicfight.world.entity.ArmedSkeletonEntity.Archetype.SHIELD));
+		event.registerEntityRenderer(EpicFightEntityTypes.SKELETON_ARCHER.get(),
+			ctx -> new yesman.epicfight.client.renderer.blocky.ArmedSkeletonRenderer(ctx, yesman.epicfight.world.entity.ArmedSkeletonEntity.Archetype.ARCHER));
+		event.registerEntityRenderer(EpicFightEntityTypes.SKELETON_MAGE.get(),
+			ctx -> new yesman.epicfight.client.renderer.blocky.ArmedSkeletonRenderer(ctx, yesman.epicfight.world.entity.ArmedSkeletonEntity.Archetype.MAGE));
 		event.registerBlockEntityRenderer(EpicFightBlockEntities.FRACTURE.get(), FractureBlockRenderer::new);
         ClientEngine.getInstance().getAuthHelper().loadPlayerSkin();
 	}

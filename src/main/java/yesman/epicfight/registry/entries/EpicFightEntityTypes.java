@@ -97,6 +97,28 @@ public final class EpicFightEntityTypes {
 		EntityType.Builder.<yesman.epicfight.world.entity.OrbisSkeletonEntity>of(yesman.epicfight.world.entity.OrbisSkeletonEntity::new, MobCategory.MONSTER)
 			.sized(0.65F, 2.0F).clientTrackingRange(8).build("orbis_skeleton")
 		);
+
+	// 5 Armed Skeleton Archetypes (orbis_mobs armored models + Mixamo combat clips + held Starter weapons/shields)
+	public static final DeferredHolder<EntityType<?>, EntityType<yesman.epicfight.world.entity.ArmedSkeletonEntity>> SKELETON_FIGHTER = REGISTRY.register("skeleton_fighter", () ->
+		EntityType.Builder.<yesman.epicfight.world.entity.ArmedSkeletonEntity>of(yesman.epicfight.world.entity.ArmedSkeletonEntity::createFighter, MobCategory.MONSTER)
+			.sized(0.65F, 2.0F).clientTrackingRange(8).build("skeleton_fighter")
+		);
+	public static final DeferredHolder<EntityType<?>, EntityType<yesman.epicfight.world.entity.ArmedSkeletonEntity>> SKELETON_GREATSWORD = REGISTRY.register("skeleton_greatsword", () ->
+		EntityType.Builder.<yesman.epicfight.world.entity.ArmedSkeletonEntity>of(yesman.epicfight.world.entity.ArmedSkeletonEntity::createGreatsword, MobCategory.MONSTER)
+			.sized(0.72F, 2.15F).clientTrackingRange(8).build("skeleton_greatsword")
+		);
+	public static final DeferredHolder<EntityType<?>, EntityType<yesman.epicfight.world.entity.ArmedSkeletonEntity>> SKELETON_SHIELD = REGISTRY.register("skeleton_shield", () ->
+		EntityType.Builder.<yesman.epicfight.world.entity.ArmedSkeletonEntity>of(yesman.epicfight.world.entity.ArmedSkeletonEntity::createShield, MobCategory.MONSTER)
+			.sized(0.68F, 2.05F).clientTrackingRange(8).build("skeleton_shield")
+		);
+	public static final DeferredHolder<EntityType<?>, EntityType<yesman.epicfight.world.entity.ArmedSkeletonEntity>> SKELETON_ARCHER = REGISTRY.register("skeleton_archer", () ->
+		EntityType.Builder.<yesman.epicfight.world.entity.ArmedSkeletonEntity>of(yesman.epicfight.world.entity.ArmedSkeletonEntity::createArcher, MobCategory.MONSTER)
+			.sized(0.65F, 2.0F).clientTrackingRange(8).build("skeleton_archer")
+		);
+	public static final DeferredHolder<EntityType<?>, EntityType<yesman.epicfight.world.entity.ArmedSkeletonEntity>> SKELETON_MAGE = REGISTRY.register("skeleton_mage", () ->
+		EntityType.Builder.<yesman.epicfight.world.entity.ArmedSkeletonEntity>of(yesman.epicfight.world.entity.ArmedSkeletonEntity::createMage, MobCategory.MONSTER)
+			.sized(0.65F, 2.0F).clientTrackingRange(8).build("skeleton_mage")
+		);
 	
 	public static void registerSpawnPlacementsEvent(final RegisterSpawnPlacementsEvent event) {
 		event.register(WITHER_SKELETON_MINION.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkAnyLightMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.OR);

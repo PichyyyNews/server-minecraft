@@ -307,7 +307,8 @@ public class HytaleSkeletonZombieEntity extends Monster {
                 && event.getSound() != null
                 && event.getSound().value() == SoundEvents.PLAYER_HURT) {
             DamageSource last = player.getLastDamageSource();
-            if (last != null && last.getEntity() instanceof HytaleSkeletonZombieEntity) {
+            if (last != null && (last.getEntity() instanceof HytaleSkeletonZombieEntity
+                    || last.getEntity() instanceof ArmedSkeletonEntity)) {
                 event.setCanceled(true);
             }
         }

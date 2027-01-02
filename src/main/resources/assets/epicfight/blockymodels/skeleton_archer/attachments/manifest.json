@@ -1,0 +1,22 @@
+[
+  {
+    "model": "attachment_0.blockymodel",
+    "tex": "attachment_0.png"
+  },
+  {
+    "model": "attachment_1.blockymodel",
+    "tex": "attachment_1.png"
+  },
+  {
+    "model": "attachment_2.blockymodel",
+    "tex": "attachment_2.png"
+  },
+  {
+    "model": "attachment_3.blockymodel",
+    "tex": "attachment_3.png"
+  },
+  {
+    "model": "attachment_4.blockymodel",
+    "tex": "attachment_4.png"
+  }
+]
