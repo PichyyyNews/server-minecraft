@@ -33,6 +33,7 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
     private static final float BASE_SCALE = 0.0165F;
     private static final String SHARED = "blockymodels/skeleton/animations_zombie/";
     private static final String ARMED = "blockymodels/skeleton/animations_armed/";
+    private static final String EF = "blockymodels/skeleton/animations_epicfight/";
 
     private final String modelFolder;
     private final String eyeTexFile;
@@ -114,30 +115,27 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
             );
         }
 
-        // Approved Mixamo + Orbis foundation animations
-        this.idleAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Idle.blockyanim"));
+        // Approved Mixamo/Orbis reactions + upright Epic Fight player locomotion!
+        boolean isGS = (this.archetype == ArmedSkeletonEntity.Archetype.GREATSWORD);
+        this.idleAnim = BlockyAnimation.load(EpicFightMod.identifier(EF + (isGS ? "Idle_GS.blockyanim" : "Idle.blockyanim")));
+        this.walkAnim = BlockyAnimation.load(EpicFightMod.identifier(EF + (isGS ? "Walk_GS.blockyanim" : "Walk.blockyanim")));
+        this.runAnim = BlockyAnimation.load(EpicFightMod.identifier(EF + (isGS ? "Run_GS.blockyanim" : "Run.blockyanim")));
         this.searchAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Search.blockyanim"));
-        this.walkAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Walk.blockyanim"));
-        this.runAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Run.blockyanim"));
         this.spawnAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Spawn.blockyanim"));
         this.alertedAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Alerted.blockyanim"));
         this.hurtAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Hurt.blockyanim"));
         this.stunAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Stun.blockyanim"));
         this.deathAnim = BlockyAnimation.load(EpicFightMod.identifier(SHARED + "Death.blockyanim"));
 
-        // Archetype Mixamo combat clips
+        // Archetype combat clips: player Epic Fight combos for Sword/Greatsword/Shield, Mixamo for Archer/Mage!
         switch (this.archetype) {
-            case FIGHTER -> {
-                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "SwordSlash.blockyanim"));
-                this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "ShieldBash.blockyanim"));
+            case FIGHTER, SHIELD -> {
+                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EF + "SwordAuto1.blockyanim"));
+                this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EF + "SwordAuto2.blockyanim"));
             }
             case GREATSWORD -> {
-                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "GreatswordCast.blockyanim"));
-                this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "SwordSlash.blockyanim"));
-            }
-            case SHIELD -> {
-                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "SwordSlash.blockyanim"));
-                this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "ShieldBash.blockyanim"));
+                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EF + "GreatswordAuto1.blockyanim"));
+                this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EF + "GreatswordAuto2.blockyanim"));
             }
             case ARCHER -> {
                 this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "BowShoot.blockyanim"));
@@ -360,19 +358,19 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
                 ItemStack main = entity.getMainHandItem();
                 if (!main.isEmpty()) {
                     renderHeldItem(entity, main, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
-                            0.0F, -2.0F, 1.5F, poseStack, buffers, packedLight, overlay, worldScale, alpha, false);
+                            0.0F, 0.0F, 0.0F, poseStack, buffers, packedLight, overlay, worldScale, alpha, false);
                 }
             } else if ("L-Hand".equals(node.name) && this.archetype == ArmedSkeletonEntity.Archetype.ARCHER) {
                 ItemStack off = entity.getOffhandItem();
                 if (!off.isEmpty()) {
                     renderHeldItem(entity, off, ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
-                            0.0F, -1.0F, 2.0F, poseStack, buffers, packedLight, overlay, worldScale, alpha, false);
+                            0.0F, 0.0F, 0.0F, poseStack, buffers, packedLight, overlay, worldScale, alpha, false);
                 }
             } else if ("L-Forearm".equals(node.name) && this.archetype == ArmedSkeletonEntity.Archetype.SHIELD) {
                 ItemStack off = entity.getOffhandItem();
                 if (!off.isEmpty()) {
                     renderHeldItem(entity, off, ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
-                            2.5F, -4.0F, 1.5F, poseStack, buffers, packedLight, overlay, worldScale, alpha, true);
+                            4.5F, 0.0F, 0.0F, poseStack, buffers, packedLight, overlay, worldScale, alpha, true);
                 }
             }
         }
@@ -391,11 +389,12 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
         poseStack.translate(ox, oy, oz);
         float inv = (1.0F / worldScale) * (alpha < 0.99F ? alpha : 1.0F);
         poseStack.scale(inv, inv, inv);
-        // Flip Hytale +Z forward -> MC player-hand -Z forward so all calibrated Starter weapon transforms match 1:1!
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
-        if (isShield) {
-            // Pull slightly outward along skeleton's left forearm
-            poseStack.translate(0.08F, -0.05F, 0.06F);
+        // Verified exact matrix transform (det=+1) converting MC ItemInHandLayer frame into Hytale hand bone space:
+        //   - Weapons/Bow: Rx(+90) * Ry(180) maps item blade-tip (+Y) -> Hytale +Z forward, spine (+Z) -> +Y up!
+        //   - Shield on L-Forearm: Rx(+90) maps shield outward normal (+X) -> Hytale +X left-outward!
+        poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
+        if (!isShield) {
+            poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
         }
         Minecraft.getInstance().getItemRenderer().renderStatic(
                 entity, stack, ctx, ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND,

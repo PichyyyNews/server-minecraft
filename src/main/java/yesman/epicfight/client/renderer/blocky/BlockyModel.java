@@ -129,20 +129,46 @@ public final class BlockyModel {
                     // Preserve attachment root stretch sign if present (e.g. L-Eye mirror X=-1)
                     JsonObject shape = obj.has("shape") && obj.get("shape").isJsonObject() ? obj.getAsJsonObject("shape") : null;
                     Vector3f attStretch = (shape != null) ? vec3(shape, "stretch", 1.0F) : new Vector3f(1.0F);
-                    for (JsonElement ch : obj.getAsJsonArray("children")) {
-                        Node child = parseNode(ch.getAsJsonObject(), attachmentTexLoc, dims[0], dims[1], this.byName);
-                        // Apply attachment root's X mirror cleanly to direct child position & stretch
-                        child.position.mul(attStretch);
-                        child.shapeStretch.mul(attStretch);
-                        target.children.add(child);
-                        attachedCount++;
-                    }
+                    attachedCount += mergeAttachmentChildren(obj.getAsJsonArray("children"), target, attStretch, attachmentTexLoc, dims[0], dims[1]);
                 }
             }
             LOGGER.info("Attached {} node(s) from {} to model", attachedCount, attachmentModelLoc);
         } catch (Exception e) {
             LOGGER.error("Failed to attach .blockymodel {}", attachmentModelLoc, e);
         }
+    }
+
+    /**
+     * Recursively merge Hytale attachment piece hierarchies into matching bones in the base skeleton
+     * (prevents duplicate Belly/Chest/Arm wrapper nodes that cause detached/warped clothing during animations!).
+     */
+    private int mergeAttachmentChildren(JsonArray children, Node parentBone, Vector3f mirrorScale,
+                                        ResourceLocation texLoc, int tw, int th) {
+        int count = 0;
+        boolean applyMirror = (mirrorScale.x < 0.0F || mirrorScale.y < 0.0F || mirrorScale.z < 0.0F);
+        for (JsonElement ch : children) {
+            JsonObject chObj = ch.getAsJsonObject();
+            String chName = chObj.has("name") ? chObj.get("name").getAsString() : "";
+            JsonObject sh = chObj.has("shape") && chObj.get("shape").isJsonObject() ? chObj.getAsJsonObject("shape") : null;
+            String stType = (sh != null && sh.has("type")) ? sh.get("type").getAsString() : "none";
+
+            // If this node is an empty bone-reference wrapper matching an existing base skeleton bone,
+            // recurse directly into that real bone so animations drive the armor/cloth accurately!
+            Node existing = (!chName.isEmpty()) ? this.byName.get(chName) : null;
+            if (existing != null && "none".equalsIgnoreCase(stType) && chObj.has("children")) {
+                count += mergeAttachmentChildren(chObj.getAsJsonArray("children"), existing, new Vector3f(1.0F), texLoc, tw, th);
+                continue;
+            }
+
+            Node child = parseNode(chObj, texLoc, tw, th, this.byName);
+            if (applyMirror) {
+                child.position.mul(mirrorScale);
+                child.shapeStretch.mul(mirrorScale);
+            }
+            parentBone.children.add(child);
+            count++;
+        }
+        return count;
     }
 
     private static Node parseNode(JsonObject obj, ResourceLocation tex, int tw, int th, Map<String, Node> index) {

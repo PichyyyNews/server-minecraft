@@ -297,42 +297,42 @@ public class ArmedSkeletonEntity extends Monster {
 
     private void handleCombatFrame(int action, int elapsed) {
         switch (this.archetype) {
-            case FIGHTER -> {
+            case FIGHTER -> { // Epic Fight player SwordAuto1 (18t, peak 2..5) & SwordAuto2 (18t, peak 3..7)
                 if (action == ACTION_ATK_PRIMARY) {
-                    if (elapsed == 8) playWhoosh(false);
-                    if (elapsed >= 10 && elapsed <= 14) {
+                    if (elapsed == 1) playWhoosh(false);
+                    if (elapsed >= 2 && elapsed <= 5) {
                         sweepMelee(1.45F, 1.15F, 0.95F, 0.22F, 1.00F, 1.70F, 0.36D, true, false);
                     }
                 } else {
-                    if (elapsed == 7) playWhoosh(false);
-                    if (elapsed >= 9 && elapsed <= 13) {
-                        sweepMelee(1.40F, 1.00F, 0.95F, 0.30F, 1.10F, 2.00F, 0.45D, true, false);
+                    if (elapsed == 2) playWhoosh(false);
+                    if (elapsed >= 3 && elapsed <= 7) {
+                        sweepMelee(1.40F, 1.10F, 0.95F, 0.25F, 1.10F, 1.95F, 0.42D, true, false);
                     }
                 }
             }
-            case GREATSWORD -> {
-                if (action == ACTION_ATK_PRIMARY) { // Heavy GreatswordCast cleave (36 ticks, peak 21..26)
-                    if (elapsed == 18) playWhoosh(true);
-                    if (elapsed >= 21 && elapsed <= 26) {
+            case GREATSWORD -> { // Epic Fight player GreatswordAuto1 (28t, peak 4..8) & GreatswordAuto2 (36t, peak 9..13)
+                if (action == ACTION_ATK_PRIMARY) {
+                    if (elapsed == 2) playWhoosh(true);
+                    if (elapsed >= 4 && elapsed <= 8) {
                         sweepMelee(1.85F, 1.50F, 1.15F, 0.15F, 1.25F, 2.75F, 0.68D, true, true);
                     }
-                } else { // Slow heavy SwordSlash sweep (32 ticks, peak 14..18)
-                    if (elapsed == 12) playWhoosh(true);
-                    if (elapsed >= 14 && elapsed <= 18) {
-                        sweepMelee(1.75F, 1.40F, 1.10F, 0.20F, 1.05F, 2.35F, 0.56D, true, true);
+                } else {
+                    if (elapsed == 7) playWhoosh(true);
+                    if (elapsed >= 9 && elapsed <= 13) {
+                        sweepMelee(1.80F, 1.45F, 1.10F, 0.18F, 1.10F, 2.40F, 0.58D, true, true);
                     }
                 }
             }
-            case SHIELD -> {
-                if (action == ACTION_ATK_PRIMARY) { // Sword slash (24 ticks, peak 10..14)
-                    if (elapsed == 8) playWhoosh(false);
-                    if (elapsed >= 10 && elapsed <= 14) {
+            case SHIELD -> { // Epic Fight player SwordAuto1 (18t, peak 2..5) & SwordAuto2 (18t, peak 3..7)
+                if (action == ACTION_ATK_PRIMARY) {
+                    if (elapsed == 1) playWhoosh(false);
+                    if (elapsed >= 2 && elapsed <= 5) {
                         sweepMelee(1.40F, 1.10F, 0.95F, 0.25F, 1.00F, 1.65F, 0.36D, true, false);
                     }
-                } else { // Shield bash / thrust (22 ticks, peak 9..13)
-                    if (elapsed == 7) playWhoosh(false);
-                    if (elapsed >= 9 && elapsed <= 13) {
-                        sweepMelee(1.30F, 1.05F, 0.95F, 0.35F, 0.85F, 2.50F, 0.72D, false, true);
+                } else {
+                    if (elapsed == 2) playWhoosh(false);
+                    if (elapsed >= 3 && elapsed <= 7) {
+                        sweepMelee(1.35F, 1.10F, 0.95F, 0.28F, 0.95F, 2.10F, 0.50D, true, false);
                     }
                 }
             }
@@ -603,19 +603,19 @@ public class ArmedSkeletonEntity extends Monster {
                 boolean useSec = this.mob.getRandom().nextFloat() < 0.42F;
                 switch (this.mob.archetype) {
                     case FIGHTER -> {
-                        int dur = useSec ? 22 : 24;
+                        int dur = 18;
                         this.mob.startAction(useSec ? ACTION_ATK_SECONDARY : ACTION_ATK_PRIMARY, dur);
-                        this.mob.attackCooldownTicks = dur + 10 + this.mob.getRandom().nextInt(10);
+                        this.mob.attackCooldownTicks = dur + 12 + this.mob.getRandom().nextInt(10);
                     }
                     case GREATSWORD -> {
-                        int dur = useSec ? 32 : 36;
-                        this.mob.startAction(useSec ? ACTION_ATK_SECONDARY : ACTION_ATK_PRIMARY, dur);
-                        this.mob.attackCooldownTicks = dur + 16 + this.mob.getRandom().nextInt(12);
-                    }
-                    case SHIELD -> {
-                        int dur = useSec ? 22 : 24;
+                        int dur = useSec ? 36 : 28;
                         this.mob.startAction(useSec ? ACTION_ATK_SECONDARY : ACTION_ATK_PRIMARY, dur);
                         this.mob.attackCooldownTicks = dur + 18 + this.mob.getRandom().nextInt(12);
+                    }
+                    case SHIELD -> {
+                        int dur = 18;
+                        this.mob.startAction(useSec ? ACTION_ATK_SECONDARY : ACTION_ATK_PRIMARY, dur);
+                        this.mob.attackCooldownTicks = dur + 16 + this.mob.getRandom().nextInt(12);
                     }
                     default -> {}
                 }
