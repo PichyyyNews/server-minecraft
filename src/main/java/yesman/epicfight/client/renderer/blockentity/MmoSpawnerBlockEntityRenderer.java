@@ -85,12 +85,12 @@ public class MmoSpawnerBlockEntityRenderer implements BlockEntityRenderer<MmoSpa
         drawCircle(poseStack, lines, 0.5D, 0.05D, 0.5D, (float) be.getLeashRadius(), 64,
                 enabled ? 0.98F : 0.45F, enabled ? 0.52F : 0.45F, enabled ? 0.18F : 0.45F, 0.65F);
 
-        // 5) Floating billboard text label (within 32 blocks so distant map stays clean)
+        // 5) Floating billboard text label (admin-only, within 24 blocks, zero Z-fighting)
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
         double distSq = cam.distanceToSqr(be.getBlockPos().getX() + 0.5D, be.getBlockPos().getY() + 0.5D, be.getBlockPos().getZ() + 0.5D);
-        if (distSq <= 32.0D * 32.0D) {
+        if (distSq <= 24.0D * 24.0D) {
             poseStack.pushPose();
-            poseStack.translate(0.5D, 1.55D, 0.5D);
+            poseStack.translate(0.5D, 1.65D, 0.5D);
             poseStack.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
             float s = 0.024F;
             poseStack.scale(s, -s, s);
@@ -115,7 +115,9 @@ public class MmoSpawnerBlockEntityRenderer implements BlockEntityRenderer<MmoSpa
 
     private void drawCenteredText(String text, int y, int color, Matrix4f mat, MultiBufferSource buffers) {
         float x = -this.font.width(text) / 2.0F;
-        this.font.drawInBatch(text, x, y, color, false, mat, buffers, Font.DisplayMode.NORMAL, 0x88000000, 0xF000F0);
+        // Shadow + foreground using SEE_THROUGH (same technique as DamageIndicatorRenderer) to eliminate Z-fighting completely
+        this.font.drawInBatch(text, x + 0.9F, y + 0.9F, 0xCC000000, false, mat, buffers, Font.DisplayMode.SEE_THROUGH, 0, 0xF000F0);
+        this.font.drawInBatch(text, x, y, color, false, mat, buffers, Font.DisplayMode.SEE_THROUGH, 0, 0xF000F0);
     }
 
     private static void drawCircle(PoseStack poseStack, VertexConsumer vc,
