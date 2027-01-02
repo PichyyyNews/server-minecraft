@@ -332,18 +332,25 @@ public class ArmedSkeletonEntity extends Monster {
                     }
                 }
             }
-            case GREATSWORD -> { // Temporary clean native Hytale swings until dedicated Greatsword anim is added
-                if (action == ACTION_ATK_PRIMARY) { // SwingDown heavy (24t, peak 12..16)
-                    if (elapsed == 10) playWhoosh(true);
-                    if (elapsed >= 12 && elapsed <= 16) {
-                        float u = (elapsed - 12) / 4.0F;
-                        sweepWeaponArc(0.65F, 2.65F, -0.45F + u * 0.90F, 0.58F, 1.05F, 1.20F, 2.65F, 0.62D, true, true);
+            case GREATSWORD -> { // Hybrid Great_Sword_Pack 3-hit combo: Slash1 (26t) -> Slash2 (28t) -> 360 SpinAttack (36t)
+                if (action == ACTION_ATK_PRIMARY) {
+                    if (elapsed == 8) playWhoosh(true);
+                    if (elapsed >= 10 && elapsed <= 15) {
+                        float u = (elapsed - 10) / 5.0F;
+                        sweepWeaponArc(0.65F, 2.70F, -0.95F + u * 1.90F, 0.58F, 1.05F, 1.10F, 2.40F, 0.58D, true, true);
                     }
-                } else if (action == ACTION_ATK_SECONDARY) { // SwingLeft heavy (22t, peak 9..14)
-                    if (elapsed == 7) playWhoosh(true);
-                    if (elapsed >= 9 && elapsed <= 14) {
-                        float u = (elapsed - 9) / 5.0F;
-                        sweepWeaponArc(0.65F, 2.75F, -0.95F + u * 1.90F, 0.58F, 1.05F, 1.25F, 2.85F, 0.72D, true, true);
+                } else if (action == ACTION_ATK_SECONDARY) {
+                    if (elapsed == 8) playWhoosh(true);
+                    if (elapsed >= 10 && elapsed <= 17) {
+                        float u = (elapsed - 10) / 7.0F;
+                        sweepWeaponArc(0.65F, 2.80F, 1.05F - u * 2.10F, 0.60F, 1.05F, 1.18F, 2.65F, 0.65D, true, true);
+                    }
+                } else if (action == ACTION_ATK_TERTIARY) {
+                    if (elapsed == 14) playWhoosh(true);
+                    if (elapsed == 18) playWhoosh(true);
+                    if (elapsed >= 18 && elapsed <= 25) {
+                        // Full 360-degree spinning cleave around the Greatsword skeleton!
+                        sweepMelee(0.0F, 2.90F, 1.10F, -1.0F, 1.35F, 3.10F, 0.88D, true, true);
                     }
                 }
             }
@@ -668,18 +675,26 @@ public class ArmedSkeletonEntity extends Monster {
                         }
                     }
                     case GREATSWORD -> {
-                        int step = this.mob.comboStep % 2;
-                        int action = (step == 0) ? ACTION_ATK_PRIMARY : ACTION_ATK_SECONDARY;
-                        int dur = (step == 0) ? 24 : 22;
+                        int step = this.mob.comboStep % 3;
+                        int action = switch (step) {
+                            case 1 -> ACTION_ATK_SECONDARY;
+                            case 2 -> ACTION_ATK_TERTIARY;
+                            default -> ACTION_ATK_PRIMARY;
+                        };
+                        int dur = switch (step) {
+                            case 1 -> 28;
+                            case 2 -> 36;
+                            default -> 26;
+                        };
                         this.mob.startAction(action, dur);
-                        if (step == 0) {
-                            this.mob.comboStep = 1;
+                        if (step < 2) {
+                            this.mob.comboStep = step + 1;
                             this.mob.comboWindowTicks = dur + 26;
                             this.mob.attackCooldownTicks = dur + 4;
                         } else {
                             this.mob.comboStep = 0;
                             this.mob.comboWindowTicks = 0;
-                            this.mob.attackCooldownTicks = dur + 24 + this.mob.getRandom().nextInt(14);
+                            this.mob.attackCooldownTicks = dur + 28 + this.mob.getRandom().nextInt(14);
                         }
                     }
                     default -> {}

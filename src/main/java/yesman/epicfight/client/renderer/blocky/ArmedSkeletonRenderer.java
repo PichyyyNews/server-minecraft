@@ -32,6 +32,7 @@ import java.util.WeakHashMap;
 public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
     private static final float BASE_SCALE = 0.0165F;
     private static final String HY = "blockymodels/skeleton/animations_hytale_native/";
+    private static final String GS = "blockymodels/skeleton/animations_greatsword/";
     private static final String ARMED = "blockymodels/skeleton/animations_armed/";
 
     private final String modelFolder;
@@ -134,9 +135,18 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
                 this.tertiaryAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "SwingDown.blockyanim"));
             }
             case GREATSWORD -> {
-                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "SwingDown.blockyanim"));
-                this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "SwingLeft.blockyanim"));
-                this.tertiaryAnim = this.primaryAnim;
+                // Hybrid Great_Sword_Pack (Mixamo) + shared Spawn stand-up (44t) for full 2H moveset!
+                this.idleAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Idle.blockyanim"));
+                this.walkAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Walk.blockyanim"));
+                this.runAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Run.blockyanim"));
+                this.searchAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Search.blockyanim"));
+                this.alertedAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Alerted.blockyanim"));
+                this.hurtAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Hurt.blockyanim"));
+                this.stunAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Stun.blockyanim"));
+                this.deathAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Death.blockyanim"));
+                this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Slash1.blockyanim"));
+                this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Slash2.blockyanim"));
+                this.tertiaryAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "SpinAttack.blockyanim"));
             }
             case ARCHER -> {
                 this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "BowShoot.blockyanim"));
@@ -271,8 +281,9 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
             float playRate = bs.curAnim.duration / (durSec * 60.0F);
             bs.curTime = Math.min(bs.curAnim.duration, bs.curTime + dt * 60.0F * playRate);
         } else if (nextState == AnimState.HURT) {
-            // Play native Hytale hurt recoil + smooth recovery at full 1:1 60fps speed (~0.43s)
-            bs.curTime = Math.min(bs.curAnim.duration, bs.curTime + dt * 60.0F);
+            // Play hurt recoil + smooth recovery (Greatsword pack 52f clip sped slightly so recoil feels snappy)
+            float hurtRate = (this.archetype == ArmedSkeletonEntity.Archetype.GREATSWORD) ? 1.45F : 1.0F;
+            bs.curTime = Math.min(bs.curAnim.duration, bs.curTime + dt * 60.0F * hurtRate);
         } else if (nextState == AnimState.WALK) {
             float spd = Mth.clamp(entity.walkAnimation.speed(partialTick) / 0.50F, 0.65F, 1.35F);
             bs.curTime += dt * 60.0F * spd;
