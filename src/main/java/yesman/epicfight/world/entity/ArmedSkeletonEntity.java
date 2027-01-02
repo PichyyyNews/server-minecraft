@@ -103,6 +103,7 @@ public class ArmedSkeletonEntity extends Monster {
     public final Archetype archetype;
     private final Set<Integer> hitThisSwing = new HashSet<>();
     private final List<ActiveBolt> activeBolts = new ArrayList<>();
+    private final List<java.util.UUID> summonedMinionUuids = new ArrayList<>();
     private int attackCooldownTicks = 0;
     private int alertCooldownTicks = 0;
     private int searchCooldownTicks = 140;
@@ -144,14 +145,18 @@ public class ArmedSkeletonEntity extends Monster {
         return new ArmedSkeletonEntity(t, l, Archetype.MAGE);
     }
 
-    public static AttributeSupplier.Builder createAttributes(Archetype a) {
-        double hp = switch (a) {
-            case GREATSWORD -> 65.0D;
-            case SHIELD -> 55.0D;
-            case FIGHTER -> 45.0D;
-            case MAGE -> 35.0D;
-            case ARCHER -> 32.0D;
+    public static double baseHpFor(Archetype a) {
+        return switch (a) {
+            case GREATSWORD -> 50.0D;
+            case SHIELD -> 42.0D;
+            case FIGHTER -> 35.0D;
+            case MAGE -> 28.0D;
+            case ARCHER -> 24.0D;
         };
+    }
+
+    public static AttributeSupplier.Builder createAttributes(Archetype a) {
+        double hp = baseHpFor(a);
         double dmg = switch (a) {
             case GREATSWORD -> 7.0D;
             case FIGHTER, MAGE -> 5.0D;
@@ -197,13 +202,7 @@ public class ArmedSkeletonEntity extends Monster {
         int clamped = Math.max(MmoSkeletonLootAndLevel.MIN_LEVEL, Math.min(MmoSkeletonLootAndLevel.MAX_LEVEL, level));
         this.entityData.set(DATA_MMO_LEVEL, clamped);
         this.levelInitialized = true;
-        double baseHp = switch (this.archetype) {
-            case GREATSWORD -> 65.0D;
-            case SHIELD -> 55.0D;
-            case FIGHTER -> 45.0D;
-            case MAGE -> 35.0D;
-            case ARCHER -> 32.0D;
-        };
+        double baseHp = baseHpFor(this.archetype);
         double baseDmg = switch (this.archetype) {
             case GREATSWORD -> 7.0D;
             case FIGHTER, MAGE -> 5.0D;
@@ -245,6 +244,13 @@ public class ArmedSkeletonEntity extends Monster {
         super.addAdditionalSaveData(tag);
         tag.putInt("MmoLevel", getMmoLevel());
         tag.putBoolean("MmoLevelInit", this.levelInitialized);
+        if (!this.summonedMinionUuids.isEmpty()) {
+            net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+            for (java.util.UUID id : this.summonedMinionUuids) {
+                list.add(net.minecraft.nbt.NbtUtils.createUUID(id));
+            }
+            tag.put("SummonedMinions", list);
+        }
     }
 
     @Override
@@ -254,6 +260,21 @@ public class ArmedSkeletonEntity extends Monster {
             this.entityData.set(DATA_MMO_LEVEL, Math.max(1, tag.getInt("MmoLevel")));
             this.levelInitialized = tag.getBoolean("MmoLevelInit");
         }
+        this.summonedMinionUuids.clear();
+        if (tag.contains("SummonedMinions", net.minecraft.nbt.Tag.TAG_LIST)) {
+            net.minecraft.nbt.ListTag list = tag.getList("SummonedMinions", net.minecraft.nbt.Tag.TAG_INT_ARRAY);
+            for (int i = 0; i < list.size(); i++) {
+                this.summonedMinionUuids.add(net.minecraft.nbt.NbtUtils.loadUUID(list.get(i)));
+            }
+        }
+    }
+
+    public boolean hasAliveSummonedMinions(ServerLevel sl) {
+        this.summonedMinionUuids.removeIf(uuid -> {
+            Entity e = sl.getEntity(uuid);
+            return e == null || !e.isAlive();
+        });
+        return !this.summonedMinionUuids.isEmpty();
     }
 
     @Override
@@ -734,6 +755,7 @@ public class ArmedSkeletonEntity extends Monster {
                     SoundEvents.EVOKER_CAST_SPELL, SoundSource.HOSTILE, 1.15F, 0.90F);
             int count = 3;
             LivingEntity tgt = this.getTarget();
+            this.summonedMinionUuids.clear();
             for (int i = 0; i < count; i++) {
                 double ang = (Math.PI * 2.0D * i / count) + this.random.nextDouble() * 0.4D;
                 double mx = this.getX() + Math.cos(ang) * 2.4D;
@@ -745,6 +767,7 @@ public class ArmedSkeletonEntity extends Monster {
                     minion.setMmoLevel(Math.max(1, Math.min(5, getMmoLevel())));
                     if (tgt != null && tgt.isAlive()) minion.setTarget(tgt);
                     sl.addFreshEntity(minion);
+                    this.summonedMinionUuids.add(minion.getUUID());
                     // Force slow rising stand-up animation around the Mage!
                     minion.startAction(HytaleSkeletonZombieEntity.ACTION_SPAWN, 48);
                     sl.sendParticles(ParticleTypes.WITCH, mx, my + 0.4D, mz, 14, 0.32, 0.45, 0.32, 0.05);
@@ -1081,14 +1104,11 @@ public class ArmedSkeletonEntity extends Monster {
             double minRange = isMage ? 7.0D : 6.5D;
             double maxRange = isMage ? 15.0D : 14.5D;
 
-            // Mage ultimate: rarely summon 3 unarmed Skeleton minions rising around the Mage!
+            // Mage ultimate: summon 3 unarmed Skeleton minions ONLY when all 3 previously summoned minions are dead!
             if (isMage && this.mob.summonCooldownTicks <= 0 && this.mob.attackCooldownTicks <= 10) {
-                int nearbyMinions = this.mob.level().getEntitiesOfClass(
-                        HytaleSkeletonZombieEntity.class,
-                        this.mob.getBoundingBox().inflate(14.0D),
-                        LivingEntity::isAlive
-                ).size();
-                if (nearbyMinions < 5) {
+                boolean hasAliveMinions = (this.mob.level() instanceof ServerLevel sl)
+                        && this.mob.hasAliveSummonedMinions(sl);
+                if (!hasAliveMinions) {
                     this.mob.getNavigation().stop();
                     this.mob.lookAt(target, 45.0F, 45.0F);
                     this.mob.startAction(ACTION_SUMMON, 34);
@@ -1096,7 +1116,8 @@ public class ArmedSkeletonEntity extends Monster {
                     this.mob.summonCooldownTicks = 480 + this.mob.getRandom().nextInt(140); // 24-31s
                     return;
                 } else {
-                    this.mob.summonCooldownTicks = 120;
+                    // Re-check in 2s until all 3 summoned minions are dead
+                    this.mob.summonCooldownTicks = 40;
                 }
             }
 

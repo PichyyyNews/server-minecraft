@@ -44,7 +44,7 @@ public final class MmoSkeletonLootAndLevel {
 
     public static void applyLevelScaling(Monster mob, int level, double baseHp, double baseDmg) {
         int clamped = Math.max(MIN_LEVEL, Math.min(MAX_LEVEL, level));
-        double hpMult = 1.0D + (clamped - 1) * 0.12D;  // Lv1=1.00x .. Lv5=1.48x
+        double hpMult = 1.0D + (clamped - 1) * 0.10D;  // Lv1=1.00x .. Lv5=1.40x
         double dmgMult = 1.0D + (clamped - 1) * 0.10D; // Lv1=1.00x .. Lv5=1.40x
 
         AttributeInstance hpAttr = mob.getAttribute(Attributes.MAX_HEALTH);

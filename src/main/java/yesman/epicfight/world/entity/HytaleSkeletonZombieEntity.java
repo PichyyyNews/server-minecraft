@@ -92,9 +92,11 @@ public class HytaleSkeletonZombieEntity extends Monster {
         this.xpReward = 0; // Handled directly by MmoSkeletonLootAndLevel (1-3 / 1 / 0 EXP)
     }
 
+    public static final double BASE_HP = 30.0D;
+
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 40.0D)
+                .add(Attributes.MAX_HEALTH, BASE_HP)
                 .add(Attributes.MOVEMENT_SPEED, 0.25D)
                 .add(Attributes.ATTACK_DAMAGE, 4.0D)
                 .add(Attributes.FOLLOW_RANGE, 26.0D)
@@ -121,7 +123,7 @@ public class HytaleSkeletonZombieEntity extends Monster {
         int clamped = Math.max(MmoSkeletonLootAndLevel.MIN_LEVEL, Math.min(MmoSkeletonLootAndLevel.MAX_LEVEL, level));
         this.entityData.set(DATA_MMO_LEVEL, clamped);
         this.levelInitialized = true;
-        MmoSkeletonLootAndLevel.applyLevelScaling(this, clamped, 40.0D, 4.0D);
+        MmoSkeletonLootAndLevel.applyLevelScaling(this, clamped, BASE_HP, 4.0D);
     }
 
     @Override
