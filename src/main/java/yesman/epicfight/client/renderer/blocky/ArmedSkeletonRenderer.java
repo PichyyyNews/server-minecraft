@@ -172,7 +172,7 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
                 this.alertedAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Alerted.blockyanim"));
                 this.hurtAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Hurt.blockyanim"));
                 this.stunAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Stun.blockyanim"));
-                this.deathAnim = BlockyAnimation.load(EpicFightMod.identifier(GS + "Death.blockyanim"));
+                // All 5 armed skeletons use the native Hytale Death animation per user preference!
                 this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(GS_EFX + "Auto1.blockyanim"));
                 this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(GS_EFX + "Auto2.blockyanim"));
                 this.tertiaryAnim = BlockyAnimation.load(EpicFightMod.identifier(GS_EFX + "Auto3.blockyanim"));
@@ -253,16 +253,16 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
                     (float) entity.getDeltaMovement().horizontalDistance() * 4.5F);
             boolean aggro = entity.isAggressive();
             if (bs.state == AnimState.RUN) {
-                if (speed < 0.025F) nextState = AnimState.IDLE;
-                else if (speed < 0.52F && !(aggro && speed > 0.40F)) nextState = AnimState.WALK;
+                if (speed < 0.02F) nextState = AnimState.IDLE;
+                else if (speed < 0.44F && !(aggro && speed > 0.34F)) nextState = AnimState.WALK;
                 else nextState = AnimState.RUN;
             } else if (bs.state == AnimState.WALK || bs.state == AnimState.GUARD_WALK) {
-                if (speed < 0.025F) nextState = AnimState.IDLE;
-                else if (speed > 0.72F || (aggro && speed > 0.58F)) nextState = AnimState.RUN;
+                if (speed < 0.02F) nextState = AnimState.IDLE;
+                else if (speed > 0.78F || (aggro && speed > 0.60F)) nextState = AnimState.RUN;
                 else nextState = AnimState.WALK;
             } else {
-                if (speed > 0.72F || (aggro && speed > 0.60F)) nextState = AnimState.RUN;
-                else if (speed > 0.035F) nextState = AnimState.WALK;
+                if (speed > 0.78F || (aggro && speed > 0.62F)) nextState = AnimState.RUN;
+                else if (speed > 0.03F) nextState = AnimState.WALK;
                 else nextState = AnimState.IDLE;
             }
         }
@@ -337,10 +337,14 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
             float hurtRate = (this.archetype == ArmedSkeletonEntity.Archetype.GREATSWORD) ? 2.35F : 1.25F;
             bs.curTime = Math.min(bs.curAnim.duration, bs.curTime + dt * 60.0F * hurtRate);
         } else if (nextState == AnimState.WALK || nextState == AnimState.GUARD_WALK) {
-            float spd = Mth.clamp(entity.walkAnimation.speed(partialTick) / 0.50F, 0.65F, 1.35F);
+            float mvSpd = Math.max(entity.walkAnimation.speed(partialTick),
+                    (float) entity.getDeltaMovement().horizontalDistance() * 4.5F);
+            float spd = Mth.clamp(mvSpd / 0.50F, 0.70F, 1.35F);
             bs.curTime += dt * 60.0F * spd;
         } else if (nextState == AnimState.RUN) {
-            float spd = Mth.clamp(entity.walkAnimation.speed(partialTick) / 0.78F, 0.75F, 1.40F);
+            float mvSpd = Math.max(entity.walkAnimation.speed(partialTick),
+                    (float) entity.getDeltaMovement().horizontalDistance() * 4.5F);
+            float spd = Mth.clamp(mvSpd / 0.78F, 0.80F, 1.40F);
             bs.curTime += dt * 60.0F * spd;
         } else {
             bs.curTime += dt * 60.0F;
