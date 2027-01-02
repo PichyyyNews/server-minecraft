@@ -3,15 +3,2345 @@
   "duration": 120,
   "holdLastKeyframe": false,
   "nodeAnimations": {
+    "R-Arm": {
+      "position": [
+        {
+          "time": 0.0,
+          "delta": {
+            "x": -2.122,
+            "y": -0.011,
+            "z": -1.052
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 2.0,
+          "delta": {
+            "x": -2.106,
+            "y": -0.011,
+            "z": -1.091
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 4.0,
+          "delta": {
+            "x": -2.091,
+            "y": -0.012,
+            "z": -1.13
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 6.0,
+          "delta": {
+            "x": -2.075,
+            "y": -0.012,
+            "z": -1.169
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 8.0,
+          "delta": {
+            "x": -2.037,
+            "y": -0.013,
+            "z": -1.261
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 10.0,
+          "delta": {
+            "x": -1.999,
+            "y": -0.014,
+            "z": -1.352
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 12.0,
+          "delta": {
+            "x": -1.96,
+            "y": -0.016,
+            "z": -1.444
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 14.0,
+          "delta": {
+            "x": -1.914,
+            "y": -0.017,
+            "z": -1.551
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 16.0,
+          "delta": {
+            "x": -1.867,
+            "y": -0.018,
+            "z": -1.658
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 18.0,
+          "delta": {
+            "x": -1.82,
+            "y": -0.019,
+            "z": -1.764
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 20.0,
+          "delta": {
+            "x": -1.78,
+            "y": -0.02,
+            "z": -1.851
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 22.0,
+          "delta": {
+            "x": -1.739,
+            "y": -0.021,
+            "z": -1.939
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 24.0,
+          "delta": {
+            "x": -1.698,
+            "y": -0.022,
+            "z": -2.025
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 26.0,
+          "delta": {
+            "x": -1.681,
+            "y": -0.023,
+            "z": -2.061
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 28.0,
+          "delta": {
+            "x": -1.664,
+            "y": -0.023,
+            "z": -2.097
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 30.0,
+          "delta": {
+            "x": -1.647,
+            "y": -0.024,
+            "z": -2.133
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 32.0,
+          "delta": {
+            "x": -1.658,
+            "y": -0.022,
+            "z": -2.11
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 34.0,
+          "delta": {
+            "x": -1.669,
+            "y": -0.021,
+            "z": -2.087
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 36.0,
+          "delta": {
+            "x": -1.68,
+            "y": -0.02,
+            "z": -2.063
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 38.0,
+          "delta": {
+            "x": -1.709,
+            "y": -0.016,
+            "z": -2.002
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 40.0,
+          "delta": {
+            "x": -1.738,
+            "y": -0.013,
+            "z": -1.941
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 42.0,
+          "delta": {
+            "x": -1.766,
+            "y": -0.01,
+            "z": -1.88
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 44.0,
+          "delta": {
+            "x": -1.806,
+            "y": -0.006,
+            "z": -1.794
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 46.0,
+          "delta": {
+            "x": -1.845,
+            "y": -0.002,
+            "z": -1.708
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 48.0,
+          "delta": {
+            "x": -1.883,
+            "y": 0.002,
+            "z": -1.622
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 50.0,
+          "delta": {
+            "x": -1.925,
+            "y": 0.005,
+            "z": -1.525
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 52.0,
+          "delta": {
+            "x": -1.967,
+            "y": 0.009,
+            "z": -1.428
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 54.0,
+          "delta": {
+            "x": -2.008,
+            "y": 0.012,
+            "z": -1.331
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 56.0,
+          "delta": {
+            "x": -2.047,
+            "y": 0.014,
+            "z": -1.238
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 58.0,
+          "delta": {
+            "x": -2.085,
+            "y": 0.015,
+            "z": -1.144
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 60.0,
+          "delta": {
+            "x": -2.122,
+            "y": 0.016,
+            "z": -1.051
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 62.0,
+          "delta": {
+            "x": -2.152,
+            "y": 0.017,
+            "z": -0.975
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 64.0,
+          "delta": {
+            "x": -2.182,
+            "y": 0.017,
+            "z": -0.898
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 66.0,
+          "delta": {
+            "x": -2.211,
+            "y": 0.017,
+            "z": -0.822
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 68.0,
+          "delta": {
+            "x": -2.233,
+            "y": 0.017,
+            "z": -0.765
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 70.0,
+          "delta": {
+            "x": -2.254,
+            "y": 0.017,
+            "z": -0.708
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 72.0,
+          "delta": {
+            "x": -2.276,
+            "y": 0.017,
+            "z": -0.651
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 74.0,
+          "delta": {
+            "x": -2.29,
+            "y": 0.017,
+            "z": -0.612
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 76.0,
+          "delta": {
+            "x": -2.304,
+            "y": 0.017,
+            "z": -0.573
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 78.0,
+          "delta": {
+            "x": -2.318,
+            "y": 0.017,
+            "z": -0.534
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 80.0,
+          "delta": {
+            "x": -2.326,
+            "y": 0.017,
+            "z": -0.511
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 82.0,
+          "delta": {
+            "x": -2.334,
+            "y": 0.017,
+            "z": -0.489
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 84.0,
+          "delta": {
+            "x": -2.342,
+            "y": 0.016,
+            "z": -0.467
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 86.0,
+          "delta": {
+            "x": -2.344,
+            "y": 0.016,
+            "z": -0.46
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 88.0,
+          "delta": {
+            "x": -2.347,
+            "y": 0.016,
+            "z": -0.453
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 90.0,
+          "delta": {
+            "x": -2.349,
+            "y": 0.016,
+            "z": -0.446
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 92.0,
+          "delta": {
+            "x": -2.342,
+            "y": 0.015,
+            "z": -0.467
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 94.0,
+          "delta": {
+            "x": -2.334,
+            "y": 0.014,
+            "z": -0.489
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 96.0,
+          "delta": {
+            "x": -2.327,
+            "y": 0.013,
+            "z": -0.51
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 98.0,
+          "delta": {
+            "x": -2.308,
+            "y": 0.011,
+            "z": -0.561
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 100.0,
+          "delta": {
+            "x": -2.29,
+            "y": 0.009,
+            "z": -0.612
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 102.0,
+          "delta": {
+            "x": -2.271,
+            "y": 0.006,
+            "z": -0.662
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 104.0,
+          "delta": {
+            "x": -2.249,
+            "y": 0.004,
+            "z": -0.722
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 106.0,
+          "delta": {
+            "x": -2.227,
+            "y": 0.001,
+            "z": -0.782
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 108.0,
+          "delta": {
+            "x": -2.204,
+            "y": -0.002,
+            "z": -0.842
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 110.0,
+          "delta": {
+            "x": -2.185,
+            "y": -0.004,
+            "z": -0.891
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 112.0,
+          "delta": {
+            "x": -2.166,
+            "y": -0.006,
+            "z": -0.941
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 114.0,
+          "delta": {
+            "x": -2.146,
+            "y": -0.008,
+            "z": -0.99
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 116.0,
+          "delta": {
+            "x": -2.138,
+            "y": -0.009,
+            "z": -1.011
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 118.0,
+          "delta": {
+            "x": -2.13,
+            "y": -0.01,
+            "z": -1.031
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 120.0,
+          "delta": {
+            "x": -2.122,
+            "y": -0.011,
+            "z": -1.052
+          },
+          "interpolationType": "linear"
+        }
+      ],
+      "orientation": [
+        {
+          "time": 0.0,
+          "delta": {
+            "x": 0.02238,
+            "y": -0.18048,
+            "z": -0.10121,
+            "w": 0.9781
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 2.0,
+          "delta": {
+            "x": 0.02424,
+            "y": -0.18025,
+            "z": -0.10132,
+            "w": 0.97809
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 4.0,
+          "delta": {
+            "x": 0.02611,
+            "y": -0.18002,
+            "z": -0.10142,
+            "w": 0.97807
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 6.0,
+          "delta": {
+            "x": 0.02797,
+            "y": -0.17979,
+            "z": -0.10152,
+            "w": 0.97805
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 8.0,
+          "delta": {
+            "x": 0.0303,
+            "y": -0.17919,
+            "z": -0.10178,
+            "w": 0.97807
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 10.0,
+          "delta": {
+            "x": 0.03262,
+            "y": -0.17858,
+            "z": -0.10203,
+            "w": 0.97808
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 12.0,
+          "delta": {
+            "x": 0.03494,
+            "y": -0.17796,
+            "z": -0.10228,
+            "w": 0.97808
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 14.0,
+          "delta": {
+            "x": 0.03644,
+            "y": -0.17716,
+            "z": -0.10247,
+            "w": 0.97815
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 16.0,
+          "delta": {
+            "x": 0.03794,
+            "y": -0.17635,
+            "z": -0.10266,
+            "w": 0.97822
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 18.0,
+          "delta": {
+            "x": 0.03943,
+            "y": -0.17553,
+            "z": -0.10285,
+            "w": 0.97829
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 20.0,
+          "delta": {
+            "x": 0.04132,
+            "y": -0.17478,
+            "z": -0.10267,
+            "w": 0.97837
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 22.0,
+          "delta": {
+            "x": 0.04321,
+            "y": -0.17403,
+            "z": -0.10249,
+            "w": 0.97844
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 24.0,
+          "delta": {
+            "x": 0.0451,
+            "y": -0.17327,
+            "z": -0.10232,
+            "w": 0.97851
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 26.0,
+          "delta": {
+            "x": 0.0466,
+            "y": -0.1728,
+            "z": -0.10156,
+            "w": 0.9786
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 28.0,
+          "delta": {
+            "x": 0.0481,
+            "y": -0.17233,
+            "z": -0.10079,
+            "w": 0.97869
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 30.0,
+          "delta": {
+            "x": 0.0496,
+            "y": -0.17186,
+            "z": -0.10003,
+            "w": 0.97877
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 32.0,
+          "delta": {
+            "x": 0.04942,
+            "y": -0.17175,
+            "z": -0.09875,
+            "w": 0.97893
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 34.0,
+          "delta": {
+            "x": 0.04924,
+            "y": -0.17164,
+            "z": -0.09746,
+            "w": 0.97909
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 36.0,
+          "delta": {
+            "x": 0.04907,
+            "y": -0.17154,
+            "z": -0.09617,
+            "w": 0.97924
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 38.0,
+          "delta": {
+            "x": 0.05007,
+            "y": -0.1717,
+            "z": -0.09462,
+            "w": 0.97932
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 40.0,
+          "delta": {
+            "x": 0.05107,
+            "y": -0.17187,
+            "z": -0.09307,
+            "w": 0.97938
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 42.0,
+          "delta": {
+            "x": 0.05207,
+            "y": -0.17204,
+            "z": -0.09152,
+            "w": 0.97945
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 44.0,
+          "delta": {
+            "x": 0.05432,
+            "y": -0.17237,
+            "z": -0.08994,
+            "w": 0.97941
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 46.0,
+          "delta": {
+            "x": 0.05656,
+            "y": -0.17271,
+            "z": -0.08835,
+            "w": 0.97937
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 48.0,
+          "delta": {
+            "x": 0.05879,
+            "y": -0.17305,
+            "z": -0.08677,
+            "w": 0.97932
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 50.0,
+          "delta": {
+            "x": 0.05931,
+            "y": -0.17348,
+            "z": -0.08546,
+            "w": 0.97933
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 52.0,
+          "delta": {
+            "x": 0.05983,
+            "y": -0.1739,
+            "z": -0.08416,
+            "w": 0.97933
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 54.0,
+          "delta": {
+            "x": 0.06034,
+            "y": -0.17433,
+            "z": -0.08285,
+            "w": 0.97934
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 56.0,
+          "delta": {
+            "x": 0.05726,
+            "y": -0.17483,
+            "z": -0.08208,
+            "w": 0.9795
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 58.0,
+          "delta": {
+            "x": 0.05417,
+            "y": -0.1753,
+            "z": -0.08131,
+            "w": 0.97965
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 60.0,
+          "delta": {
+            "x": 0.05108,
+            "y": -0.17575,
+            "z": -0.08054,
+            "w": 0.9798
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 62.0,
+          "delta": {
+            "x": 0.05129,
+            "y": -0.17617,
+            "z": -0.08009,
+            "w": 0.97975
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 64.0,
+          "delta": {
+            "x": 0.0515,
+            "y": -0.17659,
+            "z": -0.07963,
+            "w": 0.97971
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 66.0,
+          "delta": {
+            "x": 0.0517,
+            "y": -0.17701,
+            "z": -0.07917,
+            "w": 0.97966
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 68.0,
+          "delta": {
+            "x": 0.05791,
+            "y": -0.17733,
+            "z": -0.07888,
+            "w": 0.97927
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 70.0,
+          "delta": {
+            "x": 0.0641,
+            "y": -0.17767,
+            "z": -0.07859,
+            "w": 0.97885
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 72.0,
+          "delta": {
+            "x": 0.0703,
+            "y": -0.17802,
+            "z": -0.0783,
+            "w": 0.97838
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 74.0,
+          "delta": {
+            "x": 0.07575,
+            "y": -0.17836,
+            "z": -0.07848,
+            "w": 0.9779
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 76.0,
+          "delta": {
+            "x": 0.08121,
+            "y": -0.17871,
+            "z": -0.07867,
+            "w": 0.97738
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 78.0,
+          "delta": {
+            "x": 0.08666,
+            "y": -0.17907,
+            "z": -0.07885,
+            "w": 0.97684
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 80.0,
+          "delta": {
+            "x": 0.08941,
+            "y": -0.17945,
+            "z": -0.07951,
+            "w": 0.97646
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 82.0,
+          "delta": {
+            "x": 0.09217,
+            "y": -0.17984,
+            "z": -0.08018,
+            "w": 0.97608
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 84.0,
+          "delta": {
+            "x": 0.09493,
+            "y": -0.18023,
+            "z": -0.08084,
+            "w": 0.97569
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 86.0,
+          "delta": {
+            "x": 0.09521,
+            "y": -0.18063,
+            "z": -0.08186,
+            "w": 0.9755
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 88.0,
+          "delta": {
+            "x": 0.0955,
+            "y": -0.18102,
+            "z": -0.08287,
+            "w": 0.97532
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 90.0,
+          "delta": {
+            "x": 0.09578,
+            "y": -0.18142,
+            "z": -0.08389,
+            "w": 0.97513
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 92.0,
+          "delta": {
+            "x": 0.09377,
+            "y": -0.18167,
+            "z": -0.0852,
+            "w": 0.97516
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 94.0,
+          "delta": {
+            "x": 0.09177,
+            "y": -0.18193,
+            "z": -0.08652,
+            "w": 0.97519
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 96.0,
+          "delta": {
+            "x": 0.08976,
+            "y": -0.18219,
+            "z": -0.08784,
+            "w": 0.97521
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 98.0,
+          "delta": {
+            "x": 0.08441,
+            "y": -0.1822,
+            "z": -0.08936,
+            "w": 0.97555
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 100.0,
+          "delta": {
+            "x": 0.07905,
+            "y": -0.18222,
+            "z": -0.09088,
+            "w": 0.97585
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 102.0,
+          "delta": {
+            "x": 0.0737,
+            "y": -0.18225,
+            "z": -0.09239,
+            "w": 0.97612
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 104.0,
+          "delta": {
+            "x": 0.0658,
+            "y": -0.18204,
+            "z": -0.09386,
+            "w": 0.97659
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 106.0,
+          "delta": {
+            "x": 0.05789,
+            "y": -0.18184,
+            "z": -0.09531,
+            "w": 0.97698
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 108.0,
+          "delta": {
+            "x": 0.04998,
+            "y": -0.18166,
+            "z": -0.09676,
+            "w": 0.97731
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 110.0,
+          "delta": {
+            "x": 0.04308,
+            "y": -0.18138,
+            "z": -0.09785,
+            "w": 0.97758
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 112.0,
+          "delta": {
+            "x": 0.03618,
+            "y": -0.18111,
+            "z": -0.09893,
+            "w": 0.9778
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 114.0,
+          "delta": {
+            "x": 0.02927,
+            "y": -0.18085,
+            "z": -0.10001,
+            "w": 0.97797
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 116.0,
+          "delta": {
+            "x": 0.02697,
+            "y": -0.18073,
+            "z": -0.10041,
+            "w": 0.97802
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 118.0,
+          "delta": {
+            "x": 0.02467,
+            "y": -0.1806,
+            "z": -0.10081,
+            "w": 0.97807
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 120.0,
+          "delta": {
+            "x": 0.02238,
+            "y": -0.18048,
+            "z": -0.10121,
+            "w": 0.9781
+          },
+          "interpolationType": "linear"
+        }
+      ]
+    },
+    "L-Arm": {
+      "position": [
+        {
+          "time": 0.0,
+          "delta": {
+            "x": 2.126,
+            "y": -0.011,
+            "z": -1.042
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 2.0,
+          "delta": {
+            "x": 2.111,
+            "y": -0.011,
+            "z": -1.081
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 4.0,
+          "delta": {
+            "x": 2.096,
+            "y": -0.012,
+            "z": -1.119
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 6.0,
+          "delta": {
+            "x": 2.08,
+            "y": -0.012,
+            "z": -1.157
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 8.0,
+          "delta": {
+            "x": 2.043,
+            "y": -0.013,
+            "z": -1.248
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 10.0,
+          "delta": {
+            "x": 2.006,
+            "y": -0.014,
+            "z": -1.338
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 12.0,
+          "delta": {
+            "x": 1.968,
+            "y": -0.016,
+            "z": -1.428
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 14.0,
+          "delta": {
+            "x": 1.923,
+            "y": -0.017,
+            "z": -1.533
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 16.0,
+          "delta": {
+            "x": 1.877,
+            "y": -0.018,
+            "z": -1.638
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 18.0,
+          "delta": {
+            "x": 1.83,
+            "y": -0.019,
+            "z": -1.742
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 20.0,
+          "delta": {
+            "x": 1.791,
+            "y": -0.02,
+            "z": -1.828
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 22.0,
+          "delta": {
+            "x": 1.751,
+            "y": -0.021,
+            "z": -1.913
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 24.0,
+          "delta": {
+            "x": 1.711,
+            "y": -0.022,
+            "z": -1.999
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 26.0,
+          "delta": {
+            "x": 1.695,
+            "y": -0.023,
+            "z": -2.034
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 28.0,
+          "delta": {
+            "x": 1.678,
+            "y": -0.023,
+            "z": -2.069
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 30.0,
+          "delta": {
+            "x": 1.661,
+            "y": -0.024,
+            "z": -2.105
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 32.0,
+          "delta": {
+            "x": 1.672,
+            "y": -0.022,
+            "z": -2.082
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 34.0,
+          "delta": {
+            "x": 1.683,
+            "y": -0.021,
+            "z": -2.059
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 36.0,
+          "delta": {
+            "x": 1.694,
+            "y": -0.02,
+            "z": -2.036
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 38.0,
+          "delta": {
+            "x": 1.722,
+            "y": -0.016,
+            "z": -1.977
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 40.0,
+          "delta": {
+            "x": 1.75,
+            "y": -0.013,
+            "z": -1.917
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 42.0,
+          "delta": {
+            "x": 1.777,
+            "y": -0.01,
+            "z": -1.857
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 44.0,
+          "delta": {
+            "x": 1.816,
+            "y": -0.006,
+            "z": -1.773
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 46.0,
+          "delta": {
+            "x": 1.854,
+            "y": -0.002,
+            "z": -1.689
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 48.0,
+          "delta": {
+            "x": 1.891,
+            "y": 0.002,
+            "z": -1.605
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 50.0,
+          "delta": {
+            "x": 1.932,
+            "y": 0.005,
+            "z": -1.51
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 52.0,
+          "delta": {
+            "x": 1.973,
+            "y": 0.009,
+            "z": -1.415
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 54.0,
+          "delta": {
+            "x": 2.013,
+            "y": 0.012,
+            "z": -1.32
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 56.0,
+          "delta": {
+            "x": 2.051,
+            "y": 0.014,
+            "z": -1.228
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 58.0,
+          "delta": {
+            "x": 2.089,
+            "y": 0.015,
+            "z": -1.137
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 60.0,
+          "delta": {
+            "x": 2.125,
+            "y": 0.016,
+            "z": -1.045
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 62.0,
+          "delta": {
+            "x": 2.155,
+            "y": 0.016,
+            "z": -0.97
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 64.0,
+          "delta": {
+            "x": 2.184,
+            "y": 0.017,
+            "z": -0.895
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 66.0,
+          "delta": {
+            "x": 2.213,
+            "y": 0.017,
+            "z": -0.82
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 68.0,
+          "delta": {
+            "x": 2.234,
+            "y": 0.017,
+            "z": -0.764
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 70.0,
+          "delta": {
+            "x": 2.255,
+            "y": 0.017,
+            "z": -0.707
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 72.0,
+          "delta": {
+            "x": 2.276,
+            "y": 0.017,
+            "z": -0.651
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 74.0,
+          "delta": {
+            "x": 2.29,
+            "y": 0.017,
+            "z": -0.613
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 76.0,
+          "delta": {
+            "x": 2.304,
+            "y": 0.017,
+            "z": -0.574
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 78.0,
+          "delta": {
+            "x": 2.318,
+            "y": 0.017,
+            "z": -0.536
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 80.0,
+          "delta": {
+            "x": 2.326,
+            "y": 0.017,
+            "z": -0.514
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 82.0,
+          "delta": {
+            "x": 2.334,
+            "y": 0.017,
+            "z": -0.492
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 84.0,
+          "delta": {
+            "x": 2.341,
+            "y": 0.016,
+            "z": -0.47
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 86.0,
+          "delta": {
+            "x": 2.344,
+            "y": 0.016,
+            "z": -0.463
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 88.0,
+          "delta": {
+            "x": 2.346,
+            "y": 0.016,
+            "z": -0.456
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 90.0,
+          "delta": {
+            "x": 2.349,
+            "y": 0.016,
+            "z": -0.449
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 92.0,
+          "delta": {
+            "x": 2.341,
+            "y": 0.015,
+            "z": -0.47
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 94.0,
+          "delta": {
+            "x": 2.334,
+            "y": 0.014,
+            "z": -0.491
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 96.0,
+          "delta": {
+            "x": 2.326,
+            "y": 0.013,
+            "z": -0.512
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 98.0,
+          "delta": {
+            "x": 2.308,
+            "y": 0.011,
+            "z": -0.562
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 100.0,
+          "delta": {
+            "x": 2.29,
+            "y": 0.009,
+            "z": -0.611
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 102.0,
+          "delta": {
+            "x": 2.272,
+            "y": 0.006,
+            "z": -0.661
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 104.0,
+          "delta": {
+            "x": 2.251,
+            "y": 0.004,
+            "z": -0.72
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 106.0,
+          "delta": {
+            "x": 2.229,
+            "y": 0.001,
+            "z": -0.778
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 108.0,
+          "delta": {
+            "x": 2.206,
+            "y": -0.002,
+            "z": -0.837
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 110.0,
+          "delta": {
+            "x": 2.188,
+            "y": -0.004,
+            "z": -0.885
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 112.0,
+          "delta": {
+            "x": 2.169,
+            "y": -0.006,
+            "z": -0.933
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 114.0,
+          "delta": {
+            "x": 2.15,
+            "y": -0.008,
+            "z": -0.982
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 116.0,
+          "delta": {
+            "x": 2.142,
+            "y": -0.009,
+            "z": -1.002
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 118.0,
+          "delta": {
+            "x": 2.134,
+            "y": -0.01,
+            "z": -1.022
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 120.0,
+          "delta": {
+            "x": 2.126,
+            "y": -0.011,
+            "z": -1.042
+          },
+          "interpolationType": "linear"
+        }
+      ],
+      "orientation": [
+        {
+          "time": 0.0,
+          "delta": {
+            "x": -0.02893,
+            "y": -0.01992,
+            "z": 0.10959,
+            "w": 0.99336
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 2.0,
+          "delta": {
+            "x": -0.02782,
+            "y": -0.02015,
+            "z": 0.10995,
+            "w": 0.99334
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 4.0,
+          "delta": {
+            "x": -0.02671,
+            "y": -0.02037,
+            "z": 0.1103,
+            "w": 0.99333
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 6.0,
+          "delta": {
+            "x": -0.0256,
+            "y": -0.0206,
+            "z": 0.11065,
+            "w": 0.99332
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 8.0,
+          "delta": {
+            "x": -0.0254,
+            "y": -0.0212,
+            "z": 0.11096,
+            "w": 0.99327
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 10.0,
+          "delta": {
+            "x": -0.0252,
+            "y": -0.02181,
+            "z": 0.11127,
+            "w": 0.99323
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 12.0,
+          "delta": {
+            "x": -0.025,
+            "y": -0.02241,
+            "z": 0.11157,
+            "w": 0.99319
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 14.0,
+          "delta": {
+            "x": -0.02657,
+            "y": -0.02319,
+            "z": 0.11138,
+            "w": 0.99315
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 16.0,
+          "delta": {
+            "x": -0.02814,
+            "y": -0.02395,
+            "z": 0.11119,
+            "w": 0.99311
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 18.0,
+          "delta": {
+            "x": -0.02972,
+            "y": -0.02471,
+            "z": 0.11099,
+            "w": 0.99307
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 20.0,
+          "delta": {
+            "x": -0.02967,
+            "y": -0.02529,
+            "z": 0.11061,
+            "w": 0.9931
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 22.0,
+          "delta": {
+            "x": -0.02961,
+            "y": -0.02587,
+            "z": 0.11023,
+            "w": 0.99313
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 24.0,
+          "delta": {
+            "x": -0.02956,
+            "y": -0.02645,
+            "z": 0.10985,
+            "w": 0.99316
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 26.0,
+          "delta": {
+            "x": -0.02611,
+            "y": -0.02655,
+            "z": 0.10935,
+            "w": 0.99331
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 28.0,
+          "delta": {
+            "x": -0.02266,
+            "y": -0.02666,
+            "z": 0.10885,
+            "w": 0.99344
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 30.0,
+          "delta": {
+            "x": -0.01921,
+            "y": -0.02678,
+            "z": 0.10835,
+            "w": 0.99357
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 32.0,
+          "delta": {
+            "x": -0.01419,
+            "y": -0.02645,
+            "z": 0.10749,
+            "w": 0.99375
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 34.0,
+          "delta": {
+            "x": -0.00916,
+            "y": -0.02611,
+            "z": 0.10664,
+            "w": 0.99391
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 36.0,
+          "delta": {
+            "x": -0.00414,
+            "y": -0.02576,
+            "z": 0.10578,
+            "w": 0.99405
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 38.0,
+          "delta": {
+            "x": 0.00382,
+            "y": -0.0252,
+            "z": 0.10521,
+            "w": 0.99412
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 40.0,
+          "delta": {
+            "x": 0.01178,
+            "y": -0.02461,
+            "z": 0.10463,
+            "w": 0.99414
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 42.0,
+          "delta": {
+            "x": 0.01973,
+            "y": -0.02399,
+            "z": 0.10405,
+            "w": 0.99409
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 44.0,
+          "delta": {
+            "x": 0.02739,
+            "y": -0.02338,
+            "z": 0.10351,
+            "w": 0.99398
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 46.0,
+          "delta": {
+            "x": 0.03504,
+            "y": -0.02273,
+            "z": 0.10295,
+            "w": 0.99381
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 48.0,
+          "delta": {
+            "x": 0.04268,
+            "y": -0.02204,
+            "z": 0.10239,
+            "w": 0.99358
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 50.0,
+          "delta": {
+            "x": 0.0467,
+            "y": -0.02146,
+            "z": 0.10152,
+            "w": 0.99351
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 52.0,
+          "delta": {
+            "x": 0.0507,
+            "y": -0.02085,
+            "z": 0.10065,
+            "w": 0.99341
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 54.0,
+          "delta": {
+            "x": 0.0547,
+            "y": -0.02022,
+            "z": 0.09977,
+            "w": 0.9933
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 56.0,
+          "delta": {
+            "x": 0.05391,
+            "y": -0.0197,
+            "z": 0.09857,
+            "w": 0.99347
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 58.0,
+          "delta": {
+            "x": 0.05312,
+            "y": -0.01918,
+            "z": 0.09737,
+            "w": 0.99364
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 60.0,
+          "delta": {
+            "x": 0.05232,
+            "y": -0.01867,
+            "z": 0.09617,
+            "w": 0.99381
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 62.0,
+          "delta": {
+            "x": 0.04919,
+            "y": -0.01824,
+            "z": 0.09517,
+            "w": 0.99408
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 64.0,
+          "delta": {
+            "x": 0.04606,
+            "y": -0.01782,
+            "z": 0.09417,
+            "w": 0.99433
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 66.0,
+          "delta": {
+            "x": 0.04292,
+            "y": -0.01742,
+            "z": 0.09318,
+            "w": 0.99457
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 68.0,
+          "delta": {
+            "x": 0.03974,
+            "y": -0.01709,
+            "z": 0.09275,
+            "w": 0.99475
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 70.0,
+          "delta": {
+            "x": 0.03656,
+            "y": -0.01678,
+            "z": 0.09233,
+            "w": 0.99492
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 72.0,
+          "delta": {
+            "x": 0.03337,
+            "y": -0.01647,
+            "z": 0.09191,
+            "w": 0.99507
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 74.0,
+          "delta": {
+            "x": 0.02983,
+            "y": -0.01624,
+            "z": 0.09196,
+            "w": 0.99518
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 76.0,
+          "delta": {
+            "x": 0.02628,
+            "y": -0.01602,
+            "z": 0.092,
+            "w": 0.99528
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 78.0,
+          "delta": {
+            "x": 0.02274,
+            "y": -0.01581,
+            "z": 0.09205,
+            "w": 0.99537
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 80.0,
+          "delta": {
+            "x": 0.01888,
+            "y": -0.01569,
+            "z": 0.09248,
+            "w": 0.99541
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 82.0,
+          "delta": {
+            "x": 0.01503,
+            "y": -0.01558,
+            "z": 0.09292,
+            "w": 0.99544
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 84.0,
+          "delta": {
+            "x": 0.01118,
+            "y": -0.01547,
+            "z": 0.09335,
+            "w": 0.99545
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 86.0,
+          "delta": {
+            "x": 0.0077,
+            "y": -0.01545,
+            "z": 0.09414,
+            "w": 0.99541
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 88.0,
+          "delta": {
+            "x": 0.00423,
+            "y": -0.01544,
+            "z": 0.09493,
+            "w": 0.99536
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 90.0,
+          "delta": {
+            "x": 0.00075,
+            "y": -0.01542,
+            "z": 0.09572,
+            "w": 0.99529
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 92.0,
+          "delta": {
+            "x": -0.00158,
+            "y": -0.01558,
+            "z": 0.09693,
+            "w": 0.99517
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 94.0,
+          "delta": {
+            "x": -0.00392,
+            "y": -0.01574,
+            "z": 0.09815,
+            "w": 0.99504
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 96.0,
+          "delta": {
+            "x": -0.00626,
+            "y": -0.0159,
+            "z": 0.09936,
+            "w": 0.9949
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 98.0,
+          "delta": {
+            "x": -0.00882,
+            "y": -0.01626,
+            "z": 0.10065,
+            "w": 0.99475
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 100.0,
+          "delta": {
+            "x": -0.01138,
+            "y": -0.01662,
+            "z": 0.10193,
+            "w": 0.99459
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 102.0,
+          "delta": {
+            "x": -0.01393,
+            "y": -0.01697,
+            "z": 0.1032,
+            "w": 0.99442
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 104.0,
+          "delta": {
+            "x": -0.01692,
+            "y": -0.01743,
+            "z": 0.10422,
+            "w": 0.99426
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 106.0,
+          "delta": {
+            "x": -0.01991,
+            "y": -0.01789,
+            "z": 0.10523,
+            "w": 0.99409
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 108.0,
+          "delta": {
+            "x": -0.0229,
+            "y": -0.01833,
+            "z": 0.10624,
+            "w": 0.99391
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 110.0,
+          "delta": {
+            "x": -0.02468,
+            "y": -0.01872,
+            "z": 0.107,
+            "w": 0.99378
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 112.0,
+          "delta": {
+            "x": -0.02647,
+            "y": -0.0191,
+            "z": 0.10776,
+            "w": 0.99364
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 114.0,
+          "delta": {
+            "x": -0.02826,
+            "y": -0.01947,
+            "z": 0.10852,
+            "w": 0.9935
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 116.0,
+          "delta": {
+            "x": -0.02848,
+            "y": -0.01962,
+            "z": 0.10888,
+            "w": 0.99345
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 118.0,
+          "delta": {
+            "x": -0.02871,
+            "y": -0.01977,
+            "z": 0.10924,
+            "w": 0.9934
+          },
+          "interpolationType": "linear"
+        },
+        {
+          "time": 120.0,
+          "delta": {
+            "x": -0.02893,
+            "y": -0.01992,
+            "z": 0.10959,
+            "w": 0.99336
+          },
+          "interpolationType": "linear"
+        }
+      ]
+    },
     "Pelvis": {
       "orientation": [
         {
           "time": 0.0,
           "delta": {
             "x": 0.0,
-            "y": -0.17519,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -19,9 +2349,9 @@
           "time": 2.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -29,9 +2359,9 @@
           "time": 4.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -39,9 +2369,9 @@
           "time": 6.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -49,9 +2379,9 @@
           "time": 8.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -59,9 +2389,9 @@
           "time": 10.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -69,9 +2399,9 @@
           "time": 12.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -79,9 +2409,9 @@
           "time": 14.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -89,9 +2419,9 @@
           "time": 16.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -99,9 +2429,9 @@
           "time": 18.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -109,9 +2439,9 @@
           "time": 20.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -119,9 +2449,9 @@
           "time": 22.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -129,9 +2459,9 @@
           "time": 24.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -139,9 +2469,9 @@
           "time": 26.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -149,9 +2479,9 @@
           "time": 28.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -159,9 +2489,9 @@
           "time": 30.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -169,9 +2499,9 @@
           "time": 32.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -179,9 +2509,9 @@
           "time": 34.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -189,9 +2519,9 @@
           "time": 36.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -199,9 +2529,9 @@
           "time": 38.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -209,9 +2539,9 @@
           "time": 40.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -219,9 +2549,9 @@
           "time": 42.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -229,9 +2559,9 @@
           "time": 44.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -239,9 +2569,9 @@
           "time": 46.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -249,9 +2579,9 @@
           "time": 48.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -259,9 +2589,9 @@
           "time": 50.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -269,9 +2599,9 @@
           "time": 52.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -279,9 +2609,9 @@
           "time": 54.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -289,9 +2619,9 @@
           "time": 56.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -299,9 +2629,9 @@
           "time": 58.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -309,9 +2639,9 @@
           "time": 60.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -319,9 +2649,9 @@
           "time": 62.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -329,9 +2659,9 @@
           "time": 64.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -339,9 +2669,9 @@
           "time": 66.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -349,9 +2679,9 @@
           "time": 68.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -359,9 +2689,9 @@
           "time": 70.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -369,9 +2699,9 @@
           "time": 72.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -379,9 +2709,9 @@
           "time": 74.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -389,9 +2719,9 @@
           "time": 76.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -399,9 +2729,9 @@
           "time": 78.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -409,9 +2739,9 @@
           "time": 80.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -419,9 +2749,9 @@
           "time": 82.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -429,9 +2759,9 @@
           "time": 84.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -439,9 +2769,9 @@
           "time": 86.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -449,9 +2779,9 @@
           "time": 88.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -459,9 +2789,9 @@
           "time": 90.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -469,9 +2799,9 @@
           "time": 92.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -479,9 +2809,9 @@
           "time": 94.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -489,9 +2819,9 @@
           "time": 96.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -499,9 +2829,9 @@
           "time": 98.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -509,9 +2839,9 @@
           "time": 100.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -519,9 +2849,9 @@
           "time": 102.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -529,9 +2859,9 @@
           "time": 104.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -539,9 +2869,9 @@
           "time": 106.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -549,9 +2879,9 @@
           "time": 108.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -559,9 +2889,9 @@
           "time": 110.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -569,9 +2899,9 @@
           "time": 112.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -579,9 +2909,9 @@
           "time": 114.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -589,9 +2919,9 @@
           "time": 116.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -599,9 +2929,9 @@
           "time": 118.0,
           "delta": {
             "x": 0.0,
-            "y": -0.1752,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         },
@@ -609,9 +2939,9 @@
           "time": 120.0,
           "delta": {
             "x": 0.0,
-            "y": -0.17519,
+            "y": -0.17365,
             "z": 0.0,
-            "w": 0.98453
+            "w": 0.98481
           },
           "interpolationType": "linear"
         }
@@ -621,7 +2951,7 @@
           "time": 0.0,
           "delta": {
             "x": 0.0,
-            "y": -1.2,
+            "y": -0.9,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -630,7 +2960,7 @@
           "time": 2.0,
           "delta": {
             "x": 0.0,
-            "y": -1.196,
+            "y": -0.897,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -639,7 +2969,7 @@
           "time": 4.0,
           "delta": {
             "x": 0.0,
-            "y": -1.191,
+            "y": -0.893,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -648,7 +2978,7 @@
           "time": 6.0,
           "delta": {
             "x": 0.0,
-            "y": -1.187,
+            "y": -0.89,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -657,7 +2987,7 @@
           "time": 8.0,
           "delta": {
             "x": 0.0,
-            "y": -1.173,
+            "y": -0.88,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -666,7 +2996,7 @@
           "time": 10.0,
           "delta": {
             "x": 0.0,
-            "y": -1.16,
+            "y": -0.87,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -675,7 +3005,7 @@
           "time": 12.0,
           "delta": {
             "x": 0.0,
-            "y": -1.147,
+            "y": -0.86,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -684,7 +3014,7 @@
           "time": 14.0,
           "delta": {
             "x": 0.0,
-            "y": -1.125,
+            "y": -0.844,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -693,7 +3023,7 @@
           "time": 16.0,
           "delta": {
             "x": 0.0,
-            "y": -1.103,
+            "y": -0.827,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -702,7 +3032,7 @@
           "time": 18.0,
           "delta": {
             "x": 0.0,
-            "y": -1.082,
+            "y": -0.811,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -711,7 +3041,7 @@
           "time": 20.0,
           "delta": {
             "x": 0.0,
-            "y": -1.053,
+            "y": -0.79,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -720,7 +3050,7 @@
           "time": 22.0,
           "delta": {
             "x": 0.0,
-            "y": -1.025,
+            "y": -0.769,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -729,7 +3059,7 @@
           "time": 24.0,
           "delta": {
             "x": 0.0,
-            "y": -0.996,
+            "y": -0.747,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -738,7 +3068,7 @@
           "time": 26.0,
           "delta": {
             "x": 0.0,
-            "y": -0.964,
+            "y": -0.723,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -747,7 +3077,7 @@
           "time": 28.0,
           "delta": {
             "x": 0.0,
-            "y": -0.932,
+            "y": -0.699,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -756,7 +3086,7 @@
           "time": 30.0,
           "delta": {
             "x": 0.0,
-            "y": -0.9,
+            "y": -0.675,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -765,7 +3095,7 @@
           "time": 32.0,
           "delta": {
             "x": 0.0,
-            "y": -0.868,
+            "y": -0.651,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -774,7 +3104,7 @@
           "time": 34.0,
           "delta": {
             "x": 0.0,
-            "y": -0.836,
+            "y": -0.627,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -783,7 +3113,7 @@
           "time": 36.0,
           "delta": {
             "x": 0.0,
-            "y": -0.804,
+            "y": -0.603,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -792,7 +3122,7 @@
           "time": 38.0,
           "delta": {
             "x": 0.0,
-            "y": -0.775,
+            "y": -0.581,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -801,7 +3131,7 @@
           "time": 40.0,
           "delta": {
             "x": 0.0,
-            "y": -0.747,
+            "y": -0.56,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -810,7 +3140,7 @@
           "time": 42.0,
           "delta": {
             "x": 0.0,
-            "y": -0.718,
+            "y": -0.539,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -819,7 +3149,7 @@
           "time": 44.0,
           "delta": {
             "x": 0.0,
-            "y": -0.697,
+            "y": -0.523,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -828,7 +3158,7 @@
           "time": 46.0,
           "delta": {
             "x": 0.0,
-            "y": -0.675,
+            "y": -0.506,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -837,7 +3167,7 @@
           "time": 48.0,
           "delta": {
             "x": 0.0,
-            "y": -0.653,
+            "y": -0.49,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -846,7 +3176,7 @@
           "time": 50.0,
           "delta": {
             "x": 0.0,
-            "y": -0.64,
+            "y": -0.48,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -855,7 +3185,7 @@
           "time": 52.0,
           "delta": {
             "x": 0.0,
-            "y": -0.627,
+            "y": -0.47,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -864,7 +3194,7 @@
           "time": 54.0,
           "delta": {
             "x": 0.0,
-            "y": -0.613,
+            "y": -0.46,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -873,7 +3203,7 @@
           "time": 56.0,
           "delta": {
             "x": 0.0,
-            "y": -0.609,
+            "y": -0.457,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -882,7 +3212,7 @@
           "time": 58.0,
           "delta": {
             "x": 0.0,
-            "y": -0.604,
+            "y": -0.453,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -891,7 +3221,7 @@
           "time": 60.0,
           "delta": {
             "x": 0.0,
-            "y": -0.6,
+            "y": -0.45,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -900,7 +3230,7 @@
           "time": 62.0,
           "delta": {
             "x": 0.0,
-            "y": -0.604,
+            "y": -0.453,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -909,7 +3239,7 @@
           "time": 64.0,
           "delta": {
             "x": 0.0,
-            "y": -0.609,
+            "y": -0.457,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -918,7 +3248,7 @@
           "time": 66.0,
           "delta": {
             "x": 0.0,
-            "y": -0.613,
+            "y": -0.46,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -927,7 +3257,7 @@
           "time": 68.0,
           "delta": {
             "x": 0.0,
-            "y": -0.627,
+            "y": -0.47,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -936,7 +3266,7 @@
           "time": 70.0,
           "delta": {
             "x": 0.0,
-            "y": -0.64,
+            "y": -0.48,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -945,7 +3275,7 @@
           "time": 72.0,
           "delta": {
             "x": 0.0,
-            "y": -0.653,
+            "y": -0.49,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -954,7 +3284,7 @@
           "time": 74.0,
           "delta": {
             "x": 0.0,
-            "y": -0.675,
+            "y": -0.506,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -963,7 +3293,7 @@
           "time": 76.0,
           "delta": {
             "x": 0.0,
-            "y": -0.697,
+            "y": -0.523,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -972,7 +3302,7 @@
           "time": 78.0,
           "delta": {
             "x": 0.0,
-            "y": -0.718,
+            "y": -0.539,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -981,7 +3311,7 @@
           "time": 80.0,
           "delta": {
             "x": 0.0,
-            "y": -0.747,
+            "y": -0.56,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -990,7 +3320,7 @@
           "time": 82.0,
           "delta": {
             "x": 0.0,
-            "y": -0.775,
+            "y": -0.581,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -999,7 +3329,7 @@
           "time": 84.0,
           "delta": {
             "x": 0.0,
-            "y": -0.804,
+            "y": -0.603,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -1008,7 +3338,7 @@
           "time": 86.0,
           "delta": {
             "x": 0.0,
-            "y": -0.836,
+            "y": -0.627,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -1017,7 +3347,7 @@
           "time": 88.0,
           "delta": {
             "x": 0.0,
-            "y": -0.868,
+            "y": -0.651,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -1026,7 +3356,7 @@
           "time": 90.0,
           "delta": {
             "x": 0.0,
-            "y": -0.9,
+            "y": -0.675,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -1035,7 +3365,7 @@
           "time": 92.0,
           "delta": {
             "x": 0.0,
-            "y": -0.932,
+            "y": -0.699,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -1044,7 +3374,7 @@
           "time": 94.0,
           "delta": {
             "x": 0.0,
-            "y": -0.964,
+            "y": -0.723,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -1053,7 +3383,7 @@
           "time": 96.0,
           "delta": {
             "x": 0.0,
-            "y": -0.996,
+            "y": -0.747,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -1062,7 +3392,7 @@
           "time": 98.0,
           "delta": {
             "x": 0.0,
-            "y": -1.025,
+            "y": -0.769,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -1071,7 +3401,7 @@
           "time": 100.0,
           "delta": {
             "x": 0.0,
-            "y": -1.053,
+            "y": -0.79,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -1080,7 +3410,7 @@
           "time": 102.0,
           "delta": {
             "x": 0.0,
-            "y": -1.082,
+            "y": -0.811,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -1089,7 +3419,7 @@
           "time": 104.0,
           "delta": {
             "x": 0.0,
-            "y": -1.103,
+            "y": -0.827,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -1098,7 +3428,7 @@
           "time": 106.0,
           "delta": {
             "x": 0.0,
-            "y": -1.125,
+            "y": -0.844,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -1107,7 +3437,7 @@
           "time": 108.0,
           "delta": {
             "x": 0.0,
-            "y": -1.147,
+            "y": -0.86,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -1116,7 +3446,7 @@
           "time": 110.0,
           "delta": {
             "x": 0.0,
-            "y": -1.16,
+            "y": -0.87,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -1125,7 +3455,7 @@
           "time": 112.0,
           "delta": {
             "x": 0.0,
-            "y": -1.173,
+            "y": -0.88,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -1134,7 +3464,7 @@
           "time": 114.0,
           "delta": {
             "x": 0.0,
-            "y": -1.187,
+            "y": -0.89,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -1143,7 +3473,7 @@
           "time": 116.0,
           "delta": {
             "x": 0.0,
-            "y": -1.191,
+            "y": -0.893,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -1152,7 +3482,7 @@
           "time": 118.0,
           "delta": {
             "x": 0.0,
-            "y": -1.196,
+            "y": -0.897,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -1161,7 +3491,7 @@
           "time": 120.0,
           "delta": {
             "x": 0.0,
-            "y": -1.2,
+            "y": -0.9,
             "z": 0.0
           },
           "interpolationType": "linear"
@@ -1174,7 +3504,7 @@
           "time": 0.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00066,
+            "y": -0.00091,
             "z": 0.0,
             "w": 1.0
           },
@@ -1184,7 +3514,7 @@
           "time": 2.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00065,
+            "y": -0.00092,
             "z": 0.0,
             "w": 1.0
           },
@@ -1194,7 +3524,7 @@
           "time": 4.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00064,
+            "y": -0.00093,
             "z": 0.0,
             "w": 1.0
           },
@@ -1204,7 +3534,7 @@
           "time": 6.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00063,
+            "y": -0.00094,
             "z": 0.0,
             "w": 1.0
           },
@@ -1214,7 +3544,7 @@
           "time": 8.0,
           "delta": {
             "x": 0.0,
-            "y": 0.0006,
+            "y": -0.00097,
             "z": 0.0,
             "w": 1.0
           },
@@ -1224,7 +3554,7 @@
           "time": 10.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00058,
+            "y": -0.00099,
             "z": 0.0,
             "w": 1.0
           },
@@ -1234,7 +3564,7 @@
           "time": 12.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00056,
+            "y": -0.00102,
             "z": 0.0,
             "w": 1.0
           },
@@ -1244,7 +3574,7 @@
           "time": 14.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00052,
+            "y": -0.00105,
             "z": 0.0,
             "w": 1.0
           },
@@ -1254,7 +3584,7 @@
           "time": 16.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00048,
+            "y": -0.00109,
             "z": 0.0,
             "w": 1.0
           },
@@ -1264,7 +3594,7 @@
           "time": 18.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00045,
+            "y": -0.00112,
             "z": 0.0,
             "w": 1.0
           },
@@ -1274,7 +3604,7 @@
           "time": 20.0,
           "delta": {
             "x": 0.0,
-            "y": 0.0004,
+            "y": -0.00117,
             "z": 0.0,
             "w": 1.0
           },
@@ -1284,7 +3614,7 @@
           "time": 22.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00036,
+            "y": -0.00121,
             "z": 0.0,
             "w": 1.0
           },
@@ -1294,7 +3624,7 @@
           "time": 24.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00032,
+            "y": -0.00125,
             "z": 0.0,
             "w": 1.0
           },
@@ -1304,7 +3634,7 @@
           "time": 26.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00027,
+            "y": -0.0013,
             "z": 0.0,
             "w": 1.0
           },
@@ -1314,7 +3644,7 @@
           "time": 28.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00023,
+            "y": -0.00134,
             "z": 0.0,
             "w": 1.0
           },
@@ -1324,7 +3654,7 @@
           "time": 30.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00018,
+            "y": -0.00139,
             "z": 0.0,
             "w": 1.0
           },
@@ -1334,7 +3664,7 @@
           "time": 32.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00014,
+            "y": -0.00144,
             "z": 0.0,
             "w": 1.0
           },
@@ -1344,7 +3674,7 @@
           "time": 34.0,
           "delta": {
             "x": 0.0,
-            "y": 9e-05,
+            "y": -0.00148,
             "z": 0.0,
             "w": 1.0
           },
@@ -1354,8 +3684,8 @@
           "time": 36.0,
           "delta": {
             "x": 0.0,
-            "y": 5e-05,
-            "z": -0.0,
+            "y": -0.00152,
+            "z": 0.0,
             "w": 1.0
           },
           "interpolationType": "linear"
@@ -1364,7 +3694,7 @@
           "time": 38.0,
           "delta": {
             "x": 0.0,
-            "y": 1e-05,
+            "y": -0.00157,
             "z": 0.0,
             "w": 1.0
           },
@@ -1374,7 +3704,7 @@
           "time": 40.0,
           "delta": {
             "x": 0.0,
-            "y": -4e-05,
+            "y": -0.00161,
             "z": 0.0,
             "w": 1.0
           },
@@ -1384,7 +3714,7 @@
           "time": 42.0,
           "delta": {
             "x": 0.0,
-            "y": -8e-05,
+            "y": -0.00165,
             "z": 0.0,
             "w": 1.0
           },
@@ -1394,7 +3724,7 @@
           "time": 44.0,
           "delta": {
             "x": 0.0,
-            "y": -0.00011,
+            "y": -0.00168,
             "z": 0.0,
             "w": 1.0
           },
@@ -1404,7 +3734,7 @@
           "time": 46.0,
           "delta": {
             "x": 0.0,
-            "y": -0.00014,
+            "y": -0.00171,
             "z": 0.0,
             "w": 1.0
           },
@@ -1414,7 +3744,7 @@
           "time": 48.0,
           "delta": {
             "x": 0.0,
-            "y": -0.00017,
+            "y": -0.00174,
             "z": 0.0,
             "w": 1.0
           },
@@ -1424,7 +3754,7 @@
           "time": 50.0,
           "delta": {
             "x": 0.0,
-            "y": -0.0002,
+            "y": -0.00177,
             "z": 0.0,
             "w": 1.0
           },
@@ -1434,7 +3764,7 @@
           "time": 52.0,
           "delta": {
             "x": 0.0,
-            "y": -0.00022,
+            "y": -0.00179,
             "z": 0.0,
             "w": 1.0
           },
@@ -1444,7 +3774,7 @@
           "time": 54.0,
           "delta": {
             "x": 0.0,
-            "y": -0.00024,
+            "y": -0.00181,
             "z": 0.0,
             "w": 1.0
           },
@@ -1454,7 +3784,7 @@
           "time": 56.0,
           "delta": {
             "x": 0.0,
-            "y": -0.00025,
+            "y": -0.00182,
             "z": 0.0,
             "w": 1.0
           },
@@ -1464,7 +3794,7 @@
           "time": 58.0,
           "delta": {
             "x": 0.0,
-            "y": -0.00026,
+            "y": -0.00183,
             "z": 0.0,
             "w": 1.0
           },
@@ -1474,7 +3804,7 @@
           "time": 60.0,
           "delta": {
             "x": 0.0,
-            "y": -0.00026,
+            "y": -0.00183,
             "z": 0.0,
             "w": 1.0
           },
@@ -1484,7 +3814,7 @@
           "time": 62.0,
           "delta": {
             "x": 0.0,
-            "y": -0.00026,
+            "y": -0.00183,
             "z": 0.0,
             "w": 1.0
           },
@@ -1494,7 +3824,7 @@
           "time": 64.0,
           "delta": {
             "x": 0.0,
-            "y": -0.00025,
+            "y": -0.00182,
             "z": 0.0,
             "w": 1.0
           },
@@ -1504,7 +3834,7 @@
           "time": 66.0,
           "delta": {
             "x": 0.0,
-            "y": -0.00024,
+            "y": -0.00181,
             "z": 0.0,
             "w": 1.0
           },
@@ -1514,7 +3844,7 @@
           "time": 68.0,
           "delta": {
             "x": 0.0,
-            "y": -0.00022,
+            "y": -0.00179,
             "z": 0.0,
             "w": 1.0
           },
@@ -1524,7 +3854,7 @@
           "time": 70.0,
           "delta": {
             "x": 0.0,
-            "y": -0.0002,
+            "y": -0.00177,
             "z": 0.0,
             "w": 1.0
           },
@@ -1534,7 +3864,7 @@
           "time": 72.0,
           "delta": {
             "x": 0.0,
-            "y": -0.00017,
+            "y": -0.00174,
             "z": 0.0,
             "w": 1.0
           },
@@ -1544,7 +3874,7 @@
           "time": 74.0,
           "delta": {
             "x": 0.0,
-            "y": -0.00014,
+            "y": -0.00171,
             "z": 0.0,
             "w": 1.0
           },
@@ -1554,7 +3884,7 @@
           "time": 76.0,
           "delta": {
             "x": 0.0,
-            "y": -0.00011,
+            "y": -0.00168,
             "z": 0.0,
             "w": 1.0
           },
@@ -1564,7 +3894,7 @@
           "time": 78.0,
           "delta": {
             "x": 0.0,
-            "y": -8e-05,
+            "y": -0.00165,
             "z": 0.0,
             "w": 1.0
           },
@@ -1574,7 +3904,7 @@
           "time": 80.0,
           "delta": {
             "x": 0.0,
-            "y": -4e-05,
+            "y": -0.00161,
             "z": 0.0,
             "w": 1.0
           },
@@ -1584,7 +3914,7 @@
           "time": 82.0,
           "delta": {
             "x": 0.0,
-            "y": 1e-05,
+            "y": -0.00157,
             "z": 0.0,
             "w": 1.0
           },
@@ -1594,8 +3924,8 @@
           "time": 84.0,
           "delta": {
             "x": 0.0,
-            "y": 5e-05,
-            "z": -0.0,
+            "y": -0.00152,
+            "z": 0.0,
             "w": 1.0
           },
           "interpolationType": "linear"
@@ -1604,7 +3934,7 @@
           "time": 86.0,
           "delta": {
             "x": 0.0,
-            "y": 9e-05,
+            "y": -0.00148,
             "z": 0.0,
             "w": 1.0
           },
@@ -1614,7 +3944,7 @@
           "time": 88.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00014,
+            "y": -0.00144,
             "z": 0.0,
             "w": 1.0
           },
@@ -1624,7 +3954,7 @@
           "time": 90.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00018,
+            "y": -0.00139,
             "z": 0.0,
             "w": 1.0
           },
@@ -1634,7 +3964,7 @@
           "time": 92.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00023,
+            "y": -0.00134,
             "z": 0.0,
             "w": 1.0
           },
@@ -1644,7 +3974,7 @@
           "time": 94.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00027,
+            "y": -0.0013,
             "z": 0.0,
             "w": 1.0
           },
@@ -1654,7 +3984,7 @@
           "time": 96.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00032,
+            "y": -0.00125,
             "z": 0.0,
             "w": 1.0
           },
@@ -1664,7 +3994,7 @@
           "time": 98.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00036,
+            "y": -0.00121,
             "z": 0.0,
             "w": 1.0
           },
@@ -1674,7 +4004,7 @@
           "time": 100.0,
           "delta": {
             "x": 0.0,
-            "y": 0.0004,
+            "y": -0.00117,
             "z": 0.0,
             "w": 1.0
           },
@@ -1684,7 +4014,7 @@
           "time": 102.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00045,
+            "y": -0.00112,
             "z": 0.0,
             "w": 1.0
           },
@@ -1694,7 +4024,7 @@
           "time": 104.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00048,
+            "y": -0.00109,
             "z": 0.0,
             "w": 1.0
           },
@@ -1704,7 +4034,7 @@
           "time": 106.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00052,
+            "y": -0.00105,
             "z": 0.0,
             "w": 1.0
           },
@@ -1714,7 +4044,7 @@
           "time": 108.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00056,
+            "y": -0.00102,
             "z": 0.0,
             "w": 1.0
           },
@@ -1724,7 +4054,7 @@
           "time": 110.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00058,
+            "y": -0.00099,
             "z": 0.0,
             "w": 1.0
           },
@@ -1734,7 +4064,7 @@
           "time": 112.0,
           "delta": {
             "x": 0.0,
-            "y": 0.0006,
+            "y": -0.00097,
             "z": 0.0,
             "w": 1.0
           },
@@ -1744,7 +4074,7 @@
           "time": 114.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00063,
+            "y": -0.00094,
             "z": 0.0,
             "w": 1.0
           },
@@ -1754,7 +4084,7 @@
           "time": 116.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00064,
+            "y": -0.00093,
             "z": 0.0,
             "w": 1.0
           },
@@ -1764,7 +4094,7 @@
           "time": 118.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00065,
+            "y": -0.00092,
             "z": 0.0,
             "w": 1.0
           },
@@ -1774,7 +4104,7 @@
           "time": 120.0,
           "delta": {
             "x": 0.0,
-            "y": 0.00066,
+            "y": -0.00091,
             "z": 0.0,
             "w": 1.0
           },
@@ -3010,620 +5340,6 @@
         }
       ]
     },
-    "R-Arm": {
-      "orientation": [
-        {
-          "time": 0.0,
-          "delta": {
-            "x": 0.02238,
-            "y": -0.18048,
-            "z": -0.10121,
-            "w": 0.9781
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 2.0,
-          "delta": {
-            "x": 0.02424,
-            "y": -0.18025,
-            "z": -0.10132,
-            "w": 0.97809
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 4.0,
-          "delta": {
-            "x": 0.02611,
-            "y": -0.18002,
-            "z": -0.10142,
-            "w": 0.97807
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 6.0,
-          "delta": {
-            "x": 0.02797,
-            "y": -0.17979,
-            "z": -0.10152,
-            "w": 0.97805
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 8.0,
-          "delta": {
-            "x": 0.0303,
-            "y": -0.17919,
-            "z": -0.10178,
-            "w": 0.97807
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 10.0,
-          "delta": {
-            "x": 0.03262,
-            "y": -0.17858,
-            "z": -0.10203,
-            "w": 0.97808
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 12.0,
-          "delta": {
-            "x": 0.03494,
-            "y": -0.17796,
-            "z": -0.10228,
-            "w": 0.97808
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 14.0,
-          "delta": {
-            "x": 0.03644,
-            "y": -0.17716,
-            "z": -0.10247,
-            "w": 0.97815
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 16.0,
-          "delta": {
-            "x": 0.03794,
-            "y": -0.17635,
-            "z": -0.10266,
-            "w": 0.97822
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 18.0,
-          "delta": {
-            "x": 0.03943,
-            "y": -0.17553,
-            "z": -0.10285,
-            "w": 0.97829
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 20.0,
-          "delta": {
-            "x": 0.04132,
-            "y": -0.17478,
-            "z": -0.10267,
-            "w": 0.97837
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 22.0,
-          "delta": {
-            "x": 0.04321,
-            "y": -0.17403,
-            "z": -0.10249,
-            "w": 0.97844
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 24.0,
-          "delta": {
-            "x": 0.0451,
-            "y": -0.17327,
-            "z": -0.10232,
-            "w": 0.97851
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 26.0,
-          "delta": {
-            "x": 0.0466,
-            "y": -0.1728,
-            "z": -0.10156,
-            "w": 0.9786
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 28.0,
-          "delta": {
-            "x": 0.0481,
-            "y": -0.17233,
-            "z": -0.10079,
-            "w": 0.97869
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 30.0,
-          "delta": {
-            "x": 0.0496,
-            "y": -0.17186,
-            "z": -0.10003,
-            "w": 0.97877
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 32.0,
-          "delta": {
-            "x": 0.04942,
-            "y": -0.17175,
-            "z": -0.09875,
-            "w": 0.97893
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 34.0,
-          "delta": {
-            "x": 0.04924,
-            "y": -0.17164,
-            "z": -0.09746,
-            "w": 0.97909
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 36.0,
-          "delta": {
-            "x": 0.04907,
-            "y": -0.17154,
-            "z": -0.09617,
-            "w": 0.97924
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 38.0,
-          "delta": {
-            "x": 0.05007,
-            "y": -0.1717,
-            "z": -0.09462,
-            "w": 0.97932
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 40.0,
-          "delta": {
-            "x": 0.05107,
-            "y": -0.17187,
-            "z": -0.09307,
-            "w": 0.97938
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 42.0,
-          "delta": {
-            "x": 0.05207,
-            "y": -0.17204,
-            "z": -0.09152,
-            "w": 0.97945
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 44.0,
-          "delta": {
-            "x": 0.05432,
-            "y": -0.17237,
-            "z": -0.08994,
-            "w": 0.97941
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 46.0,
-          "delta": {
-            "x": 0.05656,
-            "y": -0.17271,
-            "z": -0.08835,
-            "w": 0.97937
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 48.0,
-          "delta": {
-            "x": 0.05879,
-            "y": -0.17305,
-            "z": -0.08677,
-            "w": 0.97932
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 50.0,
-          "delta": {
-            "x": 0.05931,
-            "y": -0.17348,
-            "z": -0.08546,
-            "w": 0.97933
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 52.0,
-          "delta": {
-            "x": 0.05983,
-            "y": -0.1739,
-            "z": -0.08416,
-            "w": 0.97933
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 54.0,
-          "delta": {
-            "x": 0.06034,
-            "y": -0.17433,
-            "z": -0.08285,
-            "w": 0.97934
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 56.0,
-          "delta": {
-            "x": 0.05726,
-            "y": -0.17483,
-            "z": -0.08208,
-            "w": 0.9795
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 58.0,
-          "delta": {
-            "x": 0.05417,
-            "y": -0.1753,
-            "z": -0.08131,
-            "w": 0.97965
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 60.0,
-          "delta": {
-            "x": 0.05108,
-            "y": -0.17575,
-            "z": -0.08054,
-            "w": 0.9798
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 62.0,
-          "delta": {
-            "x": 0.05129,
-            "y": -0.17617,
-            "z": -0.08009,
-            "w": 0.97975
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 64.0,
-          "delta": {
-            "x": 0.0515,
-            "y": -0.17659,
-            "z": -0.07963,
-            "w": 0.97971
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 66.0,
-          "delta": {
-            "x": 0.0517,
-            "y": -0.17701,
-            "z": -0.07917,
-            "w": 0.97966
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 68.0,
-          "delta": {
-            "x": 0.05791,
-            "y": -0.17733,
-            "z": -0.07888,
-            "w": 0.97927
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 70.0,
-          "delta": {
-            "x": 0.0641,
-            "y": -0.17767,
-            "z": -0.07859,
-            "w": 0.97885
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 72.0,
-          "delta": {
-            "x": 0.0703,
-            "y": -0.17802,
-            "z": -0.0783,
-            "w": 0.97838
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 74.0,
-          "delta": {
-            "x": 0.07575,
-            "y": -0.17836,
-            "z": -0.07848,
-            "w": 0.9779
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 76.0,
-          "delta": {
-            "x": 0.08121,
-            "y": -0.17871,
-            "z": -0.07867,
-            "w": 0.97738
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 78.0,
-          "delta": {
-            "x": 0.08666,
-            "y": -0.17907,
-            "z": -0.07885,
-            "w": 0.97684
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 80.0,
-          "delta": {
-            "x": 0.08941,
-            "y": -0.17945,
-            "z": -0.07951,
-            "w": 0.97646
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 82.0,
-          "delta": {
-            "x": 0.09217,
-            "y": -0.17984,
-            "z": -0.08018,
-            "w": 0.97608
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 84.0,
-          "delta": {
-            "x": 0.09493,
-            "y": -0.18023,
-            "z": -0.08084,
-            "w": 0.97569
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 86.0,
-          "delta": {
-            "x": 0.09521,
-            "y": -0.18063,
-            "z": -0.08186,
-            "w": 0.9755
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 88.0,
-          "delta": {
-            "x": 0.0955,
-            "y": -0.18102,
-            "z": -0.08287,
-            "w": 0.97532
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 90.0,
-          "delta": {
-            "x": 0.09578,
-            "y": -0.18142,
-            "z": -0.08389,
-            "w": 0.97513
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 92.0,
-          "delta": {
-            "x": 0.09377,
-            "y": -0.18167,
-            "z": -0.0852,
-            "w": 0.97516
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 94.0,
-          "delta": {
-            "x": 0.09177,
-            "y": -0.18193,
-            "z": -0.08652,
-            "w": 0.97519
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 96.0,
-          "delta": {
-            "x": 0.08976,
-            "y": -0.18219,
-            "z": -0.08784,
-            "w": 0.97521
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 98.0,
-          "delta": {
-            "x": 0.08441,
-            "y": -0.1822,
-            "z": -0.08936,
-            "w": 0.97555
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 100.0,
-          "delta": {
-            "x": 0.07905,
-            "y": -0.18222,
-            "z": -0.09088,
-            "w": 0.97585
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 102.0,
-          "delta": {
-            "x": 0.0737,
-            "y": -0.18225,
-            "z": -0.09239,
-            "w": 0.97612
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 104.0,
-          "delta": {
-            "x": 0.0658,
-            "y": -0.18204,
-            "z": -0.09386,
-            "w": 0.97659
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 106.0,
-          "delta": {
-            "x": 0.05789,
-            "y": -0.18184,
-            "z": -0.09531,
-            "w": 0.97698
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 108.0,
-          "delta": {
-            "x": 0.04998,
-            "y": -0.18166,
-            "z": -0.09676,
-            "w": 0.97731
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 110.0,
-          "delta": {
-            "x": 0.04308,
-            "y": -0.18138,
-            "z": -0.09785,
-            "w": 0.97758
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 112.0,
-          "delta": {
-            "x": 0.03618,
-            "y": -0.18111,
-            "z": -0.09893,
-            "w": 0.9778
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 114.0,
-          "delta": {
-            "x": 0.02927,
-            "y": -0.18085,
-            "z": -0.10001,
-            "w": 0.97797
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 116.0,
-          "delta": {
-            "x": 0.02697,
-            "y": -0.18073,
-            "z": -0.10041,
-            "w": 0.97802
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 118.0,
-          "delta": {
-            "x": 0.02467,
-            "y": -0.1806,
-            "z": -0.10081,
-            "w": 0.97807
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 120.0,
-          "delta": {
-            "x": 0.02238,
-            "y": -0.18048,
-            "z": -0.10121,
-            "w": 0.9781
-          },
-          "interpolationType": "linear"
-        }
-      ]
-    },
     "R-Forearm": {
       "orientation": [
         {
@@ -4233,620 +5949,6 @@
             "y": -0.00636,
             "z": 0.00896,
             "w": 0.99729
-          },
-          "interpolationType": "linear"
-        }
-      ]
-    },
-    "L-Arm": {
-      "orientation": [
-        {
-          "time": 0.0,
-          "delta": {
-            "x": -0.02893,
-            "y": -0.01992,
-            "z": 0.10959,
-            "w": 0.99336
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 2.0,
-          "delta": {
-            "x": -0.02782,
-            "y": -0.02015,
-            "z": 0.10995,
-            "w": 0.99334
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 4.0,
-          "delta": {
-            "x": -0.02671,
-            "y": -0.02037,
-            "z": 0.1103,
-            "w": 0.99333
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 6.0,
-          "delta": {
-            "x": -0.0256,
-            "y": -0.0206,
-            "z": 0.11065,
-            "w": 0.99332
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 8.0,
-          "delta": {
-            "x": -0.0254,
-            "y": -0.0212,
-            "z": 0.11096,
-            "w": 0.99327
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 10.0,
-          "delta": {
-            "x": -0.0252,
-            "y": -0.02181,
-            "z": 0.11127,
-            "w": 0.99323
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 12.0,
-          "delta": {
-            "x": -0.025,
-            "y": -0.02241,
-            "z": 0.11157,
-            "w": 0.99319
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 14.0,
-          "delta": {
-            "x": -0.02657,
-            "y": -0.02319,
-            "z": 0.11138,
-            "w": 0.99315
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 16.0,
-          "delta": {
-            "x": -0.02814,
-            "y": -0.02395,
-            "z": 0.11119,
-            "w": 0.99311
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 18.0,
-          "delta": {
-            "x": -0.02972,
-            "y": -0.02471,
-            "z": 0.11099,
-            "w": 0.99307
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 20.0,
-          "delta": {
-            "x": -0.02967,
-            "y": -0.02529,
-            "z": 0.11061,
-            "w": 0.9931
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 22.0,
-          "delta": {
-            "x": -0.02961,
-            "y": -0.02587,
-            "z": 0.11023,
-            "w": 0.99313
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 24.0,
-          "delta": {
-            "x": -0.02956,
-            "y": -0.02645,
-            "z": 0.10985,
-            "w": 0.99316
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 26.0,
-          "delta": {
-            "x": -0.02611,
-            "y": -0.02655,
-            "z": 0.10935,
-            "w": 0.99331
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 28.0,
-          "delta": {
-            "x": -0.02266,
-            "y": -0.02666,
-            "z": 0.10885,
-            "w": 0.99344
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 30.0,
-          "delta": {
-            "x": -0.01921,
-            "y": -0.02678,
-            "z": 0.10835,
-            "w": 0.99357
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 32.0,
-          "delta": {
-            "x": -0.01419,
-            "y": -0.02645,
-            "z": 0.10749,
-            "w": 0.99375
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 34.0,
-          "delta": {
-            "x": -0.00916,
-            "y": -0.02611,
-            "z": 0.10664,
-            "w": 0.99391
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 36.0,
-          "delta": {
-            "x": -0.00414,
-            "y": -0.02576,
-            "z": 0.10578,
-            "w": 0.99405
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 38.0,
-          "delta": {
-            "x": 0.00382,
-            "y": -0.0252,
-            "z": 0.10521,
-            "w": 0.99412
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 40.0,
-          "delta": {
-            "x": 0.01178,
-            "y": -0.02461,
-            "z": 0.10463,
-            "w": 0.99414
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 42.0,
-          "delta": {
-            "x": 0.01973,
-            "y": -0.02399,
-            "z": 0.10405,
-            "w": 0.99409
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 44.0,
-          "delta": {
-            "x": 0.02739,
-            "y": -0.02338,
-            "z": 0.10351,
-            "w": 0.99398
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 46.0,
-          "delta": {
-            "x": 0.03504,
-            "y": -0.02273,
-            "z": 0.10295,
-            "w": 0.99381
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 48.0,
-          "delta": {
-            "x": 0.04268,
-            "y": -0.02204,
-            "z": 0.10239,
-            "w": 0.99358
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 50.0,
-          "delta": {
-            "x": 0.0467,
-            "y": -0.02146,
-            "z": 0.10152,
-            "w": 0.99351
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 52.0,
-          "delta": {
-            "x": 0.0507,
-            "y": -0.02085,
-            "z": 0.10065,
-            "w": 0.99341
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 54.0,
-          "delta": {
-            "x": 0.0547,
-            "y": -0.02022,
-            "z": 0.09977,
-            "w": 0.9933
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 56.0,
-          "delta": {
-            "x": 0.05391,
-            "y": -0.0197,
-            "z": 0.09857,
-            "w": 0.99347
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 58.0,
-          "delta": {
-            "x": 0.05312,
-            "y": -0.01918,
-            "z": 0.09737,
-            "w": 0.99364
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 60.0,
-          "delta": {
-            "x": 0.05232,
-            "y": -0.01867,
-            "z": 0.09617,
-            "w": 0.99381
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 62.0,
-          "delta": {
-            "x": 0.04919,
-            "y": -0.01824,
-            "z": 0.09517,
-            "w": 0.99408
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 64.0,
-          "delta": {
-            "x": 0.04606,
-            "y": -0.01782,
-            "z": 0.09417,
-            "w": 0.99433
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 66.0,
-          "delta": {
-            "x": 0.04292,
-            "y": -0.01742,
-            "z": 0.09318,
-            "w": 0.99457
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 68.0,
-          "delta": {
-            "x": 0.03974,
-            "y": -0.01709,
-            "z": 0.09275,
-            "w": 0.99475
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 70.0,
-          "delta": {
-            "x": 0.03656,
-            "y": -0.01678,
-            "z": 0.09233,
-            "w": 0.99492
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 72.0,
-          "delta": {
-            "x": 0.03337,
-            "y": -0.01647,
-            "z": 0.09191,
-            "w": 0.99507
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 74.0,
-          "delta": {
-            "x": 0.02983,
-            "y": -0.01624,
-            "z": 0.09196,
-            "w": 0.99518
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 76.0,
-          "delta": {
-            "x": 0.02628,
-            "y": -0.01602,
-            "z": 0.092,
-            "w": 0.99528
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 78.0,
-          "delta": {
-            "x": 0.02274,
-            "y": -0.01581,
-            "z": 0.09205,
-            "w": 0.99537
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 80.0,
-          "delta": {
-            "x": 0.01888,
-            "y": -0.01569,
-            "z": 0.09248,
-            "w": 0.99541
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 82.0,
-          "delta": {
-            "x": 0.01503,
-            "y": -0.01558,
-            "z": 0.09292,
-            "w": 0.99544
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 84.0,
-          "delta": {
-            "x": 0.01118,
-            "y": -0.01547,
-            "z": 0.09335,
-            "w": 0.99545
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 86.0,
-          "delta": {
-            "x": 0.0077,
-            "y": -0.01545,
-            "z": 0.09414,
-            "w": 0.99541
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 88.0,
-          "delta": {
-            "x": 0.00423,
-            "y": -0.01544,
-            "z": 0.09493,
-            "w": 0.99536
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 90.0,
-          "delta": {
-            "x": 0.00075,
-            "y": -0.01542,
-            "z": 0.09572,
-            "w": 0.99529
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 92.0,
-          "delta": {
-            "x": -0.00158,
-            "y": -0.01558,
-            "z": 0.09693,
-            "w": 0.99517
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 94.0,
-          "delta": {
-            "x": -0.00392,
-            "y": -0.01574,
-            "z": 0.09815,
-            "w": 0.99504
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 96.0,
-          "delta": {
-            "x": -0.00626,
-            "y": -0.0159,
-            "z": 0.09936,
-            "w": 0.9949
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 98.0,
-          "delta": {
-            "x": -0.00882,
-            "y": -0.01626,
-            "z": 0.10065,
-            "w": 0.99475
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 100.0,
-          "delta": {
-            "x": -0.01138,
-            "y": -0.01662,
-            "z": 0.10193,
-            "w": 0.99459
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 102.0,
-          "delta": {
-            "x": -0.01393,
-            "y": -0.01697,
-            "z": 0.1032,
-            "w": 0.99442
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 104.0,
-          "delta": {
-            "x": -0.01692,
-            "y": -0.01743,
-            "z": 0.10422,
-            "w": 0.99426
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 106.0,
-          "delta": {
-            "x": -0.01991,
-            "y": -0.01789,
-            "z": 0.10523,
-            "w": 0.99409
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 108.0,
-          "delta": {
-            "x": -0.0229,
-            "y": -0.01833,
-            "z": 0.10624,
-            "w": 0.99391
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 110.0,
-          "delta": {
-            "x": -0.02468,
-            "y": -0.01872,
-            "z": 0.107,
-            "w": 0.99378
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 112.0,
-          "delta": {
-            "x": -0.02647,
-            "y": -0.0191,
-            "z": 0.10776,
-            "w": 0.99364
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 114.0,
-          "delta": {
-            "x": -0.02826,
-            "y": -0.01947,
-            "z": 0.10852,
-            "w": 0.9935
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 116.0,
-          "delta": {
-            "x": -0.02848,
-            "y": -0.01962,
-            "z": 0.10888,
-            "w": 0.99345
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 118.0,
-          "delta": {
-            "x": -0.02871,
-            "y": -0.01977,
-            "z": 0.10924,
-            "w": 0.9934
-          },
-          "interpolationType": "linear"
-        },
-        {
-          "time": 120.0,
-          "delta": {
-            "x": -0.02893,
-            "y": -0.01992,
-            "z": 0.10959,
-            "w": 0.99336
           },
           "interpolationType": "linear"
         }
@@ -5471,610 +6573,610 @@
         {
           "time": 0.0,
           "delta": {
-            "x": -0.04619,
-            "y": -0.163,
-            "z": -0.05496,
-            "w": 0.98401
+            "x": -0.0461,
+            "y": -0.16454,
+            "z": -0.05504,
+            "w": 0.98375
           },
           "interpolationType": "linear"
         },
         {
           "time": 2.0,
           "delta": {
-            "x": -0.04588,
-            "y": -0.16302,
-            "z": -0.05492,
-            "w": 0.98402
+            "x": -0.04579,
+            "y": -0.16456,
+            "z": -0.05499,
+            "w": 0.98377
           },
           "interpolationType": "linear"
         },
         {
           "time": 4.0,
           "delta": {
-            "x": -0.04557,
-            "y": -0.16304,
-            "z": -0.05488,
-            "w": 0.98404
+            "x": -0.04548,
+            "y": -0.16458,
+            "z": -0.05495,
+            "w": 0.98378
           },
           "interpolationType": "linear"
         },
         {
           "time": 6.0,
           "delta": {
-            "x": -0.04526,
-            "y": -0.16306,
-            "z": -0.05483,
-            "w": 0.98405
+            "x": -0.04518,
+            "y": -0.1646,
+            "z": -0.0549,
+            "w": 0.98379
           },
           "interpolationType": "linear"
         },
         {
           "time": 8.0,
           "delta": {
-            "x": -0.0443,
-            "y": -0.16312,
-            "z": -0.0547,
-            "w": 0.98409
+            "x": -0.04421,
+            "y": -0.16466,
+            "z": -0.05477,
+            "w": 0.98384
           },
           "interpolationType": "linear"
         },
         {
           "time": 10.0,
           "delta": {
-            "x": -0.04334,
-            "y": -0.16318,
-            "z": -0.05456,
-            "w": 0.98413
+            "x": -0.04325,
+            "y": -0.16472,
+            "z": -0.05463,
+            "w": 0.98388
           },
           "interpolationType": "linear"
         },
         {
           "time": 12.0,
           "delta": {
-            "x": -0.04237,
-            "y": -0.16324,
-            "z": -0.05442,
-            "w": 0.98417
+            "x": -0.04229,
+            "y": -0.16478,
+            "z": -0.05449,
+            "w": 0.98392
           },
           "interpolationType": "linear"
         },
         {
           "time": 14.0,
           "delta": {
-            "x": -0.04074,
-            "y": -0.16334,
-            "z": -0.0542,
-            "w": 0.98424
+            "x": -0.04066,
+            "y": -0.16488,
+            "z": -0.05426,
+            "w": 0.98398
           },
           "interpolationType": "linear"
         },
         {
           "time": 16.0,
           "delta": {
-            "x": -0.03911,
-            "y": -0.16344,
-            "z": -0.05397,
-            "w": 0.9843
+            "x": -0.03903,
+            "y": -0.16499,
+            "z": -0.05403,
+            "w": 0.98404
           },
           "interpolationType": "linear"
         },
         {
           "time": 18.0,
           "delta": {
-            "x": -0.03748,
-            "y": -0.16354,
-            "z": -0.05374,
-            "w": 0.98436
+            "x": -0.0374,
+            "y": -0.16509,
+            "z": -0.0538,
+            "w": 0.9841
           },
           "interpolationType": "linear"
         },
         {
           "time": 20.0,
           "delta": {
-            "x": -0.03515,
-            "y": -0.16368,
-            "z": -0.05341,
-            "w": 0.98444
+            "x": -0.03507,
+            "y": -0.16523,
+            "z": -0.05347,
+            "w": 0.98418
           },
           "interpolationType": "linear"
         },
         {
           "time": 22.0,
           "delta": {
-            "x": -0.03282,
-            "y": -0.16382,
-            "z": -0.05309,
-            "w": 0.98451
+            "x": -0.03274,
+            "y": -0.16537,
+            "z": -0.05314,
+            "w": 0.98425
           },
           "interpolationType": "linear"
         },
         {
           "time": 24.0,
           "delta": {
-            "x": -0.03049,
-            "y": -0.16396,
-            "z": -0.05276,
-            "w": 0.98458
+            "x": -0.03041,
+            "y": -0.16551,
+            "z": -0.05281,
+            "w": 0.98432
           },
           "interpolationType": "linear"
         },
         {
           "time": 26.0,
           "delta": {
-            "x": -0.02749,
-            "y": -0.16414,
-            "z": -0.05234,
-            "w": 0.98466
+            "x": -0.02741,
+            "y": -0.16568,
+            "z": -0.05239,
+            "w": 0.9844
           },
           "interpolationType": "linear"
         },
         {
           "time": 28.0,
           "delta": {
-            "x": -0.02449,
-            "y": -0.16431,
-            "z": -0.05193,
-            "w": 0.98474
+            "x": -0.02441,
+            "y": -0.16586,
+            "z": -0.05197,
+            "w": 0.98448
           },
           "interpolationType": "linear"
         },
         {
           "time": 30.0,
           "delta": {
-            "x": -0.0215,
-            "y": -0.16449,
-            "z": -0.05151,
-            "w": 0.9848
+            "x": -0.02141,
+            "y": -0.16603,
+            "z": -0.05154,
+            "w": 0.98454
           },
           "interpolationType": "linear"
         },
         {
           "time": 32.0,
           "delta": {
-            "x": -0.01789,
-            "y": -0.16469,
-            "z": -0.05102,
-            "w": 0.98486
+            "x": -0.01781,
+            "y": -0.16623,
+            "z": -0.05104,
+            "w": 0.9846
           },
           "interpolationType": "linear"
         },
         {
           "time": 34.0,
           "delta": {
-            "x": -0.01429,
-            "y": -0.16489,
-            "z": -0.05052,
-            "w": 0.98491
+            "x": -0.01421,
+            "y": -0.16643,
+            "z": -0.05054,
+            "w": 0.98465
           },
           "interpolationType": "linear"
         },
         {
           "time": 36.0,
           "delta": {
-            "x": -0.01069,
-            "y": -0.16509,
-            "z": -0.05003,
-            "w": 0.98495
+            "x": -0.01061,
+            "y": -0.16663,
+            "z": -0.05004,
+            "w": 0.98469
           },
           "interpolationType": "linear"
         },
         {
           "time": 38.0,
           "delta": {
-            "x": -0.00649,
-            "y": -0.16531,
-            "z": -0.04946,
-            "w": 0.98498
+            "x": -0.00641,
+            "y": -0.16686,
+            "z": -0.04947,
+            "w": 0.98472
           },
           "interpolationType": "linear"
         },
         {
           "time": 40.0,
           "delta": {
-            "x": -0.00229,
-            "y": -0.16553,
+            "x": -0.00221,
+            "y": -0.16708,
             "z": -0.04889,
-            "w": 0.98499
+            "w": 0.98473
           },
           "interpolationType": "linear"
         },
         {
           "time": 42.0,
           "delta": {
-            "x": 0.00191,
-            "y": -0.16575,
-            "z": -0.04832,
-            "w": 0.98498
+            "x": 0.00199,
+            "y": -0.16729,
+            "z": -0.04831,
+            "w": 0.98472
           },
           "interpolationType": "linear"
         },
         {
           "time": 44.0,
           "delta": {
-            "x": 0.00709,
-            "y": -0.166,
-            "z": -0.04762,
-            "w": 0.98495
+            "x": 0.00717,
+            "y": -0.16755,
+            "z": -0.04761,
+            "w": 0.98469
           },
           "interpolationType": "linear"
         },
         {
           "time": 46.0,
           "delta": {
-            "x": 0.01227,
-            "y": -0.16626,
-            "z": -0.04693,
-            "w": 0.98489
+            "x": 0.01235,
+            "y": -0.1678,
+            "z": -0.04691,
+            "w": 0.98463
           },
           "interpolationType": "linear"
         },
         {
           "time": 48.0,
           "delta": {
-            "x": 0.01745,
-            "y": -0.16651,
-            "z": -0.04624,
-            "w": 0.9848
+            "x": 0.01752,
+            "y": -0.16805,
+            "z": -0.04621,
+            "w": 0.98454
           },
           "interpolationType": "linear"
         },
         {
           "time": 50.0,
           "delta": {
-            "x": 0.01813,
-            "y": -0.16654,
-            "z": -0.04613,
-            "w": 0.98479
+            "x": 0.0182,
+            "y": -0.16809,
+            "z": -0.04611,
+            "w": 0.98452
           },
           "interpolationType": "linear"
         },
         {
           "time": 52.0,
           "delta": {
-            "x": 0.0188,
-            "y": -0.16658,
-            "z": -0.04603,
-            "w": 0.98477
+            "x": 0.01887,
+            "y": -0.16812,
+            "z": -0.046,
+            "w": 0.98451
           },
           "interpolationType": "linear"
         },
         {
           "time": 54.0,
           "delta": {
-            "x": 0.01948,
-            "y": -0.16661,
-            "z": -0.04593,
-            "w": 0.98476
+            "x": 0.01955,
+            "y": -0.16816,
+            "z": -0.0459,
+            "w": 0.9845
           },
           "interpolationType": "linear"
         },
         {
           "time": 56.0,
           "delta": {
-            "x": 0.01948,
-            "y": -0.16661,
-            "z": -0.04593,
-            "w": 0.98476
+            "x": 0.01955,
+            "y": -0.16816,
+            "z": -0.0459,
+            "w": 0.9845
           },
           "interpolationType": "linear"
         },
         {
           "time": 58.0,
           "delta": {
-            "x": 0.01947,
-            "y": -0.16662,
-            "z": -0.04592,
-            "w": 0.98476
+            "x": 0.01955,
+            "y": -0.16816,
+            "z": -0.04589,
+            "w": 0.9845
           },
           "interpolationType": "linear"
         },
         {
           "time": 60.0,
           "delta": {
-            "x": 0.01947,
-            "y": -0.16662,
-            "z": -0.04592,
-            "w": 0.98476
+            "x": 0.01954,
+            "y": -0.16816,
+            "z": -0.04589,
+            "w": 0.9845
           },
           "interpolationType": "linear"
         },
         {
           "time": 62.0,
           "delta": {
-            "x": 0.01947,
-            "y": -0.16662,
-            "z": -0.04592,
-            "w": 0.98476
+            "x": 0.01955,
+            "y": -0.16816,
+            "z": -0.04589,
+            "w": 0.9845
           },
           "interpolationType": "linear"
         },
         {
           "time": 64.0,
           "delta": {
-            "x": 0.01948,
-            "y": -0.16661,
-            "z": -0.04593,
-            "w": 0.98476
+            "x": 0.01955,
+            "y": -0.16816,
+            "z": -0.0459,
+            "w": 0.9845
           },
           "interpolationType": "linear"
         },
         {
           "time": 66.0,
           "delta": {
-            "x": 0.01948,
-            "y": -0.16661,
-            "z": -0.04593,
-            "w": 0.98476
+            "x": 0.01955,
+            "y": -0.16816,
+            "z": -0.0459,
+            "w": 0.9845
           },
           "interpolationType": "linear"
         },
         {
           "time": 68.0,
           "delta": {
-            "x": 0.0188,
-            "y": -0.16658,
-            "z": -0.04603,
-            "w": 0.98477
+            "x": 0.01887,
+            "y": -0.16812,
+            "z": -0.046,
+            "w": 0.98451
           },
           "interpolationType": "linear"
         },
         {
           "time": 70.0,
           "delta": {
-            "x": 0.01813,
-            "y": -0.16654,
-            "z": -0.04613,
-            "w": 0.98479
+            "x": 0.0182,
+            "y": -0.16809,
+            "z": -0.04611,
+            "w": 0.98452
           },
           "interpolationType": "linear"
         },
         {
           "time": 72.0,
           "delta": {
-            "x": 0.01745,
-            "y": -0.16651,
-            "z": -0.04624,
-            "w": 0.9848
+            "x": 0.01752,
+            "y": -0.16805,
+            "z": -0.04621,
+            "w": 0.98454
           },
           "interpolationType": "linear"
         },
         {
           "time": 74.0,
           "delta": {
-            "x": 0.01227,
-            "y": -0.16626,
-            "z": -0.04693,
-            "w": 0.98489
+            "x": 0.01235,
+            "y": -0.1678,
+            "z": -0.04691,
+            "w": 0.98463
           },
           "interpolationType": "linear"
         },
         {
           "time": 76.0,
           "delta": {
-            "x": 0.00709,
-            "y": -0.166,
-            "z": -0.04762,
-            "w": 0.98495
+            "x": 0.00717,
+            "y": -0.16755,
+            "z": -0.04761,
+            "w": 0.98469
           },
           "interpolationType": "linear"
         },
         {
           "time": 78.0,
           "delta": {
-            "x": 0.00191,
-            "y": -0.16575,
-            "z": -0.04832,
-            "w": 0.98498
+            "x": 0.00199,
+            "y": -0.16729,
+            "z": -0.04831,
+            "w": 0.98472
           },
           "interpolationType": "linear"
         },
         {
           "time": 80.0,
           "delta": {
-            "x": -0.00229,
-            "y": -0.16553,
+            "x": -0.00221,
+            "y": -0.16708,
             "z": -0.04889,
-            "w": 0.98499
+            "w": 0.98473
           },
           "interpolationType": "linear"
         },
         {
           "time": 82.0,
           "delta": {
-            "x": -0.00649,
-            "y": -0.16531,
-            "z": -0.04946,
-            "w": 0.98498
+            "x": -0.00641,
+            "y": -0.16686,
+            "z": -0.04947,
+            "w": 0.98472
           },
           "interpolationType": "linear"
         },
         {
           "time": 84.0,
           "delta": {
-            "x": -0.01069,
-            "y": -0.16509,
-            "z": -0.05003,
-            "w": 0.98495
+            "x": -0.01061,
+            "y": -0.16663,
+            "z": -0.05004,
+            "w": 0.98469
           },
           "interpolationType": "linear"
         },
         {
           "time": 86.0,
           "delta": {
-            "x": -0.01429,
-            "y": -0.16489,
-            "z": -0.05052,
-            "w": 0.98491
+            "x": -0.01421,
+            "y": -0.16643,
+            "z": -0.05054,
+            "w": 0.98465
           },
           "interpolationType": "linear"
         },
         {
           "time": 88.0,
           "delta": {
-            "x": -0.01789,
-            "y": -0.16469,
-            "z": -0.05102,
-            "w": 0.98486
+            "x": -0.01781,
+            "y": -0.16623,
+            "z": -0.05104,
+            "w": 0.9846
           },
           "interpolationType": "linear"
         },
         {
           "time": 90.0,
           "delta": {
-            "x": -0.0215,
-            "y": -0.16449,
-            "z": -0.05151,
-            "w": 0.9848
+            "x": -0.02141,
+            "y": -0.16603,
+            "z": -0.05154,
+            "w": 0.98454
           },
           "interpolationType": "linear"
         },
         {
           "time": 92.0,
           "delta": {
-            "x": -0.02449,
-            "y": -0.16431,
-            "z": -0.05193,
-            "w": 0.98474
+            "x": -0.02441,
+            "y": -0.16586,
+            "z": -0.05197,
+            "w": 0.98448
           },
           "interpolationType": "linear"
         },
         {
           "time": 94.0,
           "delta": {
-            "x": -0.02749,
-            "y": -0.16414,
-            "z": -0.05234,
-            "w": 0.98466
+            "x": -0.02741,
+            "y": -0.16568,
+            "z": -0.05239,
+            "w": 0.9844
           },
           "interpolationType": "linear"
         },
         {
           "time": 96.0,
           "delta": {
-            "x": -0.03049,
-            "y": -0.16396,
-            "z": -0.05276,
-            "w": 0.98458
+            "x": -0.03041,
+            "y": -0.16551,
+            "z": -0.05281,
+            "w": 0.98432
           },
           "interpolationType": "linear"
         },
         {
           "time": 98.0,
           "delta": {
-            "x": -0.03282,
-            "y": -0.16382,
-            "z": -0.05309,
-            "w": 0.98451
+            "x": -0.03274,
+            "y": -0.16537,
+            "z": -0.05314,
+            "w": 0.98425
           },
           "interpolationType": "linear"
         },
         {
           "time": 100.0,
           "delta": {
-            "x": -0.03515,
-            "y": -0.16368,
-            "z": -0.05341,
-            "w": 0.98444
+            "x": -0.03507,
+            "y": -0.16523,
+            "z": -0.05347,
+            "w": 0.98418
           },
           "interpolationType": "linear"
         },
         {
           "time": 102.0,
           "delta": {
-            "x": -0.03748,
-            "y": -0.16354,
-            "z": -0.05374,
-            "w": 0.98436
+            "x": -0.0374,
+            "y": -0.16509,
+            "z": -0.0538,
+            "w": 0.9841
           },
           "interpolationType": "linear"
         },
         {
           "time": 104.0,
           "delta": {
-            "x": -0.03911,
-            "y": -0.16344,
-            "z": -0.05397,
-            "w": 0.9843
+            "x": -0.03903,
+            "y": -0.16499,
+            "z": -0.05403,
+            "w": 0.98404
           },
           "interpolationType": "linear"
         },
         {
           "time": 106.0,
           "delta": {
-            "x": -0.04074,
-            "y": -0.16334,
-            "z": -0.0542,
-            "w": 0.98424
+            "x": -0.04066,
+            "y": -0.16488,
+            "z": -0.05426,
+            "w": 0.98398
           },
           "interpolationType": "linear"
         },
         {
           "time": 108.0,
           "delta": {
-            "x": -0.04237,
-            "y": -0.16324,
-            "z": -0.05442,
-            "w": 0.98417
+            "x": -0.04229,
+            "y": -0.16478,
+            "z": -0.05449,
+            "w": 0.98392
           },
           "interpolationType": "linear"
         },
         {
           "time": 110.0,
           "delta": {
-            "x": -0.04334,
-            "y": -0.16318,
-            "z": -0.05456,
-            "w": 0.98413
+            "x": -0.04325,
+            "y": -0.16472,
+            "z": -0.05463,
+            "w": 0.98388
           },
           "interpolationType": "linear"
         },
         {
           "time": 112.0,
           "delta": {
-            "x": -0.0443,
-            "y": -0.16312,
-            "z": -0.0547,
-            "w": 0.98409
+            "x": -0.04421,
+            "y": -0.16466,
+            "z": -0.05477,
+            "w": 0.98384
           },
           "interpolationType": "linear"
         },
         {
           "time": 114.0,
           "delta": {
-            "x": -0.04526,
-            "y": -0.16306,
-            "z": -0.05483,
-            "w": 0.98405
+            "x": -0.04518,
+            "y": -0.1646,
+            "z": -0.0549,
+            "w": 0.98379
           },
           "interpolationType": "linear"
         },
         {
           "time": 116.0,
           "delta": {
-            "x": -0.04557,
-            "y": -0.16304,
-            "z": -0.05488,
-            "w": 0.98404
+            "x": -0.04548,
+            "y": -0.16458,
+            "z": -0.05495,
+            "w": 0.98378
           },
           "interpolationType": "linear"
         },
         {
           "time": 118.0,
           "delta": {
-            "x": -0.04588,
-            "y": -0.16302,
-            "z": -0.05492,
-            "w": 0.98402
+            "x": -0.04579,
+            "y": -0.16456,
+            "z": -0.05499,
+            "w": 0.98377
           },
           "interpolationType": "linear"
         },
         {
           "time": 120.0,
           "delta": {
-            "x": -0.04619,
-            "y": -0.163,
-            "z": -0.05496,
-            "w": 0.98401
+            "x": -0.0461,
+            "y": -0.16454,
+            "z": -0.05504,
+            "w": 0.98375
           },
           "interpolationType": "linear"
         }
@@ -6699,610 +7801,610 @@
         {
           "time": 0.0,
           "delta": {
-            "x": -0.09343,
-            "y": 0.11453,
-            "z": 0.05196,
-            "w": 0.98765
+            "x": -0.09351,
+            "y": 0.11298,
+            "z": 0.05181,
+            "w": 0.98783
           },
           "interpolationType": "linear"
         },
         {
           "time": 2.0,
           "delta": {
-            "x": -0.0931,
-            "y": 0.11455,
-            "z": 0.05193,
-            "w": 0.98768
+            "x": -0.09318,
+            "y": 0.113,
+            "z": 0.05178,
+            "w": 0.98786
           },
           "interpolationType": "linear"
         },
         {
           "time": 4.0,
           "delta": {
-            "x": -0.09277,
-            "y": 0.11457,
-            "z": 0.0519,
-            "w": 0.98771
+            "x": -0.09286,
+            "y": 0.11301,
+            "z": 0.05175,
+            "w": 0.98789
           },
           "interpolationType": "linear"
         },
         {
           "time": 6.0,
           "delta": {
-            "x": -0.09245,
-            "y": 0.11459,
-            "z": 0.05187,
-            "w": 0.98774
+            "x": -0.09253,
+            "y": 0.11303,
+            "z": 0.05172,
+            "w": 0.98792
           },
           "interpolationType": "linear"
         },
         {
           "time": 8.0,
           "delta": {
-            "x": -0.09143,
-            "y": 0.11465,
-            "z": 0.05178,
-            "w": 0.98783
+            "x": -0.09151,
+            "y": 0.1131,
+            "z": 0.05164,
+            "w": 0.98801
           },
           "interpolationType": "linear"
         },
         {
           "time": 10.0,
           "delta": {
-            "x": -0.09042,
-            "y": 0.11471,
-            "z": 0.05169,
-            "w": 0.98792
+            "x": -0.0905,
+            "y": 0.11316,
+            "z": 0.05155,
+            "w": 0.9881
           },
           "interpolationType": "linear"
         },
         {
           "time": 12.0,
           "delta": {
-            "x": -0.0894,
-            "y": 0.11477,
-            "z": 0.0516,
-            "w": 0.98801
+            "x": -0.08948,
+            "y": 0.11322,
+            "z": 0.05146,
+            "w": 0.98819
           },
           "interpolationType": "linear"
         },
         {
           "time": 14.0,
           "delta": {
-            "x": -0.08766,
-            "y": 0.11487,
-            "z": 0.05144,
-            "w": 0.98817
+            "x": -0.08774,
+            "y": 0.11332,
+            "z": 0.0513,
+            "w": 0.98835
           },
           "interpolationType": "linear"
         },
         {
           "time": 16.0,
           "delta": {
-            "x": -0.08591,
-            "y": 0.11498,
-            "z": 0.05128,
-            "w": 0.98832
+            "x": -0.08599,
+            "y": 0.11343,
+            "z": 0.05115,
+            "w": 0.9885
           },
           "interpolationType": "linear"
         },
         {
           "time": 18.0,
           "delta": {
-            "x": -0.08417,
-            "y": 0.11508,
-            "z": 0.05113,
-            "w": 0.98846
+            "x": -0.08425,
+            "y": 0.11353,
+            "z": 0.05099,
+            "w": 0.98864
           },
           "interpolationType": "linear"
         },
         {
           "time": 20.0,
           "delta": {
-            "x": -0.08166,
-            "y": 0.11523,
-            "z": 0.0509,
-            "w": 0.98867
+            "x": -0.08174,
+            "y": 0.11367,
+            "z": 0.05078,
+            "w": 0.98885
           },
           "interpolationType": "linear"
         },
         {
           "time": 22.0,
           "delta": {
-            "x": -0.07915,
-            "y": 0.11537,
-            "z": 0.05068,
-            "w": 0.98887
+            "x": -0.07922,
+            "y": 0.11382,
+            "z": 0.05056,
+            "w": 0.98905
           },
           "interpolationType": "linear"
         },
         {
           "time": 24.0,
           "delta": {
-            "x": -0.07663,
-            "y": 0.11552,
-            "z": 0.05046,
-            "w": 0.98906
+            "x": -0.07671,
+            "y": 0.11396,
+            "z": 0.05034,
+            "w": 0.98924
           },
           "interpolationType": "linear"
         },
         {
           "time": 26.0,
           "delta": {
-            "x": -0.07334,
-            "y": 0.1157,
-            "z": 0.05017,
-            "w": 0.9893
+            "x": -0.07342,
+            "y": 0.11415,
+            "z": 0.05005,
+            "w": 0.98948
           },
           "interpolationType": "linear"
         },
         {
           "time": 28.0,
           "delta": {
-            "x": -0.07005,
-            "y": 0.11589,
-            "z": 0.04988,
-            "w": 0.98953
+            "x": -0.07013,
+            "y": 0.11434,
+            "z": 0.04977,
+            "w": 0.98971
           },
           "interpolationType": "linear"
         },
         {
           "time": 30.0,
           "delta": {
-            "x": -0.06676,
-            "y": 0.11607,
-            "z": 0.04959,
-            "w": 0.98975
+            "x": -0.06684,
+            "y": 0.11452,
+            "z": 0.04949,
+            "w": 0.98993
           },
           "interpolationType": "linear"
         },
         {
           "time": 32.0,
           "delta": {
-            "x": -0.06263,
-            "y": 0.1163,
-            "z": 0.04924,
-            "w": 0.99001
+            "x": -0.06271,
+            "y": 0.11474,
+            "z": 0.04914,
+            "w": 0.9902
           },
           "interpolationType": "linear"
         },
         {
           "time": 34.0,
           "delta": {
-            "x": -0.05851,
-            "y": 0.11652,
-            "z": 0.04888,
-            "w": 0.99026
+            "x": -0.05858,
+            "y": 0.11497,
+            "z": 0.04879,
+            "w": 0.99044
           },
           "interpolationType": "linear"
         },
         {
           "time": 36.0,
           "delta": {
-            "x": -0.05438,
-            "y": 0.11674,
-            "z": 0.04852,
-            "w": 0.99048
+            "x": -0.05446,
+            "y": 0.11519,
+            "z": 0.04844,
+            "w": 0.99067
           },
           "interpolationType": "linear"
         },
         {
           "time": 38.0,
           "delta": {
-            "x": -0.04898,
-            "y": 0.11703,
-            "z": 0.04807,
-            "w": 0.99076
+            "x": -0.04905,
+            "y": 0.11547,
+            "z": 0.04799,
+            "w": 0.99094
           },
           "interpolationType": "linear"
         },
         {
           "time": 40.0,
           "delta": {
-            "x": -0.04357,
-            "y": 0.1173,
-            "z": 0.04761,
-            "w": 0.991
+            "x": -0.04364,
+            "y": 0.11575,
+            "z": 0.04754,
+            "w": 0.99118
           },
           "interpolationType": "linear"
         },
         {
           "time": 42.0,
           "delta": {
-            "x": -0.03816,
-            "y": 0.11758,
-            "z": 0.04715,
-            "w": 0.99121
+            "x": -0.03824,
+            "y": 0.11602,
+            "z": 0.04709,
+            "w": 0.99139
           },
           "interpolationType": "linear"
         },
         {
           "time": 44.0,
           "delta": {
-            "x": -0.03554,
-            "y": 0.11771,
-            "z": 0.04692,
-            "w": 0.9913
+            "x": -0.03561,
+            "y": 0.11615,
+            "z": 0.04686,
+            "w": 0.99149
           },
           "interpolationType": "linear"
         },
         {
           "time": 46.0,
           "delta": {
-            "x": -0.03291,
-            "y": 0.11784,
-            "z": 0.04669,
-            "w": 0.99139
+            "x": -0.03299,
+            "y": 0.11629,
+            "z": 0.04664,
+            "w": 0.99157
           },
           "interpolationType": "linear"
         },
         {
           "time": 48.0,
           "delta": {
-            "x": -0.03029,
-            "y": 0.11798,
-            "z": 0.04646,
-            "w": 0.99147
+            "x": -0.03036,
+            "y": 0.11642,
+            "z": 0.04641,
+            "w": 0.99165
           },
           "interpolationType": "linear"
         },
         {
           "time": 50.0,
           "delta": {
-            "x": -0.03028,
-            "y": 0.11798,
-            "z": 0.04644,
-            "w": 0.99147
+            "x": -0.03035,
+            "y": 0.11642,
+            "z": 0.0464,
+            "w": 0.99165
           },
           "interpolationType": "linear"
         },
         {
           "time": 52.0,
           "delta": {
-            "x": -0.03027,
-            "y": 0.11799,
-            "z": 0.04643,
-            "w": 0.99147
+            "x": -0.03034,
+            "y": 0.11643,
+            "z": 0.04638,
+            "w": 0.99165
           },
           "interpolationType": "linear"
         },
         {
           "time": 54.0,
           "delta": {
-            "x": -0.03026,
-            "y": 0.11799,
-            "z": 0.04642,
-            "w": 0.99147
+            "x": -0.03034,
+            "y": 0.11643,
+            "z": 0.04637,
+            "w": 0.99165
           },
           "interpolationType": "linear"
         },
         {
           "time": 56.0,
           "delta": {
-            "x": -0.03026,
-            "y": 0.11799,
-            "z": 0.04641,
-            "w": 0.99147
+            "x": -0.03033,
+            "y": 0.11643,
+            "z": 0.04636,
+            "w": 0.99165
           },
           "interpolationType": "linear"
         },
         {
           "time": 58.0,
           "delta": {
-            "x": -0.03026,
-            "y": 0.11799,
-            "z": 0.04641,
-            "w": 0.99147
+            "x": -0.03033,
+            "y": 0.11643,
+            "z": 0.04636,
+            "w": 0.99165
           },
           "interpolationType": "linear"
         },
         {
           "time": 60.0,
           "delta": {
-            "x": -0.03025,
-            "y": 0.11799,
-            "z": 0.0464,
-            "w": 0.99147
+            "x": -0.03033,
+            "y": 0.11644,
+            "z": 0.04636,
+            "w": 0.99165
           },
           "interpolationType": "linear"
         },
         {
           "time": 62.0,
           "delta": {
-            "x": -0.03026,
-            "y": 0.11799,
-            "z": 0.04641,
-            "w": 0.99147
+            "x": -0.03033,
+            "y": 0.11643,
+            "z": 0.04636,
+            "w": 0.99165
           },
           "interpolationType": "linear"
         },
         {
           "time": 64.0,
           "delta": {
-            "x": -0.03026,
-            "y": 0.11799,
-            "z": 0.04641,
-            "w": 0.99147
+            "x": -0.03033,
+            "y": 0.11643,
+            "z": 0.04636,
+            "w": 0.99165
           },
           "interpolationType": "linear"
         },
         {
           "time": 66.0,
           "delta": {
-            "x": -0.03026,
-            "y": 0.11799,
-            "z": 0.04642,
-            "w": 0.99147
+            "x": -0.03034,
+            "y": 0.11643,
+            "z": 0.04637,
+            "w": 0.99165
           },
           "interpolationType": "linear"
         },
         {
           "time": 68.0,
           "delta": {
-            "x": -0.03027,
-            "y": 0.11799,
-            "z": 0.04643,
-            "w": 0.99147
+            "x": -0.03034,
+            "y": 0.11643,
+            "z": 0.04638,
+            "w": 0.99165
           },
           "interpolationType": "linear"
         },
         {
           "time": 70.0,
           "delta": {
-            "x": -0.03028,
-            "y": 0.11798,
-            "z": 0.04644,
-            "w": 0.99147
+            "x": -0.03035,
+            "y": 0.11642,
+            "z": 0.0464,
+            "w": 0.99165
           },
           "interpolationType": "linear"
         },
         {
           "time": 72.0,
           "delta": {
-            "x": -0.03029,
-            "y": 0.11798,
-            "z": 0.04646,
-            "w": 0.99147
+            "x": -0.03036,
+            "y": 0.11642,
+            "z": 0.04641,
+            "w": 0.99165
           },
           "interpolationType": "linear"
         },
         {
           "time": 74.0,
           "delta": {
-            "x": -0.03291,
-            "y": 0.11784,
-            "z": 0.04669,
-            "w": 0.99139
+            "x": -0.03299,
+            "y": 0.11629,
+            "z": 0.04664,
+            "w": 0.99157
           },
           "interpolationType": "linear"
         },
         {
           "time": 76.0,
           "delta": {
-            "x": -0.03554,
-            "y": 0.11771,
-            "z": 0.04692,
-            "w": 0.9913
+            "x": -0.03561,
+            "y": 0.11615,
+            "z": 0.04686,
+            "w": 0.99149
           },
           "interpolationType": "linear"
         },
         {
           "time": 78.0,
           "delta": {
-            "x": -0.03816,
-            "y": 0.11758,
-            "z": 0.04715,
-            "w": 0.99121
+            "x": -0.03824,
+            "y": 0.11602,
+            "z": 0.04709,
+            "w": 0.99139
           },
           "interpolationType": "linear"
         },
         {
           "time": 80.0,
           "delta": {
-            "x": -0.04357,
-            "y": 0.1173,
-            "z": 0.04761,
-            "w": 0.991
+            "x": -0.04364,
+            "y": 0.11575,
+            "z": 0.04754,
+            "w": 0.99118
           },
           "interpolationType": "linear"
         },
         {
           "time": 82.0,
           "delta": {
-            "x": -0.04898,
-            "y": 0.11703,
-            "z": 0.04807,
-            "w": 0.99076
+            "x": -0.04905,
+            "y": 0.11547,
+            "z": 0.04799,
+            "w": 0.99094
           },
           "interpolationType": "linear"
         },
         {
           "time": 84.0,
           "delta": {
-            "x": -0.05438,
-            "y": 0.11674,
-            "z": 0.04852,
-            "w": 0.99048
+            "x": -0.05446,
+            "y": 0.11519,
+            "z": 0.04844,
+            "w": 0.99067
           },
           "interpolationType": "linear"
         },
         {
           "time": 86.0,
           "delta": {
-            "x": -0.05851,
-            "y": 0.11652,
-            "z": 0.04888,
-            "w": 0.99026
+            "x": -0.05858,
+            "y": 0.11497,
+            "z": 0.04879,
+            "w": 0.99044
           },
           "interpolationType": "linear"
         },
         {
           "time": 88.0,
           "delta": {
-            "x": -0.06263,
-            "y": 0.1163,
-            "z": 0.04924,
-            "w": 0.99001
+            "x": -0.06271,
+            "y": 0.11474,
+            "z": 0.04914,
+            "w": 0.9902
           },
           "interpolationType": "linear"
         },
         {
           "time": 90.0,
           "delta": {
-            "x": -0.06676,
-            "y": 0.11607,
-            "z": 0.04959,
-            "w": 0.98975
+            "x": -0.06684,
+            "y": 0.11452,
+            "z": 0.04949,
+            "w": 0.98993
           },
           "interpolationType": "linear"
         },
         {
           "time": 92.0,
           "delta": {
-            "x": -0.07005,
-            "y": 0.11589,
-            "z": 0.04988,
-            "w": 0.98953
+            "x": -0.07013,
+            "y": 0.11434,
+            "z": 0.04977,
+            "w": 0.98971
           },
           "interpolationType": "linear"
         },
         {
           "time": 94.0,
           "delta": {
-            "x": -0.07334,
-            "y": 0.1157,
-            "z": 0.05017,
-            "w": 0.9893
+            "x": -0.07342,
+            "y": 0.11415,
+            "z": 0.05005,
+            "w": 0.98948
           },
           "interpolationType": "linear"
         },
         {
           "time": 96.0,
           "delta": {
-            "x": -0.07663,
-            "y": 0.11552,
-            "z": 0.05046,
-            "w": 0.98906
+            "x": -0.07671,
+            "y": 0.11396,
+            "z": 0.05034,
+            "w": 0.98924
           },
           "interpolationType": "linear"
         },
         {
           "time": 98.0,
           "delta": {
-            "x": -0.07915,
-            "y": 0.11537,
-            "z": 0.05068,
-            "w": 0.98887
+            "x": -0.07922,
+            "y": 0.11382,
+            "z": 0.05056,
+            "w": 0.98905
           },
           "interpolationType": "linear"
         },
         {
           "time": 100.0,
           "delta": {
-            "x": -0.08166,
-            "y": 0.11523,
-            "z": 0.0509,
-            "w": 0.98867
+            "x": -0.08174,
+            "y": 0.11367,
+            "z": 0.05078,
+            "w": 0.98885
           },
           "interpolationType": "linear"
         },
         {
           "time": 102.0,
           "delta": {
-            "x": -0.08417,
-            "y": 0.11508,
-            "z": 0.05113,
-            "w": 0.98846
+            "x": -0.08425,
+            "y": 0.11353,
+            "z": 0.05099,
+            "w": 0.98864
           },
           "interpolationType": "linear"
         },
         {
           "time": 104.0,
           "delta": {
-            "x": -0.08591,
-            "y": 0.11498,
-            "z": 0.05128,
-            "w": 0.98832
+            "x": -0.08599,
+            "y": 0.11343,
+            "z": 0.05115,
+            "w": 0.9885
           },
           "interpolationType": "linear"
         },
         {
           "time": 106.0,
           "delta": {
-            "x": -0.08766,
-            "y": 0.11487,
-            "z": 0.05144,
-            "w": 0.98817
+            "x": -0.08774,
+            "y": 0.11332,
+            "z": 0.0513,
+            "w": 0.98835
           },
           "interpolationType": "linear"
         },
         {
           "time": 108.0,
           "delta": {
-            "x": -0.0894,
-            "y": 0.11477,
-            "z": 0.0516,
-            "w": 0.98801
+            "x": -0.08948,
+            "y": 0.11322,
+            "z": 0.05146,
+            "w": 0.98819
           },
           "interpolationType": "linear"
         },
         {
           "time": 110.0,
           "delta": {
-            "x": -0.09042,
-            "y": 0.11471,
-            "z": 0.05169,
-            "w": 0.98792
+            "x": -0.0905,
+            "y": 0.11316,
+            "z": 0.05155,
+            "w": 0.9881
           },
           "interpolationType": "linear"
         },
         {
           "time": 112.0,
           "delta": {
-            "x": -0.09143,
-            "y": 0.11465,
-            "z": 0.05178,
-            "w": 0.98783
+            "x": -0.09151,
+            "y": 0.1131,
+            "z": 0.05164,
+            "w": 0.98801
           },
           "interpolationType": "linear"
         },
         {
           "time": 114.0,
           "delta": {
-            "x": -0.09245,
-            "y": 0.11459,
-            "z": 0.05187,
-            "w": 0.98774
+            "x": -0.09253,
+            "y": 0.11303,
+            "z": 0.05172,
+            "w": 0.98792
           },
           "interpolationType": "linear"
         },
         {
           "time": 116.0,
           "delta": {
-            "x": -0.09277,
-            "y": 0.11457,
-            "z": 0.0519,
-            "w": 0.98771
+            "x": -0.09286,
+            "y": 0.11301,
+            "z": 0.05175,
+            "w": 0.98789
           },
           "interpolationType": "linear"
         },
         {
           "time": 118.0,
           "delta": {
-            "x": -0.0931,
-            "y": 0.11455,
-            "z": 0.05193,
-            "w": 0.98768
+            "x": -0.09318,
+            "y": 0.113,
+            "z": 0.05178,
+            "w": 0.98786
           },
           "interpolationType": "linear"
         },
         {
           "time": 120.0,
           "delta": {
-            "x": -0.09343,
-            "y": 0.11453,
-            "z": 0.05196,
-            "w": 0.98765
+            "x": -0.09351,
+            "y": 0.11298,
+            "z": 0.05181,
+            "w": 0.98783
           },
           "interpolationType": "linear"
         }

@@ -304,39 +304,39 @@ public class ArmedSkeletonEntity extends Monster {
 
     private void handleCombatFrame(int action, int elapsed) {
         switch (this.archetype) {
-            case FIGHTER, SHIELD -> { // 3-hit epicfightx Sword combo with swept blade-arc hitbox!
+            case FIGHTER, SHIELD -> { // Exact official epicfightx data/*.json trail/hit windows!
                 float dmgBase = (this.archetype == Archetype.SHIELD) ? 0.95F : 1.00F;
-                if (action == ACTION_ATK_PRIMARY) { // Auto1: sweep right -> left (22t, active 3..7)
-                    if (elapsed == 2) playWhoosh(false);
-                    if (elapsed >= 3 && elapsed <= 7) {
-                        float u = (elapsed - 3) / 4.0F;
+                if (action == ACTION_ATK_PRIMARY) { // sword_auto1 (22t = 1.10s, data 0.10..0.30s -> ticks 2..6)
+                    if (elapsed == 1) playWhoosh(false);
+                    if (elapsed >= 2 && elapsed <= 6) {
+                        float u = (elapsed - 2) / 4.0F;
                         sweepWeaponArc(0.55F, 1.95F, -0.75F + u * 1.50F, 0.42F, 0.85F, dmgBase, 1.65F, 0.34D, true, false);
                     }
-                } else if (action == ACTION_ATK_SECONDARY) { // Auto2: sweep left -> right (22t, active 3..7)
+                } else if (action == ACTION_ATK_SECONDARY) { // sword_auto2 (22t = 1.10s, data 0.15..0.40s -> ticks 3..9)
                     if (elapsed == 2) playWhoosh(false);
-                    if (elapsed >= 3 && elapsed <= 7) {
-                        float u = (elapsed - 3) / 4.0F;
+                    if (elapsed >= 3 && elapsed <= 9) {
+                        float u = (elapsed - 3) / 6.0F;
                         sweepWeaponArc(0.55F, 1.95F, 0.75F - u * 1.50F, 0.42F, 0.85F, dmgBase * 1.05F, 1.80F, 0.38D, true, false);
                     }
-                } else if (action == ACTION_ATK_TERTIARY) { // Auto3: combo finisher thrust/cleave (26t, active 15..20)
-                    if (elapsed == 13) playWhoosh(true);
-                    if (elapsed >= 15 && elapsed <= 20) {
-                        float u = (elapsed - 15) / 5.0F;
+                } else if (action == ACTION_ATK_TERTIARY) { // sword_auto3 (26t = 1.30s, data 0.10..0.30s -> ticks 2..6)
+                    if (elapsed == 1) playWhoosh(true);
+                    if (elapsed >= 2 && elapsed <= 6) {
+                        float u = (elapsed - 2) / 4.0F;
                         sweepWeaponArc(0.55F, 2.25F, -0.45F + u * 0.90F, 0.48F, 0.95F, dmgBase * 1.25F, 2.30F, 0.56D, true, true);
                     }
                 }
             }
-            case GREATSWORD -> { // 2-hit epicfightx Greatsword combo with wide swept blade-arc hitbox!
-                if (action == ACTION_ATK_PRIMARY) { // Auto1: heavy right -> left cleave (34t, active 5..11)
-                    if (elapsed == 4) playWhoosh(true);
-                    if (elapsed >= 5 && elapsed <= 11) {
-                        float u = (elapsed - 5) / 6.0F;
+            case GREATSWORD -> { // Exact official epicfightx data/*.json trail/hit windows!
+                if (action == ACTION_ATK_PRIMARY) { // greatsword_auto1 (40t = 2.00s, data 0.20..0.80s -> ticks 4..16)
+                    if (elapsed == 3) playWhoosh(true);
+                    if (elapsed >= 4 && elapsed <= 16) {
+                        float u = (elapsed - 4) / 12.0F;
                         sweepWeaponArc(0.65F, 2.75F, -1.05F + u * 2.10F, 0.58F, 1.05F, 1.15F, 2.65F, 0.62D, true, true);
                     }
-                } else if (action == ACTION_ATK_SECONDARY) { // Auto2: colossal left -> right sweep finisher (38t, active 20..27)
-                    if (elapsed == 18) playWhoosh(true);
-                    if (elapsed >= 20 && elapsed <= 27) {
-                        float u = (elapsed - 20) / 7.0F;
+                } else if (action == ACTION_ATK_SECONDARY) { // greatsword_auto2 (44t = 2.20s, data 0.20..0.80s -> ticks 4..16)
+                    if (elapsed == 3) playWhoosh(true);
+                    if (elapsed >= 4 && elapsed <= 16) {
+                        float u = (elapsed - 4) / 12.0F;
                         sweepWeaponArc(0.65F, 2.95F, 1.15F - u * 2.30F, 0.62F, 1.10F, 1.30F, 3.00F, 0.78D, true, true);
                     }
                 }
@@ -671,7 +671,7 @@ public class ArmedSkeletonEntity extends Monster {
                     case GREATSWORD -> {
                         int step = this.mob.comboStep % 2;
                         int action = (step == 0) ? ACTION_ATK_PRIMARY : ACTION_ATK_SECONDARY;
-                        int dur = (step == 0) ? 34 : 38;
+                        int dur = (step == 0) ? 40 : 44;
                         this.mob.startAction(action, dur);
                         if (step == 0) {
                             this.mob.comboStep = 1;

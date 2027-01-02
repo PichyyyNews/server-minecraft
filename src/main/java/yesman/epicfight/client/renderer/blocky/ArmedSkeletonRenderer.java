@@ -202,19 +202,21 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
         } else if (entity.hurtTime > 0) {
             nextState = AnimState.HURT;
         } else {
-            float speed = entity.walkAnimation.speed(partialTick);
+            // Combine walkAnimation.speed with actual horizontal delta so legs ALWAYS stride whenever moving
+            float speed = Math.max(entity.walkAnimation.speed(partialTick),
+                    (float) entity.getDeltaMovement().horizontalDistance() * 4.5F);
             boolean aggro = entity.isAggressive();
             if (bs.state == AnimState.RUN) {
-                if (speed < 0.03F) nextState = AnimState.IDLE;
-                else if (speed < 0.52F && !(aggro && speed > 0.44F)) nextState = AnimState.WALK;
+                if (speed < 0.025F) nextState = AnimState.IDLE;
+                else if (speed < 0.52F && !(aggro && speed > 0.40F)) nextState = AnimState.WALK;
                 else nextState = AnimState.RUN;
             } else if (bs.state == AnimState.WALK) {
-                if (speed < 0.03F) nextState = AnimState.IDLE;
-                else if (speed > 0.72F || (aggro && speed > 0.58F)) nextState = AnimState.RUN;
+                if (speed < 0.025F) nextState = AnimState.IDLE;
+                else if (speed > 0.72F || (aggro && speed > 0.52F)) nextState = AnimState.RUN;
                 else nextState = AnimState.WALK;
             } else {
-                if (speed > 0.72F || (aggro && speed > 0.62F)) nextState = AnimState.RUN;
-                else if (speed > 0.08F) nextState = AnimState.WALK;
+                if (speed > 0.72F || (aggro && speed > 0.55F)) nextState = AnimState.RUN;
+                else if (speed > 0.035F) nextState = AnimState.WALK;
                 else nextState = AnimState.IDLE;
             }
         }
@@ -372,8 +374,9 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
             if ("R-Hand".equals(node.name)) {
                 ItemStack main = entity.getMainHandItem();
                 if (!main.isEmpty()) {
+                    float ox = (this.archetype == ArmedSkeletonEntity.Archetype.GREATSWORD) ? -1.5F : 0.0F;
                     renderHeldItem(entity, main, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
-                            0.0F, 0.0F, 0.0F, poseStack, buffers, packedLight, overlay, worldScale, alpha, false);
+                            ox, 0.0F, 0.0F, poseStack, buffers, packedLight, overlay, worldScale, alpha, false);
                 }
             } else if ("L-Hand".equals(node.name) && this.archetype == ArmedSkeletonEntity.Archetype.ARCHER) {
                 ItemStack off = entity.getOffhandItem();
