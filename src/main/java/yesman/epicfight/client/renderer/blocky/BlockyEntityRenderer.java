@@ -347,7 +347,7 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
         poseStack.popPose();
     }
 
-    private static void emitBox(VertexConsumer vc, PoseStack.Pose pose,
+    static void emitBox(VertexConsumer vc, PoseStack.Pose pose,
                                 BlockyModel.Node node, int light, int overlay, boolean flipNormal,
                                 int rCol, int gCol, int bCol, int aCol) {
         float hx = node.shapeSize.x * 0.5F;
@@ -404,7 +404,7 @@ public class BlockyEntityRenderer<T extends Mob> extends EntityRenderer<T> {
         }
     }
 
-    private static void emitQuad(VertexConsumer vc, PoseStack.Pose pose,
+    static void emitQuad(VertexConsumer vc, PoseStack.Pose pose,
                                  BlockyModel.Node node, int light, int overlay, boolean flipNormal,
                                  int rCol, int gCol, int bCol, int aCol) {
         BlockyModel.FaceUv f = node.faces.get("front");

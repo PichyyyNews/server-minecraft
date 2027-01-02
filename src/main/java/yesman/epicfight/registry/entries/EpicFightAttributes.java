@@ -106,6 +106,7 @@ public final class EpicFightAttributes {
 			event.put(EpicFightEntityTypes.WRETCHED_CRAWLER.get(), yesman.epicfight.world.entity.UndeadMobEntity.createCrawlerAttributes().build());
 			event.put(EpicFightEntityTypes.HYTALE_SKELETON.get(), yesman.epicfight.world.entity.HytaleSkeletonEntity.createAttributes().build());
 			event.put(EpicFightEntityTypes.HYTALE_SKELETON_ZOMBIE.get(), yesman.epicfight.world.entity.HytaleSkeletonZombieEntity.createAttributes().build());
+			event.put(EpicFightEntityTypes.ORBIS_SKELETON.get(), yesman.epicfight.world.entity.OrbisSkeletonEntity.createAttributes().build());
 		}
 		
 		@SubscribeEvent

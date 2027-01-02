@@ -193,6 +193,8 @@ public final class EpicFightItems {
 		new net.neoforged.neoforge.common.DeferredSpawnEggItem(EpicFightEntityTypes.HYTALE_SKELETON, 0xCFC7B4, 0x39E6FF, new Item.Properties()));
 	public static final DeferredHolder<Item, net.neoforged.neoforge.common.DeferredSpawnEggItem> HYTALE_SKELETON_ZOMBIE_SPAWN_EGG = REGISTRY.register("hytale_skeleton_zombie_spawn_egg", () ->
 		new net.neoforged.neoforge.common.DeferredSpawnEggItem(EpicFightEntityTypes.HYTALE_SKELETON_ZOMBIE, 0x9C927E, 0xD94B4B, new Item.Properties()));
+	public static final DeferredHolder<Item, net.neoforged.neoforge.common.DeferredSpawnEggItem> ORBIS_SKELETON_SPAWN_EGG = REGISTRY.register("orbis_skeleton_spawn_egg", () ->
+		new net.neoforged.neoforge.common.DeferredSpawnEggItem(EpicFightEntityTypes.ORBIS_SKELETON, 0xE5DCC8, 0x2CE0FF, new Item.Properties()));
 	public static final DeferredHolder<Item, Item> MARTIAL_ARTIST_VFX = REGISTRY.register("martial_artist_vfx", () -> new Item(new Item.Properties().stacksTo(1)));
 	public static final DeferredHolder<Item, Item> AWAKENED_CLERIC_VFX = REGISTRY.register("awakened_cleric_vfx", () -> new Item(new Item.Properties().stacksTo(1)));
 

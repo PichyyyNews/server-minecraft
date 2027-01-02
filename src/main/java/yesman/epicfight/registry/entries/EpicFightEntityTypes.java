@@ -91,6 +91,12 @@ public final class EpicFightEntityTypes {
 		EntityType.Builder.<yesman.epicfight.world.entity.HytaleSkeletonZombieEntity>of(yesman.epicfight.world.entity.HytaleSkeletonZombieEntity::new, MobCategory.MONSTER)
 			.sized(0.65F, 2.0F).clientTrackingRange(8).build("hytale_skeleton_zombie")
 		);
+
+	// Third test mob: Orbis Skeleton (17 curated Hytale animations: Spawn, Alerted, Search, Sprint, 3 slashes, 3 hurts, 4 deaths)
+	public static final DeferredHolder<EntityType<?>, EntityType<yesman.epicfight.world.entity.OrbisSkeletonEntity>> ORBIS_SKELETON = REGISTRY.register("orbis_skeleton", () ->
+		EntityType.Builder.<yesman.epicfight.world.entity.OrbisSkeletonEntity>of(yesman.epicfight.world.entity.OrbisSkeletonEntity::new, MobCategory.MONSTER)
+			.sized(0.65F, 2.0F).clientTrackingRange(8).build("orbis_skeleton")
+		);
 	
 	public static void registerSpawnPlacementsEvent(final RegisterSpawnPlacementsEvent event) {
 		event.register(WITHER_SKELETON_MINION.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkAnyLightMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.OR);

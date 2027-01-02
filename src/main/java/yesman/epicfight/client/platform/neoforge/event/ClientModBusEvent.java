@@ -87,6 +87,8 @@ public final class ClientModBusEvent {
 			ctx -> new yesman.epicfight.client.renderer.blocky.BlockyEntityRenderer<>(ctx, "skeleton", 0.0165F, true));
 		event.registerEntityRenderer(EpicFightEntityTypes.HYTALE_SKELETON_ZOMBIE.get(),
 			ctx -> new yesman.epicfight.client.renderer.blocky.BlockyEntityRenderer<>(ctx, "skeleton", "animations_zombie", 0.0165F, true, true, "attachment_0_red.png"));
+		event.registerEntityRenderer(EpicFightEntityTypes.ORBIS_SKELETON.get(),
+			yesman.epicfight.client.renderer.blocky.OrbisSkeletonRenderer::new);
 		event.registerBlockEntityRenderer(EpicFightBlockEntities.FRACTURE.get(), FractureBlockRenderer::new);
         ClientEngine.getInstance().getAuthHelper().loadPlayerSkin();
 	}
