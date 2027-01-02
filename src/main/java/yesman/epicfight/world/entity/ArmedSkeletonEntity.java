@@ -69,8 +69,11 @@ public class ArmedSkeletonEntity extends Monster {
     public static final int ACTION_ATK_PRIMARY = 5;   // SwordAuto1 / GreatswordAuto1 / BowShoot / MagicBolt
     public static final int ACTION_ATK_SECONDARY = 6; // SwordAuto2 / GreatswordAuto2 / MagicWave
     public static final int ACTION_ATK_TERTIARY = 7;  // SwordAuto3 / GreatswordAuto3
-    public static final int ACTION_ATK_FOURTH = 8;    // GreatswordAuto4
-    public static final int ACTION_ATK_FIFTH = 9;     // GreatswordAuto5 (5th hit finisher!)
+    public static final int ACTION_ATK_FOURTH = 8;    // GreatswordAuto4 / SwordAuto4
+    public static final int ACTION_ATK_FIFTH = 9;     // GreatswordAuto5 / SwordAuto5 (5th hit finisher!)
+    public static final int ACTION_STEP_BACK = 10;    // Reactive backstep dodge (short i-frames)
+    public static final int ACTION_ROLL_FWD = 11;     // Long-gap forward roll closer (i-frames)
+    public static final int ACTION_ROLL_BACK = 12;    // Shield-break retreat roll (i-frames)
 
     public static final int DEATH_FADE_START_TICKS = 54;
     public static final int DEATH_REMOVE_TICKS = 84;
@@ -103,6 +106,13 @@ public class ArmedSkeletonEntity extends Monster {
     private int secondaryCooldownTicks = 0;
     private int comboStep = 0;
     private int comboWindowTicks = 0;
+    private int dodgeCooldownTicks = 0;
+    private int rollCooldownTicks = 0;
+    private int shieldHitsLeft = 3;
+    private int shieldBlockTicks = 0;
+    private int shieldCooldownTicks = 0;
+    private int reactiveBlockWindowTicks = 0;
+    private Vec3 dodgeDir = Vec3.ZERO;
     private boolean rangedFiredThisAction = false;
     private boolean spawnedPlayed = false;
     private boolean gearEquipped = false;
@@ -227,8 +237,19 @@ public class ArmedSkeletonEntity extends Monster {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (!this.level().isClientSide() && this.isAlive()) {
-            // SHIELD skeleton blocks 55% frontal melee/projectile damage while guard is raised!
-            if (this.archetype == Archetype.SHIELD && isBlocking() && source.getEntity() != null) {
+            int curAct = this.getAction();
+            int curRem = this.getActionTimer();
+            if (curRem > 0 && (curAct == ACTION_STEP_BACK || curAct == ACTION_ROLL_FWD || curAct == ACTION_ROLL_BACK)) {
+                int elapsed = Math.max(1, this.entityData.get(DATA_ACTION_MAX_TICKS)) - curRem;
+                // Crisp Souls-like dodge i-frames during active step/roll frames
+                if (elapsed >= 1 && elapsed <= 8) {
+                    this.level().playSound(null, this.getX(), this.getY() + 1.0D, this.getZ(),
+                            EpicFightSounds.WHOOSH_SMALL.get(), SoundSource.HOSTILE, 0.65F, 1.35F);
+                    return false;
+                }
+            }
+            // SHIELD skeleton raises shield reactively on threat & blocks 55% frontal dmg (up to 3 hits / 2.5s)!
+            if (this.archetype == Archetype.SHIELD && isBlocking() && this.shieldCooldownTicks <= 0 && source.getEntity() != null) {
                 Entity atk = source.getEntity();
                 float yawRad = this.yBodyRot * ((float) Math.PI / 180.0F);
                 double fx = -Mth.sin(yawRad), fz = Mth.cos(yawRad);
@@ -236,13 +257,29 @@ public class ArmedSkeletonEntity extends Monster {
                 double len = Math.hypot(tx, tz);
                 if (len > 0.05D && ((tx / len) * fx + (tz / len) * fz) > 0.25D) {
                     amount *= 0.45F;
+                    this.shieldHitsLeft--;
+                    this.reactiveBlockWindowTicks = 30;
                     this.level().playSound(null, this.getX(), this.getY() + 1.0D, this.getZ(),
                             SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 1.0F, 0.90F + this.random.nextFloat() * 0.20F);
+                    if (this.shieldHitsLeft <= 0) {
+                        triggerShieldBreak(atk.position());
+                    }
                 }
             }
         }
         boolean damaged = super.hurt(source, amount);
         if (damaged && !this.level().isClientSide() && this.isAlive()) {
+            if (this.archetype == Archetype.SHIELD && this.shieldCooldownTicks <= 0) {
+                this.reactiveBlockWindowTicks = 35;
+            }
+            // Reactive backstep dodge chance after taking a hit for agile melee skeletons!
+            boolean isMelee = (this.archetype == Archetype.FIGHTER || this.archetype == Archetype.GREATSWORD || this.archetype == Archetype.SHIELD);
+            if (isMelee && this.dodgeCooldownTicks <= 0 && this.getAction() == ACTION_NONE
+                    && source.getEntity() != null && this.random.nextFloat() < 0.30F) {
+                startDodge(ACTION_STEP_BACK, source.getEntity().position(), false);
+                this.dodgeCooldownTicks = 65 + this.random.nextInt(45);
+                return damaged;
+            }
             float stunThresh = (this.archetype == Archetype.GREATSWORD) ? 11.0F : 7.0F;
             if (amount >= stunThresh && this.getAction() != ACTION_SPAWN) {
                 clearAction();
@@ -251,6 +288,32 @@ public class ArmedSkeletonEntity extends Monster {
             }
         }
         return damaged;
+    }
+
+    private void triggerShieldBreak(Vec3 threatPos) {
+        this.entityData.set(DATA_BLOCKING, false);
+        this.shieldHitsLeft = 3;
+        this.shieldBlockTicks = 0;
+        this.shieldCooldownTicks = 70; // 3.5s recovery circling around
+        this.reactiveBlockWindowTicks = 0;
+        this.level().playSound(null, this.getX(), this.getY() + 1.0D, this.getZ(),
+                SoundEvents.SHIELD_BREAK, SoundSource.HOSTILE, 0.95F, 0.95F);
+        startDodge(ACTION_ROLL_BACK, threatPos, false);
+    }
+
+    private void startDodge(int action, Vec3 refPos, boolean towardRef) {
+        Vec3 diff = towardRef ? refPos.subtract(this.position()) : this.position().subtract(refPos);
+        Vec3 flat = new Vec3(diff.x, 0.0D, diff.z);
+        this.dodgeDir = flat.lengthSqr() > 1e-4 ? flat.normalize() : getForwardVec().scale(towardRef ? 1.0D : -1.0D);
+        int dur = 12;
+        clearAction();
+        startAction(action, dur);
+        this.entityData.set(DATA_BLOCKING, false);
+        double spd = (action == ACTION_STEP_BACK) ? 0.56D : 0.78D;
+        this.setDeltaMovement(this.dodgeDir.x * spd, Math.max(this.getDeltaMovement().y, 0.14D), this.dodgeDir.z * spd);
+        this.hasImpulse = true;
+        this.level().playSound(null, this.getX(), this.getY() + 0.5D, this.getZ(),
+                EpicFightSounds.WHOOSH_SMALL.get(), SoundSource.HOSTILE, 0.70F, 0.85F + this.random.nextFloat() * 0.25F);
     }
 
     @Override
@@ -271,6 +334,16 @@ public class ArmedSkeletonEntity extends Monster {
             if (this.alertCooldownTicks > 0) this.alertCooldownTicks--;
             if (this.searchCooldownTicks > 0) this.searchCooldownTicks--;
             if (this.secondaryCooldownTicks > 0) this.secondaryCooldownTicks--;
+            if (this.dodgeCooldownTicks > 0) this.dodgeCooldownTicks--;
+            if (this.rollCooldownTicks > 0) this.rollCooldownTicks--;
+            if (this.reactiveBlockWindowTicks > 0) this.reactiveBlockWindowTicks--;
+            if (this.shieldCooldownTicks > 0) {
+                this.shieldCooldownTicks--;
+                if (this.shieldCooldownTicks == 0) {
+                    this.shieldHitsLeft = 3;
+                    this.shieldBlockTicks = 0;
+                }
+            }
             if (this.comboWindowTicks > 0) {
                 this.comboWindowTicks--;
                 if (this.comboWindowTicks == 0) this.comboStep = 0;
@@ -287,6 +360,14 @@ public class ArmedSkeletonEntity extends Monster {
                 if (action == ACTION_ATK_PRIMARY || action == ACTION_ATK_SECONDARY || action == ACTION_ATK_TERTIARY
                         || action == ACTION_ATK_FOURTH || action == ACTION_ATK_FIFTH) {
                     handleCombatFrame(action, elapsed);
+                } else if (action == ACTION_STEP_BACK || action == ACTION_ROLL_FWD || action == ACTION_ROLL_BACK) {
+                    // Smooth horizontal glide synced to step/roll frames
+                    if (elapsed < 7 && this.dodgeDir.lengthSqr() > 1e-4) {
+                        double spd = (action == ACTION_STEP_BACK) ? 0.34D : 0.46D;
+                        Vec3 cur = this.getDeltaMovement();
+                        this.setDeltaMovement(this.dodgeDir.x * spd, cur.y, this.dodgeDir.z * spd);
+                        this.hasImpulse = true;
+                    }
                 } else if (action == ACTION_SEARCH && this.getTarget() != null) {
                     clearAction();
                     return;
@@ -608,6 +689,8 @@ public class ArmedSkeletonEntity extends Monster {
         private int recalcPathTicks = 0;
         private int strafeDir = 1;
         private int strafeTimer = 0;
+        private int circleModeTicks = 0;
+        private int modeCheckCooldown = 25;
 
         ArmedSkeletonGoal(ArmedSkeletonEntity mob) {
             this.mob = mob;
@@ -674,9 +757,60 @@ public class ArmedSkeletonEntity extends Monster {
 
         private void tickMelee(LivingEntity target, double distSq, boolean los) {
             double reach = (this.mob.archetype == Archetype.GREATSWORD) ? 3.25D : 2.60D;
-            this.mob.entityData.set(DATA_BLOCKING, this.mob.archetype == Archetype.SHIELD && los && distSq < 64.0D);
+            boolean targetSwinging = (target.swingTime > 0 || target.attackAnim > 0.12F);
+            double dist = Math.sqrt(distSq);
 
-            if (distSq <= reach * reach && this.mob.attackCooldownTicks <= 0 && los) {
+            // 1) Shieldbearer reactive block & stamina (~3 hits OR 2.5s = 50t continuous)
+            if (this.mob.archetype == Archetype.SHIELD) {
+                boolean wantBlock = this.mob.shieldCooldownTicks <= 0 && los
+                        && (dist < 4.5D && (targetSwinging || this.mob.reactiveBlockWindowTicks > 0 || dist < 3.4D));
+                this.mob.entityData.set(DATA_BLOCKING, wantBlock);
+                if (wantBlock) {
+                    this.mob.shieldBlockTicks++;
+                    if (this.mob.shieldBlockTicks >= 50) {
+                        this.mob.triggerShieldBreak(target.position());
+                        this.circleModeTicks = 55;
+                        return;
+                    }
+                } else if (this.mob.shieldBlockTicks > 0) {
+                    this.mob.shieldBlockTicks = Math.max(0, this.mob.shieldBlockTicks - 1);
+                }
+            } else {
+                this.mob.entityData.set(DATA_BLOCKING, false);
+            }
+
+            // 2) Reactive backstep dodge when player swings nearby (~28-32% chance on cooldown!)
+            if (los && targetSwinging && dist <= 4.3D && this.mob.dodgeCooldownTicks <= 0
+                    && this.mob.comboStep == 0 && this.mob.getRandom().nextFloat() < 0.30F) {
+                this.mob.startDodge(ACTION_STEP_BACK, target.position(), false);
+                this.mob.dodgeCooldownTicks = 75 + this.mob.getRandom().nextInt(45);
+                this.circleModeTicks = 28 + this.mob.getRandom().nextInt(24);
+                return;
+            }
+
+            // 3) Rare forward gap-closer roll when player is far away (>7 blocks, cooldown 5..7s)
+            if (los && dist > 7.0D && dist < 16.0D && this.mob.rollCooldownTicks <= 0
+                    && this.mob.getRandom().nextFloat() < 0.05F) {
+                this.mob.startDodge(ACTION_ROLL_FWD, target.position(), true);
+                this.mob.rollCooldownTicks = 100 + this.mob.getRandom().nextInt(40);
+                return;
+            }
+
+            // 4) Switch between circle-strafe patient wait (~35%) and direct pressure
+            if (this.circleModeTicks > 0) {
+                this.circleModeTicks--;
+            } else if (--this.modeCheckCooldown <= 0) {
+                this.modeCheckCooldown = 36 + this.mob.getRandom().nextInt(30);
+                if (this.mob.shieldCooldownTicks > 0 || (dist > 2.8D && dist < 6.2D && this.mob.comboStep == 0 && this.mob.getRandom().nextFloat() < 0.35F)) {
+                    this.circleModeTicks = 28 + this.mob.getRandom().nextInt(24);
+                    this.strafeDir = this.mob.getRandom().nextBoolean() ? 1 : -1;
+                }
+            }
+
+            // 5) Attack / free-hit combo! If already mid-combo and player isn't swinging, keep pressuring!
+            boolean allowAttack = dist <= reach && this.mob.attackCooldownTicks <= 0 && los
+                    && (this.circleModeTicks <= 0 || this.mob.comboStep > 0 || !targetSwinging);
+            if (allowAttack) {
                 this.mob.getNavigation().stop();
                 this.mob.lookAt(target, 45.0F, 45.0F);
                 this.mob.entityData.set(DATA_BLOCKING, false);
@@ -739,9 +873,21 @@ public class ArmedSkeletonEntity extends Monster {
                 }
                 return;
             }
+
+            // 6) Patient circle-strafe waiting around player OR run/walk chase when out of range
+            if (this.circleModeTicks > 0 && los && dist < 6.5D && this.mob.comboStep == 0) {
+                this.mob.getNavigation().stop();
+                this.mob.lookAt(target, 30.0F, 30.0F);
+                float fwd = (dist < 3.4D) ? -0.18F : (dist > 4.8D ? 0.22F : 0.0F);
+                this.mob.getMoveControl().strafe(fwd, 0.36F * this.strafeDir);
+                return;
+            }
+
             if (--this.recalcPathTicks <= 0) {
                 this.recalcPathTicks = 6;
-                double chase = (this.mob.archetype == Archetype.GREATSWORD) ? 1.05D : (this.mob.archetype == Archetype.SHIELD ? 1.02D : 1.18D);
+                double chase = (this.mob.archetype == Archetype.GREATSWORD)
+                        ? (dist > 5.5D ? 1.18D : 1.02D)
+                        : (this.mob.archetype == Archetype.SHIELD ? (dist > 5.5D ? 1.14D : 1.00D) : (dist > 5.5D ? 1.26D : 1.12D));
                 this.mob.getNavigation().moveTo(target, chase);
             }
         }

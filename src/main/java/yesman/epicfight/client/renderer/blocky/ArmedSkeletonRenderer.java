@@ -36,6 +36,7 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
     private static final String GS_EFX = "blockymodels/skeleton/animations_greatsword_efx/";
     private static final String SW_EFX = "blockymodels/skeleton/animations_sword_efx/";
     private static final String SH_EFX = "blockymodels/skeleton/animations_shield_efx/";
+    private static final String DG_EFX = "blockymodels/skeleton/animations_dodge_efx/";
     private static final String ARMED = "blockymodels/skeleton/animations_armed/";
 
     private final String modelFolder;
@@ -48,10 +49,11 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
     private ResourceLocation texLoc;
     private BlockyAnimation idleAnim, searchAnim, walkAnim, runAnim, spawnAnim, alertedAnim, hurtAnim, stunAnim, deathAnim;
     private BlockyAnimation guardWalkAnim;
+    private BlockyAnimation stepBackAnim, rollFwdAnim, rollBackAnim;
     private BlockyAnimation primaryAnim, secondaryAnim, tertiaryAnim, fourthAnim, fifthAnim;
     private boolean loaded = false;
 
-    private enum AnimState { IDLE, SEARCH, WALK, GUARD_WALK, RUN, SPAWN, ALERTED, HURT, STUN, ATK_PRI, ATK_SEC, ATK_TER, ATK_4, ATK_5, DEATH }
+    private enum AnimState { IDLE, SEARCH, WALK, GUARD_WALK, RUN, SPAWN, ALERTED, HURT, STUN, STEP_BACK, ROLL_FWD, ROLL_BACK, ATK_PRI, ATK_SEC, ATK_TER, ATK_4, ATK_5, DEATH }
 
     private static final class BlendState {
         AnimState state = AnimState.IDLE;
@@ -130,6 +132,10 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
         this.hurtAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "Hurt.blockyanim"));
         this.stunAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "Stun.blockyanim"));
         this.deathAnim = BlockyAnimation.load(EpicFightMod.identifier(HY + "Death.blockyanim"));
+        this.stepBackAnim = BlockyAnimation.load(EpicFightMod.identifier(DG_EFX
+                + (this.archetype == ArmedSkeletonEntity.Archetype.GREATSWORD ? "StepBackGS.blockyanim" : "StepBack.blockyanim")));
+        this.rollFwdAnim = BlockyAnimation.load(EpicFightMod.identifier(DG_EFX + "RollForward.blockyanim"));
+        this.rollBackAnim = BlockyAnimation.load(EpicFightMod.identifier(DG_EFX + "RollBackward.blockyanim"));
 
         // Native Hytale combat clips (Greatsword & Shield use clean native swings as temporary placeholder until custom anims are added)
         switch (this.archetype) {
@@ -220,6 +226,12 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
             nextState = AnimState.STUN;
         } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_ALERTED) {
             nextState = AnimState.ALERTED;
+        } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_STEP_BACK) {
+            nextState = AnimState.STEP_BACK;
+        } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_ROLL_FWD) {
+            nextState = AnimState.ROLL_FWD;
+        } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_ROLL_BACK) {
+            nextState = AnimState.ROLL_BACK;
         } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_ATK_PRIMARY) {
             nextState = AnimState.ATK_PRI;
         } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_ATK_SECONDARY) {
@@ -260,6 +272,9 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
             case SPAWN -> this.spawnAnim;
             case ALERTED -> this.alertedAnim;
             case STUN -> this.stunAnim;
+            case STEP_BACK -> (this.stepBackAnim != null) ? this.stepBackAnim : this.idleAnim;
+            case ROLL_FWD -> (this.rollFwdAnim != null) ? this.rollFwdAnim : this.runAnim;
+            case ROLL_BACK -> (this.rollBackAnim != null) ? this.rollBackAnim : this.stepBackAnim;
             case SEARCH -> this.searchAnim;
             case ATK_PRI -> this.primaryAnim;
             case ATK_SEC -> this.secondaryAnim;
@@ -285,10 +300,12 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
             bs.blendElapsed = 0.0F;
             boolean oneShot = (nextState == AnimState.SPAWN || nextState == AnimState.ALERTED
                     || nextState == AnimState.STUN || nextState == AnimState.HURT
+                    || nextState == AnimState.STEP_BACK || nextState == AnimState.ROLL_FWD || nextState == AnimState.ROLL_BACK
                     || nextState == AnimState.ATK_PRI || nextState == AnimState.ATK_SEC
                     || nextState == AnimState.ATK_TER || nextState == AnimState.ATK_4 || nextState == AnimState.ATK_5);
             bs.blendDuration = (nextState == AnimState.DEATH) ? 0.14F
-                    : (nextState == AnimState.SPAWN ? 0.05F : (oneShot ? 0.08F : 0.18F));
+                    : ((nextState == AnimState.SPAWN || nextState == AnimState.STEP_BACK
+                        || nextState == AnimState.ROLL_FWD || nextState == AnimState.ROLL_BACK) ? 0.05F : (oneShot ? 0.08F : 0.18F));
             if (oneShot || nextState == AnimState.DEATH || nextState == AnimState.SEARCH) {
                 bs.curTime = 0.0F;
             }
@@ -308,9 +325,10 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
         if (nextState == AnimState.DEATH) {
             bs.curTime = Math.min(bs.curAnim.duration, bs.curTime + dt * 60.0F);
         } else if (nextState == AnimState.SPAWN || nextState == AnimState.ALERTED
-                || nextState == AnimState.STUN || nextState == AnimState.ATK_PRI
-                || nextState == AnimState.ATK_SEC || nextState == AnimState.ATK_TER
-                || nextState == AnimState.ATK_4 || nextState == AnimState.ATK_5) {
+                || nextState == AnimState.STUN || nextState == AnimState.STEP_BACK
+                || nextState == AnimState.ROLL_FWD || nextState == AnimState.ROLL_BACK
+                || nextState == AnimState.ATK_PRI || nextState == AnimState.ATK_SEC
+                || nextState == AnimState.ATK_TER || nextState == AnimState.ATK_4 || nextState == AnimState.ATK_5) {
             float durSec = Math.max(0.35F, entity.getActionMaxTicks() / 20.0F);
             float playRate = bs.curAnim.duration / (durSec * 60.0F);
             bs.curTime = Math.min(bs.curAnim.duration, bs.curTime + dt * 60.0F * playRate);
