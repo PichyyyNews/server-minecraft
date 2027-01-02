@@ -161,11 +161,6 @@ public final class BlockyModel {
             }
 
             Node child = parseNode(chObj, texLoc, tw, th, this.byName);
-            // Hytale armor/clothing piece attachments are authored relative to the base bone's PIVOT,
-            // NOT pivot + parent.shapeOffset! Subtract parentBone.shapeOffset so hoods/tunics/boots sit flush.
-            if (parentBone.shapeType != ShapeType.NONE) {
-                child.position.sub(parentBone.shapeOffset);
-            }
             if (applyMirror) {
                 child.position.mul(mirrorScale);
                 child.shapeStretch.mul(mirrorScale);

@@ -44,10 +44,10 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
     private BlockyModel model;
     private ResourceLocation texLoc;
     private BlockyAnimation idleAnim, searchAnim, walkAnim, runAnim, spawnAnim, alertedAnim, hurtAnim, stunAnim, deathAnim;
-    private BlockyAnimation primaryAnim, secondaryAnim;
+    private BlockyAnimation primaryAnim, secondaryAnim, tertiaryAnim;
     private boolean loaded = false;
 
-    private enum AnimState { IDLE, SEARCH, WALK, RUN, SPAWN, ALERTED, HURT, STUN, ATK_PRI, ATK_SEC, DEATH }
+    private enum AnimState { IDLE, SEARCH, WALK, RUN, SPAWN, ALERTED, HURT, STUN, ATK_PRI, ATK_SEC, ATK_TER, DEATH }
 
     private static final class BlendState {
         AnimState state = AnimState.IDLE;
@@ -139,18 +139,22 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
             case FIGHTER, SHIELD -> {
                 this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EFX + "SwordAuto1.blockyanim"));
                 this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EFX + "SwordAuto2.blockyanim"));
+                this.tertiaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EFX + "SwordAuto3.blockyanim"));
             }
             case GREATSWORD -> {
                 this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EFX + "GreatswordAuto1.blockyanim"));
                 this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(EFX + "GreatswordAuto2.blockyanim"));
+                this.tertiaryAnim = this.secondaryAnim;
             }
             case ARCHER -> {
                 this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "BowShoot.blockyanim"));
                 this.secondaryAnim = this.primaryAnim;
+                this.tertiaryAnim = this.primaryAnim;
             }
             case MAGE -> {
                 this.primaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "MagicBolt.blockyanim"));
                 this.secondaryAnim = BlockyAnimation.load(EpicFightMod.identifier(ARMED + "MagicWave.blockyanim"));
+                this.tertiaryAnim = this.secondaryAnim;
             }
         }
     }
@@ -190,6 +194,8 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
             nextState = AnimState.ATK_PRI;
         } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_ATK_SECONDARY) {
             nextState = AnimState.ATK_SEC;
+        } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_ATK_TERTIARY) {
+            nextState = AnimState.ATK_TER;
         } else if (entity.getActionTimer() > 0 && act == ArmedSkeletonEntity.ACTION_SEARCH
                 && entity.walkAnimation.speed(partialTick) < 0.05F) {
             nextState = AnimState.SEARCH;
@@ -221,6 +227,7 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
             case SEARCH -> this.searchAnim;
             case ATK_PRI -> this.primaryAnim;
             case ATK_SEC -> this.secondaryAnim;
+            case ATK_TER -> this.tertiaryAnim;
             case HURT -> this.hurtAnim;
             case RUN -> this.runAnim;
             case WALK -> this.walkAnim;
@@ -239,7 +246,7 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
             bs.blendElapsed = 0.0F;
             boolean oneShot = (nextState == AnimState.SPAWN || nextState == AnimState.ALERTED
                     || nextState == AnimState.STUN || nextState == AnimState.HURT
-                    || nextState == AnimState.ATK_PRI || nextState == AnimState.ATK_SEC);
+                    || nextState == AnimState.ATK_PRI || nextState == AnimState.ATK_SEC || nextState == AnimState.ATK_TER);
             bs.blendDuration = (nextState == AnimState.DEATH) ? 0.14F
                     : (nextState == AnimState.SPAWN ? 0.05F : (oneShot ? 0.10F : 0.22F));
             if (oneShot || nextState == AnimState.DEATH || nextState == AnimState.SEARCH) {
@@ -254,7 +261,8 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
         if (nextState == AnimState.DEATH) {
             bs.curTime = Math.min(bs.curAnim.duration, bs.curTime + dt * 60.0F);
         } else if (nextState == AnimState.SPAWN || nextState == AnimState.ALERTED
-                || nextState == AnimState.STUN || nextState == AnimState.ATK_PRI || nextState == AnimState.ATK_SEC) {
+                || nextState == AnimState.STUN || nextState == AnimState.ATK_PRI
+                || nextState == AnimState.ATK_SEC || nextState == AnimState.ATK_TER) {
             float durSec = Math.max(0.35F, entity.getActionMaxTicks() / 20.0F);
             float playRate = bs.curAnim.duration / (durSec * 60.0F);
             bs.curTime = Math.min(bs.curAnim.duration, bs.curTime + dt * 60.0F * playRate);

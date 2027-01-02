@@ -66,8 +66,9 @@ public class ArmedSkeletonEntity extends Monster {
     public static final int ACTION_ALERTED = 2;
     public static final int ACTION_STUN = 3;
     public static final int ACTION_SEARCH = 4;
-    public static final int ACTION_ATK_PRIMARY = 5;   // SwordSlash / GreatswordCast / BowShoot / MagicBolt
-    public static final int ACTION_ATK_SECONDARY = 6; // ShieldBash / SwordSlash(heavy) / MagicWave
+    public static final int ACTION_ATK_PRIMARY = 5;   // SwordAuto1 / GreatswordAuto1 / BowShoot / MagicBolt
+    public static final int ACTION_ATK_SECONDARY = 6; // SwordAuto2 / GreatswordAuto2 / MagicWave
+    public static final int ACTION_ATK_TERTIARY = 7;  // SwordAuto3 (3rd hit of Sword/Shield combo!)
 
     public static final int DEATH_FADE_START_TICKS = 54;
     public static final int DEATH_REMOVE_TICKS = 84;
@@ -98,6 +99,8 @@ public class ArmedSkeletonEntity extends Monster {
     private int alertCooldownTicks = 0;
     private int searchCooldownTicks = 140;
     private int secondaryCooldownTicks = 0;
+    private int comboStep = 0;
+    private int comboWindowTicks = 0;
     private boolean rangedFiredThisAction = false;
     private boolean spawnedPlayed = false;
     private boolean gearEquipped = false;
@@ -266,6 +269,10 @@ public class ArmedSkeletonEntity extends Monster {
             if (this.alertCooldownTicks > 0) this.alertCooldownTicks--;
             if (this.searchCooldownTicks > 0) this.searchCooldownTicks--;
             if (this.secondaryCooldownTicks > 0) this.secondaryCooldownTicks--;
+            if (this.comboWindowTicks > 0) {
+                this.comboWindowTicks--;
+                if (this.comboWindowTicks == 0) this.comboStep = 0;
+            }
 
             tickActiveBolts();
 
@@ -275,7 +282,7 @@ public class ArmedSkeletonEntity extends Monster {
                 int maxT = Math.max(1, this.entityData.get(DATA_ACTION_MAX_TICKS));
                 int elapsed = maxT - rem;
 
-                if (action == ACTION_ATK_PRIMARY || action == ACTION_ATK_SECONDARY) {
+                if (action == ACTION_ATK_PRIMARY || action == ACTION_ATK_SECONDARY || action == ACTION_ATK_TERTIARY) {
                     handleCombatFrame(action, elapsed);
                 } else if (action == ACTION_SEARCH && this.getTarget() != null) {
                     clearAction();
@@ -297,42 +304,40 @@ public class ArmedSkeletonEntity extends Monster {
 
     private void handleCombatFrame(int action, int elapsed) {
         switch (this.archetype) {
-            case FIGHTER -> { // epicfightx SwordAuto1 (22t, peak 3..6) & SwordAuto2 (22t, peak 3..6)
-                if (action == ACTION_ATK_PRIMARY) {
+            case FIGHTER, SHIELD -> { // 3-hit epicfightx Sword combo with swept blade-arc hitbox!
+                float dmgBase = (this.archetype == Archetype.SHIELD) ? 0.95F : 1.00F;
+                if (action == ACTION_ATK_PRIMARY) { // Auto1: sweep right -> left (22t, active 3..7)
                     if (elapsed == 2) playWhoosh(false);
-                    if (elapsed >= 3 && elapsed <= 6) {
-                        sweepMelee(1.45F, 1.15F, 0.95F, 0.22F, 1.00F, 1.70F, 0.36D, true, false);
+                    if (elapsed >= 3 && elapsed <= 7) {
+                        float u = (elapsed - 3) / 4.0F;
+                        sweepWeaponArc(0.55F, 1.95F, -0.75F + u * 1.50F, 0.42F, 0.85F, dmgBase, 1.65F, 0.34D, true, false);
                     }
-                } else {
+                } else if (action == ACTION_ATK_SECONDARY) { // Auto2: sweep left -> right (22t, active 3..7)
                     if (elapsed == 2) playWhoosh(false);
-                    if (elapsed >= 3 && elapsed <= 6) {
-                        sweepMelee(1.40F, 1.10F, 0.95F, 0.25F, 1.10F, 1.95F, 0.42D, true, false);
+                    if (elapsed >= 3 && elapsed <= 7) {
+                        float u = (elapsed - 3) / 4.0F;
+                        sweepWeaponArc(0.55F, 1.95F, 0.75F - u * 1.50F, 0.42F, 0.85F, dmgBase * 1.05F, 1.80F, 0.38D, true, false);
+                    }
+                } else if (action == ACTION_ATK_TERTIARY) { // Auto3: combo finisher thrust/cleave (26t, active 15..20)
+                    if (elapsed == 13) playWhoosh(true);
+                    if (elapsed >= 15 && elapsed <= 20) {
+                        float u = (elapsed - 15) / 5.0F;
+                        sweepWeaponArc(0.55F, 2.25F, -0.45F + u * 0.90F, 0.48F, 0.95F, dmgBase * 1.25F, 2.30F, 0.56D, true, true);
                     }
                 }
             }
-            case GREATSWORD -> { // epicfightx GreatswordAuto1 (34t, peak 5..10) & GreatswordAuto2 (38t, sweep 20..26)
-                if (action == ACTION_ATK_PRIMARY) {
+            case GREATSWORD -> { // 2-hit epicfightx Greatsword combo with wide swept blade-arc hitbox!
+                if (action == ACTION_ATK_PRIMARY) { // Auto1: heavy right -> left cleave (34t, active 5..11)
                     if (elapsed == 4) playWhoosh(true);
-                    if (elapsed >= 5 && elapsed <= 10) {
-                        sweepMelee(1.85F, 1.50F, 1.15F, 0.15F, 1.25F, 2.75F, 0.68D, true, true);
+                    if (elapsed >= 5 && elapsed <= 11) {
+                        float u = (elapsed - 5) / 6.0F;
+                        sweepWeaponArc(0.65F, 2.75F, -1.05F + u * 2.10F, 0.58F, 1.05F, 1.15F, 2.65F, 0.62D, true, true);
                     }
-                } else {
+                } else if (action == ACTION_ATK_SECONDARY) { // Auto2: colossal left -> right sweep finisher (38t, active 20..27)
                     if (elapsed == 18) playWhoosh(true);
-                    if (elapsed >= 20 && elapsed <= 26) {
-                        sweepMelee(1.80F, 1.45F, 1.10F, 0.18F, 1.10F, 2.40F, 0.58D, true, true);
-                    }
-                }
-            }
-            case SHIELD -> { // epicfightx SwordAuto1 (22t, peak 3..6) & SwordAuto2 (22t, peak 3..6)
-                if (action == ACTION_ATK_PRIMARY) {
-                    if (elapsed == 2) playWhoosh(false);
-                    if (elapsed >= 3 && elapsed <= 6) {
-                        sweepMelee(1.40F, 1.10F, 0.95F, 0.25F, 1.00F, 1.65F, 0.36D, true, false);
-                    }
-                } else {
-                    if (elapsed == 2) playWhoosh(false);
-                    if (elapsed >= 3 && elapsed <= 6) {
-                        sweepMelee(1.35F, 1.10F, 0.95F, 0.28F, 0.95F, 2.10F, 0.50D, true, false);
+                    if (elapsed >= 20 && elapsed <= 27) {
+                        float u = (elapsed - 20) / 7.0F;
+                        sweepWeaponArc(0.65F, 2.95F, 1.15F - u * 2.30F, 0.62F, 1.10F, 1.30F, 3.00F, 0.78D, true, true);
                     }
                 }
             }
@@ -372,6 +377,48 @@ public class ArmedSkeletonEntity extends Monster {
         this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                 heavy ? EpicFightSounds.WHOOSH_BIG.get() : EpicFightSounds.WHOOSH.get(),
                 SoundSource.HOSTILE, heavy ? 0.90F : 0.70F, 0.88F + this.random.nextFloat() * 0.22F);
+    }
+
+    /**
+     * Epic Fight MultiOBBCollider-style swept weapon hitbox:
+     * Places 3 overlapping boxes along the swinging blade segment from hilt (startDist) to tip (endDist),
+     * rotated across the horizontal swing arc (lateralYawRad). Each target is hit strictly once per swing.
+     */
+    private void sweepWeaponArc(float startDist, float endDist, float lateralYawRad,
+                                float halfRadius, float halfH, float dmgMult, float impact,
+                                double kb, boolean blade, boolean heavy) {
+        float bodyRad = this.yBodyRot * ((float) Math.PI / 180.0F) + lateralYawRad;
+        double dx = -Mth.sin(bodyRad);
+        double dz =  Mth.cos(bodyRad);
+        double oy = this.getY() + 1.05D;
+        float dmg = (float) this.getAttributeValue(Attributes.ATTACK_DAMAGE) * dmgMult;
+
+        for (int i = 0; i < 3; i++) {
+            double dist = startDist + (endDist - startDist) * (i / 2.0D);
+            double cx = this.getX() + dx * dist;
+            double cz = this.getZ() + dz * dist;
+            AABB probe = new AABB(cx - halfRadius, oy - halfH, cz - halfRadius,
+                    cx + halfRadius, oy + halfH, cz + halfRadius);
+            List<LivingEntity> victims = this.level().getEntitiesOfClass(
+                    LivingEntity.class, probe,
+                    e -> e != this && e.isAlive() && !isSkeletonAlly(e) && !this.hitThisSwing.contains(e.getId())
+            );
+            for (LivingEntity v : victims) {
+                if (!this.hasLineOfSight(v)) continue;
+                this.hitThisSwing.add(v.getId());
+                EpicFightDamageSource src = EpicFightDamageSources.mobAttack(this)
+                        .setStunType(StunType.SHORT)
+                        .setBaseImpact(impact);
+                if (v.hurt(src, dmg)) {
+                    SoundEvent hitSfx = blade
+                            ? (heavy ? EpicFightSounds.BLUNT_HIT_HARD.get() : EpicFightSounds.BLADE_HIT.get())
+                            : (heavy ? EpicFightSounds.BLUNT_HIT_HARD.get() : EpicFightSounds.BLUNT_HIT.get());
+                    this.level().playSound(null, v.getX(), v.getY() + 1.0D, v.getZ(),
+                            hitSfx, SoundSource.HOSTILE, heavy ? 1.05F : 0.90F, 0.90F + this.random.nextFloat() * 0.20F);
+                    v.knockback(kb, this.getX() - v.getX(), this.getZ() - v.getZ());
+                }
+            }
+        }
     }
 
     private void sweepMelee(float fwdDist, float halfW, float halfH, float coneDot,
@@ -572,7 +619,7 @@ public class ArmedSkeletonEntity extends Monster {
                 this.mob.getNavigation().stop();
                 if (act == ACTION_ALERTED) {
                     this.mob.lookAt(target, 35.0F, 35.0F);
-                } else if (act == ACTION_ATK_PRIMARY || act == ACTION_ATK_SECONDARY) {
+                } else if (act == ACTION_ATK_PRIMARY || act == ACTION_ATK_SECONDARY || act == ACTION_ATK_TERTIARY) {
                     boolean ranged = (this.mob.archetype == Archetype.ARCHER || this.mob.archetype == Archetype.MAGE);
                     if (ranged || (this.mob.getActionMaxTicks() - timer < 5)) {
                         this.mob.lookAt(target, 35.0F, 35.0F);
@@ -592,30 +639,49 @@ public class ArmedSkeletonEntity extends Monster {
         }
 
         private void tickMelee(LivingEntity target, double distSq, boolean los) {
-            double reach = (this.mob.archetype == Archetype.GREATSWORD) ? 3.15D : 2.55D;
-            // Shield skeleton keeps guard raised while advancing/waiting between attacks!
+            double reach = (this.mob.archetype == Archetype.GREATSWORD) ? 3.25D : 2.60D;
             this.mob.entityData.set(DATA_BLOCKING, this.mob.archetype == Archetype.SHIELD && los && distSq < 64.0D);
 
             if (distSq <= reach * reach && this.mob.attackCooldownTicks <= 0 && los) {
                 this.mob.getNavigation().stop();
                 this.mob.lookAt(target, 45.0F, 45.0F);
                 this.mob.entityData.set(DATA_BLOCKING, false);
-                boolean useSec = this.mob.getRandom().nextFloat() < 0.42F;
                 switch (this.mob.archetype) {
-                    case FIGHTER -> {
-                        int dur = 22;
-                        this.mob.startAction(useSec ? ACTION_ATK_SECONDARY : ACTION_ATK_PRIMARY, dur);
-                        this.mob.attackCooldownTicks = dur + 12 + this.mob.getRandom().nextInt(10);
+                    case FIGHTER, SHIELD -> {
+                        int step = this.mob.comboStep % 3;
+                        int action = switch (step) {
+                            case 1 -> ACTION_ATK_SECONDARY;
+                            case 2 -> ACTION_ATK_TERTIARY;
+                            default -> ACTION_ATK_PRIMARY;
+                        };
+                        int dur = (step == 2) ? 26 : 22;
+                        this.mob.startAction(action, dur);
+                        if (step < 2) {
+                            // Chain quickly into next hit of the 3-hit combo!
+                            this.mob.comboStep = step + 1;
+                            this.mob.comboWindowTicks = dur + 28;
+                            this.mob.attackCooldownTicks = dur + 3;
+                        } else {
+                            // Full combo finished -> punish window pause
+                            this.mob.comboStep = 0;
+                            this.mob.comboWindowTicks = 0;
+                            this.mob.attackCooldownTicks = dur + 22 + this.mob.getRandom().nextInt(14);
+                        }
                     }
                     case GREATSWORD -> {
-                        int dur = useSec ? 38 : 34;
-                        this.mob.startAction(useSec ? ACTION_ATK_SECONDARY : ACTION_ATK_PRIMARY, dur);
-                        this.mob.attackCooldownTicks = dur + 18 + this.mob.getRandom().nextInt(12);
-                    }
-                    case SHIELD -> {
-                        int dur = 22;
-                        this.mob.startAction(useSec ? ACTION_ATK_SECONDARY : ACTION_ATK_PRIMARY, dur);
-                        this.mob.attackCooldownTicks = dur + 16 + this.mob.getRandom().nextInt(12);
+                        int step = this.mob.comboStep % 2;
+                        int action = (step == 0) ? ACTION_ATK_PRIMARY : ACTION_ATK_SECONDARY;
+                        int dur = (step == 0) ? 34 : 38;
+                        this.mob.startAction(action, dur);
+                        if (step == 0) {
+                            this.mob.comboStep = 1;
+                            this.mob.comboWindowTicks = dur + 34;
+                            this.mob.attackCooldownTicks = dur + 4;
+                        } else {
+                            this.mob.comboStep = 0;
+                            this.mob.comboWindowTicks = 0;
+                            this.mob.attackCooldownTicks = dur + 28 + this.mob.getRandom().nextInt(16);
+                        }
                     }
                     default -> {}
                 }
