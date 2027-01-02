@@ -240,20 +240,17 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
             float speed = Math.max(entity.walkAnimation.speed(partialTick),
                     (float) entity.getDeltaMovement().horizontalDistance() * 4.5F);
             boolean aggro = entity.isAggressive();
-            boolean shieldGuard = (this.archetype == ArmedSkeletonEntity.Archetype.SHIELD
-                    && entity.isBlocking() && this.guardWalkAnim != null);
             if (bs.state == AnimState.RUN) {
                 if (speed < 0.025F) nextState = AnimState.IDLE;
-                else if (shieldGuard && speed < 0.65F) nextState = AnimState.GUARD_WALK;
                 else if (speed < 0.52F && !(aggro && speed > 0.40F)) nextState = AnimState.WALK;
                 else nextState = AnimState.RUN;
             } else if (bs.state == AnimState.WALK || bs.state == AnimState.GUARD_WALK) {
                 if (speed < 0.025F) nextState = AnimState.IDLE;
-                else if (speed > 0.72F || (aggro && speed > 0.58F && !shieldGuard)) nextState = AnimState.RUN;
-                else nextState = shieldGuard ? AnimState.GUARD_WALK : AnimState.WALK;
+                else if (speed > 0.72F || (aggro && speed > 0.58F)) nextState = AnimState.RUN;
+                else nextState = AnimState.WALK;
             } else {
-                if (speed > 0.72F || (aggro && speed > 0.60F && !shieldGuard)) nextState = AnimState.RUN;
-                else if (speed > 0.035F) nextState = shieldGuard ? AnimState.GUARD_WALK : AnimState.WALK;
+                if (speed > 0.72F || (aggro && speed > 0.60F)) nextState = AnimState.RUN;
+                else if (speed > 0.035F) nextState = AnimState.WALK;
                 else nextState = AnimState.IDLE;
             }
         }
@@ -460,11 +457,10 @@ public class ArmedSkeletonRenderer extends EntityRenderer<ArmedSkeletonEntity> {
         poseStack.scale(inv, inv, inv);
         // Verified exact matrix transform (det=+1) converting MC ItemInHandLayer frame into Hytale hand bone space:
         //   - Weapons/Bow/Greatsword (Tool_R -> R-Hand): Rx(+90) * Ry(180) maps item blade-tip (+Y) -> Hytale +Z forward, spine (+Z) -> +Y up.
-        //   - Shield on L-Forearm: Rx(+90) maps shield outward normal (+X) -> Hytale +X left-outward!
+        //   - Shield on L-Forearm: ItemTransform.apply(leftHand=true) negates thirdperson_lefthand Ry(-90) -> Ry(+90),
+        //     putting #front on -X (inward!). Applying Ry(180) as well flips #front cleanly back to +X (outward!).
         poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
-        if (!isShield) {
-            poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
-        }
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
         Minecraft.getInstance().getItemRenderer().renderStatic(
                 entity, stack, ctx, ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
                 poseStack, buffers, entity.level(), light, overlay, entity.getId()
