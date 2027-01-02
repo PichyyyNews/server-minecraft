@@ -20,6 +20,7 @@ public record CPMmoSpawnerAction(BlockPos pos, int action, CompoundTag data) imp
     public static final int ACTION_RECALL = 1;
     public static final int ACTION_CLEAR = 2;
     public static final int ACTION_FORCE_SPAWN = 3;
+    public static final int ACTION_DELETE = 4;
 
     public static final StreamCodec<FriendlyByteBuf, CPMmoSpawnerAction> STREAM_CODEC = new StreamCodec<>() {
         @Override
@@ -76,6 +77,14 @@ public record CPMmoSpawnerAction(BlockPos pos, int action, CompoundTag data) imp
                             true
                     );
                     EpicFightNetworkManager.sendToPlayer(new SPOpenMmoSpawner(this.pos, be.buildSyncTag()), sp);
+                }
+                case ACTION_DELETE -> {
+                    int n = be.clearSpawnedMobs();
+                    sp.level().removeBlock(this.pos, false);
+                    sp.displayClientMessage(
+                            Component.literal("Spawner deleted (" + n + " mob(s) cleared).").withStyle(ChatFormatting.RED),
+                            true
+                    );
                 }
                 default -> {}
             }

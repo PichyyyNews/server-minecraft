@@ -224,14 +224,18 @@ public class MmoSpawnerConfigScreen extends Screen {
         // Footer buttons
         int footY = this.py + this.ph - 26;
         this.addRenderableWidget(Button.builder(Component.literal("Recall"), b -> sendAction(CPMmoSpawnerAction.ACTION_RECALL))
-                .bounds(this.px + 10, footY, 58, 18).build());
+                .bounds(this.px + 10, footY, 50, 18).build());
         this.addRenderableWidget(Button.builder(Component.literal("Clear"), b -> sendAction(CPMmoSpawnerAction.ACTION_CLEAR))
-                .bounds(this.px + 72, footY, 52, 18).build());
+                .bounds(this.px + 64, footY, 44, 18).build());
         this.addRenderableWidget(Button.builder(Component.literal("Spawn +1"), b -> sendAction(CPMmoSpawnerAction.ACTION_FORCE_SPAWN))
-                .bounds(this.px + 128, footY, 66, 18).build());
+                .bounds(this.px + 112, footY, 60, 18).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Delete").withStyle(net.minecraft.ChatFormatting.RED), b -> {
+            EpicFightNetworkManager.sendToServer(new CPMmoSpawnerAction(this.pos, CPMmoSpawnerAction.ACTION_DELETE, new CompoundTag()));
+            this.onClose();
+        }).bounds(this.px + 176, footY, 50, 18).build());
 
         this.addRenderableWidget(Button.builder(Component.literal("Cancel"), b -> this.onClose())
-                .bounds(this.px + this.pw - 128, footY, 56, 18).build());
+                .bounds(this.px + this.pw - 122, footY, 52, 18).build());
         this.addRenderableWidget(Button.builder(Component.literal("Save"), b -> {
             EpicFightNetworkManager.sendToServer(new CPMmoSpawnerAction(this.pos, CPMmoSpawnerAction.ACTION_SAVE, toConfigTag()));
             this.onClose();
@@ -250,9 +254,14 @@ public class MmoSpawnerConfigScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
+        // No-op: backdrop is drawn once at top of render() without MC 1.21.1 blur shader
+    }
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTicks) {
-        // Dark translucent backdrop
-        g.fill(0, 0, this.width, this.height, 0x77000000);
+        // Draw crisp dark translucent backdrop once (underneath panel & buttons)
+        g.fill(0, 0, this.width, this.height, 0x66000000);
 
         // Main panel
         g.fill(this.px, this.py, this.px + this.pw, this.py + this.ph, 0xF0151821);
@@ -322,21 +331,24 @@ public class MmoSpawnerConfigScreen extends Screen {
             int bg = (i % 2 == 0) ? 0xFF171C28 : 0xFF131722;
             g.fill(this.listX + 2, ry, this.listX + this.listW - 2, ry + ROW_H - 2, bg);
 
+            // Inline mini buttons: [-] [+] [x]
+            int bxMinus = this.listX + this.listW - 52;
+            int bxPlus = this.listX + this.listW - 35;
+            int bxDel = this.listX + this.listW - 18;
+
+            int pct = totalWeight > 0 ? Math.round(e.weight * 100.0F / totalWeight) : 0;
+            String wText = e.weight + " (" + pct + "%)";
+            int wTextW = this.font.width(wText);
+            int wTextX = bxMinus - 6 - wTextW;
+
             String name = prettyMobName(e.entityId);
-            int maxNameW = this.listW - 118;
+            int maxNameW = Math.max(40, wTextX - (this.listX + 6) - 6);
             if (this.font.width(name) > maxNameW) {
                 name = this.font.plainSubstrByWidth(name, maxNameW - 6) + "..";
             }
             g.drawString(this.font, name, this.listX + 6, ry + 6, 0xFFF1F5F9, false);
+            g.drawString(this.font, wText, wTextX, ry + 6, 0xFFFDE68A, false);
 
-            int pct = totalWeight > 0 ? Math.round(e.weight * 100.0F / totalWeight) : 0;
-            String wText = e.weight + " (" + pct + "%)";
-            g.drawString(this.font, wText, this.listX + this.listW - 92, ry + 6, 0xFFFDE68A, false);
-
-            // Inline mini buttons: [-] [+] [x]
-            int bxMinus = this.listX + this.listW - 50;
-            int bxPlus = this.listX + this.listW - 34;
-            int bxDel = this.listX + this.listW - 18;
             drawMiniBtn(g, bxMinus, ry + 3, 14, 14, "-", 0xFF334155, mouseX, mouseY);
             drawMiniBtn(g, bxPlus, ry + 3, 14, 14, "+", 0xFF334155, mouseX, mouseY);
             drawMiniBtn(g, bxDel, ry + 3, 14, 14, "x", 0xFF7F1D1D, mouseX, mouseY);
@@ -400,8 +412,8 @@ public class MmoSpawnerConfigScreen extends Screen {
                 int idx = i + this.poolScroll;
                 PoolEntry e = this.entries.get(idx);
                 int ry = this.listY + 2 + i * ROW_H;
-                int bxMinus = this.listX + this.listW - 50;
-                int bxPlus = this.listX + this.listW - 34;
+                int bxMinus = this.listX + this.listW - 52;
+                int bxPlus = this.listX + this.listW - 35;
                 int bxDel = this.listX + this.listW - 18;
                 int step = hasShiftDown() ? 5 : 1;
                 if (inBox(mouseX, mouseY, bxMinus, ry + 3, 14, 14)) {
