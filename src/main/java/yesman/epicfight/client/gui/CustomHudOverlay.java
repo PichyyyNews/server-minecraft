@@ -84,6 +84,7 @@ public final class CustomHudOverlay {
 
     // Low-HP red vignette + heartbeat warning state
     private static long nextHeartbeatMs = 0L;
+    private static long nextDubMs = 0L;
 
     private CustomHudOverlay() {}
 
@@ -726,76 +727,117 @@ public final class CustomHudOverlay {
     }
 
     private static void renderLowHealthWarning(GuiGraphics g, Minecraft mc, Player player, float hpRatio) {
-        if (!player.isAlive() || player.isCreative() || player.isSpectator() || hpRatio >= 0.10F) {
+        if (!player.isAlive() || player.isCreative() || player.isSpectator() || hpRatio > 0.105F) {
             nextHeartbeatMs = 0L;
+            nextDubMs = 0L;
             return;
         }
 
         long now = System.currentTimeMillis();
-        boolean critical = hpRatio < 0.05F;
+        boolean critical = hpRatio < 0.055F;
 
-        // Smooth alpha curve: gentle red border from 10% -> 5%, intense pulsing crimson below 5%
-        float intensity;
+        // Smooth, unmistakable pulsing crimson border:
+        // - 5%..10% HP: clear deep red edge vignette (~26% depth, outer alpha 105..155/255)
+        // - < 5% HP   : intense bright-crimson edge (~38% depth, outer alpha 180..240/255) + heartbeat wash + double-beat SFX
+        float outerAlphaF;
+        float washAlphaF = 0.0F;
         if (critical) {
-            float beat = (now % 780L) / 780.0F;
-            // Double-beat lub-dub pulse matching heartbeat cadence
-            float pulse = (beat < 0.16F) ? (float) Math.sin(beat / 0.16F * Math.PI)
-                    : (beat >= 0.22F && beat < 0.36F) ? 0.65F * (float) Math.sin((beat - 0.22F) / 0.14F * Math.PI)
+            float beat = (now % 820L) / 820.0F;
+            float pulse = (beat < 0.15F) ? (float) Math.sin(beat / 0.15F * Math.PI)
+                    : (beat >= 0.22F && beat < 0.35F) ? 0.68F * (float) Math.sin((beat - 0.22F) / 0.13F * Math.PI)
                     : 0.0F;
-            float base = Mth.lerp(Mth.clamp(hpRatio / 0.05F, 0.0F, 1.0F), 0.72F, 0.44F);
-            intensity = Mth.clamp(base + pulse * 0.28F, 0.0F, 0.85F);
+            float sev = Mth.clamp(1.0F - (hpRatio / 0.055F), 0.0F, 1.0F);
+            outerAlphaF = Mth.clamp(0.70F + sev * 0.12F + pulse * 0.20F, 0.68F, 0.96F);
+            washAlphaF = Mth.clamp(0.06F + sev * 0.06F + pulse * 0.14F, 0.05F, 0.26F);
 
             if (now >= nextHeartbeatMs) {
-                nextHeartbeatMs = now + 780L;
+                nextHeartbeatMs = now + 820L;
+                nextDubMs = now + 185L;
                 if (!mc.isPaused()) {
                     mc.getSoundManager().play(
                             net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                                    net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT,
-                                    1.05F,
-                                    0.95F
-                            )
-                    );
+                                    net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT, 1.10F, 1.0F));
+                    mc.getSoundManager().play(
+                            net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                                    net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 0.52F, 0.52F));
+                }
+            } else if (nextDubMs > 0L && now >= nextDubMs) {
+                nextDubMs = 0L;
+                if (!mc.isPaused()) {
+                    mc.getSoundManager().play(
+                            net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                                    net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 0.45F, 0.34F));
                 }
             }
         } else {
             nextHeartbeatMs = 0L;
-            float t = Mth.clamp((0.10F - hpRatio) / 0.05F, 0.0F, 1.0F); // 0 at 10%, 1 at 5%
-            float slowPulse = 0.5F + 0.5F * (float) Math.sin(now * 0.0045D);
-            intensity = Mth.lerp(t, 0.10F, 0.36F) * (0.72F + 0.28F * slowPulse);
+            nextDubMs = 0L;
+            float t = Mth.clamp((0.105F - hpRatio) / 0.05F, 0.0F, 1.0F);
+            float slowPulse = 0.5F + 0.5F * (float) Math.sin(now * 0.005D);
+            outerAlphaF = Mth.lerp(t, 0.40F, 0.62F) * (0.78F + 0.22F * slowPulse);
         }
 
         int sw = mc.getWindow().getGuiScaledWidth();
         int sh = mc.getWindow().getGuiScaledHeight();
-        int steps = 14;
-        float depthFrac = critical ? 0.25F : 0.16F;
-        int maxEdgeX = Math.max(24, (int) (sw * depthFrac));
-        int maxEdgeY = Math.max(20, (int) (sh * depthFrac));
+        float depthFrac = critical ? 0.38F : 0.26F;
+        float ex = Math.max(40.0F, sw * depthFrac);
+        float ey = Math.max(32.0F, sh * depthFrac);
 
-        int r = critical ? 190 : 165;
-        int gr = critical ? 10 : 18;
-        int b = critical ? 12 : 20;
+        int r = critical ? 220 : 195;
+        int gr = critical ? 8 : 14;
+        int b = critical ? 12 : 18;
+        int aOut = Mth.clamp((int) (outerAlphaF * 255.0F), 0, 245);
+        int aWash = Mth.clamp((int) (washAlphaF * 255.0F), 0, 80);
 
-        // Layer soft feathered strips inward along all 4 edges (zero hard box seams)
-        for (int i = 0; i < steps; i++) {
-            float f0 = i / (float) steps;
-            float f1 = (i + 1) / (float) steps;
-            float falloff = (1.0F - f0) * (1.0F - f0);
-            int alpha = Mth.clamp((int) (intensity * falloff * 165.0F / (steps * 0.24F)), 0, 120);
-            if (alpha <= 0) continue;
-            int col = (alpha << 24) | (r << 16) | (gr << 8) | b;
+        g.flush();
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
 
-            int x0 = (int) (maxEdgeX * f0);
-            int x1 = Math.max(x0 + 1, (int) (maxEdgeX * f1));
-            int y0 = (int) (maxEdgeY * f0);
-            int y1 = Math.max(y0 + 1, (int) (maxEdgeY * f1));
+        org.joml.Matrix4f mat = g.pose().last().pose();
+        com.mojang.blaze3d.vertex.BufferBuilder buf = com.mojang.blaze3d.vertex.Tesselator.getInstance()
+                .begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
 
-            // Left & Right strips
-            g.fill(x0, 0, x1, sh, col);
-            g.fill(sw - x1, 0, sw - x0, sh, col);
-            // Top & Bottom strips (trimmed horizontally to avoid double-dark corners)
-            g.fill(x1, y0, sw - x1, y1, col);
-            g.fill(x1, sh - y1, sw - x1, sh - y0, col);
+        // Optional subtle crimson wash across whole screen when < 5%
+        if (aWash > 0) {
+            buf.addVertex(mat, 0, 0, 0).setColor(r, gr, b, aWash);
+            buf.addVertex(mat, 0, sh, 0).setColor(r, gr, b, aWash);
+            buf.addVertex(mat, sw, sh, 0).setColor(r, gr, b, aWash);
+            buf.addVertex(mat, sw, 0, 0).setColor(r, gr, b, aWash);
         }
+
+        // Smooth GPU-interpolated gradient quads along all 4 screen edges (outer = aOut, inner = 0)
+        // Left edge
+        buf.addVertex(mat, 0, 0, 0).setColor(r, gr, b, aOut);
+        buf.addVertex(mat, 0, sh, 0).setColor(r, gr, b, aOut);
+        buf.addVertex(mat, ex, sh, 0).setColor(r, gr, b, 0);
+        buf.addVertex(mat, ex, 0, 0).setColor(r, gr, b, 0);
+
+        // Right edge
+        buf.addVertex(mat, sw - ex, 0, 0).setColor(r, gr, b, 0);
+        buf.addVertex(mat, sw - ex, sh, 0).setColor(r, gr, b, 0);
+        buf.addVertex(mat, sw, sh, 0).setColor(r, gr, b, aOut);
+        buf.addVertex(mat, sw, 0, 0).setColor(r, gr, b, aOut);
+
+        // Top edge
+        buf.addVertex(mat, 0, 0, 0).setColor(r, gr, b, aOut);
+        buf.addVertex(mat, 0, ey, 0).setColor(r, gr, b, 0);
+        buf.addVertex(mat, sw, ey, 0).setColor(r, gr, b, 0);
+        buf.addVertex(mat, sw, 0, 0).setColor(r, gr, b, aOut);
+
+        // Bottom edge
+        buf.addVertex(mat, 0, sh - ey, 0).setColor(r, gr, b, 0);
+        buf.addVertex(mat, 0, sh, 0).setColor(r, gr, b, aOut);
+        buf.addVertex(mat, sw, sh, 0).setColor(r, gr, b, aOut);
+        buf.addVertex(mat, sw, sh - ey, 0).setColor(r, gr, b, 0);
+
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(buf.buildOrThrow());
+        RenderSystem.enableCull();
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
     }
 
     private static void drawBarText(GuiGraphics g, Minecraft mc, String text, int centerX, int y, float scale) {
