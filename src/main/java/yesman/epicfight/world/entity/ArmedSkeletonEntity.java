@@ -199,7 +199,7 @@ public class ArmedSkeletonEntity extends Monster {
     }
 
     public void setMmoLevel(int level) {
-        int clamped = Math.max(MmoSkeletonLootAndLevel.MIN_LEVEL, Math.min(MmoSkeletonLootAndLevel.MAX_LEVEL, level));
+        int clamped = Math.max(MmoSkeletonLootAndLevel.MIN_LEVEL, Math.min(100, level));
         this.entityData.set(DATA_MMO_LEVEL, clamped);
         this.levelInitialized = true;
         double baseHp = baseHpFor(this.archetype);

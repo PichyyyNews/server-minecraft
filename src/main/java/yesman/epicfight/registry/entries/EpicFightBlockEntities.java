@@ -10,6 +10,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import yesman.epicfight.main.EpicFightMod;
 import yesman.epicfight.world.level.block.entity.FractureBlockEntity;
+import yesman.epicfight.world.level.block.entity.MmoSpawnerBlockEntity;
 import yesman.epicfight.world.level.block.entity.UniversalBlockEntityType;
 
 public final class EpicFightBlockEntities {
@@ -25,6 +26,17 @@ public final class EpicFightBlockEntities {
 					  FractureBlockEntity::new
 					, ImmutableSet.of(EpicFightBlocks.FRACTURE.get())
 					, Util.fetchChoiceType(References.BLOCK_ENTITY, "fracture_block")
+				)
+		);
+
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MmoSpawnerBlockEntity>> MMO_SPAWNER =
+		REGISTRY.register(
+			  "mmo_spawner"
+			, () ->
+				new UniversalBlockEntityType<>(
+					  MmoSpawnerBlockEntity::new
+					, ImmutableSet.of(EpicFightBlocks.MMO_SPAWNER.get())
+					, Util.fetchChoiceType(References.BLOCK_ENTITY, "mmo_spawner")
 				)
 		);
 }

@@ -293,6 +293,16 @@ public class EpicFightNetworkManager {
 	    		, yesman.epicfight.network.server.SPDamageIndicator.STREAM_CODEC
 	    		, yesman.epicfight.network.server.SPDamageIndicator::handle
 	    	)
+	    	.playToClient(
+	    		  ManagedCustomPacketPayload.CLIENT_BOUND_OPEN_MMO_SPAWNER
+	    		, yesman.epicfight.network.server.SPOpenMmoSpawner.STREAM_CODEC
+	    		, yesman.epicfight.network.server.SPOpenMmoSpawner::handle
+	    	)
+	    	.playToServer(
+	    		  ManagedCustomPacketPayload.SERVER_BOUND_MMO_SPAWNER_ACTION
+	    		, yesman.epicfight.network.client.CPMmoSpawnerAction.STREAM_CODEC
+	    		, yesman.epicfight.network.client.CPMmoSpawnerAction::handle
+	    	)
 	    	.playToServer(
 	    		  ManagedCustomPacketPayload.SERVER_BOUND_CHANGE_SKILL
 	    		, CPChangeSkill.STREAM_CODEC

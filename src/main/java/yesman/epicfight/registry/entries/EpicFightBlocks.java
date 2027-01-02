@@ -9,6 +9,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import yesman.epicfight.main.EpicFightMod;
 import yesman.epicfight.world.level.block.FractureBlock;
+import yesman.epicfight.world.level.block.MmoSpawnerBlock;
 import yesman.epicfight.world.level.block.OreCrystalBlock;
 import yesman.epicfight.world.level.block.TrainingDummyBlock;
 
@@ -33,5 +34,9 @@ public final class EpicFightBlocks {
 
 	public static final DeferredHolder<Block, OreCrystalBlock> ORE_ROCK_HUGE = REGISTRY.register("ore_rock_huge", () ->
 		new OreCrystalBlock(2, BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(4.5F, 10.0F).sound(SoundType.STONE).noOcclusion().requiresCorrectToolForDrops())
+	);
+
+	public static final DeferredHolder<Block, MmoSpawnerBlock> MMO_SPAWNER = REGISTRY.register("mmo_spawner", () ->
+		new MmoSpawnerBlock(BlockBehaviour.Properties.of().noCollission().noOcclusion().strength(-1.0F, 3600000.0F).noLootTable())
 	);
 }

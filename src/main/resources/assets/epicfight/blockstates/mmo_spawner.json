@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "epicfight:block/mmo_spawner" }
+  }
+}

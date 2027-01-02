@@ -100,6 +100,7 @@ public final class ClientModBusEvent {
 		event.registerEntityRenderer(EpicFightEntityTypes.SKELETON_MAGE.get(),
 			ctx -> new yesman.epicfight.client.renderer.blocky.ArmedSkeletonRenderer(ctx, yesman.epicfight.world.entity.ArmedSkeletonEntity.Archetype.MAGE));
 		event.registerBlockEntityRenderer(EpicFightBlockEntities.FRACTURE.get(), FractureBlockRenderer::new);
+		event.registerBlockEntityRenderer(EpicFightBlockEntities.MMO_SPAWNER.get(), yesman.epicfight.client.renderer.blockentity.MmoSpawnerBlockEntityRenderer::new);
         ClientEngine.getInstance().getAuthHelper().loadPlayerSkin();
 	}
 

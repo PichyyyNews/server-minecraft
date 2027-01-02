@@ -120,7 +120,7 @@ public class HytaleSkeletonZombieEntity extends Monster {
     }
 
     public void setMmoLevel(int level) {
-        int clamped = Math.max(MmoSkeletonLootAndLevel.MIN_LEVEL, Math.min(MmoSkeletonLootAndLevel.MAX_LEVEL, level));
+        int clamped = Math.max(MmoSkeletonLootAndLevel.MIN_LEVEL, Math.min(100, level));
         this.entityData.set(DATA_MMO_LEVEL, clamped);
         this.levelInitialized = true;
         MmoSkeletonLootAndLevel.applyLevelScaling(this, clamped, BASE_HP, 4.0D);
